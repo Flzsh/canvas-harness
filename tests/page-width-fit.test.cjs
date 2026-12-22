@@ -48,5 +48,6 @@ test('the course dock keeps to its room and never breaks a word in the middle',(
   assert.match(css,/\.rd \.rd-dock \{--rd-dock-space:var\(--rd-dock-available,100vw\);[^}]*left:var\(--rd-dock-center,50%\);width:var\(--rd-dock-available,100vw\)/);
   assert.match(css,/\.rd \.rd-dock-words b\{[^}]*overflow-wrap:normal;word-break:normal\}/);
   assert.doesNotMatch(css,/\.rd \.rd-dock-words b\{[^}]*overflow-wrap:anywhere/);
-  assert.match(css,/\.rd \.rd-dock-card\{[^}]*min-width:136px/);
+  // (the cards' width comes from the fit, dashboard.js dockFit: no fixed least width any more)
+  assert.doesNotMatch(css,/\.rd \.rd-dock-card\{[^}]*min-width:136px/);
 });

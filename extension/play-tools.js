@@ -2991,7 +2991,7 @@ function drawGravity() {
 let tilt = null, tiltFrame = 0;
 // While the apple is held the pull is how fast it is moving now: quicker pulls harder, slower eases off, stopped is the gentlest pull there is, and letting go keeps what it had
 const pullAt = speed => Math.max(450, Math.min(5600, 2300 * Math.pow(speed / 900, .7)));
-// The way the apple moves aims the pull (owner, 2026-11-02: not where it is on the screen), smoothed over the last few
+// The way the apple moves aims the pull (not where it is on the screen), smoothed over the last few
 // moves; a hand that barely moves keeps the aim it had.
 function paceGravity(i, e) {
   const t = stamp(e), dt = t - (i.paceAt || 0);

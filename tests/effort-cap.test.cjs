@@ -1,4 +1,4 @@
-// CH looks at the AI's thinking setting before it sends (owner, 2026-11-05: one Help card took 17 minutes because ChatGPT
+// CH looks at the AI's thinking setting before it sends (one Help card took 17 minutes because ChatGPT
 // was left on Pro). With no effort chosen, ChatGPT's Power slider on its last step (Pro) is brought down to High for the
 // send and put back after; a step at or below Extra high is left alone. Claude's Max comes down the same way.
 'use strict';

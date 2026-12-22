@@ -6,7 +6,7 @@
  function load(){
  const Art=root.ReserveCourseNavArt,KEY='reserve:appearance';
  const eligible=()=>
-   root.top===root&&root.ReserveSite?.supported(root.location?.href)&&!root.ReserveSite.vanillaPage(root.location)&&/^\/courses\/[^/]+(?:\/|$)/.test(root.location.pathname);
+   root.top===(root.window||root)&&root.ReserveSite?.supported(root.location?.href)&&!root.ReserveSite.vanillaPage(root.location)&&/^\/courses\/[^/]+(?:\/|$)/.test(root.location.pathname);
  if(!Art||!eligible())return;
  // At once, before Canvas paints its menu: the drawn layout from the first frame (course-nav.css comes with the page).
  root.document.documentElement.classList.add('reserve-course-nav');
@@ -119,5 +119,6 @@
  }
  if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start,{once:true});else start();
  }
- if(root.ReserveFeatures)root.ReserveFeatures.early('course-nav',load,()=>stop());else load();
+ // (Edge can run this group before features.js: started at once, and handed to the selection when it arrives, as canvas-nav.js)
+ if(root.ReserveFeatures)root.ReserveFeatures.early('course-nav',load,()=>stop());else{load();root.ReserveCourseNavLate={load,stop:()=>stop()};}
 })(globalThis);

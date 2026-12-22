@@ -1,5 +1,5 @@
 'use strict';
-// Audit B1 (2026-11-14, Home dashboard and its pages): the shared fixture of the tests/audit-b1-*.test.cjs files.
+// Audit B1 (Home dashboard and its pages): the shared fixture of the tests/audit-b1-*.test.cjs files.
 // The dashboard mounted the way tests/dashboard-interactions.test.cjs mounts it, with two courses, the page's
 // localStorage (the New view's seen record) and a fixed clock. B1_ROOT may point the tests at another copy (the untouched
 // baseline) to see them fail there. The suite runs in one process: modules are shared, never reloaded.

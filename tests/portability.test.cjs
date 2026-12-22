@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {createClient}=require('../extension/api.js'),storage=require('../extension/storage.js'),core=require('../extension/core.js');
-const response=(data,link='')=>({ok:true,status:200,headers:{get:key=>key==='content-type'?'application/json':key==='link'?link:null},json:async()=>data});
+const response=(data,link='')=>({ok:true,status:200,headers:{get:key=>key==='content-type'?'application/json':key==='link'?link:null},json:async()=>data,text:async()=>JSON.stringify(data)});
 test('other Canvas schools use only their own authenticated origin',async()=>{
  const calls=[];const client=createClient({origin:'https://another-school.instructure.com',fetchImpl:async(url,options)=>{calls.push({url,options});return response({id:'42'});}});
  assert.equal((await client.profile()).id,'42');assert.equal(calls[0].url,'https://another-school.instructure.com/api/v1/users/self/profile');assert.equal(calls[0].options.credentials,'same-origin');assert.equal(calls[0].options.method,'GET');

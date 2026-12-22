@@ -12,6 +12,8 @@
  // Shift, a tenth, for a teacher's decimals.
  const ptsText=(f,pts)=>`${Math.round(f*pts*100)/100}/${pts}`;
  const pctText=f=>`${Math.round(f*1000)/10}%`;
+ // (a grade as grade-impact.js writes it: to a hundredth where the tenth would lift it over a band's edge)
+ const gradeText=v=>{const r=Math.round(v*100)/100,t=Math.round(r*10)/10;return [60,70,80,90].some(b=>r<b&&t>=b)?r.toFixed(2):t.toFixed(1);};
  // (a knob's figure is smaller when it carries a tenth: 87.4%)
  const knobSize=label=>String(label).length>4?9.8:11;
  const onGrid=(f,pts,u)=>clamp(Math.round(Math.round(f*pts/u)*u*100)/100/pts,0,1);
@@ -603,9 +605,9 @@
    const sel=!!vm.need&&vm.need.low===b.lo,top=o.bandTop??by-62*k,h=o.bandH??44*k;let letter='';
    if(o.letters===false){
      const lb={kind:'letter',key:'l'+b.letter,x0:x1+6,y0:top+3,x1:x1+6+7,y1:top+11.5};
-     if(!o.clear||o.clear(lb)){letter=T(x1+6,top+11,b.letter,10,'gi-ts gi-lit gi-band-letter','start',650);out.push(lb);}
+     if(!o.clear||o.clear(lb)){letter=T(x1+6,top+11,b.name??b.letter,10,'gi-ts gi-lit gi-band-letter','start',650);out.push(lb);}
    }
-   else{const cx=(x1+x2)/2;letter=T(cx,top-10*k,b.letter,22*k,'gi-ts gi-lit','middle',650);out.push({kind:'letter',key:'l'+b.letter,x0:cx-8*k,y0:top-26*k,x1:cx+8*k,y1:top-9*k});}
+   else{const cx=(x1+x2)/2;letter=T(cx,top-10*k,b.name??b.letter,(b.name?16:22)*k,'gi-ts gi-lit','middle',650);out.push({kind:'letter',key:'l'+b.letter,x0:cx-8*k,y0:top-26*k,x1:cx+8*k,y1:top-9*k});}
    if(sel)
      for(const [x0,y0,x9,y9]of [[x1+.4,top-1,x1+3.6,top+h+1],[x2-3.6,top-1,x2-.4,top+h+1],[x1+2,top-1.6,x2-2,top+1.6],[x1+2,top+h-1.6,x2-2,top+h+1.6]])out.push({kind:'edge',key:'edge',x0,y0,x1:x9,y1:y9});
    const inner=F(p.box(x1+2,top,x2-x1-4,h,0,0,.6),BAND_CLASS[b.letter]||'gi-band-f')+(sel?S(p.rect(x1+2,top,x2-x1-4,h,.6),'gi-kc',2.2):'')+letter;
@@ -682,7 +684,7 @@
     F(p.fill([[w,top],[w,bot],[w-3*k,bot-2*k],[w-3*k,top+4*k]],0,0,.1),'gi-clayd');
   s+=S(p.hatch([w-2.6*k,top+6*k],[w-2.6*k,bot-4*k],[w-.6*k,top+6*k],[w-.6*k,bot-4*k],4,.1),'gi-k',.8)+S(p.rect(-w,top,w*2,bot-top,.3),'gi-k',2*k);
   s+=S(`M${R(-14*k)} ${R(bot)}V${R(6*k)}H${R(14*k)}V${R(bot)}M0 ${R(6*k)}l${R(-3*k)} ${R(4*k)}h${R(6*k)}z`,'gi-k',1.6*k);
-  if(letter)s+=T(0,top+17*k,letter,12*k,'gi-tc gi-lit','middle',700);
+  if(letter)s+=T(0,top+17*k,letter,12*k,'gi-onclay gi-lit','middle',700);
   if(label){
     const at=place||(faded?{dx:w+8*k,dy:-38*k,anchor:'start',size:18*k}:{dx:0,dy:-46*k,anchor:'middle',size:24*k});
     s+=T(at.dx,at.dy,label,at.size,faded?'gi-t gi-lit gi-faded':'gi-t gi-lit',at.anchor,700);
@@ -732,7 +734,7 @@
   const hook=S(`M-1 -2C6 -4 7 5 1 6C-5 7 -5 13 1 14`.replace(/(-?\d+(?:\.\d+)?)/g,m=>R(Number(m)*k)),'gi-kbrass',2.4*k);
   const taut=`M${R(k)} ${R(14*k)}L0 ${R(ring-5*k)}`,slack=`M${R(k)} ${R(14*k)}Q${R(10*k)} ${R((14*k+ring)/2-4*k)} 0 ${R(ring-15*k)}`;
   let twist='';for(let y=16*k;y<ring-7*k;y+=5*k)twist+=`M${R(-1.6*k)} ${R(y)}l${R(3*k)} ${R(2.4*k)}`;
-  return `<g class="gi-wt${clay?' gi-wt-if':''}${pretend?' gi-wt-p':''}" data-rd-key="gi-wt-${row.key}" data-gi-weight="${row.key}" data-gi-pts="${row.points||0}" data-gi-live="${o.live?1:0}" data-gi-k="${R(k*100)/100}" data-gi-f="${row.f!=null?Math.round(row.f*1e4)/1e4:''}"${row.f!=null||o.dial?' data-gi-dial="1"':''} transform="translate(${R(o.cx)} ${R(o.ry)})">${hook}<g class="gi-swing" style="transform-origin:0px ${R(14*k)}px"><g class="gi-cordg" style="transform-origin:0px ${R(14*k)}px"><path class="gi-cord gi-k" d="${taut}" data-taut="${taut}" data-slack="${slack}" stroke-width="${R(1.7*k)}"/>${S(twist,'gi-ks',.8)}</g><g class="gi-lift"><g class="gi-drop">${cast}${handle}${S(`M0 ${R(yb)}V${R(yt+10*(o.ts||k))}`,'gi-k',1.1)}${tag}</g></g></g></g>`;
+  return `<g class="gi-wt${clay?' gi-wt-if':''}${pretend?' gi-wt-p':''}" data-rd-key="gi-wt-${row.key}" data-gi-weight="${row.key}" data-gi-pts="${row.points||0}" data-gi-live="${o.live?1:0}" data-gi-k="${R(k*100)/100}" data-gi-f="${row.f!=null?Math.round(row.f*1e7)/1e7:''}"${row.f!=null||o.dial?' data-gi-dial="1"':''} transform="translate(${R(o.cx)} ${R(o.ry)})">${hook}<g class="gi-swing" style="transform-origin:0px ${R(14*k)}px"><g class="gi-cordg" style="transform-origin:0px ${R(14*k)}px"><path class="gi-cord gi-k" d="${taut}" data-taut="${taut}" data-slack="${slack}" stroke-width="${R(1.7*k)}"/>${S(twist,'gi-ks',.8)}</g><g class="gi-lift"><g class="gi-drop">${cast}${handle}${S(`M0 ${R(yb)}V${R(yt+10*(o.ts||k))}`,'gi-k',1.1)}${tag}</g></g></g></g>`;
  }
  // The dial's figure: the score in points with its per cent beside it, smaller, and the grade it gives, sized to the tag.
  function dialText(row,f,tw,k,yt){
@@ -986,7 +988,7 @@
   let tabs='';
   for(const b of vm.bands){const x1=X(Math.max(b.lo,lo)),x2=X(Math.min(b.hi,hi));if(x2-x1<5)continue;
    const on=!!vm.need&&vm.need.low===b.lo,dy=on?1.4:0,pts=[[x1+1.2,bot+dy],[x2-1.2,bot+dy],[x2-3.6,bot+tabH+dy],[x1+3.6,bot+tabH+dy]];
-   const letter=x2-x1>=13?T((x1+x2)/2,bot+tabH-4.4+dy,b.letter,10.5,on?'gi-tc gi-lit gi-tab-letter':'gi-t gi-lit gi-tab-letter','middle',700):'';
+   const letter=x2-x1>=13?T((x1+x2)/2,bot+tabH-4.4+dy,b.name??b.letter,10.5,on?'gi-tc gi-lit gi-tab-letter':'gi-t gi-lit gi-tab-letter','middle',700):'';
    const inner=F(p.fill(pts,.9,1.1,.2),on?'gi-tab-on':BAND_CLASS[b.letter]||'gi-band-f')+S(p.path(pts,true,.25),on?'gi-kc':'gi-k',on?1.9:1.15)+letter;
    out.push({kind:'tab',key:'t'+b.letter,x0:x1+1.2,y0:bot,x1:x2-1.2,y1:bot+tabH+dy});
    tabs+=b.lo>0&&b.lo<100?`<g class="gi-band gi-tab" data-gi-band="${b.lo}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${b.lo} and up" style="transform-origin:${R((x1+x2)/2)}px ${R(bot)}px">${inner}</g>`:`<g class="gi-band-static">${inner}</g>`;}
@@ -1070,7 +1072,7 @@
   const groove=S(p.line(a,ty,b,ty,.35),pretend?'gi-kp':'gi-ks',1.6)+S(ticks,pretend?'gi-kp':'gi-kf',1);
   const shape=[[-17.5,ty-9],[17.5,ty-9.4],[17.9,ty+9],[-17.7,ty+9.4]];
   const knob=`<g class="gi-knob2${on?' gi-knob-on':' gi-knob-rest'}${row.restLabel&&!on?' gi-knob-need':''}" style="transform:translateX(${R(kx)}px)">${F(p.fill(shape,1.4,1.8,.2),'gi-shadow')}${F(p.fill(shape,0,0,.15),'gi-knob-paper')}${S(p.path(shape,true,.2),'gi-knob-ink',1.5)}${S(`M-2.2 ${R(ty-4)}v8M2.2 ${R(ty-4)}v8`,'gi-ks gi-knob-grip',1.1)}${T(0,ty+3.9,on?pctText(row.f):row.restLabel||'',knobSize(on?pctText(row.f):row.restLabel||''),'gi-t gi-knob-t','middle',700)}</g>`;
-  s+=`<g class="gi-slide${pretend?' gi-slide-p':''}" role="slider" tabindex="0" aria-label="${row.aria}" aria-valuemin="0" aria-valuemax="100"${on?` aria-valuenow="${Math.round(row.f*100)}"`:''} aria-valuetext="${row.valueText}" data-gi-id="${row.key}" data-gi-pts="${row.points||0}" data-gi-day="${row.pretend?'':row.day}" data-gi-f="${on?Math.round(row.f*1e4)/1e4:''}" data-gi-rest="${R(f*100)/100}" data-gi-a="${R(a)}" data-gi-b="${R(b)}" data-gi-ty="${R(ty)}"><path class="gi-hit" d="M${R(a-18)} ${R(ty-12)}H${R(b+18)}V${R(ty+12)}H${R(a-18)}Z"/>${groove}<path class="gi-slide-fill" d="M${R(a)} ${R(ty)}H${R(on?kx:a)}" stroke-width="3.2"${on?'':' data-gi-off="1"'}/>${knob}</g>`;
+  s+=`<g class="gi-slide${pretend?' gi-slide-p':''}" role="slider" tabindex="0" aria-label="${row.aria}" aria-valuemin="0" aria-valuemax="100"${on?` aria-valuenow="${Math.round(row.f*100)}"`:''} aria-valuetext="${row.valueText}" data-gi-id="${row.key}" data-gi-pts="${row.points||0}" data-gi-day="${row.pretend?'':row.day}" data-gi-f="${on?Math.round(row.f*1e7)/1e7:''}" data-gi-rest="${R(f*100)/100}" data-gi-a="${R(a)}" data-gi-b="${R(b)}" data-gi-ty="${R(ty)}"><path class="gi-hit" d="M${R(a-18)} ${R(ty-12)}H${R(b+18)}V${R(ty+12)}H${R(a-18)}Z"/>${groove}<path class="gi-slide-fill" d="M${R(a)} ${R(ty)}H${R(on?kx:a)}" stroke-width="3.2"${on?'':' data-gi-off="1"'}/>${knob}</g>`;
   out.push({kind:'track',key:'k'+i,x0:a-18,y0:ty-10,x1:b+18,y1:ty+10});
   return `<g class="gi-row${pretend?' gi-row-p':''}${named?' gi-row-named':''}" data-rd-key="gi-row-${row.key}" data-gi-row="${row.key}">${s}</g>`;
  }
@@ -1144,7 +1146,7 @@
   const host=()=>container.closest?.('.rd')||container;
   const off=()=>!!media?.matches||host().dataset?.motionStyle==='off'||host().dataset?.featureMotion==='off';
   let pageDir=0;const watched=new Set();
-   // Everything kept per element is kept weakly (lastApp too, 2026-11-06): a Home render makes a new module each time it
+   // Everything kept per element is kept weakly (lastApp too): a Home render makes a new module each time it
    // comes back, and a Map keyed by the module held every old one with its whole drawing (72 nodes a click, without end).
    const seen=new WeakSet(),
      arrived=new WeakSet(),
@@ -1510,9 +1512,9 @@
      const base=+gh.dataset.giV,g=geometry(d.app),dx=g.bw*(d.gv-base)/(g.hi-g.lo);
      inner.style.transform=`translateX(${R(dx)}px)`;
      const lab=inner.querySelector('.gi-ghost-label');
-     if(lab)lab.textContent=d.gv.toFixed(1);
+     if(lab)lab.textContent=gradeText(d.gv);
    }
-   const to=d.wt.querySelector('.gi-dial-to');if(to)to.textContent=d.gv.toFixed(1);
+   const to=d.wt.querySelector('.gi-dial-to');if(to)to.textContent=gradeText(d.gv);
    // (the answer line is a page layout of its own: it is rewritten some eleven times a second, the knob and the pin every frame)
    if(d.kind==='slide'){
      pinSides(d.app,d.gv);
@@ -1661,7 +1663,7 @@
   // Heard on the document (capture), so a key aimed at the page body (after a click on the room's paper or wall) still
   // reaches the room; the real target comes from the composed path. The Focus room open over the room owns its keys.
   function keydown(e){
-   const t=e.composedPath?.()[0]||e.target;if(dead||host().dataset?.chRoom)return;
+   const t=e.composedPath?.()[0]||e.target;if(dead||e.isComposing||host().dataset?.chRoom)return;
    if(t!==doc.body&&t!==doc.documentElement&&!container.contains(t))return;
    if(e.key==='Escape'&&drag){e.preventDefault();e.stopPropagation();up(null,true);return;}
    // The add row: Escape closes it (never the room under it), Enter in a field adds, the arrows move between categories.

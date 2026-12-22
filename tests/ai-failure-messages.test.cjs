@@ -1,5 +1,5 @@
 'use strict';
-// AI help turned on, things going wrong (stability check 2026-11-14): each stop says what happened in plain words
+// AI help turned on, things going wrong: each stop says what happened in plain words
 // instead of raw browser text, and none of them throws out of the delivery.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const Delivery=require('../extension/ai-delivery-web.js'),DeliveryAPI=require('../extension/ai-delivery-api.js');
@@ -32,7 +32,7 @@ test('the Canvas tab that asked was closed before the chat opened: said so, with
 test('a usage limit with nothing made names the limit and keeps the AI\'s own words',async()=>{
  const exec=async o=>o.func===readStudyBlock?[{result:{status:'provider-error',message:'You\'ve reached',limit:true,text:'You\'ve reached your limit. Try again after 5:00 PM.'}}]:[{result:{status:'sent'}}];
  const out=await deliver({tab:{url:CHAT},receipt:{v:1,tabId:5,origin:'https://chatgpt.com',conversationURL:CHAT,status:'sent',sentAt:99000,at:1000},exec});
- // (job W, 4.0.167: the site's name and its own words, and that nothing more was sent)
+ // (the site's name and its own words, and that nothing more was sent)
  assert.match(out.needsYou.reason,/^ChatGPT says: You've reached your limit\. Try again after 5:00 PM\. Nothing more was sent\. Try again later, or choose another AI in Your AI\.$/);
  assert.equal(out.needsYou.manual,true,'nothing is sent again on its own');
 });

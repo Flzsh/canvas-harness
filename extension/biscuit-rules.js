@@ -164,8 +164,8 @@
     readSync=tier=>JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'biscuit-rules',tier+'.json'),'utf8')),
     reader=read||((tier)=>node?readSync(tier):fetch(root.chrome.runtime.getURL('biscuit-rules/'+tier+'.json')).then(r=>{
     if(!r.ok)throw Error('Pack read failed');
-    return r.json();
-  }));
+    return r.text();
+  }).then(text=>JSON.parse(text)));
   function get(tier='basic'){
     if(!TIERS.includes(tier))tier='basic';
     if(cache.has(tier))return cache.get(tier);

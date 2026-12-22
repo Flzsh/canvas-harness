@@ -50,7 +50,7 @@
  const landStages=(land,more)=>dayStages.map(stage=>({draw:{asset:'land-'+land+'-'+stage},at:{x:0,y:0,w:4096,h:256},when:{time:stage,fade:40,...more}})),
    OWN_CABINS=Object.freeze(['citadel','clouds','grove','mesa','metro','peaks','sea']),
    landPieces=land=>[...landStages(land),...(OWN_CABINS.includes(land)?dayStages.map(stage=>({draw:{asset:'cabin-'+land+'-'+stage},at:'all',when:{time:stage,fade:40}})):[{use:'cabin'}])];
- // seven lands, one a weekday (4.2.2: the deep sea, which had Thursday in odd weeks of the year, is gone; the glass city has every
+ // seven lands, one a weekday (the deep sea, which had Thursday in odd weeks of the year, is gone; the glass city has every
  // Thursday, so no land takes turns by the week any more)
  const landOfDay=day=>weekLands[day]||'';
  const bands=Object.freeze({train:Object.freeze({asset:'poster',box:[4096,512],keep:{x:2000,y:0,w:2096,h:512},text:'auto',
@@ -94,11 +94,15 @@
     }));
   return megaRecords.get(mp.key);
  }
+ // (a file's JSON, parsed here: in Firefox Response.json() answers objects of the page's, slow to read and not ours to change)
+ const parsed=async response=>response?.ok?JSON.parse(await response.text()):null;
  // read(name) -> a Response, for every file a scene's pages read: the store first (only a page of the extension's own sees it;
  // Canvas's page never does), then the package, so a build that carries the files works as before. `base` is the scene's folder;
  // a full address under it is taken as its name.
+ // a page of this extension's own (Chrome's address, or Firefox's)
+ const extensionPage=()=>/^(?:chrome|moz)-extension:$/.test(String(global.location?.protocol));
  function reader(base){
-  const id=/\/themes\/([a-z]+)\/$/.exec(String(base))?.[1],mp=id?MEGAPACK[id]:null,own=String(global.location?.protocol)==='chrome-extension:'&&typeof global.caches?.open==='function';
+  const id=/\/themes\/([a-z]+)\/$/.exec(String(base))?.[1],mp=id?MEGAPACK[id]:null,own=extensionPage()&&typeof global.caches?.open==='function';
   return url=>{
    const name=String(url).startsWith(base)?String(url).slice(String(base).length):String(url),pack=()=>global.fetch(base+name);
    if(!mp||!own||!mp.kind.test(name))return pack();
@@ -164,7 +168,11 @@
  // than the theme's own ink (as a pack's band does, data-theme.js bandWords)
  function bandWords(id,tone){
   if(!tone)return '';const scope='.rd.rd.rd.rd.rd[data-theme-kit="'+id+'"]',ink=tone==='light'?'#FBF8F1':'#1F1D1A',back=tone==='light'?'21,19,15':'255,253,248';
-  return '\n'+scope+' :is(.rd-workspace-heading,.rd-course-heading) :is(h1,.rd-heading-date,.rd-heading-detail){color:'+ink+'!important;text-shadow:0 1px 2px rgba('+back+',.8),0 0 18px rgba('+back+',.85)!important;}'+scope+' .rd-course-heading::before{background:radial-gradient(closest-side,rgba('+back+',.5),rgba('+back+',0))!important;}';
+  return '\n'+scope+' :is(.rd-workspace-heading,.rd-course-heading) :is(h1,.rd-heading-date,.rd-heading-detail){color:'+ink+'!important;text-shadow:0 1px 2px rgba('+back+',.8),0 0 18px rgba('+back+',.85)!important;}'+scope+' .rd-course-heading::before{background:radial-gradient(closest-side,rgba('+back+',.5),rgba('+back+',0))!important;}'
+   // (where the course list is a switch under the greeting, a narrow window or half of the desk, the switch takes the
+   //  greeting's tone too: under the night cabin it stood in the theme's dark ink on the dark picture. Its opened list
+   //  is the browser's own light box, so the rows keep dark ink.)
+   +scope+' .rd-course-heading .rd-course-select select{color:'+ink+'!important;text-shadow:0 1px 2px rgba('+back+',.8),0 0 18px rgba('+back+',.85)!important;}'+scope+' .rd-course-heading .rd-course-select option{color:#1F1D1A!important;text-shadow:none!important;}';
  }
  /* The band that travels (Soul Passage). ride.json in the scene's folder says what the band's pictures are made of.
     A land is a set of strips, each joining itself end to end and passing at its own speed (far slow, near fast).
@@ -362,14 +370,14 @@
   return Object.keys(out).length?out:null;
  }
  const TRAVEL=Object.freeze({base:4.346,power:.95,brake:.8,least:1.5,amax:3.5,top:12,step:1/30,push:.35,let:.22,surge:5.5,spring:[.8,.95]});
- /* (4.0.169) The shape of a change, from where the train is (speed v0, acceleration a0) to a new speed v1 over T seconds: a push
+ /* The shape of a change, from where the train is (speed v0, acceleration a0) to a new speed v1 over T seconds: a push
     (the first `push` s, at most three tenths of the change: the acceleration rises from what it was to its peak A), then
     - to a moving speed: a fall of the acceleration that eases out at the new speed ((1-w)^3 (1+3w) of the peak, w the share of
       what is left: the speed comes most of the way early, the end is gentle);
     - to a stand: a nearly steady braking ((1-.2w) of the peak) that lets go only in about the last `let` s ((1-w^m)): the
       deceleration is still more than half its peak a quarter of a second before the stand, so the stand is a small jolt.
     The peak is what makes the change come out right; speed and acceleration are continuous, the jerk may jump. */
- // (4.0.170) how much of a layer's motion blur is drawn: as far as it moves on the canvas in a sixtieth of a second, faded in
+ // how much of a layer's motion blur is drawn: as far as it moves on the canvas in a sixtieth of a second, faded in
  // between 1 and 3 screen px (canvas px / dpr) so it never switches on at once
  const blurOf=(px,dpr)=>{const d=dpr>0?dpr:1,u=Math.min(1,Math.max(0,(px/d-1)/2));return px>0?px*u*u*(3-2*u):0;};
  function shapeOf(v0,a0,v1,T){
@@ -419,7 +427,7 @@
   const s=travelAt(p,now);v1=Math.min(TRAVEL.top,Math.max(0,Number(v1)||0));
   const steady=[v1,now,s.x,s.r];if(atOnce)return steady;
   const near=Math.abs(v1-s.v)<1e-6&&Math.abs(s.a)<1e-6;if(near)return steady;
-  // (as long as the change is felt, at least `least` s (4.0.173: Stopped to Slow 1.5 s, Slow to Cruise 1.85, Cruise to Fast 4,
+  // (as long as the change is felt, at least `least` s (Stopped to Slow 1.5 s, Slow to Cruise 1.85, Cruise to Fast 4,
   // Stopped to Cruise 3.1), braking a fifth quicker (Fast to Stopped 5.5 at most))
   const felt=Math.abs(Math.log((v1+1)/(s.v+1)));let T=(v1<s.v?TRAVEL.brake:1)*Math.max(TRAVEL.least,TRAVEL.base*felt**TRAVEL.power)+Math.abs(s.a)*.3;
   // (longer while the curve would pass its bounds: too hard an acceleration, a dip below a stand, a swing past the new speed)
@@ -666,8 +674,8 @@
    sim.memo.set(key,y);return y;
   }
   // a piece's numbers at a moment, as its kind moves it (the format is pieceRaw's)
-  // (4.2.9) THE ROOM AT A STAND. With the train stopped nothing rode the rail and the room stood dead still (the owner: "when the
-  // train is stopped there is no animation"). At a stand what hangs stirs in the room's own air, slowly, each thing at its own
+  // THE ROOM AT A STAND. With the train stopped nothing rode the rail and the room stood dead still (with the
+  // train stopped, nothing moved). At a stand what hangs stirs in the room's own air, slowly, each thing at its own
   // rate and by how lightly it hangs; what is soft bends a little, link after link; the cat goes on breathing. It fades out as the
   // train gathers speed (by a quarter of Cruise the ride has it alone) and comes back as it stands. Degrees, added to the ride's.
   const IDLE=new Map();
@@ -697,7 +705,7 @@
   const thumpAt=(sim,t)=>{let y=0;for(const [ta,amp]of sim.axles){const u=(t-ta)/1000;if(u<=0)break;if(u>1.5)continue;y+=amp*Math.exp(-u/.075)*Math.sin(PI2*8.5*u);}return y;};
   const tidesAt=(list,r)=>{let y=0;for(const [a,turns,p]of list)y+=a*Math.sin(PI2*turns/ride.P*r+p);return y;};
   const noiseAt=t=>{const s=t/1000;return .5*Math.sin(PI2*11.3*s+2*Math.sin(.7*s))+.3*Math.sin(PI2*13.7*s+1.3)+.2*Math.sin(PI2*9.1*s+3*Math.sin(.31*s));};
-  // (4.0.170) The world outside is one rigid thing that barely moves: every layer of it (in the window and under the room: far,
+  // The world outside is one rigid thing that barely moves: every layer of it (in the window and under the room: far,
   // near, bridge, their particles and sprites) takes exactly the same displacement, in its own units (o.amp/1.7 of the band's art
   // px); no tilt, no bounce. Across: only the push of the train's acceleration, on a critically damped spring (no overshoot, no
   // rebound). Up and down: the joints' knocks and the rumble at speed, small, nothing at a stand; a floating land's slow heave (at
@@ -820,14 +828,14 @@
      lit(suns.get(name));
    else if(lived?.has?.('sun:'+name)){
      suns.set(name,null);
-     Promise.resolve().then(()=>read(base+'sun-'+name+'.json')).then(r=>r?.ok?r.json():null).then(json=>{const s=sunOf(json);suns.set(name,s);lit(s);},()=>lit(null));
+     Promise.resolve().then(()=>read(base+'sun-'+name+'.json')).then(parsed).then(json=>{const s=sunOf(json);suns.set(name,s);lit(s);},()=>lit(null));
    }
    else{suns.set(name,null);lit(null);}
 const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.stringify(next)===JSON.stringify(rail))return;rail=next;railRun(true);};
    if(lives.has(name)){use(lives.get(name));return;}
    if(!lived?.has?.(name)){lives.set(name,null);use(null);return;}
    lives.set(name,null);
-   Promise.resolve().then(()=>read(base+'live-'+name+'.json')).then(r=>r?.ok?r.json():null).then(json=>{const live=liveOf(json);lives.set(name,live);use(live);},()=>use(null));
+   Promise.resolve().then(()=>read(base+'live-'+name+'.json')).then(parsed).then(json=>{const live=liveOf(json);lives.set(name,live);use(live);},()=>use(null));
   }
   // (epoch: this document's clock at the moment the band's own page began, when the band runs in a page of its own; else 0)
   let epoch=0;
@@ -899,7 +907,7 @@ const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.st
   function pieceFrames(i,f=1){const [list,format]=kept('piece'+i,()=>pieceRaw(i));return kept('piece'+i+'@'+f,()=>list.map(o=>({offset:o.offset,...format(o.v,f)})));}
   function load(){
    if(state)return;state='loading';
-   Promise.resolve().then(()=>read(base+file)).then(response=>{if(!response?.ok)throw Error('missing '+file);return response.json();}).then(json=>{
+   Promise.resolve().then(()=>read(base+file)).then(response=>{if(!response?.ok)throw Error('missing '+file);return parsed(response);}).then(json=>{
      if(!json?.lands||!Array.isArray(json.pieces)||!json.ride||!Array.isArray(json.box)||!Array.isArray(json.sheet))throw Error('ride');
      const made=makeRide(json.ride);
      if(!(made.P>0)||!Number.isFinite(made.shake(1)))throw Error('ride');
@@ -1478,7 +1486,7 @@ const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.st
     let name='',most=0,light=0;const strength={morning:.24,noon:.3,sunset:.34};
     for(const w of wanted){const m=/^land-([a-z]+)-([a-z]+)$/.exec(w.id);if(!m)continue;if(w.alpha>=most){most=w.alpha;name=m[1];}light+=w.alpha*(strength[m[2]]||0);}
     ride.floor(stage,name,ride.moving?Math.min(.4,light):0);
-    // a land without a day (`night` in its entry; none since 4.2.2, when the deep sea left): the room answers it (theme.css, data-mood)
+    // a land without a day (`night` in its entry; none since the deep sea left): the room answers it (theme.css, data-mood)
     {const mood=rooms.train?.pages?.[name]?.night?'deep':null;if(stage.getAttribute('data-mood')!==mood){if(mood)stage.setAttribute('data-mood',mood);else stage.removeAttribute('data-mood');}}
     // the stage of the day the band is in now (the cabin most present), for the page under it
     on.stage?.(stageOf(wanted));
@@ -1540,16 +1548,21 @@ const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.st
     band's page answers when it is laid (placed), with the tone under the greeting, the stage of the day, or a failure.
     Nothing goes to the frame before its page says it is ready; a page that never answers leaves the poster. The motifs
     on the course cards ride here, in this page (they are part of it), on the same ride. */
+ // -> {words: the band's own words, stageAt(env): the stage of the day they give at that moment, or null}
+ function hourWords(raw){
+  const K=global.ReserveBandKit;
+  let words=null;
+  try{words=K?.clean&&raw?K.clean(raw,{picture:value=>typeof value?.asset==='string'?{asset:value.asset}:null,image:asset=>/^[a-z0-9-]{1,64}$/.test(asset)}).band:null;}catch{words=null;}
+  return {words,stageAt:env=>{
+    if(!words||!K?.resolve)return null;
+    try{return stageOf((K.resolve(words,env).pieces||[]).map(piece=>({id:piece.draw?.[0]?.asset||'',alpha:piece.presence??1})));}catch{return null;}
+  }};
+ }
  function frameBand(doc,base,origin,page,rideFile,on,raw,lived){
   const node=doc.createElement('div'),frame=doc.createElement('iframe'),ride=rideFile?bandRide(doc,base,rideFile,lived):null,K=global.ReserveBandKit;
   // the stage of the day by the band's own words and the clock (known here at once; the band's page says the same when
   // it is laid)
-  let words=null;
-  try{words=K?.clean&&raw?K.clean(raw,{picture:value=>typeof value?.asset==='string'?{asset:value.asset}:null,image:asset=>/^[a-z0-9-]{1,64}$/.test(asset)}).band:null;}catch{words=null;}
-  const stageAt=env=>{
-    if(!words||!K?.resolve)return null;
-    try{return stageOf((K.resolve(words,env).pieces||[]).map(piece=>({id:piece.draw?.[0]?.asset||'',alpha:piece.presence??1})));}catch{return null;}
-  };
+  const {words,stageAt}=hourWords(raw);
   node.className='tk-band';
   node.setAttribute('aria-hidden','true');
   frame.className='tk-frame';
@@ -1680,7 +1693,7 @@ const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.st
   }
   function blobOf(name){
     const mp=MEGAPACK[/\/themes\/([a-z]+)\/$/.exec(String(base))?.[1]];
-    if(!mp||!mp.kind.test(name)||String(global.location?.protocol)!=='chrome-extension:'||typeof global.caches?.open!=='function'||typeof URLs?.createObjectURL!=='function')return null;
+    if(!mp||!mp.kind.test(name)||!extensionPage()||typeof global.caches?.open!=='function'||typeof URLs?.createObjectURL!=='function')return null;
    if(!blobs.has(name))
      blobs.set(
        name,
@@ -1929,7 +1942,7 @@ const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.st
   node.setAttribute('aria-valuemin','0');
   node.setAttribute('aria-valuemax',String(most));
   node.hidden=true;node.append(plate,...lit,knob);for(const n of [plate,knob,...lit])n.style.backgroundImage='url("'+base+'lever.webp")';node.style.setProperty?.('--tk-grow',String(spec.grow));
-  // (4.2.9) the docked copy: a small dark laptop lid in the window's lower left corner with the same screen on it; it grows from that corner
+  // the docked copy: a small dark laptop lid in the window's lower left corner with the same screen on it; it grows from that corner
   if(dock){
     Object.assign(node.style,{
       position:'fixed',
@@ -2053,7 +2066,15 @@ const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.st
      if(node.hidden)node.hidden=false;
      if(dock)node.style.display=away?'block':'none';
    },
-   // (the docked copy is there only while the cabin's own control is out of sight)
+   // (free: a press on its middle reaches it: nothing of the page that takes presses, no panel and no course, lies over it there)
+   free(){
+     const r=node.hidden?null:node.getBoundingClientRect?.();
+     if(!r||!(r.width>0)||typeof root?.elementsFromPoint!=='function')return true;
+     const clientX=r.left+r.width/2,clientY=r.top+r.height/2,v=doc.documentElement;
+     if(clientX<0||clientY<0||clientX>=(v?.clientWidth||0)||clientY>=(v?.clientHeight||0))return true;
+     return reach({target:null,clientX,clientY});
+   },
+   // (the docked copy is there only while the cabin's own control is out of sight, or lies under the page's things)
    away(on){away=!!on;if(dock)node.style.display=away&&!node.hidden?'block':'none';},
    hide(){
      if(!node.hidden)node.hidden=true;
@@ -2266,7 +2287,7 @@ backdrop();
 // it has moved on they drift slowly back to their places (no spring, no wobble: most of the way back in about 3 x
 // EASE_BACK seconds). A grid of offsets (CELL px) is stepped at 60 Hz; only the cells near a moving pointer or still
 // settling are visited, and nothing at all is computed once everything is still. A star is drawn at its place plus the
-// offset there. The dashboard supplies normalized pointer coordinates. The reach is 46 px (2026-11-09: the stars are
+// offset there. The dashboard supplies normalized pointer coordinates. The reach is 46 px (the stars are
 // pulled from further away; it was 20): the pull falls off smoothly, so stars far from the pointer barely move.
 const CELL = 10, GOX = 4400, GW = Math.ceil((W + GOX) / CELL) + 2, GH = Math.ceil(H / CELL) + 2, FX = new Float32Array(GW * GH), FY = new Float32Array(GW * GH);
 const DRAG = .38, REACH = 46, MAXOFF = 22, EASE_BACK = 1.2, SETTLE = 1 - Math.exp(-1 / (60 * EASE_BACK));   // how much of the pointer's step a star follows, its reach (px), the most a star is moved, and how slowly it returns
@@ -2711,7 +2732,23 @@ function frame(t, advance = true) {
   else if(media){media.muted=true;media.loop=true;media.playsInline=true;media.autoplay=false;media.preload='none';media.poster=base+'poster.jpg';}
   if(media)sky.append(media);
   sky.append(poster);
-  let band=null,broken=false,minute=0,bandWide=0,tone='',light=null,lightInView=true,floorY=0,page=null,pageFell=false,lever=null,dock=null,dockWatch=null,travel=[1,0,0,0];
+  let band=null,
+    broken=false,
+    minute=0,
+    bandWide=0,
+    tone='',
+    light=null,
+    lightInView=true,
+    floorY=0,
+    page=null,
+    pageFell=false,
+    lever=null,
+    leverOut=false,
+    leverUnder=false,
+    leverKey='',
+    dock=null,
+    dockWatch=null,
+    travel=[1,0,0,0];
   const origin=banded?frameOrigin(base):'';
   // (a band's words over its picture: the greeting turned light or dark, bandWords)
   const style=banded?doc.createElement('style'):null;
@@ -2738,7 +2775,7 @@ function frame(t, advance = true) {
      const scope=rd.getRootNode?.(),within=scope&&typeof scope.querySelectorAll==='function'?scope:rd;
      // (where the desk starts in the page, not on the screen: with the courses as the dock or across the top, Home scrolls
      //  inside its work area under a band that stays; read while scrolled, the band shrank by the scroll at the next
-     //  render, e.g. on selecting a row further down, and grew back on the next render at the top, owner 2026-11-16)
+     //  render, e.g. on selecting a row further down, and grew back on the next render at the top)
      for(const el of within.querySelectorAll(BAND)){
        const r=el.getBoundingClientRect?.();
        if(!r||!(r.width>200))continue;
@@ -2758,11 +2795,13 @@ function frame(t, advance = true) {
   // ---- a band sky (bands): its words, its frame, the room under it (rooms), the lever, the clock
   function syncStyle(){if(!style)return;const css=bandWords(id,tone);if(style.textContent!==css)style.textContent=css;}
   const modeOf=()=>['light','dark'].includes(options.theme)?options.theme:rd.getAttribute('data-theme')==='dark'?'dark':'light';
+  // the words that head the page: the heading, or the course menu where that stands for it (a side of Split, a narrow window)
+  function headline(){const h=rd.querySelector('.rd-workspace-heading h1')||rd.querySelector('.rd-course-heading h1'),r=h?.getBoundingClientRect?.();return r&&r.width<2&&rd.querySelector('.rd-course-heading>.rd-course-select select')||h;}
   // the greeting's box on the band, in the dashboard's own pixels (the sky starts at its top left)
   function greeting(){
    try{
     const at=rd.getBoundingClientRect?.();if(!at)return null;let box=null;
-    for(const el of [rd.querySelector('.rd-workspace-heading h1')||rd.querySelector('.rd-course-heading h1'),rd.querySelector('.rd-heading-date')]){
+    for(const el of [headline(),rd.querySelector('.rd-heading-date')]){
      if(!el)continue;let r=null;try{const range=doc.createRange?.();if(range){range.selectNodeContents(el);r=range.getBoundingClientRect?.();}}catch{r=null;}
      if(!r||!(r.width>0&&r.height>0))r=el.getBoundingClientRect?.();if(!r||!(r.width>0&&r.height>0))continue;
      box=box?{l:Math.min(box.l,r.left),t:Math.min(box.t,r.top),r:Math.max(box.r,r.right),b:Math.max(box.b,r.bottom)}:{l:r.left,t:r.top,r:r.right,b:r.bottom};
@@ -2799,6 +2838,32 @@ function frame(t, advance = true) {
    },after);
   }
   disposers.push(()=>{if(mending){global.clearTimeout(mending);mending=0;}if(mended){global.clearTimeout(mended);mended=0;}});
+  // the moment a band is asked for: the clock's, or the chosen look's
+  function envOf(ratio,now=new global.Date(),mode=modeOf()){
+   const env={
+     mode,
+     hour:mode==='dark'&&rides[id]?1:now.getHours()+now.getMinutes()/60,
+     month:now.getMonth()+1,
+     day:now.getDay(),
+     week:global.ReserveBandKit?.week?.(now)??1,
+     ratio
+   };
+   if(look){if(look.day!==null)env.day=look.day;if(look.hour!==null&&mode!=='dark')env.hour=look.hour;}
+   // (a land without a day: while it passes, the band is asked for its night at every hour, as Dark is: the lamps-on room, no
+   // daylight through its panes, the land's own dark. No land asks for it now; the deep sea did)
+   if(rides[id]){const here=landOfDay(env.day),table=rooms[id]?.pages;if(table&&Object.hasOwn(table,here)&&table[here]?.night)env.hour=1;}
+   return env;
+  }
+  // The stage of the day on the dashboard from the first moment the scene is on, as its land is (wear, below): the page's ground and
+  // the words on it are the hour's own before the band is measured and laid. And the ground's own fade from one hour to the next
+  // (the scene's stylesheet) is there only once the scene has stood for a moment (data-ground-live, scene-themes.css): at each
+  // opening of Home the page went from day to night in front of the student.
+  let hourly=null,standing=0;
+  function firstHour(){
+   if(!rides[id]||rd.hasAttribute('data-band-stage'))return;
+   try{hourly||=hourWords(bands[id]);const stage=hourly.stageAt(envOf(3));if(stage)rd.setAttribute('data-band-stage',stage);}catch{}
+  }
+  disposers.push(()=>{if(standing){global.clearTimeout(standing);standing=0;}rd.removeAttribute('data-ground-live');});
   // a band sky: the pictures for this minute, fitted to the band; nothing is read for a hidden or scrolled-away page. The band
   // runs in its own page, in a frame (frameBand); laid in this page (skyBand) only while this build carries its pictures.
   function syncBand(){
@@ -2818,20 +2883,9 @@ function frame(t, advance = true) {
    const now=new global.Date(),mode=modeOf(),view={w:bandWide,h:(bandPx||330)+28};
    let nth=0;for(const icon of icons.values())band.rider?.(icon,['plant','lamp'].includes(icon.dataset.motif)?'sway':'hop',nth++);
    // (Dark, chosen by the student, is the night carriage at every hour: a band that travels is asked for its night)
-   const env={
-     mode,
-     hour:mode==='dark'&&rides[id]?1:now.getHours()+now.getMinutes()/60,
-     month:now.getMonth()+1,
-     day:now.getDay(),
-     week:global.ReserveBandKit?.week?.(now)??1,
-     ratio:view.w/view.h
-   },
+   const env=envOf(view.w/view.h,now,mode),
      swap=rd.getAttribute('data-graphics')==='low',
      awake=animated()&&(!!rides[id]||!rd.hasAttribute?.('data-art-rest'));   // (a band that travels keeps travelling through the dashboard's idle rest: its land is a place to sit and look at)
-   if(look){if(look.day!==null)env.day=look.day;if(look.hour!==null&&mode!=='dark')env.hour=look.hour;}
-   // (a land without a day: while it passes, the band is asked for its night at every hour, as Dark is: the lamps-on room, no
-   // daylight through its panes, the land's own dark. No land of 4.2.2 asks for it; the deep sea did)
-   if(rides[id]){const here=landOfDay(env.day),table=rooms[id]?.pages;if(table&&Object.hasOwn(table,here)&&table[here]?.night)env.hour=1;}
    band.show(
      env,
      view,
@@ -2925,7 +2979,7 @@ function frame(t, advance = true) {
      // (in the wall's layer: after the band, before the page's things)
      if(lever.node.parentNode!==rd){if(typeof sky.after==='function'&&sky.parentNode===rd)sky.after(lever.node);else rd.append(lever.node);}
      lever.place({x:box.left-at.left+seen.fit.x,y:box.top-at.top+seen.fit.y,k:seen.fit.w/room.box[0]},rd.getAttribute('data-theme')==='dark'?'night':rd.getAttribute('data-band-stage')||'noon');placed=true;
-     // (4.2.9) the same control within reach: the laptop is in the cabin, at the top of the page; once it has scrolled out of sight a
+     // the same control within reach: the laptop is in the cabin, at the top of the page; once it has scrolled out of sight a
      // small copy of its screen stands in the window's lower left corner, laid over the page itself (the dashboard's root holds what
      // is fixed inside it to itself). Both move together.
      if(!dock){
@@ -2933,9 +2987,16 @@ function frame(t, advance = true) {
        dock.set(lever.at,true);
        (typeof root?.append==='function'?root:rd).append(dock.node);
       if(typeof global.IntersectionObserver==='function'){
-        try{dockWatch=new global.IntersectionObserver(list=>{for(const e of list)dock?.away(!e.isIntersecting);});dockWatch.observe(lever.node);}catch{dockWatch=null;}
+        try{
+          dockWatch=new global.IntersectionObserver(list=>{for(const e of list)leverOut=!e.isIntersecting;dock?.away(leverOut||leverUnder);});
+          dockWatch.observe(lever.node);
+        }catch{dockWatch=null;}
       }}
      dock.place({x:0,y:0,k:1.2},rd.getAttribute('data-theme')==='dark'?'night':rd.getAttribute('data-band-stage')||'noon');
+     // (in a narrow window the courses lie over the laptop, and no press could reach it: the small copy is there then
+     //  too. Asked again only when the laptop, the window or the page's tab is another)
+     const at2=[lever.node.style.left,lever.node.style.top,Math.round(at.width),Math.round(at.top),rd.getAttribute('data-workspace'),rd.getAttribute('data-course-navigation')].join(' ');
+     if(at2!==leverKey){leverKey=at2;leverUnder=!lever.free();dock.away(leverOut||leverUnder);}
     }
     const paged=m&&room.pages&&Object.hasOwn(room.pages,m.land)?room.pages[m.land]:null;
     if(paged&&box&&box.height>0&&m.fit.w>0){
@@ -3053,29 +3114,41 @@ function frame(t, advance = true) {
    if(rd.getAttribute('data-theme-kit')!==id)rd.dataset.themeKit=id;
    // (a room's land is worn in the same task as the theme, so its kit is there from the first frame)
    if(rooms[id]?.pages&&!rd.hasAttribute('data-page-land'))wear(landNow());
+   firstHour();if(banded&&sheetReady&&!standing)standing=global.setTimeout(()=>{if(!dead)rd.setAttribute('data-ground-live','');},2500);
    if(sheetReady&&!rd.hasAttribute('data-theme-kit-ready'))rd.setAttribute('data-theme-kit-ready','');
    restMirror();
    // put back only when it is gone: moving a frame reloads it (and its whole sky)
    if(sky.parentNode!==rd){rd.prepend(sky);skyAnimator?.resize();}
    measureBand();
    if(frames){if(frames.canvas.parentNode!==rd)rd.append(frames.canvas);frames.dirty();}
-   const arts=[...rd.querySelectorAll('.rd-rail-art')],present=new Set(arts);
+   // One course, one picture: by the course's place among all the person's courses (dashboard.js writes them on the root),
+   // so the rail, the rows and every side of Split deal the same one, today and tomorrow, wherever its card is moved.
+   // What is being carried is a copy, and keeps the picture it was copied with.
+   const known=(rd.getAttribute('data-courses-known')||'').split(',');
+   const courseOf=el=>el.getAttribute('data-art-course')||el.closest('[data-arrange-course]')?.getAttribute('data-arrange-course')||'';
+   const dealtTo=(el,index)=>{const key=courseOf(el),at=key?known.indexOf(key):-1;return (at<0?index:at+1)%6;};
+   const arts=[...rd.querySelectorAll('.rd-rail-art')].filter(el=>!el.closest('.rd-lift-ghost')),present=new Set(arts);
    for(const [art,icon]of icons)if(!present.has(art)){icon.remove();icons.delete(art);}
    arts.forEach((art,index)=>{
-    const motif=motifs[id][index%6];let icon=icons.get(art);
+    const motif=motifs[id][dealtTo(art,index)];let icon=icons.get(art);
     if(!icon){icon=doc.createElement('img');icon.className='tk-icon';icon.alt='';icons.set(art,icon);}
     if(icon.dataset.motif!==motif){icon.dataset.motif=motif;icon.setAttribute('src',base+'icon-'+motif+'.png');}
     if(icon.parentNode!==art)art.append(icon);
    });
    // the small drawings elsewhere (an empty state's picture, a module's badge) wear the theme's pictures too: the theme's
    // showpiece for an empty state, the others in turn; the drawing itself stays, hidden while the theme is on
-   const smalls=[...rd.querySelectorAll('svg.rd-mini')].filter(svg=>!svg.closest('.rd-rail-art')),keep=new Set(smalls);
+   // (Soul Passage has no pictures of its own here: the course's own drawing stays. Both were hidden, which left a hole
+   //  beside Materials and in every message row.)
+   const smalls=id==='train'?[]:[...rd.querySelectorAll('svg.rd-mini')].filter(svg=>!svg.closest('.rd-lift-ghost,.rd-rail-art')),keep=new Set(smalls);
    for(const [svg,icon]of minis)if(!keep.has(svg)){icon.remove();minis.delete(svg);}
    smalls.forEach((svg,index)=>{
-    const empty=!!svg.closest('.rd-empty-art'),motif=motifs[id][empty?2:(index+3)%6];let icon=minis.get(svg);
+    const empty=!!svg.closest('.rd-empty-art'),motif=motifs[id][empty?2:dealtTo(svg,index+3)];let icon=minis.get(svg);
     if(!icon){icon=doc.createElement('img');icon.className='tk-icon tk-mini';icon.alt='';minis.set(svg,icon);}
     if(icon.dataset.motif!==motif){icon.dataset.motif=motif;icon.setAttribute('src',base+'icon-'+motif+'.png');}
-    const box=svg.getBoundingClientRect?.();if(box?.width){icon.style.width=box.width+'px';icon.style.height=box.height+'px';}
+    // (a drawing that is hidden just now has no size to give: its picture is a row drawing's size until it has one,
+    //  never the picture's own full size)
+    const box=svg.getBoundingClientRect?.();
+    if(box?.width){icon.style.width=box.width+'px';icon.style.height=box.height+'px';}else if(!icon.style.width){icon.style.width='22px';icon.style.height='22px';}
     if(icon.nextSibling!==svg)svg.before(icon);
    });
    for(const el of lens.keys())if(!rd.contains(el))restoreLens(el);

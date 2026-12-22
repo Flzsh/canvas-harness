@@ -1,5 +1,5 @@
 'use strict';
-// Owner, 2026-10-26: instructions for one card or for all cards, carried through future AI, and the student sees all of
+// Instructions for one card or for all cards, carried through future AI, and the student sees all of
 // them. Notes are saved with the account's study cards; each help gets the ones that apply to it.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const UI=require('../extension/study-ui.js'),S=require('../extension/study-prompts.js'),{storage}=require('./study-fixture.cjs');

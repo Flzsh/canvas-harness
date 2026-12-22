@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createClient}=require('../extension/api.js');
 const {createStore,validateBackup}=require('../extension/storage.js');
-const response=data=>({ok:true,status:200,headers:{get:k=>k==='content-type'?'application/json':null},json:async()=>data});
+const response=data=>({ok:true,status:200,headers:{get:k=>k==='content-type'?'application/json':null},text:async()=>JSON.stringify(data)});
 const memory=()=>{const data={};return {read:async k=>structuredClone(data[k]),write:async(k,v)=>{await new Promise(r=>setTimeout(r,2));data[k]=structuredClone(v);}};};
 test('separate stores serialize fresh reads so independent tab edits survive',async()=>{
  const adapter=memory(),a=createStore({accountId:'1',adapter}),b=createStore({accountId:'1',adapter});await Promise.all([a.load(),b.load()]);

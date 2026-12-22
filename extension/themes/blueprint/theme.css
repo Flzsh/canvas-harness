@@ -118,5 +118,5 @@
    panel's frame by --rd-panel-grow), so a row of modules reads as one row of panels */
 .rd[data-theme-kit] .rd-main.rd-desk > .rd-widget::before{bottom:calc(-18px - var(--rd-panel-grow,0px))!important}
 /* the dock's cards: the frame's wide border left the card's inner paper as a bar across the words; the frame's own fill
-   is the card (2026-11-06) */
+   is the card */
 .rd[data-theme-kit] .rd-dock-card>.rd-frame::before{display:none!important}

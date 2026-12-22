@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{req,ext}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-09: a Refresh that Canvas failed never showed as failed. The session resolves a failed refresh with null, so the
 // dashboard's "Refresh failed" status (the refresh button's red mark and "click to try again") was never reached.
 const user={id:'7'},snapshot=()=>({user,origin:'https://school.instructure.com',courses:[],assignments:[],fetchedAt:new Date().toISOString()});

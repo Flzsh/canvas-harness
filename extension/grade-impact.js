@@ -1,8 +1,9 @@
 /*! @preserve Canvas Harness original creator: Flzsh. Project: org.flzsh.canvas-harness. Third-party components retain their respective attribution. */
 // Adapted from Gary Wu's pull request #46 to Canvas Harness.
-// The model and its refusals are Gary's arithmetic, unchanged in meaning: every estimate must reproduce Canvas's own
-// current score first, and anything Canvas does that this cannot copy (periods, drop rules, overrides, extra credit,
-// hidden or unposted grades) refuses instead of guessing. What is new is the weighing room (a course opened on the
+// The model is Gary's arithmetic: every estimate must reproduce Canvas's own current score first, and anything Canvas
+// does that this cannot copy (periods, drop rules, overrides, hidden final grades) refuses instead of guessing. One
+// thing changed since: a mark is now counted exactly as Canvas's own total counts it (lib/grade_calculator.rb), so a
+// course with a letter or complete/incomplete mark, a resubmission, extra credit or an unposted mark is weighed too. What is new is the weighing room (a course opened on the
 // Grades page) and its Home module; their drawings and motion live in grade-impact-art.js.
 (function(root){
  'use strict';
@@ -10,12 +11,11 @@
  const REASONS={
    hidden:'Hidden by Canvas',
    period:'Grading periods unsupported',
-   baseline:'Canvas grade unavailable',
+   baseline:'Canvas grade unavailable',over:'Canvas grade is over 100%',
    metadata:'Canvas grading settings unavailable',
    data:'Incomplete grading data',
    rules:'Assignment group rules unsupported',
-   extra:'Extra credit unsupported',
-   submission:'Submission grading unsupported',
+   submission:'A mark Canvas sent cannot be read',
    mismatch:'Canvas grade does not match'
  };
  // The bar's letter bands. Canvas's own letter for the course is shown as Canvas reports it; these are only the scale.
@@ -47,7 +47,7 @@
    if(period(course))return 'period';
    if(course.scoreScope!=='overall')return 'metadata';
    const score=number(course.score);
-   return score===null||score<0||score>100?'baseline':null;
+   return score===null||score<0?'baseline':score>100?'over':null;
  }
  function empty(reason){return {supported:false,reason,current:null,upcoming:[],impact:()=>null,project:()=>null};}
  function trusted(m,score){
@@ -65,7 +65,8 @@
   const enrollments=course.enrollments.filter(row=>record(row)&&['StudentEnrollment','student'].includes(row.type)&&(row.user_id==null||id(row.user_id)===accountId));
   if(enrollments.length!==1)return empty('baseline');
   const enrollment=enrollments[0],baseline=number(enrollment.computed_current_score);
-  if(baseline===null||baseline<0||baseline>100)return empty('baseline');
+  if(baseline===null||baseline<0)return empty('baseline');
+  if(baseline>100)return empty('over');
   if(enrollment.override_score!=null||enrollment.override_grade!=null)return empty('metadata');
   if(!Array.isArray(data.groups)||!Array.isArray(data.assignments))return empty('data');
   const weighted=course.apply_assignment_group_weights,groups=[],byGroup=new Map(),seen=new Set(),upcoming=[];
@@ -89,18 +90,20 @@
    if(a.published===false||a.workflow_state==='deleted'||a.omit_from_final_grade===true||a.grading_type==='not_graded')continue;
    if(a.grading_period_id!=null||a.in_closed_grading_period===true)return empty('period');
    const group=groups[index];if(weighted&&group.weight===0)continue;
-   const s=a.submission,points=number(a.points_possible);
+   // (Canvas reads an assignment with no points set as worth 0)
+   const s=a.submission,points=a.points_possible==null?0:number(a.points_possible);
    if(!record(s)||points===null||points<0||s.user_id!=null&&id(s.user_id)!==accountId||s.assignment_id!=null&&id(s.assignment_id)!==assignmentId)return empty('data');
    if(s.excused===true)continue;
-   if(!['points','percent'].includes(a.grading_type)||a.anonymous_grading===true||a.moderated_grading===true||s.hidden===true||s.grade_matches_current_submission===false)
-     return empty('submission');
-   const score=number(s.score);
-   if(s.score!=null||s.workflow_state==='graded'){
-    if(score===null||score<0||s.workflow_state!=='graded'||s.posted_at===null)return empty('submission');
-    if(score>points)return empty('extra');
+   // A mark counts as Canvas's own total counts it: whatever the grading type (a letter or a complete/incomplete mark
+   // is kept as points), also after a resubmission and above full marks. Canvas leaves out a mark that is not posted
+   // and a quiz still waiting for review, so they are left out here. The sum is then held against Canvas's own
+   // current score (trusted, below): if the two differ, the course is refused.
+   if(s.score!=null){
+    const score=number(s.score);
+    if(score===null||score<0)return empty('submission');
+    if(s.posted_at===null||s.hidden===true||s.workflow_state==='pending_review')continue;
     group.earned+=score;group.possible+=points;continue;
    }
-   if(!['unsubmitted','submitted','pending_review'].includes(s.workflow_state))return empty('submission');
    if(points===0||s.submitted_at||s.workflow_state!=='unsubmitted')continue;
    const due=own(s,'cached_due_date')?s.cached_due_date:a.due_at;
    upcoming.push({
@@ -113,6 +116,7 @@
    });
   }
   // One or more hypothetical scores at once (what-ifs stack); each override adds that item's points to its group.
+  // (a points course adds every category's marks, also one worth no points; a weighted course leaves such a category out)
   function grade(overs){
     const list=Array.isArray(overs)?overs:overs?[overs]:[];
     let num=0,den=0;
@@ -120,8 +124,7 @@
       const group=groups[i];
       let earned=group.earned,possible=group.possible;
       for(const o of list)if(o.group===i){earned+=o.earned;possible+=o.possible;}
-      if(possible<=0)continue;
-      if(weighted){if(group.weight<=0)continue;num+=group.weight*earned/possible;den+=group.weight;}else{num+=earned;den+=possible;}
+      if(weighted){if(possible<=0||group.weight<=0)continue;num+=group.weight*earned/possible;den+=group.weight;}else{num+=earned;den+=possible;}
     }
     return den>0&&Number.isFinite(num)&&Number.isFinite(den)?100*num/den:null;
   }
@@ -189,7 +192,7 @@
      group=id(x.group),
      points=typeof x.points==='number'&&Number.isFinite(x.points)&&x.points>0&&x.points<=PRETEND_POINTS?Math.round(x.points*100)/100:null;
    if(!pid||seen.has(pid)||!group||!points)continue;seen.add(pid);
-   const score=typeof x.score==='number'&&Number.isFinite(x.score)&&x.score>=0&&x.score<=1?Math.round(x.score*1e4)/1e4:null;
+   const score=typeof x.score==='number'&&Number.isFinite(x.score)&&x.score>=0&&x.score<=1?Math.round(x.score*1e7)/1e7:null;
    out.push({id:pid,group,points,name:pretendText(x.name),score});
   }
   return out;
@@ -323,6 +326,18 @@
       draft:{group:'',points:'100',name:''}
     };
   let context=null,dead=false,running=0,authError='',stage=null;
+  // Courses whose own numbers could not be weighed at the last read, kept in this browser: while such a course is read
+  // again its Grades page shows the plain list at once, not an empty room that gives way to the list a moment later.
+  const PLAIN='reserve:grades-plain';let plainSet=null;
+  function plains(){
+   if(!plainSet)try{const list=JSON.parse(root.localStorage.getItem(PLAIN)||'[]');plainSet=new Set((Array.isArray(list)?list:[]).filter(id));}catch{plainSet=new Set();}
+   return plainSet;
+  }
+  function setPlain(key,on){
+   const set=plains();if(set.has(key)===on)return;
+   if(on)set.add(key);else set.delete(key);
+   try{root.localStorage.setItem(PLAIN,JSON.stringify([...set].slice(-80)));}catch{}
+  }
   function clear(){for(const entry of cache.values())entry.controller?.abort();cache.clear();}
   function forget(){ui.whatIf.clear();ui.need.clear();ui.drag=null;ui.adding='';}
   // ---- pretend assignments: kept here for drawing at once, written to the account's storage behind the drawing (a write
@@ -368,6 +383,8 @@
     if(id(data?.accountId)!==owner||id(data?.courseId)!==entry.id||data?.origin!==ORIGIN)throw Object.assign(Error('Your Canvas account changed. Reopen Canvas Harness.'),{code:'auth'});
     const result=model(data,{showGrades:true});
     if(!current(entry))return;
+    const read=courses(context,ui).find(course=>String(course.id)===entry.id);
+    setPlain(entry.id,!(result.supported&&trusted(result,read?.score)));
     Object.assign(entry,{state:result.supported?'ready':'unavailable',model:result.supported?result:null,reason:result.reason});
    }catch(error){
     if(!current(entry))return;
@@ -592,6 +609,8 @@
     if(roomEl){
      if(!shown||roomEl.getAttribute('data-gi-room')!==shown.course)return notify();
      const course=visible(shown.c).find(x=>String(x.id)===shown.course);if(!course)return notify();
+     // A course that turned out not to be weighable is no room (see render): the dashboard draws its plain Grades page.
+     if(shown.c.s?.showGrades===true){const vm=view(shown.c,shown.h,self,course,'room');if(vm.status&&vm.state!=='loading')return notify();}
      t.innerHTML=renderRoom(shown.c,shown.h,self,course);const next=t.content.querySelector('.gi-room');if(!next||keyOf(next)!==keyOf(roomEl))return notify();
      patch(roomEl,next);stage?.sync();return;
     }
@@ -613,13 +632,15 @@
    redraw(){refresh();},
    // the room's size known before it is drawn (a room built ahead of time, out of sight): the same steps as measure(),
    // without a redraw
+   plain:key=>plains().has(String(key)),
    presize(w,h){const W=Math.round(w/8)*8;if(W>0&&Math.abs(W-ui.room.w)>=8)ui.room.w=W;if(h>0&&(!ui.room.h||Math.abs(h-ui.room.h)>=40))ui.room.h=Math.round(h);},
    invalidate(){clear();},destroy(){dead=true;context=null;clear();forget();stage?.destroy?.();stage=null;}};
   return self;
  }
 
  // ---------------------------------------------------------------- the view each drawing is built from
- const fmt=n=>(Math.round(n*10)/10).toFixed(1);
+ // A grade to a tenth, or to a hundredth where the tenth would lift it over a band's edge: 89.96 is not 90.0.
+ const fmt=n=>{const r=Math.round(n*100)/100,t=Math.round(r*10)/10;return BANDS.some(b=>r<b.lo&&t>=b.lo)?r.toFixed(2):t.toFixed(1);};
  // A score is shown in points as well, the way it is marked, with a teacher's decimals kept: 45/50 (90%), 43.5/50 (87%).
  const num=n=>String(Math.round(n*100)/100);
  // (the per cent to a tenth, as the points may be: 43.7/50 is 87.4%; out of 100 the points say it already; the two are
@@ -630,7 +651,7 @@
  const scoreOf=(f,pts)=>pts>0?`${ptsOf(f,pts)}${pctAlso(f,pts)}`:pctOf(f);
  // a dragged score's step in points (grade-impact-art.js moves in the same steps): tenths under 10 points, halves to 200
  const unitOf=pts=>pts<10?.1:pts<=200?.5:1;
- const fine=f=>Math.round(f*1e4)/1e4;
+ const fine=f=>Math.round(f*1e7)/1e7;
  // A title cut to fit n average letters: narrow letters (i, l, t, spaces) count for about half, capitals and m/w for
  // more, so 'Unit 3 Test' is kept whole where it fits; a long one is cut at a word, never inside it, and loses its
  // trailing punctuation: 'Reaction rates…', not 'Reaction rates: l…'.
@@ -643,7 +664,11 @@
   if(best&&width(best)>=n*.4)return best+'…';
   let out='';for(const c of text){if(width(out+c)+1>n)break;out+=c;}return (out.trimEnd()||text.slice(0,1))+'…';};
  const short=course=>course?.shortName||course?.name||'Course';
- const bandOf=v=>BANDS.find(b=>v>=b.lo)||BANDS[BANDS.length-1];
+ // (read from the grade to the hundredth, as Canvas reads its letters)
+ const bandOf=v=>BANDS.find(b=>Math.round(v*100)/100>=b.lo)||BANDS[BANDS.length-1];
+ // A school may have its own letters: where Canvas's letter for the course is not this scale's, the bands are called by
+ // where they begin (80+), so the words never take away a letter Canvas gives.
+ const ownScale=(course,current)=>{const l=/^[A-F](?=[+-−]?$)/.exec(String(course?.grade??'').trim().toUpperCase())?.[0];return !!course?.grade&&l!==bandOf(current).letter;};
  function hourOf(c){
    try{const n=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:c?.s?.timeZone||undefined}).format(nowOf(c)));return Number.isFinite(n)?n%24:16;}catch{return 16;}
  }
@@ -662,16 +687,19 @@
  function needFor(m,list,whatIfs,low){return m?needWith(state=>m.project([...state]),list[0],whatIfs,low):null;}
  // The answer line, in parts: [words, the figure (drawn bold), words]. say is the same sentence for the live region.
  // (es: [the fraction, the assignment's points] for each score set)
- function resultLine(current,value,es){
+ function resultLine(current,value,es,plain=false){
   const was=bandOf(current),now=bandOf(value),n=es.length,scores=n===1?scoreOf(es[0][0],es[0][1]):es.slice(0,3).map(([f,p])=>ptsOf(f,p)).join(', ')+(n>3?` +${n-3}`:'');
-  const head=n===1?'With this score':'With these scores',tail=now.letter===was.letter?`still ${article(now.letter)} ${now.letter}`:`${article(now.letter)} ${now.letter}`;
-  return {kind:'if',parts:[`${head}: ${scores} → `,fmt(value),` · ${tail}`],say:`${head}: ${scores} → ${fmt(value)} · ${tail}`};
+  const head=n===1?'With this score':'With these scores',tail=plain?'':now.letter===was.letter?` · still ${article(now.letter)} ${now.letter}`:` · ${article(now.letter)} ${now.letter}`;
+  return {kind:'if',parts:[`${head}: ${scores} → `,fmt(value),tail],say:`${head}: ${scores} → ${fmt(value)}${tail}`};
  }
- function needLine(res,target,cur,name,day){
-  const L=target.letter,mine=L===cur.letter,above=target.lo>cur.lo,d=day?` · ${day}`:'';
+ function needLine(res,target,cur,name,day,plain=false){
+  const L=plain?`${target.lo}+`:target.letter,mine=target.letter===cur.letter,above=target.lo>cur.lo,d=day?` · ${day}`:'';
   if(!res.reach)return {kind:'out',parts:[`${L} is out of reach · best `,fmt(res.best),''],say:`${L} is out of reach. The best possible is ${fmt(res.best)}`};
-  if(res.any){const t=mine?`Your ${L} holds whatever you get on ${name}`:`${L} or better holds whatever you get on ${name}`;return {kind:'holds',parts:[t,'',''],say:t};}
-  const p=res.item?.points>0?res.item.points:0,pct=ptsOf(res.f,p),more=pctAlso(res.f,p),lead=mine?`To keep your ${L}: `:above?`To reach ${article(L)} ${L}: `:`To keep ${article(L)} ${L}: `;
+  if(res.any){const t=plain?`${L} holds whatever you get on ${name}`:mine?`Your ${L} holds whatever you get on ${name}`:`${L} or better holds whatever you get on ${name}`;return {kind:'holds',parts:[t,'',''],say:t};}
+  const p=res.item?.points>0?res.item.points:0,
+    pct=ptsOf(res.f,p),
+    more=pctAlso(res.f,p),
+    lead=plain?`To ${above?'reach':'keep'} ${L}: `:mine?`To keep your ${L}: `:above?`To reach ${article(L)} ${L}: `:`To keep ${article(L)} ${L}: `;
   return {kind:above?'reach':'keep',parts:[lead,pct,`${more} on ${name}${d}`],say:`${lead}${pct}${more} on ${name}${d}`};
  }
  const ROWS={s:2,m:4,l:6};
@@ -771,7 +799,10 @@
   const drag=loader.dragFor?.(key),all=new Map(kept);if(drag&&ids.has(drag.id))all.set(drag.id,drag.f);
   const projected=all.size?P(all):null,committed=kept.size?P(kept):null;
   const values=[m.current,...list.map(r=>r.imp.at(0)),...(projected!=null?[projected]:[])].filter(Number.isFinite);
-  vm.lo=Math.max(0,Math.min(60,Math.floor((Math.min(...values)-1)/10)*10));vm.hi=100;vm.bands=BANDS.filter(b=>b.hi>vm.lo);
+  vm.lo=Math.max(0,Math.min(60,Math.floor((Math.min(...values)-1)/10)*10));
+  vm.hi=100;
+  const plain=ownScale(course,m.current);
+  vm.bands=BANDS.filter(b=>b.hi>vm.lo).map(b=>plain?{...b,name:b.lo?`${b.lo}+`:''}:b);
   vm.state='ready';vm.current=m.current;vm.currentText=fmt(m.current);vm.letter=course.grade?E(cut(course.grade,3)):'';
   vm.grade=E(`${course.grade?course.grade+' · ':''}${fmt(m.current)}%`);
   // The module shows its size's rows, most impact first; every pretend assignment is among them while there is room.
@@ -785,7 +816,7 @@
   // band you are in (or the band chosen on the ruler); a band that cannot be kept gives the next band that can be reached.
   const heavy=shownList[0],cur=bandOf(m.current);let named=null,rest=null;
   if(kind==='module'){
-   if(committed!=null)vm.answer=resultLine(m.current,committed,[...kept].map(([k,f])=>[f,ptsBy.get(k)||0]));
+   if(committed!=null)vm.answer=resultLine(m.current,committed,[...kept].map(([k,f])=>[f,ptsBy.get(k)||0]),plain);
    else if(heavy){
     let target=null,res=null;const none=new Map();
     if(low!=null){target=BANDS.find(b=>b.lo===low)||null;res=target?needWith(P,heavy,none,low):null;}
@@ -795,7 +826,11 @@
       if(res&&!res.reach)for(const b of BANDS.filter(b=>b.lo>0&&b.lo<cur.lo)){const r=needWith(P,heavy,none,b.lo);if(r?.reach){target=b;res=r;break;}}
     }
     else{target=BANDS.filter(b=>b.lo>0).pop();res=needWith(P,heavy,none,target.lo);}
-    if(res&&target){vm.answer=needLine(res,target,cur,cut(heavy.name,30),heavy.pretend?'':weekday(h,c,heavy.due));named=heavy.id;if(res.reach&&!res.any)rest=res.f;}
+    if(res&&target){
+      vm.answer=needLine(res,target,cur,cut(heavy.name,30),heavy.pretend?'':weekday(h,c,heavy.due),plain);
+      named=heavy.id;
+      if(res.reach&&!res.any)rest=res.f;
+    }
    }
    else vm.answer={kind:'none',parts:['No upcoming graded work','',''],say:'No upcoming graded work'};
    if(vm.answer)vm.answer={kind:vm.answer.kind,html:`${E(vm.answer.parts[0])}${vm.answer.parts[1]?`<b class="gi-ans-n">${E(vm.answer.parts[1])}</b>`:''}${E(vm.answer.parts[2])}`,say:E(vm.answer.say)};
@@ -876,7 +911,7 @@
   // A course Canvas's numbers cannot be weighed for (grading periods, hidden by Canvas, no Canvas grade, a mismatch, a
   // failed read) is not a room: '' lets the Grades page show that course's grade, period and scored work as before.
   if(c.state?.courseId!=='all'){const course=visible(c).find(course=>String(course.id)===String(c.state?.courseId));if(!course)return '';
-   if(c.s?.showGrades===true){const vm=view(c,h,loader,course,'room');if(vm.status&&vm.state!=='loading')return '';}
+   if(c.s?.showGrades===true){const vm=view(c,h,loader,course,'room');if(vm.status&&(vm.state!=='loading'||loader.plain?.(String(course.id))===true))return '';}
    loader.remember?.(c,h,course);return renderRoom(c,h,loader,course);}
   if(c.s?.showGrades!==true||!active(c))return '';
   return compact(c,h,loader);

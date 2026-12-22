@@ -1,5 +1,5 @@
 'use strict';
-/* Job biscuit-42: the round 6 short gate (1,333 primary reserved short lines, the owner's standing short-line measure)
+/* biscuit-42: the round 6 short gate (1,333 primary reserved short lines, the standing short-line measure)
    with the Basic pack, as scripts/biscuit-r7-report.cjs reserved() counts it. --tree runs another build's own scripts;
    --rows <file> writes each primary line's verdict (to compare two builds line by line).
    Usage: node scripts/biscuit-42-gate.cjs [--tree <build root>] [--rows out.json] */

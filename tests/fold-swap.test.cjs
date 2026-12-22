@@ -1,5 +1,5 @@
 'use strict';
-// Room folds and opens (fold-freeze fix, 2026-10-28): the render that swaps a room's page for Home (or Home for a room)
+// Room folds and opens (fold-freeze fix): the render that swaps a room's page for Home (or Home for a room)
 // was one long task, 1.4-2.7 s at 4x CPU. These pin the parts of the fix that need no browser: the Help band's ink read
 // waits while a room's move plays, a desk drawn again starts from the last desk's sizes, and the page swap hides the
 // outgoing page at once and removes it later, with every other render unchanged.
@@ -193,7 +193,7 @@ test('while a room\'s move plays, the companion\'s upkeep in a render waits for 
  const after=calls;f.advance(2000);f.controller.sync();assert.ok(calls>after,'and at once again after');
 });
 
-// ---- speed (2026-11-05): pointer mode before the click
+// ---- speed: pointer mode before the click
 test('the first real mouse movement puts the page in pointer mode while it is idle, before any click',()=>{
  const f=dashboard({courseId:'all'});f.container.dataset.input='keyboard';
  const move=(x,y)=>f.container.events.get('pointermove')({pointerType:'mouse',clientX:x,clientY:y,target:f.container,composedPath:()=>[f.container]});

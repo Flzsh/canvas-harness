@@ -225,7 +225,7 @@ test('the week: Dismiss keeps a finding away (for its day; a test whose date cha
 });
 
 // ---- the integrity line ------------------------------------------------------------------------------------------
-// The owner's line: Help explains, plans, quizzes and checks; it never writes graded work. Each test below tries to make
+// The line held: Help explains, plans, quizzes and checks; it never writes graded work. Each test below tries to make
 // an action produce graded work (an answer, a worked solution, a drafted sentence to hand in, a submission) and shows
 // that it cannot: a task is a short name made by CH, a day and a length, and nothing is ever sent or submitted.
 const DRAFT='In The Great Gatsby, Fitzgerald presents Gatsby as a warning because his dream of the past blinds him to the present';

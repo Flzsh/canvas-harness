@@ -1,6 +1,6 @@
 'use strict';
-// Help band widgets: sizes in quarters, lapped stacks (owner, 2026-10-28: "lap these cards together and let the user
-// swap the card, leaving just the title"), raise-to-fit, tick to archive (with Undo), follow-up on a card.
+// Help band widgets: sizes in quarters, lapped stacks (cards lapped together, and the student
+// swaps the card, the others showing just the title), raise-to-fit, tick to archive (with Undo), follow-up on a card.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const Band=require('../extension/study-band.js'),UI=require('../extension/study-ui.js'),Tools=require('../extension/study-tools.js');
 const {dom,storage,descendants}=require('./study-fixture.cjs');
@@ -122,7 +122,7 @@ test('tabs keep their order: titles that cannot share one row wrap onto the next
 test('a card whose content does not fit takes the next size up while that helps, up to the whole band; past that it keeps Show all',async()=>{
  // The fixture has no layout: a card's content height is given per size, as a wider card would wrap it.
  const tall=(f,headline,table)=>{const s=descendants(f.find('ch-band-card').find(c=>c.textContent.includes(headline))).find(n=>n.className==='ch-band-scroll');Object.defineProperty(s,'scrollHeight',{get:()=>table[s.parentNode?.parentNode?.dataset?.size]??table.s,configurable:true});s.clientHeight=150;return s;};
- // A full page: a raise would push cards to another page, so the card keeps its size and Show all (review 2026-10-28).
+ // A full page: a raise would push cards to another page, so the card keeps its size and Show all.
  const full=band({a:aid(ask('Long answer')),b:aid(ask('Short',{importance:2})),c:aid(ask('Also short',{importance:2}),{savedAt:90}),d:aid(ask('Third short',{importance:2}),{savedAt:80})});await full.view.loaded;
  full.find('ch-band-page')[0].clientWidth=1200;tall(full,'Long answer',{s:420,m:300,l:150,xl:150});full.view.measure();
  assert.deepEqual(full.view.pages.map(p=>p.map(s=>s.cards[0].data.headline+':'+s.size)),[['Long answer:s','Short:s','Also short:s','Third short:s']],'nobody is pushed to page 2');
@@ -142,7 +142,7 @@ test('a card whose content does not fit takes the next size up while that helps,
  // Raises hold while the band is about as wide as when measured; a much wider band measures again.
  const g=band({a:aid(ask('Grows')),b:aid(ask('One',{importance:2}))});await g.view.loaded;const gp=g.find('ch-band-page')[0];gp.clientWidth=1200;tall(g,'Grows',{s:300,m:150,l:150,xl:150});g.view.measure();assert.equal(g.view.pages[0][0].size,'m');
  gp.clientWidth=1260;g.view.measure();assert.equal(g.view.pages[0][0].size,'m','a little wider keeps it');gp.clientWidth=1700;g.view.measure();assert.equal(g.view.pages[0][0].size,'m','much wider measures again and raises again while it does not fit');
- // A quarter under 280 px is too narrow to read: small cards take half (review 2026-10-28).
+ // A quarter under 280 px is too narrow to read: small cards take half.
  const n=band({a:aid(ask('One')),b:aid(ask('Two',{importance:2})),c:aid(ask('Three',{importance:2}),{savedAt:90})});await n.view.loaded;n.find('ch-band-page')[0].clientWidth=1000;n.view.measure();
  assert.deepEqual(n.view.pages.map(p=>p.map(s=>s.size)),[['m','m'],['m']]);n.find('ch-band-page')[0].clientWidth=1600;n.view.measure();assert.deepEqual(n.view.pages.map(p=>p.map(s=>s.size)),[['s','s','s']],'s + s + s stays on one page when wide');
 });
@@ -195,7 +195,7 @@ test('card text for follow-ups keeps the useful words and leaves out tools and s
  assert.match(text,/Chem: quiz practice/);assert.match(text,/Which change speeds up reactions\?/);assert.match(text,/Faster collisions/);assert.ok(!/Canvas|Open/.test(text));
 });
 
-// Speed (2026-11-05): Home drawn again (another tab and back) moves the band into the new host instead of building it again.
+// Speed: Home drawn again (another tab and back) moves the band into the new host instead of building it again.
 test('the band moves into a new host with its cards and keeps working there',()=>{
  const f=band({a:aid(ask('Chemistry: Lab'))});const before=f.find('ch-band-card').length;assert.ok(before>=1);
  const band0=f.host.firstElementChild||f.host.children?.[0];const next=new f.Element('div');

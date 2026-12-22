@@ -1,7 +1,7 @@
 'use strict';
 // The Focus room makes its audio context ahead of the click (it held up the room's first frame when made at the click),
 // but only once the page has had a press or a key: made before that, the browser refuses to start it and logs "The
-// AudioContext was not allowed to start" on the extension's error page (owner, 2026-10-29).
+// AudioContext was not allowed to start" on the extension's error page.
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const {createDOM}=require('./addons-fixture.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../extension',file),'utf8');

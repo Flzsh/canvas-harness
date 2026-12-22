@@ -1,7 +1,7 @@
 'use strict';
 // The Bookmarks shelf on Home sits in an `auto` column of the filter row's grid. A percentage max-width on it resolves
 // against that column itself, so the shelf took 42% of its own column and the bookmark's name was cut to two letters
-// ("Re", "De") with empty space beside it (seen 2026-11-14 at 1366x768 and 1440x900).
+// ("Re", "De") with empty space beside it (seen at 1366x768 and 1440x900).
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const css=fs.readFileSync(path.join(__dirname,'..','extension','responsive-layout.css'),'utf8');
 test('the Home Bookmarks shelf in the filter grid has no percentage max-width',()=>{

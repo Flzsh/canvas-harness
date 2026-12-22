@@ -5,7 +5,7 @@ const {createDOM}=require('./addons-fixture.cjs');
 const {fixture:dashboardFixture}=require('./dashboard-heading-fixture.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../extension',file),'utf8');
 const load=(env,...files)=>{for(const file of files)vm.runInContext(read(file),env,{filename:file});};
-// (4.2, roadmap item 5: Scenes beside Look; Settings, once More, opens with Canvas's menu bar and the preferences)
+// (4.2: Scenes beside Look; Settings, once More, opens with Canvas's menu bar and the preferences)
 const paneNames=['scenes','look','layout','courses','pet','settings'];
 const documentFor=html=>createDOM('<html><body>'+html+'</body></html>');
 const shownPanes=document=>document.querySelectorAll('.cz-pane').filter(node=>!node.hidden).map(node=>node.dataset.pane);

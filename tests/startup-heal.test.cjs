@@ -1,6 +1,6 @@
 'use strict';
-// The Dashboard's start after a Microsoft sign-in (owner, 2026-11-14: "whenever I need to login to my canvas the dashboard
-// could not load properly", only Canvas's cards until a manual reload). The real site.js, startup.js, session.js, api.js
+// The Dashboard's start after a Microsoft sign-in (after a sign-in to Canvas the dashboard
+// could not load, only Canvas's cards until a manual reload). The real site.js, startup.js, session.js, api.js
 // and content.js run here; only the browser DOM, the clock, extension storage, Canvas's answers and the dashboard's own
 // drawing are stand-ins. Canvas's answers come from a script per address: 401 (Canvas's "not signed in"), 'html' (the
 // sign-in page where data was asked for), 'redirect' (a 302 to the sign-in, which the API reads refuse), 'reset' (the
@@ -116,14 +116,14 @@ test('a normal start opens with one account check, makes no extra request and sa
 });
 
 // Cause 1: Canvas's first answer after the sign-in says "not signed in" (401) or sends the sign-in page (HTML where data
-// was asked for). 4.0.164 read that as a refused account: Canvas's page for the rest of the visit.
+// was asked for). An earlier build read that as a refused account: Canvas's page for the rest of the visit.
 for(const answer of [401,'html'])test(`right after a sign-in a "not signed in" answer (${answer}) is checked again and the dashboard opens by itself`,async()=>{
  const f=page({profile:[answer],search:'?login_success=1'}).start();await f.wait(4000);
  assert.equal(f.shown,true,'the Canvas Harness dashboard, not Canvas\'s cards');assert.equal(f.reloads,0,'no reload');assert.equal(f.profiles,2,'a second account check');
  assert.equal(f.record.outcome,'shown');assert.equal(f.record.via,'sign-in');assert.ok(codes(f).includes('fail signed-out')&&codes(f).includes('retry signed-out'));
 });
 
-// Cause 2: the network is still waking or Canvas has a passing error: 4.0.164 showed Canvas's page and tried again
+// Cause 2: the network is still waking or Canvas has a passing error: an earlier build showed Canvas's page and tried again
 // only after twenty seconds in view (or a reload by hand).
 for(const [label,answers] of [['a 302 to the sign-in page',['redirect']],['two network failures',['reset','reset']],['a server error',[503]],['no answer (the 15 s read limit)',['hang']]])
  test(`${label} on the first account check is retried with growing waits and the dashboard opens`,async()=>{
@@ -139,7 +139,7 @@ test('the retries wait 1.5 s, then 4 s, then 10 s, and nothing is shown before C
  await f.wait(9800);assert.equal(f.profiles,3);await f.wait(300);assert.equal(f.profiles,4);assert.equal(f.shown,true);
 });
 
-// Cause 3: a cached view opens first; the first data request after it is refused while the session settles. 4.0.164
+// Cause 3: a cached view opens first; the first data request after it is refused while the session settles. An earlier build
 // destroyed the open dashboard and showed Canvas for the visit.
 test('a 401 on the first course list after the saved view opened keeps the place under the session cover and comes back',async()=>{
  const f=page({cache:true,courses:[{delay:300,then:401}]}).start();
@@ -220,7 +220,7 @@ test('back online while a try waits: it tries at once instead of at the end of t
 });
 
 // Cause 4: the page went into the back-forward cache before Canvas Harness opened (a click on Canvas's menu while the cover showed,
-// then Back): 4.0.164 took the cover's release on pagehide for the student's choice and never opened on return.
+// then Back): an earlier build took the cover's release on pagehide for the student's choice and never opened on return.
 test('a start cut short by the back-forward cache opens when the page comes back',async()=>{
  const f=page({profile:['hang']}).start();await f.wait(500);assert.equal(f.opening,true);
  f.pagehide(true);f.context.document.visibilityState='hidden';await f.settle();
@@ -228,7 +228,7 @@ test('a start cut short by the back-forward cache opens when the page comes back
  assert.equal(f.shown,true);assert.equal(f.reloads,0);
 });
 
-// Cause 5: the tab was hidden for a moment before its start began (the cover not up yet): 4.0.164 read the cover's
+// Cause 5: the tab was hidden for a moment before its start began (the cover not up yet): an earlier build read the cover's
 // release as final and the page stayed on Canvas when shown again.
 test('a tab hidden before its start began opens when it is shown',async()=>{
  const f=page();f.start();f.hide();await f.settle();

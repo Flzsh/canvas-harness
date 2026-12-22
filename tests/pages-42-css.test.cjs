@@ -23,7 +23,7 @@ test('nothing a student reads is under 11px; no automatic dark mode (the :is() s
 test('the drawn sheets: a pen line and the course colour as the offset wash, for the shelf, its page reader and the conversation',()=>{
  assert.match(rule('.rd .rd-materials .rd-material-list.rd-shelf-sheet, .rd .rd-materials .rd-material-page'),/border-image: var\(--rd-pen-soft\) 30 \/ 13px \/ 0 stretch;[\s\S]*box-shadow: 4px 5px 0 color-mix\(in srgb, var\(--rd-course, var\(--rd-accent\)\) 24%, transparent\)/);
  assert.match(rule('.rd .rd-thread-pane'),/position: sticky; top: 0;[\s\S]*border-image: var\(--rd-pen-line\) 30 \/ 14px \/ 0 stretch;[\s\S]*box-shadow: 4px 5px 0 color-mix/);
- assert.match(rule('.rd .rd-thread-head'),/position: sticky; top: 0;/,'Reply in Canvas stays in view while the thread scrolls');
+ assert.match(rule('.rd .rd-thread-head'),/position: sticky; top: 2px;/,'Reply in Canvas stays in view while the thread scrolls');
 });
 
 test('Messages: two columns from an 820px work area; narrower, an open conversation takes the list\'s place with the way back',()=>{
@@ -42,6 +42,6 @@ test('Materials rows: two lines (tag | title, day | kind, where, controls); the 
 
 test('motion: new rows, groups, letters and an opened conversation fade where they rest; keyboard use is immediate',()=>{
  assert.match(block,/\.rd \.rd-thread-pane, \.rd \.rd-letter, \.rd \.rd-post-row, \.rd \.rd-post-group \{ animation: rd-fade 190ms var\(--rd-fade\) backwards; \}/);
- assert.match(block,/\.rd\[data-kb\] \.rd-thread-pane, \.rd\[data-kb\] \.rd-letter, \.rd\[data-kb\] \.rd-post-row, \.rd\[data-kb\] \.rd-post-group \{ animation: none !important; \}/);
+ assert.match(block,/\.rd\[data-kb\] \.rd-thread-pane, \.rd\[data-kb\] \.rd-letter, \.rd\[data-kb\] \.rd-post-row, \.rd\[data-kb\] \.rd-post-group \{ animation-duration: 0s !important; \}/);
  assert.doesNotMatch(block,/transition:[^;]*(?:width|height|top|left|margin)/,'nothing animates layout');
 });

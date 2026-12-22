@@ -9,7 +9,7 @@
 (function(root){
  'use strict';
  const doc=root.document,site=root.ReserveSite;
- if(root.top!==root||!doc||root.ReservePageSwitch||!site?.supported?.(root.location?.href)||!site.vanillaPage(root.location))return;
+ if(root.top!==(root.window||root)||!doc||root.ReservePageSwitch||!site?.supported?.(root.location?.href)||!site.vanillaPage(root.location))return;
  // (tools: Multitask's Open beside and Tools, multitask.js, 4.2)
  const PARTS=['canvas-nav','pdf','play','tools'];
  let name='Canvas Harness';try{name=root.chrome?.runtime?.getManifest?.()?.short_name||name;}catch{}
@@ -26,11 +26,12 @@
   +'.kn{display:block;width:38px;height:22px;flex:none;overflow:visible}.kn .wash{fill:color-mix(in srgb,#141413 12%,#FAF9F5);transition:fill 180ms ease}.kn .line{fill:none;stroke:#141413;stroke-width:1.3;stroke-linejoin:round}'
   +'.kn .knob{transition:transform 220ms cubic-bezier(.3,1.5,.5,1)}.kn .knob path{fill:#FFFDF8;stroke:#141413;stroke-width:1.3}.kn .knob .glint{fill:none;stroke-width:.8;opacity:.6}'
   +'.sw[aria-checked=true] .wash{fill:var(--chn-accent,#C96442)}.sw[aria-checked=true] .knob{transform:translateX(17px)}.sw[aria-checked=false] .ic{opacity:.62;filter:grayscale(1)}'
-  +'.note{flex:0 1 auto;min-width:0;max-width:27ch;color:#5E5D59}.sw[aria-checked=false]+.note{display:none}'
+  +'.note{flex:0 1 auto;min-width:0;max-width:27ch;color:var(--reserve-switch-note,#5E5D59)}.sw[aria-checked=false]+.note{display:none}'
   +'@media(prefers-reduced-motion:reduce){*{transition:none!important}}';
  let host=null,shadow=null,button=null,out=false,stopWaiting=null;
  const features=()=>root.ReserveFeatures;
  const off=()=>{try{return site.pageOff(root.location);}catch{return false;}};
+ const darkPages=()=>{try{return root.localStorage?.getItem('reserve:dark-pages')==='dark';}catch{return false;}};
  // Shown while Canvas Harness has something of its own here (the drawn menu, the PDF reader or the after-submit scene), or while it
  // is off here (the way back). Not while "On Canvas" is off everywhere: then nothing of ours belongs on Canvas at all.
  const everywhereOff=()=>{try{return root.localStorage?.getItem(features()?.OFFHINT||'reserve:off')==='1';}catch{return false;}};
@@ -38,7 +39,8 @@
   if(everywhereOff())return false;
   if(off())return true;
   const chosen=features()?.chosen;
-  return !chosen||!chosen.off&&PARTS.some(id=>chosen.enabled.includes(id));
+  // (or Canvas's pages in the dark, dark-pages.js: its first-frame hint says Dark is the choice, so this page is Canvas Harness's too)
+  return !chosen||!chosen.off&&(PARTS.some(id=>chosen.enabled.includes(id))||chosen.enabled.includes('native-appearance')&&darkPages());
  }
  function render(){
   if(!host)return;

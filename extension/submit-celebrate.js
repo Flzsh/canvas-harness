@@ -2,7 +2,9 @@
 // Standalone on Canvas assignment pages: wait for a new receipt before loading the drawings.
 (() => {
  'use strict';
- const KEY='reserve:just-submitted',LAST='reserve:last-submit-scene';
+ // (each side of Split keeps its own receipt in the tab's storage)
+ const side=()=>globalThis.ReserveSite?.pane?.()===true?':'+globalThis.ReservePaneGate?.pane:'';
+ const key=()=>'reserve:just-submitted'+side(),LAST='reserve:last-submit-scene';
  const STATUS='#sidebar_content, #right-side .details, .submission-details, [data-testid="assignment-student-header"], [data-testid="submission-status"]';
  const assignment=()=>globalThis.ReserveSite?.vanillaPage(location)===true;
  const identity=(path=location.pathname)=>typeof path==='string'?path.match(/^\/courses\/\d+\/assignments\/\d+(?=\/|$)/)?.[0]:null;
@@ -19,7 +21,7 @@
  const disposers=[];
  function listen(target,type,fn,options){target?.addEventListener?.(type,fn,options);disposers.push(()=>target?.removeEventListener?.(type,fn,options));}
  function record(){
-  try{const value=JSON.parse(sessionStorage.getItem(KEY)),age=Date.now()-value?.t;
+  try{const value=JSON.parse(sessionStorage.getItem(key())),age=Date.now()-value?.t;
    return !!identity()&&
     typeof value?.path==='string'&&
     identity(value.path)===identity()&&
@@ -50,7 +52,7 @@
  function suspend(){
   epoch++;stop();if(inFlight)inFlight.cancelled=true;
   play?.destroy?.();play=null;scene?.remove();scene=null;box?.remove();box=null;
-  if(globalReady&&!globalEnabled||featureReady&&!featureEnabled)try{sessionStorage.removeItem(KEY);}catch{}
+  if(globalReady&&!globalEnabled||featureReady&&!featureEnabled)try{sessionStorage.removeItem(key());}catch{}
  }
  async function render(marker,job){
   const [loaded,saved]=await Promise.all([chrome.runtime.sendMessage({target:'ch-play',op:'load'}),chrome.storage.local.get('reserve:appearance')]);
@@ -83,7 +85,7 @@
  function check(){
   const saved=record();if(!enabled()||!assignment()||!saved){stop();return;}
   const marker=submitted().find(receipt=>!saved.before.includes(receipt.attempt))?.marker;if(!marker)return;
-  try{sessionStorage.removeItem(KEY);}catch{}
+  try{sessionStorage.removeItem(key());}catch{}
   stop();void celebrate(marker).catch(()=>{});
  }
  function watch(){
@@ -93,7 +95,7 @@
  function remember(){
   if(!enabled()||!assignment())return;
   const before=record()?.before||submitted().map(receipt=>receipt.attempt);
-  try{sessionStorage.setItem(KEY,JSON.stringify({path:identity(),t:Date.now(),before}));}catch{return;}
+  try{sessionStorage.setItem(key(),JSON.stringify({path:identity(),t:Date.now(),before}));}catch{return;}
   watch();
  }
  function reconcile(){if(!enabled()){suspend();return;}if(assignment()&&record()){watch();check();}}

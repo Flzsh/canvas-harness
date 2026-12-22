@@ -270,7 +270,8 @@
         if (mode === 'pinned') return pinned(local, item);
         if (mode === 'planned') return !isComplete && localItem(local,item).plannedDate === localDayKey(now,timeZone);
         if (mode === 'ready') return !isComplete && localItem(local,item).progress === 'done';
-        if (mode === 'missing') return !isComplete && (item.missing === true || item.redoRequested === true) && due !== null && due >= cutoff;
+        // (of any age: work Canvas still counts as missing, and a redo a teacher still waits for)
+        if (mode === 'missing') return !isComplete && (item.missing === true || item.redoRequested === true);
         if (mode === 'completed') return isComplete;
         return false;
       });

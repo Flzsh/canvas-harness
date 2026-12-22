@@ -120,8 +120,9 @@
   async function step(turn,checkpoint,{run,guard,claimProvider}={}){
    await guard();
    const provider=providers.get(run.provider);
-   if(!provider||!await chrome.permissions.contains({permissions:['scripting'],origins:Array.from(provider.origins)}))
-     return blocked(turn.deliveryReceipt,'Allow access to your AI website','Review settings');
+   if(!provider)return blocked(turn.deliveryReceipt,'Choose your AI','Review settings');
+   if(!await chrome.permissions.contains({permissions:['scripting'],origins:Array.from(provider.origins)}))
+     return blocked(turn.deliveryReceipt,(provider.label||'Your AI')+' is not allowed yet','Allow access');
    let receipt=turn.deliveryReceipt;
    // A sent (or being sent) Prepare or Ask on ChatGPT: the chat record answers first, whatever state the tab is in.
    const sentAt=Number(receipt?.sentAt||receipt?.intentAt||0);

@@ -1,11 +1,11 @@
 /*! @preserve Canvas Harness original creator: Flzsh. Project: org.flzsh.canvas-harness. */
 /* Version 1 .chtheme documents; no persistence or remote resources.
-   band (optional, 2026-11-07): one picture or video painted across the whole band at the top of Home (behind the menu
+   band (optional): one picture or video painted across the whole band at the top of Home (behind the menu
    bar, the greeting and the Bookmarks row), like the packaged scenes' skies; authored at 8:1 (4096 x 512). It takes
    the background and banner rules for stills and loops, a focus (object-position, default x 1, y .5) and an optional
    dark picture (band.dark: asset, still, stillAsset, loop; same rules) shown in dark mode instead; nothing else.
    Canvas Harness versions before it reject a band as an unknown field.
-   Band level 2 (2026-11-09, band-kit.js): the band is read by the kit, and the kit is tolerant. Inside `band` an unknown
+   Band level 2 (band-kit.js): the band is read by the kit, and the kit is tolerant. Inside `band` an unknown
    key is ignored and an unknown or unusable piece, variant or narrow picture is left out; only the basics still fail a
    pack (no usable main picture, a broken still or loop, the size limits). What was ignored or left out comes back from
    validate() as `band: {needs, notes}` for the checker. Two top-level keys travel with it: `minBand` (the lowest band

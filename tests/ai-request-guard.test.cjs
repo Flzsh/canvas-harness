@@ -1,7 +1,7 @@
 'use strict';
 // AI help request limits, Stop, sign-out and sleep (extension/ai-guard.js and its hooks in the engine, runner,
-// web delivery, worker and Help band). Owner reports 2026-11-14: Stop did not stop it, it did not work signed out of
-// ChatGPT, so many requests that ChatGPT kept signing the owner out, and a laptop asleep mid-run ruined the run.
+// web delivery, worker and Help band). Reported: Stop did not stop it, it did not work signed out of
+// ChatGPT, so many requests that ChatGPT kept signing the student out, and a laptop asleep mid-run ruined the run.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const Guard=require('../extension/ai-guard.js'),Store=require('../extension/ai-run-store.js'),Engine=require('../extension/ai-engine.js');
 const Web=require('../extension/ai-delivery-web.js'),Providers=require('../extension/ai-providers.js');

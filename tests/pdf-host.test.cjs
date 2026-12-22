@@ -49,7 +49,7 @@ test('credentialed same-origin streaming enforces PDF signature and 32 MiB budge
  await assert.rejects(Host.readVerifiedPdf({origin:canvas,fileId:'42',maxBytes:5,fetchImpl:async()=>response()}),/32 MiB|size|limit/i);
  await assert.rejects(Host.readVerifiedPdf({origin:canvas,fileId:'42',fetchImpl:async()=>{throw new TypeError('Failed to fetch');}}),/inst-fs|CORS/i);
 });
-function fixture({allowed=true,vanilla=true,href,download=()=>response(),failFetch=null,width=650,origin=canvas,metadata=null,viewer='reader',readyState='complete'}={}){
+function fixture({allowed=true,vanilla=true,href,download=()=>response(),failFetch=null,width=650,place,origin=canvas,metadata=null,viewer='reader',readyState='complete'}={}){
  const listeners=new Map(),els=[],timers=new Map(),timerDelays=new Map(),intervals=new Map(),sessionValues=new Map(viewer==='canvas'?[['reserve:pdf-viewer','canvas']]:[]),calls={storageReads:0,storageWrites:[],fetches:0,profileReads:0,metadataReads:[],messages:[],focus:[],destinations:[]};
  let timerId=0;
  // Only the element/descendant selectors used by the host UI are needed here.
@@ -106,7 +106,7 @@ function fixture({allowed=true,vanilla=true,href,download=()=>response(),failFet
   ReserveSite:{supported:()=>allowed,vanillaPage:()=>vanilla},ReservePdfModel:require('../extension/pdf-model.js'),
   ReservePdfArt:{divider:'<svg>stitched</svg>',grip:'<svg>handle</svg>'},
   chrome:{runtime:{id:'abc123',getURL:file=>'chrome-extension://abc123/'+file},storage:{local:{
-   get:async key=>{calls.storageReads++;return {[key]:key==='reserve:pdf-width'?width:{theme:'dark'}};},
+   get:async key=>{calls.storageReads++;return {[key]:key==='reserve:pdf-width'?width:key==='reserve:pdf-place'?place:{theme:'dark'}};},
    set:async data=>calls.storageWrites.push(data)}}},
   crypto:{randomUUID:()=> 'token-1234567890abc',subtle:require('node:crypto').webcrypto.subtle},fetch:async(...args)=>{
    if(String(args[0]).includes('/api/v1/users/self/profile')){calls.profileReads++;return {ok:true,headers:{get:()=> 'application/json'},json:async()=>({id:'7'})};}
@@ -842,4 +842,32 @@ test('a reader frame loaded from the dynamic URL is trusted by the extension\'s 
  f.emit('window:message',{origin:'chrome-extension://'+real,source,data:{type:'reserve-pdf-ready',token}});
  assert.equal(f.calls.messages.length,1);assert.equal(f.calls.messages[0].origin,'chrome-extension://'+real);
  f.host.destroy();
+});
+
+// The width kept from before places existed (reserve:pdf-width) is a width set beside a page only while no place was ever
+// kept: once one is, each window size has its own width and a double press's default stays the default in a new tab.
+test('a width set at one window size, or a reset, does not carry to another size through the width from before places (F7)',async t=>{
+ const model=require('../extension/pdf-model.js');assert.notEqual(model.widthClass(1200),model.widthClass(1707));
+ const tab=async(width,place,w=1200)=>{const f=fixture({width,place});f.root.innerWidth=w;t.after(()=>f.host.destroy());return {f,state:await openReader(f)};};
+ // at 1200 px the divider is moved from the keyboard: that size's width, and the width from before places, are kept
+ const one=await tab(null,undefined);
+ one.state.grip.handlers.get('keydown')({key:'ArrowLeft',shiftKey:true,preventDefault(){}});await tick();
+ const moved=one.f.calls.storageWrites.at(-1);assert.ok(moved['reserve:pdf-place']&&moved['reserve:pdf-width']>0);
+ // a new tab in a wide window opens at the wide window's own width, as if that width had never been kept
+ const wide=await tab(moved['reserve:pdf-width'],moved['reserve:pdf-place'],1707),own=await tab(null,moved['reserve:pdf-place'],1707);
+ assert.equal(wide.state.width,own.state.width,'the wide window keeps its own width');
+ // the double press gives the default back: a new wide tab still opens at its own default
+ one.state.grip.handlers.get('dblclick')();await tick();const reset=one.f.calls.storageWrites.at(-1);
+ const after=await tab(reset['reserve:pdf-width'],reset['reserve:pdf-place'],1707),plain=await tab(null,reset['reserve:pdf-place'],1707);
+ assert.equal(after.state.width,plain.state.width,'the reset is not undone by the width kept from before');
+ // (never a place kept: the width from before places is still the width the student set)
+ const old=await tab(500,undefined);assert.equal(old.state.width,500);
+});
+test('Home on the divider gives the reader its least width and End its most (F9)',async t=>{
+ const f=fixture({width:null});t.after(()=>f.host.destroy());const state=await openReader(f);
+ const press=key=>state.grip.handlers.get('keydown')({key,shiftKey:false,preventDefault(){}});
+ press('Home');await tick();
+ assert.equal(state.width,state.layout.range.min,'Home: the least width');assert.equal(state.grip.getAttribute('aria-valuenow'),state.grip.getAttribute('aria-valuemin'));
+ press('End');await tick();assert.equal(state.width,state.layout.range.max,'End: the most');
+ press('Home');await tick();assert.equal(state.width,state.layout.range.min,'Home again, from the most');
 });

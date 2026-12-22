@@ -5,6 +5,8 @@
 .rd[data-theme-kit] :is(h1,h2,h3,.rd-rail-name,.rd-rail-heading){font-family:"Caveat Brush",cursive!important;font-weight:400!important;letter-spacing:.01em;color:#FFF4C8!important}
 .rd[data-theme-kit] h1{font-size:46px!important;text-shadow:0 2px 0 #0d1440,0 0 22px rgba(10,16,60,.85)}
 .rd[data-theme-kit] .rd-rail-name{font-size:19px!important}.rd[data-theme-kit] .rd-rail-heading{font-size:20px!important}
+/* a short window: the whole list of courses stands in it, with no scroll bar taking its width */
+@media (max-height:800px){.rd[data-theme-kit] .rd-rail-name{font-size:16.5px!important}}
 .rd[data-theme-kit] :is(small,p,.rd-heading-date,.rd-rail-next){color:var(--rd-muted)!important}
 /* the toolbar and the search */
 .rd[data-theme-kit] .rd-toolbar{background:transparent!important}
@@ -85,7 +87,7 @@
 /* the greeting reads off the sky through a soft dusk, not a box */
 .rd[data-theme-kit] .rd-course-heading::before{background:radial-gradient(60% 75% at 30% 55%,rgba(14,20,52,.72),rgba(14,20,52,.35) 55%,transparent 80%)!important;inset:-30px -60px -30px -40px!important}
 /* the rail is a panel again: night inside, the painted frame round it */
-.rd[data-theme-kit] .rd-course-rail{background:rgba(25,34,77,.94)!important;border-radius:4px!important;position:relative}
+.rd[data-theme-kit] .rd-course-rail{background:rgba(25,34,77,.94)!important;border-radius:4px!important;}
 .rd[data-theme-kit] .rd-course-rail::after{content:"";position:absolute;inset:-8px;border:16px solid transparent;border-image:url(frame-panel.png) 48 round;pointer-events:none}
 /* the reader's two tabs: the same pills as the rest */
 .rd[data-theme-kit] .rd-reader-tabs{background:rgba(26,35,80,.92)!important;box-shadow:inset 0 0 0 1px rgba(143,182,238,.3)!important}
@@ -161,5 +163,9 @@
 .rd[data-theme-kit] .rd-main.rd-desk > .rd-widget{background:transparent!important}
 .rd[data-theme-kit] .rd-main.rd-desk > .rd-widget::after{bottom:calc(-8px - var(--rd-panel-grow,0px))!important;background:linear-gradient(#19224D,#19224D) center/calc(100% - 16px) calc(100% - 16px) no-repeat border-box border-box!important}
 /* the dock's cards: the frame's wide border left the card's inner paper as a bar across the words; the frame's own fill
-   is the card (2026-11-06) */
+   is the card */
 .rd[data-theme-kit] .rd-dock-card>.rd-frame::before{display:none!important}
+/* More views stands on the scene beside the views, so it has their paper: its words were the scene's own colour */
+.rd[data-theme-kit] .rd-more-views > select{background:rgba(26,35,80,.92);box-shadow:inset 0 0 0 1px rgba(143,182,238,.22);color:#E4DEC4}
+.rd[data-theme-kit] .rd-more-views > select:hover{background:#26306A;color:#F5EFD6}
+.rd[data-theme-kit] .rd-more-views option{background:#26306A;color:#F5EFD6}

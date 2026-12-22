@@ -8,6 +8,9 @@
 .chb-shelf:has(+.chb-shelf){border-bottom:2px dashed rgb(20 20 19/.25)}
 .chb-shelf::before{content:attr(data-group);flex-basis:100%;font:700 9.5px "Segoe UI";letter-spacing:.08em;text-transform:uppercase;color:#5E5D59;margin:0 0 1px 2px}
 .chb-shelf[data-group=weapon]::before{content:"Weapons"}.chb-shelf[data-group=play]::before{content:"Play"}
+/* Canvas's page drawn dark (dark-pages.js): the words and the dashed rule stand on the page itself and take light ink; the tiles keep their paper */
+html.ch-dark-pages .chb-lbl,html.ch-dark-pages .chb-shelf::before{color:#CFCBBF}
+html.ch-dark-pages .chb-shelf:has(+.chb-shelf){border-bottom-color:rgb(250 249 245/.3)}
 #chb-tray button{display:flex;flex-direction:column;align-items:center;gap:1px;width:52px;padding:4px 0 3px;border:0;border-radius:8px;background:#FAF9F5;font:600 9.5px "Segoe UI";color:#141413;cursor:pointer;box-shadow:1px 2px 0 rgb(20 20 19/.16)}
 #chb-tray button svg{width:36px;height:30px;overflow:visible}
 #chb-tray button[aria-pressed=true]{background:#F6DE9A;transform:translateY(-2px) rotate(-2deg);box-shadow:2px 4px 0 rgb(20 20 19/.22)}

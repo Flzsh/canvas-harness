@@ -1,5 +1,5 @@
 'use strict';
-// Owner, 2026-10-28, on the Help cards: "extremely text heavy", equations "not in LaTeX form", plain grey prose with
+// The Help cards were too heavy with text, their equations not in LaTeX form, plain grey prose with
 // nothing to guide the eye, Latin line numbers drawn over the text, and a practice set squeezed into five columns.
 // The instructions now ask for an outline the renderer can mark up (bold 2-5 word leads, Rule:/Check:/Watch:/Tip:
 // tags, at most two key terms), all maths in LaTeX ($...$, $$...$$) with doubled JSON backslashes, tight per-kind
@@ -13,7 +13,7 @@ const json=v=>fence+'json\n'+(typeof v==='string'?v:JSON.stringify(v))+'\n'+fenc
 const deliver=make=>S.buildDeliver(make,{item:'Course · Item',focus:'the item',sources:[{label:'Teacher instructions',text:'Do the set.'}],...at});
 const ask=()=>S.buildAsk({question:'Help me with this.',brief:'Courses: A course',...at});
 const every=()=>[...[...S.DELIVER_KINDS,'auto'].map(deliver),ask(),S.build('study',{sources:[],...at}),S.build('example',{sources:[],...at}),S.buildChoice(['ask','steps','practice'],{sources:[],...at})];
-// Words from the owner's screenshots and earlier tests: none may steer the AI as a subject example.
+// Words from earlier screenshots and tests: none may steer the AI as a subject example.
 const SUBJECT=/kinetic|limiting reagent|equilibri|percussit|\bKc\b|ICE table|SO_?\{?3|SO₃|Latin|Gallia|matrix A\b|\[2 1; ?-1 3\]/i;
 
 test('every Help prompt asks for LaTeX maths with doubled JSON backslashes, shown with placeholders only',()=>{
@@ -133,7 +133,7 @@ test('TeX survives JSON: doubled backslashes parse, and a reply that forgot is r
 
 test('a reply that still cannot be read gets one retry told exactly what to fix',()=>{
  const cut=S.parseDeliver(fence+'json\n{"kind":"test","title":"T","questions":[{"q":"a"'+'\n'+fence,'test');assert.equal(cut.ok,false);assert.match(cut.errors[0],/^The reply has no readable JSON\. It was cut off before the end: keep the whole reply within its word limit\./);
- // The retry names the real fault (sealed test 2026-10-28: "write every backslash twice" for a missing key misled it).
+ // The retry names the real fault (a sealed test: "write every backslash twice" for a missing key misled it).
  const broken=S.parseDeliver(json('{"kind":"test" "title":"T"}'),'test');assert.match(broken.errors[0],/^The reply has no readable JSON\. The JSON breaks at character 16 of 27, after "kind": a comma or \} was expected, but a text in quotes came\. There: "…\{"kind":"test" ⟨here⟩"title"/);assert.doesNotMatch(broken.errors[0],/backslash/);
  assert.equal(S.parseDeliver('not json','test').errors[0],'The reply has no readable JSON.');
 });
@@ -157,7 +157,7 @@ test('the engine fixture still routes every deliver prompt by its first sentence
  for(const make of [...S.DELIVER_KINDS,'auto'])assert.match(deliver(make),pattern,make);assert.ok(route);
 });
 
-// Review 2026-10-28: a study card filled to every stated maximum still parses; TeX that starts like a JSON escape
+// Review: a study card filled to every stated maximum still parses; TeX that starts like a JSON escape
 // survives a single backslash; code goes between backticks.
 test('a study card filled to every field maximum the Ask prompt states parses',()=>{
  const w=(n,word='term')=>Array.from({length:n},(_,i)=>word+i).join(' ');

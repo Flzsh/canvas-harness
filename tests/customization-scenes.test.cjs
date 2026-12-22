@@ -5,7 +5,7 @@ const storage=require('../extension/storage.js');
 const {createDOM}=require('./addons-fixture.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../extension',file),'utf8');
 const ids=['','starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter'];
-// Look shows them sorted into packs (None, Holiday, Seasonal, Everyday), still one radio group (owner 2026-11-09).
+// Look shows them sorted into packs (None, Holiday, Seasonal, Everyday), still one radio group.
 // Christmas (4.1.0) joins the Holiday pack after Thanksgiving.
 // Soul Passage (4.2) has a section of its own, Megapack, after the Everyday pack.
 // Maple Frost (4.2.0, id winter) follows Maple Wind in the Seasonal pack.
@@ -66,8 +66,8 @@ test('Winter is registered like the other built-in scenes, in every list of scen
  assert.equal(resources.length,2);for(const file of files){for(const group of resources)assert.ok(group.includes(file),'Canvas may load '+file);assert.ok(assets.includes(file),'the scene feature owns '+file);}
  const refs=[...read('themes/winter/theme.css').matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/g)].map(m=>m[2]).filter(ref=>!ref.startsWith('data:'));
  assert.deepEqual([...new Set(refs)].sort(),['ground.jpg','winter-card.png','winter-panel.png'],'every picture its stylesheet names is in its folder');
- // the picker shows the maple and the low sun at the poster's right end (Maple Wind's own crop is as it was)
- assert.match(read('customize.css'),/\.cz-scene-poster\[src\*="themes\/winter\/"\] \{object-position:95% 50%;\}/);
+ // the picker shows the maple and the low sun at the poster's right end (Maple Wind's too)
+ assert.match(read('customize.css'),/\.cz-scene-poster:is\(\[src\*="themes\/maple\/"\],\[src\*="themes\/winter\/"\]\) \{object-position:95% 50%;\}/);
 });
 function makeStore(){
  const data={};return storage.createStore({accountId:'42',origin:'https://school.instructure.com',adapter:{read:async key=>structuredClone(data[key]),write:async(key,value)=>{data[key]=structuredClone(value);}}});
@@ -77,7 +77,7 @@ function editor({settings={},enabled,runtime=true}={}){
  if(runtime)env.chrome={runtime:{getURL(file){urls.push(file);return 'chrome-extension://test/'+file;}}};
  if(enabled)env.ReserveFeatures={enabled};
  for(const file of ['workspace-arrange.js','customization-model.js','customize-ui.js'])vm.runInContext(read(file),env,{filename:file});
- // (4.2, roadmap item 5: the scenes are on Scenes, light or dark and the night artwork on Look: both are drawn here)
+ // (4.2: the scenes are on Scenes, light or dark and the night artwork on Look: both are drawn here)
  let html='';for(const customizeTab of ['scenes','look']){const context={s:settings,allCourses:[],courses:[],customizeOpen:true,customizeTab},before=JSON.stringify(context);html+=env.ReserveCustomizeUI.render(context);assert.equal(JSON.stringify(context),before,'rendering preserves all stored settings');}
  const document=createDOM('<html><body>'+html+'</body></html>');
  return {html,document,urls};

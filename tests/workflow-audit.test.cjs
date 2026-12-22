@@ -1,7 +1,7 @@
 'use strict';
-// Restored 2026-11-14 (stability check): 3.11 dropped this whole file. Its account, artwork, archive and selection
+// Restored (stability check): 3.11 dropped this whole file. Its account, artwork, archive and selection
 // audits still pass and stay. The thirteen Send-to-AI-website audits below test 3.10's old handoff panel, which 3.11
-// replaced and locked; they are skipped until their fixture is ported from the development build (tests/workflow-audit.test.cjs there).
+// replaced and locked; they are skipped until their fixture is ported.
 
 // Independent integration audit. Only browser/OS boundaries are doubled; the
 // storage, upload, dashboard, source, panel, transport, router and tab controller
@@ -396,10 +396,11 @@ test('audit: real build entries contain neither runtime student data nor an inst
  const fakeFS={...fs,mkdirSync(){},writeFileSync(file,value){output.set(path.resolve(file),Buffer.from(value));}};
  const buildContext=vm.createContext({Buffer,console:{log(){}},__dirname:path.join(root,'scripts'),require(name){
   if(name==='node:fs')return fakeFS;if(name==='node:path')return path;if(name==='node:crypto')return crypto;if(name==='node:zlib')return zlib;
-  if(name==='./check.cjs')return {root,extension,files,manifest};throw Error('Unexpected build dependency '+name);
+  if(name==='./check.cjs')return {root,extension,files,manifest};if(name==='./firefox-build.cjs')return require('../scripts/firefox-build.cjs');throw Error('Unexpected build dependency '+name);
  }});
  vm.runInContext(fs.readFileSync(path.join(root,'scripts/build.cjs'),'utf8'),buildContext,{filename:path.join(root,'scripts/build.cjs')});
- const release=JSON.parse(output.get(path.join(root,'dist/release-manifest.json'))),installed=release.packages.find(pkg=>!pkg.file.includes('-source'));
+ for(const record of ['release-manifest.json','release-manifest-firefox.json']){
+ const release=JSON.parse(output.get(path.join(root,'dist',record))),installed=release.packages.find(pkg=>!pkg.file.includes('-source'));assert.equal(release.packages.length,1);
  assert.ok(installed);assert.ok(installed.entries.some(entry=>entry.path==='manifest.json'));
  assert.ok(installed.entries.every(entry=>!/(?:^|\/)(?:companion|tests|preview|snapshots|backups|credentials|tokens)(?:\/|\.)/i.test(entry.path)));
  const archive=output.get(path.join(root,'dist',installed.file));let offset=0;const bodies=new Map();
@@ -408,8 +409,9 @@ test('audit: real build entries contain neither runtime student data nor an inst
  for(const [name,body] of bodies)assert.ok(!body.includes(Buffer.from('AUDIT_PRIVATE_')),'Student canary leaked into '+name);
  const installedManifest=JSON.parse(bodies.get('manifest.json'));
  assert.equal(installedManifest.externally_connectable,undefined);assert.ok(![...installedManifest.permissions,...(installedManifest.optional_permissions||[])].includes('nativeMessaging'));
- const executable=new Set([installedManifest.background.service_worker,...installedManifest.content_scripts.flatMap(script=>script.js||[])]);
+ const executable=new Set([...(record.includes('firefox')?installedManifest.background.scripts:[installedManifest.background.service_worker]),...installedManifest.content_scripts.flatMap(script=>script.js||[])]);
  for(const html of ['ai-panel.html','ai-offscreen.html','ai-permission.html',installedManifest.action.default_popup])for(const match of bodies.get(html).toString().matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi))executable.add(match[1]);
  for(const name of executable){const code=bodies.get(name)?.toString();assert.ok(code,'Missing executable '+name);for(const call of code.matchAll(/\bimportScripts\(([^)]*)\)/g))for(const file of call[1].matchAll(/['"]([^'"]+\.js)['"]/g))executable.add(file[1]);
   assert.doesNotMatch(code,/\bconnectNative\s*\(|chrome\.identity\b|\/companion\//,name+' unexpectedly activates legacy authentication');}
+ }
 });

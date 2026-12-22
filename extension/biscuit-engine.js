@@ -945,7 +945,7 @@
    const row=candidates[0];
    return routed(card('find',[row],{...row.fields,itemId:row.id,courseId:scope.courseId},'Here is '+row.title+'.',{understanding:{reason:'course-alias-scope'},courseAlias:scope}),input,s,session);
   }
-  /* Ask, don't guess (round 8). A short line that names no single thing offers its readings as 2 or 3 choices:
+  /* Ask, don't guess. A short line that names no single thing offers its readings as 2 or 3 choices:
      a nickname two loaded courses share ("geo hw" with Geometry and Geography), "quiz?" with several quizzes coming up,
      two things due tomorrow, a bare course or teacher name, "msg from <teacher>" with two threads, a topic that is both
      the homework and the reading. The choices ride in `choices` (the panel lists them when no item is picked); nothing
@@ -1442,7 +1442,7 @@
   }
   // A short line that names one loaded course and one work type ("chem lab", "ush proj rn") opens that course's only
   // item of the type when nothing else answered; with two or three such items it asks which one and offers them, even
-  // over a learned pick ("calc hw" with two calc homeworks). An item's own work kind is used when the workspace has it.
+  // over a learned choice ("calc hw" with two calc homeworks). An item's own work kind is used when the workspace has it.
   const WORK_FILLER=new Set([
     'report',
     'rpt',
@@ -2179,9 +2179,9 @@
     if(said)out.message=said;
     return readableTimes(Registry.sanitize(out,s),s);
   }
-  /* Round 9: "where is X" / "how do I X" naming an app control in full is answered with that control's place before any rule or ranking. */
+  /* "where is X" / "how do I X" naming an app control in full is answered with that control's place before any rule or ranking. */
   const WHERE_Q=/^\s*(?:(?:how|where)\s+(?:do|can|could|would|should)\s+(?:i|we)\b|where(?:'?s|\s+is|\s+are|\s+do\s+i|\s+can\s+i)?\b|how\s+to\b|is\s+there\s+(?:a|an)\b|which\s+(?:button|tab|setting|page)\b|show\s+me\s+where\b)/i;
-  /* T2: 4.0.169's control reading (Controls.propose), and its answer shaped like every local one */
+  /* The control reading (Controls.propose), and its answer shaped like every local one */
   function proposed(input,s){let p=null;try{p=load('ReserveBiscuitControls','./biscuit-controls.js')?.propose?.(String(input),s);}catch{p=null;}return p&&typeof p==='object'&&p.next?p:null;}
   function placed(p,s){
     return readableTimes(Registry.sanitize({...p,route:'local',routing:{route:'local',score:.95,reason:'control-proposal'},understanding:{step:'understanding',reason:'control-proposal'}},s),s);
@@ -2205,7 +2205,7 @@
    if(said&&p.action==='setting'&&(r.action==='none'||r.action==='chat'))return placed(p,s);
    return null;
   }
-  /* T2: the line names the companion or an installed pack by its name ("send Maple home", "use Maple") */
+  /* the line names the companion or an installed pack by its name ("send Maple home", "use Maple") */
   function catalogueNamed(line,s){
     const said=' '+norm(line)+' ';
     return [s?.companion?.name,s?.pet?.name,...list(s?.catalogue).map(v=>v?.name)].filter(Boolean).map(norm).some(n=>n.length>=3&&said.includes(' '+n+' '));
@@ -2223,7 +2223,7 @@
       return null;
     return readableTimes(Registry.sanitize(m.result,s),s);
   }
-  /* Round 9: a learned change (setting, Home module, feature) is made only when the line names it (the setting, its value, the module or the feature); otherwise the control the line names, or a question. */
+  /* a learned change (setting, Home module, feature) is made only when the line names it (the setting, its value, the module or the feature); otherwise the control the line names, or a question. */
   const GROUND_SYN={
     showGrades:'grade grades score scores marks percent percentage',
     theme:'dark light night bright day mode theme',
@@ -2279,8 +2279,8 @@
    if(result.action==='module'){const M=load('ReserveBiscuitControls','./biscuit-controls.js')?.MODULES||{},key=String(f.key||'');return hit(key+' '+(M[key]||''));}
    if(result.action==='feature'){const row=list(load('ReserveFeatures','./features.js')?.catalogue).find(v=>v.id===f.id);return !f.id||hit(String(f.id).replace(/-/g,' ')+' '+(row?.name||''));}
    return true;}
-  /* Round 10: an answer about one item names the field the line asked for (points, due date); a course page is the course tab */
-  /* Round 10: the AI gets a line only when it asks for help, practice, explanation, writing or reassurance */
+  /* an answer about one item names the field the line asked for (points, due date); a course page is the course tab */
+  /* the AI gets a line only when it asks for help, practice, explanation, writing or reassurance */
   const AI_REASON=/\b(?:help|helper|explain|explained|explanation|understand|confus\w*|stuck|lost|dont get|don't get|do not get|no idea|makes no sense|practi[cs]e|drills?|mock|quiz me|test me|flash ?cards?|cards|summar\w*|sum up|tldr|gist|notes?|outline|structure|organi[sz]e|polish|proofread|edit|fix|improve|feedback|rubric|rate|check|walk|walkthrough|step|steps|start|draft|write|reply|respond|email|message|msg|dm|panic\w*|anxious|nervous|scared|worried|stress\w*|freak\w*|study|prep|prepare|review|teach|define|meaning|mean|what is|whats|what's|how does|how do|why|break down|simple|simply|ready|go over|tips?|example|examples|questions?|ques|qs|guide|guidance|hints?|tutor|coach|show me how|how to|go through|run through|work through|solve)\b/i;
   function aiNeedsReason(original,result,s){
     if(!result||result.requests||result.action!=='ai'||!result.understanding?.learned)return result;
@@ -2438,7 +2438,8 @@
   return readableTimes(Registry.sanitize(load('ReserveBiscuitReplies','./biscuit-replies.js')?.decorate(result,input,s)||result,s),s);
   }
   // Replies are read by students: raw ISO timestamps in the message become local, readable times.
-  function readableTimes(result,s){
+  function readableTimes(result,s){const out=readable(result,s);load('ReserveBiscuitReplies','./biscuit-replies.js')?.studioWays?.(out,s);return out;}
+  function readable(result,s){
     if(!result||typeof result.message!=='string')return result;
     result.message=result.message.replace(/: Due: (.+?) due at: .*$/,' is due at: $1').replace(/\bdue at:\s*/g,'due ').replace(/;\s*missing:\s*false/g,'').replace(
       /;\s*missing:\s*true/g,
@@ -2559,6 +2560,33 @@
    const unread=s.unreadAnnouncements,id='inbox-'+local.day+'-'+unread;
    if(can('inbox')&&Number.isInteger(unread)&&unread>0&&!list(ledger.items).includes('biscuit:'+id))
      return result(id,'inbox',unread+' new announcement'+(unread===1?'':'s')+'. Want to read?','inbox',{count:unread},70);
+   // The first week after a new install (s.firstRun.doneAt, written on this device by the first run's Keep): one short
+   // line a day that leads to one thing, days 0 to 6 on the student's calendar and not before 3 minutes. It comes last of all
+   // (score 60), so any offer above takes the day's slot and the line waits for a later check. Its id carries the day it was
+   // shown, "first-week-<key>-<day>", in the ledger every shown offer already writes: once ever is no "first-week-<key>-" id
+   // there, one a day is no first-week id ending in today. (The ledger keeps no times, and its count also counts routines.)
+   const doneAt=s.firstRun?.doneAt,
+     seen=list(ledger.items).map(String),
+     week=Number.isFinite(doneAt)?Math.round((Date.parse(local.day+'T12:00Z')-Date.parse(Clock().calendar(s.timeZone)(doneAt).day+'T12:00Z'))/DAY):-1;
+   if(can('welcome')&&now-doneAt>=3*MIN&&week>=0&&week<=6&&!seen.some(v=>v.startsWith('biscuit:first-week-')&&v.endsWith('-'+local.day))){
+    const on=key=>{
+      const row=list(s.features).find(v=>v?.id===key);
+      return row?row.on!==false:true;
+    },work=rows.filter(v=>stamp(v.dueAt)>now&&stamp(v.dueAt)-now<=7*DAY).sort((a,b)=>stamp(a.dueAt)-stamp(b.dueAt))[0],title=String(work?.title||'');
+    // in this order, the first not yet shown whose place is there: Grade impact on Home also needs the Planner and Grades,
+    // the tabs of Make it yours need the appearance editor; Scenes opens through its setting's row (Make it yours > Scenes)
+    const line=[
+      ['plan',!!work,'Want to give '+(title.length>60?title.slice(0,57)+'...':title)+' a time?','plan',{local:true,itemId:work?.id}],
+      ['focus',on('focus-room'),'Want to see the Focus room?','navigate',{tab:'focus-room'}],
+      ['impact',on('grade-impact')&&on('grades')&&on('planner')&&s.settings?.showGrades!==false,'Want to see what counts most for your grade?','navigate',{tab:'impact'}],
+      ['planner',on('planner'),'Your week is in the Planner. Look?','navigate',{tab:'planner'}],
+      ['scenes',on('customization')&&on('scene-themes'),'Want another look? Scenes has more.','find',{key:'sceneTheme',entryId:'sceneTheme',kind:'setting'}],
+      ['courses',on('customization')&&list(s.courses).length>=7,'Hide a course you never open?','make-it-yours',{tab:'courses'}],
+      ['ask',true,'Ask me where anything is.','help',{}]
+    ].find(([key,ok])=>
+      ok&&!seen.some(v=>v.startsWith('biscuit:first-week-'+key+'-')));
+    if(line)return result('first-week-'+line[0]+'-'+local.day,'welcome',line[2],line[3],line[4],60);
+   }
    return null;
   }
 
@@ -2568,12 +2596,13 @@
  function create(options){
   const engine=build(options);
   // AI help off or locked: its files (study-prompts.js, ai-context.js) are not on the page, so the reply is the AI-off one
-  // biscuit-42: typed slips are mended first (biscuit-mind.js mend), and r42Repair mends two slips of the engine's own after it answers
+  // typed slips are mended first (biscuit-mind.js mend), and r42Repair mends two slips of the engine's own after it answers
   return {...engine,evaluate:(input,s={},session={})=>{
     if(s&&s.ai!==false&&!aiFiles())s={...s,ai:false};
     let line=input;
     if(typeof input==='string'){try{line=load('ReserveBiscuitMind','./biscuit-mind.js')?.mend?.(input,s)??input;}catch{line=input;}}
-    let out=r42Repair(askChangesNothing(quietAI(engine.evaluate(line,s,session),s),line,s),line,s);
+    const ask=l=>r42Repair(askChangesNothing(quietAI(engine.evaluate(l,s,session),s),l,s),l,s);
+    let out=saidPlainly(line,ask(line),s,ask);
     if(typeof input==='string'&&line!==input&&out&&typeof out==='object'){
       const act=out.next?.action||out.action;
       if(['reminder','note','task','routine'].includes(act))
@@ -2682,7 +2711,7 @@
     if(fit&&(!picked||!Number.isFinite(r42At(picked))||String(fit.v.id)!==String(picked.id)&&r42Titled(picked,fit.said)<fit.said.length))
       return r42DueCard(result,fit.v,s);
   }
-  // round 2: a line that names a day or a week answered (by the learned guesser) with one piece of work due on another day
+  // a line that names a day or a week answered (by the learned guesser) with one piece of work due on another day
   // ("fri due" opened Sunday's late pre-lab) or with a page for a work question ("todays work" opened a syllabus): that
   // day's list instead, unless the line names that piece of work
   const learned=!/^(?:mind:|r42-)/.test(String(result.understanding?.reason||'')),
@@ -2698,7 +2727,7 @@
       }
     }
   }
-  // round 2: "where's my spanish practice" sent to the AI because "practice" can mean practice help; a where / find /
+  // "where's my spanish practice" sent to the AI because "practice" can mean practice help; a where / find /
   // open line that names one piece of work by its title finds it
   if(act==='ai'&&/^\s*(?:where(?:'?s|\s+is|\s+are|\s+r)|find|open|show me|pull up|get me|go to)\b/i.test(text)){
     const fit=r42Fit(text,s);
@@ -2719,6 +2748,82 @@
  // A question (a wh-word or "is / did / do i" at the start, no verb of doing or changing) never writes the planner,
  // marks, bookmarks, adds a task or hides: what it found is shown and nothing changes
  const QUESTION=/^\s*(?:what|whats|what's|wat|wut|which|when|whens|where|who|whose|why|how|is|are|am i|was|were|did i|do i|does|has|have i)\b/i,DOING=/\b(?:plan|planning|schedule|mark|marked|done|finish|finished|complete|completed|hide|show|turn|set|change|add|remove|delete|bookmark|save|pin|remind|note|start|stop|pause|resume|focus|move|make|put|use|switch|enable|disable|mute|archive|undo|reset|open|do|doing|work|study|tackle|begin|clear|drop|give|get)\b/i,CHANGES=new Set(['plan','complete','bookmark','task','move','remove']);
+ // Everyday lines the learned tables read the wrong way round ("dark mode off" set dark), or not at all ("do i have
+ // spanish hw"), are asked once more in the plain words the rules know, and that answer is taken.
+ const SAY_DARK=/\b(?:dark|night)\b/,SAY_LIGHT=/\b(?:light|bright|brighter|white)\b/;
+ const SAY_AWAY=/\b(?:off|disable|no|not|dont|don't|remove|rid|stop|hate|without|too|exit|leave|less)\b/;
+ const SAY_OTHER=/\b(?:pages?|scene|banner|picture|font|text|accent|dock|course|class)\b/;
+ const SAY_HAVE=/^(?:(?:do|did) (?:i|we) have|(?:have (?:i|we) )?got) (?:any )?(.+)$/;
+ const SAY_WORK=/\b(?:hw|homework|work|assignments?|anything|due)\b/;
+ const SAY_ACCENT={green:'forest',blue:'ocean',purple:'indigo',violet:'indigo',pink:'rose',red:'clay',brown:'clay',orange:'amber',yellow:'amber'};
+ const SAY_UNSURE='I am not sure about that one. Name the item and what to change.',SAY_ASK='Nothing changed. Say it as a request to change it.';
+ // Words that ask for something a course page or a teacher's message can hold: such a find is left alone.
+ const SAY_FILES=/\b(?:page|file|syllabus|rubric|reading|slide|note|pdf|doc|document|handout|worksheet|module|link|material|unit|chapter|week|policy|policies|rule|grading|graded|late|office|hours|teacher|mr|mrs|ms|dr|email|message|inbox|announcement|book|textbook|supplies|worth|points?|percent|weight|attendance|participation|retake|curve|credit|exam|test|quiz|lab|class|course)s?\b/;
+ const SAY_AGAIN=/\b(?:it|its|that|thats|them|those|these|one|ones|first|second|third|last|next|again|same|yes|yeah|yep|ok|okay|sure|no|nope)\b/;
+ const SAY_FILLER=new Set('the and for you your with this that can are not any all get got have from just want need show tell give make is being'.split(' '));
+ // one slip of the fingers apart, or the same beginning: "fluancy" and "fluency"
+ const near=(a,b)=>{
+   if(a.slice(0,4)===b.slice(0,4))return true;
+   if(a.length<5||Math.abs(a.length-b.length)>1)return false;
+   let i=0,j=0;
+   while(i<a.length&&a[i]===b[i])i++;
+   while(j<a.length-i&&j<b.length-i&&a[a.length-1-j]===b[b.length-1-j])j++;
+   return Math.max(a.length,b.length)-i-j<=(a.length===b.length?2:1);
+ };
+ // A page shown for a line that shares no word with it, names no course and asks for nothing a page holds ("canvas is being
+ // slow" gave a rubric): a guess, scored low by the tables themselves. One picked on purpose carries no score, and stays.
+ function wildGuess(text,out,s){
+  const rows=list(out.items),act=out.next?.action||out.action,top=rows[0],score=Number(top?.rankScore);
+  if(!['find','open'].includes(act)||!top||!(score>0&&score<4)||SAY_FILES.test(text)||SAY_AGAIN.test(text)&&!/^(?:this is|its) (?:way )?too \w+$/.test(text))return false;
+  // (what is open on the page, and a page with choices of its own, are answers and not guesses)
+  if(String(top.id)===String(s?.selectedItemId||'')||list(top.controls).length)return false;
+  if(!['page','syllabus','file','module','module-item','link'].includes(top.kind))return false;
+  const said=text.split(' ').filter(w=>w.length>2&&!SAY_FILLER.has(w));if(!said.length&&!/\btoo\b/.test(text))return false;
+  const has=new Set(rows.map(v=>
+    [v.title||v.name,v.text,v.body,v.description,v.aliases,v.course,v.courseName].join(' ').toLowerCase().replace(/<[^>]*>/g,' ')).join(' ').split(/[^a-z0-9]+/).filter(w=>
+    w.length>2));
+  if(said.some(w=>[...has].some(h=>near(w,h))))return false;
+  let r=null;try{r=load('ReserveBiscuitLanguage','./biscuit-language.js')?.resolveCourses?.(text,s);}catch{r=null;}
+  return !(r&&(r.courseId||r.ambiguous));
+ }
+ function saidPlainly(line,out,s,ask){
+  const text=String(line||'').toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
+  if(!text||text.length>80||!out||typeof out!=='object'||out.requests)return out;
+  const act=r=>r?.next?.action||r?.action,f=out.next?.fields||{},key=act(out)==='setting'?f.key:'';
+  const theme=r=>act(r)==='setting'&&r.next?.fields?.key==='theme',dark=SAY_DARK.test(text),light=SAY_LIGHT.test(text);
+  if((dark||light)&&!SAY_OTHER.test(text)&&(key==='theme'||/\btoo (?:dark|bright)\b/.test(text)&&wildGuess(text,out,s))){
+   const to=/\bto (?:the )?(dark|night|light|bright)\b/.exec(text)||/\b(dark|light|bright) instead\b/.exec(text);
+   if(!to&&dark&&light)return out;
+   const want=to?/dark|night/.test(to[1]):dark!==SAY_AWAY.test(text);
+   if(key==='theme'&&f.value===(want?'dark':'light'))return out;
+   const r=ask(want?'dark mode':'light mode');return theme(r)?r:out;
+  }
+  if(key==='bedtime'&&SAY_AWAY.test(text)&&!/\d/.test(text))return ask('where is bedtime');
+  if(key==='accent'){
+   const named=Object.keys(SAY_ACCENT).find(w=>text.split(' ').includes(w)),value=SAY_ACCENT[named];
+   return value&&value!==f.value?{...out,message:'Set accent to '+value+'.',next:{...out.next,fields:{...f,value}}}:out;
+  }
+  if(act(out)==='focus-control'&&/\b(?:bugging|bothering|annoying|nagging) me\b/.test(text)){const r=ask('no more nudges');return act(r)==='setting'?r:out;}
+  if(act(out)==='break'&&R42_WHEN.test(text))
+   return {...out,action:'none',items:[],message:'I could not find that in your Canvas.',next:{action:'none',fields:{},label:'Continue'}};
+  const guess=wildGuess(text,out,s),meant=!guess?'':/^(?:(?:open|show|go to|find) )?(?:me )?(?:the |my )?settings$/.test(text)?'settings':/^(?:this is|its) (?:way )?too much$/.test(text)?'im overwhelmed':'';
+  if(meant)return ask(meant);
+  if(guess)return {...out,action:'none',items:[],message:SAY_UNSURE,next:{action:'none',fields:{},label:'Continue'},ui:undefined,
+   listRows:undefined,answer:undefined};
+  const have=SAY_HAVE.exec(text);if(!have||/^(?:to|a|an)\b/.test(have[1]))return out;
+  const lists=list(out.listRows).length>0,one=['find','open'].includes(act(out))&&!lists,body=have[1],told=String(out.message||'');
+  const asked=act(out)==='none'&&told===SAY_ASK,blank=asked||act(out)==='none'&&!list(out.choices).length&&told===SAY_UNSURE;
+  if(!(['task','focus','note','plan'].includes(act(out))||blank||one))return out;
+  let said='';if(SAY_WORK.test(body))said=/^anything\b/.test(body)?body:'any '+body;
+  else if(body.split(' ').length<4){
+   let r=null;try{r=load('ReserveBiscuitLanguage','./biscuit-language.js')?.resolveCourses?.(body,s);}catch{r=null;}
+   if(r&&!r.ambiguous&&r.courseId)said='any '+body+' hw';
+  }
+  // (a question that found nothing is told so, and not told to ask for a change)
+  const none=()=>asked?{...out,message:'I could not find that in your Canvas.'}:out;if(!said)return none();
+  const r=ask(said),rows=list(r?.listRows).length,found=['find','open'].includes(act(r))&&(rows||list(r.items).length);
+  return found&&(!one||rows>1)?r:none();
+ }
  function askChangesNothing(result,input,s){
    if(!result||typeof result!=='object'||result.requests||!QUESTION.test(String(input))||DOING.test(String(input).replace(QUESTION,'')))return result;
    const act=result.next?.action||result.action,f=result.next?.fields||{},hide=act==='module'&&f.action==='hide'||act==='setting'&&f.value===false||act==='feature'&&f.on===false;

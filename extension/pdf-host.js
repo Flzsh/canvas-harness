@@ -3,7 +3,12 @@
 /*! @preserve Canvas Harness original creator: Flzsh. Project: org.flzsh.canvas-harness. */
 (function(root){
  'use strict';
- const MAX_BYTES=32*1024*1024,WIDTH_KEY='reserve:pdf-width',APPEARANCE_KEY='reserve:appearance';
+ const MAX_BYTES=32*1024*1024,WIDTH_KEY='reserve:pdf-width',APPEARANCE_KEY='reserve:appearance',PLACE_KEY='reserve:pdf-place',VIEW_KEY='reserve:pdf-view';
+ // The floating window's handles, drawn: a kraft strap with three stitches to move it by, hatching in its corner to size it.
+ const PLACE_ART=Object.freeze({
+  strap:'<svg viewBox="0 0 120 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3.1 4.3C30 3.1 88 4.6 117.2 3.6C118.4 7.4 118 11.6 117.4 14.6C88 15.4 31 13.9 2.9 14.8C2.2 11.2 2.4 7.6 3.1 4.3Z" fill="#E4C79F"/><path d="M2 3C29 1.9 87 3.4 116 2.4C117.2 6.2 116.8 10.4 116.2 13.4C87 14.2 30 12.7 1.8 13.6C1.1 10 1.3 6.4 2 3Z" fill="none" stroke="#2B2A27" stroke-width="1.3" stroke-linejoin="round"/></svg><span aria-hidden="true"><i></i><i></i><i></i></span>',
+  corner:'<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M19.6 6.2C19.2 11 15 17.8 6.4 19.4" fill="none" stroke="#2B2A27" stroke-width="1.5" stroke-linecap="round"/><path d="M19.4 11.8C18 15.2 15.4 17.6 11.8 19M19.2 16.6C18.6 17.6 17.6 18.4 16.4 18.8" fill="none" stroke="#2B2A27" stroke-width="1.3" stroke-linecap="round"/></svg>'
+ });
  const filePath=/^\/(?:(?:courses\/\d+|api\/v1(?:\/courses\/\d+)?)\/)?files\/(\d+)(?:\/(?:download|preview|file_preview))?\/?$/;
  const filesPath=/^\/(?:courses\/\d+\/)?files(?:\/folder(?:\/.*)?)?\/?$/;
  const pdfEvidence=/(?:\.pdf)(?:$|[?#\s"'(),;])|(?:^|[\s;,])application\/pdf(?:$|[\s;,])|(?:^|\s)PDF File\b/i;
@@ -153,7 +158,7 @@
   try{response=await fetchImpl(target.href,{method:'GET',credentials:'same-origin',redirect:'follow',referrerPolicy:'no-referrer',signal});}
   catch(error){
    if(signal?.aborted)throw Error('PDF loading was cancelled.');
-   if(error instanceof TypeError)throw Error('Canvas may redirect this file to its inst-fs storage host. Browser CORS blocked the read; opening the original Canvas viewer.');
+   if(error?.name==='TypeError')throw Error('Canvas may redirect this file to its inst-fs storage host. Browser CORS blocked the read; opening the original Canvas viewer.');
    throw error;
   }
   if(!response?.ok||response.type==='opaque'||response.type==='opaqueredirect')throw Error('Canvas denied this PDF download; opening the original viewer.');
@@ -169,7 +174,7 @@
   try{
    while(true){
     const {done,value}=await reader.read();if(done)break;
-    if(!(value instanceof Uint8Array))throw Error('Invalid Canvas PDF byte stream.');
+    if(!ArrayBuffer.isView(value))throw Error('Invalid Canvas PDF byte stream.');
     size+=value.byteLength;
     if(size>maxBytes){await reader.cancel?.();throw Error('PDF exceeds the 32 MiB reading limit. Open it in Canvas.');}
     chunks.push(value);
@@ -199,7 +204,7 @@
   const pending=new Set(),noticeDownloads=new Set();
   const runtime=()=>env.chrome?.runtime;
   const persisted=async key=>{try{return (await env.chrome?.storage?.local?.get?.(key))?.[key];}catch{return undefined;}};
-  const saveWidth=width=>{Promise.resolve(env.chrome?.storage?.local?.set?.({[WIDTH_KEY]:width})).catch(()=>{});};
+  
   function cleanNotice(){
    if(noticeTimer!=null){env.clearTimeout?.(noticeTimer);noticeTimer=null;}
    notice?.remove?.();notice=null;noticeOwner=null;
@@ -209,10 +214,15 @@
    cleanNotice();
    if(!doc.body)return;
    notice=doc.createElement('div');notice.className='reserve-pdf-fallback';notice.setAttribute('role','status');
-   notice.style.cssText='position:fixed;z-index:2147483050;bottom:20px;right:20px;max-width:min(480px,calc(100vw - 40px));padding:14px 18px;background:#fff9ea;color:#28231d;border:2px solid #9b6543;border-radius:8px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 25px #1414132e';
+   notice.style.cssText='position:fixed;z-index:2147483050;bottom:20px;right:20px;box-sizing:border-box;max-width:min(440px,calc(100vw - 40px));padding:2px 7px;background:#fffdf8;color:#24211d;border:13px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Cpath fill=%27none%27 stroke=%27%23141413%27 stroke-width=%273.6%27 stroke-linecap=%27round%27 d=%27M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8%27/%3E%3C/svg%3E") 30 / 13px / 3px stretch;border-radius:12px;font:600 14px/1.5 Literata,Georgia,serif;box-shadow:4px 5px 0 rgb(20 20 19 / .14)';
    notice.textContent=message;doc.body.append(notice);
    if(file){
-    noticeOwner=file.owner;const shown=notice,button=doc.createElement('button');button.type='button';button.textContent='Download saved PDF';button.style.marginLeft='8px';notice.append(button);
+    noticeOwner=file.owner;
+    const shown=notice,button=doc.createElement('button');
+    button.type='button';
+    button.textContent='Download saved PDF';
+    button.style.cssText='display:block;margin:8px 0 0;padding:5px 13px;border:1.6px solid #141413;border-radius:9px 11px 10px 8px;background:#f1e6cf;color:#24211d;font:600 13px/1.4 Literata,Georgia,serif;cursor:pointer';
+    notice.append(button);
     button.addEventListener('click',async()=>{
      const task={info:file,abort:new AbortController(),reject:()=>{}};pending.add(task);button.disabled=true;
      try{
@@ -241,6 +251,7 @@
    state.aiShell?.remove?.();state.frame?.remove?.();state.panel?.remove?.();
    state.link?.remove?.();state.scope?.remove?.();
    if(active===state)active=null;
+   state.afterClose?.();
    if(focus&&state.trigger?.isConnected!==false)state.trigger?.focus?.({preventScroll:true});
   }
   function fallback(state,error){
@@ -249,7 +260,9 @@
    const message=String(error?.message||error||'The PDF could not be opened.');
    restore(state,false);
    if(state.info.local){inform(message,state.info);return;}
-   inform(state.info.remote?message+' Opening the original link.':message.includes('inst-fs')?message:message+' Returning to the original Canvas viewer.');
+   inform(state.info.remote?
+     message+' Opening the original link.':
+     /inst-fs/.test(message)?'Canvas keeps this file in its own viewer. Opening it there.':/canvas viewer|original viewer|in Canvas/i.test(message)?message:message+' Opening it in Canvas.');
    // Replay the same Canvas click once, bypassing only our delegated listener.
    // This preserves Canvas's own inline preview handlers and link behavior.
    replayClick(state.info);
@@ -395,7 +408,7 @@
    for(const task of pending)if(task.info?.local&&owner?.origin===task.info.owner.origin&&String(owner?.accountId)===task.info.owner.accountId)task.abort.abort();
    const state=active;
    if(!state?.info.local||owner?.origin!==state.info.owner.origin||String(owner?.accountId)!==state.info.owner.accountId)return Promise.resolve(false);
-   state.retiring=true;state.panel.hidden=true;state.scope.textContent='';
+   state.retiring=true;state.panel.hidden=true;state.scope.textContent='';state.afterClose?.();
    return requestClose(state);
   }
   async function open(info){
@@ -483,7 +496,7 @@
    let readerURL,extensionOrigin;
    try{
     readerURL=new URL(currentRuntime.getURL('pdf-reader.html'));
-    if(readerURL.protocol!=='chrome-extension:'||!readerURL.host)throw Error('Invalid extension URL.');
+    if(!/^(?:chrome|moz)-extension:$/.test(readerURL.protocol)||!readerURL.host)throw Error('Invalid extension URL.');
     // URL.origin is "null" for chrome-extension: under Node; derive scheme and host.
     // The frame loads from the dynamic URL (use_dynamic_url), but its messages carry the extension's real origin.
      extensionOrigin=readerURL.protocol+'//'+(/^[a-p]{32}$/.test(String(currentRuntime.id||''))?currentRuntime.id:readerURL.host);
@@ -519,17 +532,61 @@
    grip.innerHTML=env.ReservePdfArt?.grip||'';
    const frame=node('iframe','reserve-pdf-frame');frame.title='Canvas PDF document reader';frame.referrerPolicy='no-referrer';
    const status=node('div','reserve-pdf-status');status.setAttribute('role','status');status.textContent='Loading PDF…';
-   panel.append(frame,divider,grip,status);
+   // The floating window's own handles: a strap along its top to move it, a corner to size it (drawn, pdf-host.css).
+   const strap=node('div','reserve-pdf-strap');strap.setAttribute('role','button');strap.setAttribute('tabindex','0');strap.setAttribute('aria-label','Move the PDF window');
+   strap.innerHTML=PLACE_ART.strap;
+   const corner=node('div','reserve-pdf-corner');corner.setAttribute('role','button');corner.setAttribute('tabindex','0');corner.setAttribute('aria-label','Size the PDF window');
+   corner.innerHTML=PLACE_ART.corner;
+   panel.append(frame,divider,grip,strap,corner,status);
    const link=node('link');link.rel='stylesheet';link.href=currentRuntime.getURL('pdf-host.css');
    const scope=node('style');scope.setAttribute('data-reserve-pdf-shift','');
    const shift=doc.getElementById?.('wrapper')?'#wrapper':'html';
-   const setWidth=width=>{
+   // Where the reader stands (right, left, bottom or a floating window) and its sizes, per tab: sessionStorage keeps this
+   // tab's, and the last one chosen anywhere starts a new tab (chrome.storage.local). The page is laid out in the room
+   // the reader leaves (placeLayout in pdf-model.js), so nothing of the page is ever under the reader.
+   const home=(()=>{try{return /^\/(?:dashboard\/?)?$/.test(new URL(env.location.href).pathname);}catch{return false;}})();
+   const kind=home?'home':'page';
+   const sessionView=(()=>{try{const raw=env.sessionStorage?.getItem(VIEW_KEY);return raw?JSON.parse(raw):null;}catch{return null;}})();
+   state.view=model.placeState(sessionView);state.home=home;state.touched=false;
+   // Canvas's own menu on the left stays out of every place (0 while the menu is a drawer off the window's edge).
+   const lead=()=>{
+     const nav=doc.getElementById?.('header'),r=nav?.getBoundingClientRect?.(),h=env.innerHeight||0;
+     return r&&r.width>0&&r.left<=1&&r.right>0&&r.right<(env.innerWidth||0)/2&&r.height>=h/2?Math.round(r.right):0;
+   };
+   const viewport=()=>({width:env.innerWidth||0,height:env.innerHeight||doc.documentElement?.clientHeight||800});
+   const persist=()=>{
+    state.touched=true;
+    try{env.sessionStorage?.setItem(VIEW_KEY,JSON.stringify(state.view));}catch{}
+    const write={[PLACE_KEY]:state.view};
+    if(!home&&(state.layout?.place==='right'||state.layout?.place==='left'))write[WIDTH_KEY]=state.layout.width;
+    Promise.resolve(env.chrome?.storage?.local?.set?.(write)).catch(()=>{});
+   };
+   const remember=()=>{
+    const vp=viewport();if(!state.layout||!(vp.width>0))return;
+    state.view=model.rememberPlace(state.view,state.layout,{viewport:vp,home});persist();
+   };
+   const tellRoom=()=>{try{const E=env.CustomEvent||root.CustomEvent;if(E&&typeof env.dispatchEvent==='function')env.dispatchEvent(new E('reserve-pdf-room'));}catch{}};
+   const tellPlace=()=>{
+     if(!state.ready||state.closed)return;
+     try{
+       frame.contentWindow?.postMessage(
+         {type:'reserve-pdf-place-state',token,place:state.layout?.wanted||'right',used:state.layout?.place||'right',bottomAllowed:!!state.layout?.bottomAllowed},
+         extensionOrigin);
+     }catch{}
+   };
+   const relayout=()=>{
     if(state.closed)return;
-    state.width=model.clampWidth(width,env.innerWidth);
-    panel.style.width=state.width+'px';
-    grip.setAttribute('aria-valuemin',String(Math.round(Math.min(380,env.innerWidth*.75))));
-    grip.setAttribute('aria-valuemax',String(Math.round(env.innerWidth*.75)));
-    grip.setAttribute('aria-valuenow',String(state.width));
+    const vp=viewport();if(!(vp.width>0&&vp.height>0))return;
+    const before=state.layout,g=model.placeLayout({place:state.view.place,viewport:vp,lead:lead(),home,state:state.view});
+    state.layout=g;state.width=g.panel.width;state.place=g.place;
+    panel.dataset.place=g.place;if(g.place==='float')panel.dataset.side=g.side;else delete panel.dataset.side;
+    panel.style.left=g.panel.left+'px';panel.style.top=g.panel.top+'px';panel.style.width=g.panel.width+'px';panel.style.height=g.panel.height+'px';
+    panel.dataset.room=[g.room.left,g.room.top,g.room.right,g.room.bottom].join(',');
+    const across=g.place==='bottom';
+    grip.setAttribute('aria-orientation',across?'horizontal':'vertical');
+    grip.setAttribute('aria-label',across?'Resize the PDF band':'Resize the PDF reader');
+    const size=across?g.height:g.width,low=across?model.PLACE.bandMin:g.range.min,high=across?vp.height-model.PLACE.bandMin:g.range.max;
+    grip.setAttribute('aria-valuemin',String(Math.round(Math.min(low,high))));grip.setAttribute('aria-valuemax',String(Math.round(high)));grip.setAttribute('aria-valuenow',String(Math.round(size||0)));
     const target=shift==='#wrapper'?'html:has(>body>#reserve-pdf-host) #wrapper':'html:has(>body>#reserve-pdf-host)';
     // the page eases to a new width from the keyboard; while the grip is dragged it follows the pointer exactly
     const transition=state.dragging||['off','still'].includes(state.appearance.motion)?'none':'margin-right 220ms ease,margin-left 220ms ease,margin-top 220ms ease';
@@ -538,52 +595,147 @@
     // Canvas Harness's own pages (Home, the Course hub) lay out for the room instead (content.js fitWidth), so only
     // Canvas's pages are zoomed.
     const ours=!!doc.documentElement?.classList?.contains('reserve-inline-active')&&!!doc.getElementById?.('reserve-companion-host');
-    const left=shift==='#wrapper'?(doc.getElementById?.('wrapper')?.getBoundingClientRect?.().left||0):0,
-      room=env.innerWidth-state.width-left,
-      fit=!ours&&room>0&&room<900?Math.max(.4,Math.floor(room/900*1000)/1000):1;
+    const room=g.room.right-g.room.left,fit=!ours&&room>0&&room<900?Math.max(.4,Math.floor(room/900*1000)/1000):1;
     const kids=shift==='#wrapper'?target+'>*':target+'>body>*:not(#reserve-pdf-host)';
+    const right=Math.max(0,vp.width-g.room.right),below=Math.max(0,vp.height-g.room.bottom),left=g.room.left>g.lead?g.room.left:0;
+    // Canvas Harness's own fixed layers on the page keep to the room: the course dock in its bottom corner, the drawer menu's edge
+    // (and the drawer) at the room's left when the reader stands at the window's left edge.
+    const layers='#reserve-companion-dock{right:'+(right+16)+'px!important;bottom:'+(below+16)+'px!important}'+
+     (g.lead===0&&g.room.left>0?'html.chn-nav .chn-edge,html.chn-nav[data-chn-layout=drawer] #header{left:'+g.room.left+'px!important}html.chn-nav[data-chn-layout=drawer]:not([data-chn-drawer=open]) #header{visibility:hidden}':'')+
+     (g.lead===0&&below?'html.chn-nav .chn-edge{bottom:'+below+'px!important}':'')+
+     (below?'html:has(>body>#reserve-pdf-host) body{padding-bottom:'+below+'px!important}':'');
     scope.textContent=target+
       '{'+
       (shift==='#wrapper'?'width:auto!important;':'')+
       'margin-right:'+
-      state.width+
-      'px!important;transition:'+
+      right+
+      'px!important;'+
+      (left?'margin-left:'+left+'px!important;':'')+
+      'transition:'+
       transition+
       '!important;}@media(prefers-reduced-motion:reduce){'+
       target+
       '{transition:none!important;}}'+
-      (fit<1?kids+'{zoom:'+fit+'!important;}':'');
+      (fit<1?kids+'{zoom:'+fit+'!important;}':'')+
+      layers;
+    if(!before||before.place!==g.place||before.bottomAllowed!==g.bottomAllowed)tellPlace();
+    tellRoom();
    };
-   state.panel=panel;state.frame=frame;state.grip=grip;state.status=status;state.link=link;state.scope=scope;state.setWidth=width=>setWidth(width);
-   active=state;doc.head.append(link,scope);doc.body.append(panel);setWidth(state.width);
+   // A side width (the divider, Ask AI widening the reader) or the floating window's width.
+   const setWidth=width=>{
+    if(state.closed)return;
+    const vp=viewport(),g=state.layout,value=Number(width);
+    if(Number.isFinite(value)&&value>0&&g){
+     if(g.place==='right'||g.place==='left')state.view.side[kind][model.widthClass(vp.width)]=Math.round(value);
+     else if(g.place==='float'){
+       const area=Math.max(1,vp.width-g.lead),p=g.panel,w=Math.min(value,area),x=g.side==='left'?p.left+p.width-w:p.left;
+       state.view.float={x:Math.max(0,Math.min(.999,(x-g.lead)/area)),y:Math.max(0,Math.min(.999,p.top/vp.height)),w:Math.min(1,w/area),h:Math.min(1,p.height/vp.height)};
+     }
+    }
+    relayout();
+   };
+   const setPlace=place=>{if(state.closed||!model.PLACES.includes(place))return;state.view.place=place;relayout();remember();tellPlace();};
+   state.panel=panel;
+   state.frame=frame;
+   state.grip=grip;
+   state.status=status;
+   state.link=link;
+   state.scope=scope;
+   state.setWidth=width=>setWidth(width);
+   state.setPlace=setPlace;
+   state.relayout=relayout;
+   active=state;doc.head.append(link,scope);doc.body.append(panel);relayout();
    const watch=(target,name,fn,opts)=>{target.addEventListener(name,fn,opts);state.dispose.push(()=>target.removeEventListener(name,fn,opts));};
+   state.afterClose=tellRoom;
+   // The divider: dragged, it rests at a third, a half and two thirds of the room it shares; a double press gives the
+   // default back; arrows move it 20 px (50 with Shift), Page Up and Page Down to the next stop.
    let drag=null;
+   const dragging=on=>{state.dragging=on;panel.classList?.toggle?.('is-dragging',on);};
    const finishDrag=event=>{
      if(!drag||event?.pointerId!==drag.pointerId)return;
-     const pointerId=drag.pointerId;
+     const {pointerId,handle}=drag;
      drag=null;
-     state.dragging=false;
-     try{grip.releasePointerCapture?.(pointerId);}catch{}
-     saveWidth(state.width);
+     dragging(false);
+     try{handle.releasePointerCapture?.(pointerId);}catch{}
+     relayout();
+     remember();
    };
-   watch(grip,'pointerdown',event=>{
-    if(event.button!==0||event.isPrimary===false||drag)return;event.preventDefault?.();
-    drag={pointerId:event.pointerId,x:event.clientX,width:state.width};state.dragging=true;
-    try{grip.setPointerCapture?.(event.pointerId);}catch{}
+   const startDrag=(handle,mode)=>event=>{
+    if(event.button!==0||event.isPrimary===false||drag||state.closed)return;event.preventDefault?.();
+    const g=state.layout;
+    drag={pointerId:event.pointerId,handle,mode,x:event.clientX,y:event.clientY,width:state.width,height:g?.height||0,panel:g?.panel?{...g.panel}:null};
+    dragging(true);
+    try{handle.setPointerCapture?.(event.pointerId);}catch{}
+   };
+   const moveDrag=event=>{
+    if(!drag||event.pointerId!==drag.pointerId)return;
+    const g=state.layout,vp=viewport(),dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if(drag.mode==='divider'){
+     if(g.place==='bottom'){const h=model.snap(drag.height-dy,vp.height);state.view.bottom=Math.max(.05,Math.min(.95,h/vp.height));relayout();}
+     else{const area=g.range.area,w=model.snap(drag.width+(g.place==='left'?dx:-dx),area);setWidth(w);}
+    }else if(drag.panel&&g.place==='float'){
+     const area=Math.max(1,vp.width-g.lead),p=drag.panel;
+     const box=drag.mode==='move'?{x:p.left+dx,y:p.top+dy,w:p.width,h:p.height}:{x:p.left,y:p.top,w:p.width+dx,h:p.height+dy};
+     state.view.float={
+       x:Math.max(0,Math.min(.999,(box.x-g.lead)/area)),
+       y:Math.max(0,Math.min(.999,box.y/vp.height)),
+       w:Math.max(.05,Math.min(1,box.w/area)),
+       h:Math.max(.05,Math.min(1,box.h/vp.height))
+     };
+     relayout();
+    }
+   };
+   for(const [handle,mode] of [[grip,'divider'],[strap,'move'],[corner,'size']]){
+    watch(handle,'pointerdown',startDrag(handle,mode));watch(handle,'pointermove',moveDrag);
+    watch(handle,'pointerup',finishDrag);watch(handle,'pointercancel',finishDrag);watch(handle,'lostpointercapture',finishDrag);
+   }
+   watch(grip,'dblclick',()=>{
+    if(state.closed||!state.layout)return;const g=state.layout,vp=viewport();
+    if(g.place==='bottom')state.view.bottom=null;else state.view=model.forgetSide(state.view,{viewport:vp,home});
+    relayout();persist();
    });
-   watch(grip,'pointermove',event=>{if(drag&&event.pointerId===drag.pointerId)setWidth(drag.width+drag.x-event.clientX);});
-   watch(grip,'pointerup',finishDrag);watch(grip,'pointercancel',finishDrag);watch(grip,'lostpointercapture',finishDrag);
+   
    watch(grip,'keydown',event=>{
+    const g=state.layout;if(!g)return;const vp=viewport(),step=event.shiftKey?50:20;
+    if(g.place==='bottom'){
+     let h=g.height;
+     if(event.key==='ArrowUp')h+=step;else if(event.key==='ArrowDown')h-=step;else if(event.key==='PageUp')h=model.nextStop(h,vp.height,1);else if(event.key==='PageDown')h=model.nextStop(h,vp.height,-1);
+     else if(event.key==='Home')h=0;else if(event.key==='End')h=vp.height;else return;
+     event.preventDefault?.();state.view.bottom=Math.max(.05,Math.min(.95,h/vp.height));relayout();remember();return;
+    }
+    const wider=g.place==='left'?'ArrowRight':'ArrowLeft',narrower=g.place==='left'?'ArrowLeft':'ArrowRight';
     let width=state.width;
-    if(event.key==='ArrowLeft')width+=event.shiftKey?50:20;
-    else if(event.key==='ArrowRight')width-=event.shiftKey?50:20;
-    else if(event.key==='Home')width=0.01;
-    else if(event.key==='End')width=env.innerWidth;
+    if(event.key===wider)width+=step;
+    else if(event.key===narrower)width-=step;
+    else if(event.key==='PageUp')width=model.nextStop(width,g.range.area,1);
+    else if(event.key==='PageDown')width=model.nextStop(width,g.range.area,-1);
+    else if(event.key==='Home')width=g.range.min;
+    else if(event.key==='End')width=vp.width;
     else return;
-    event.preventDefault?.();setWidth(width);saveWidth(state.width);
+    event.preventDefault?.();setWidth(width);remember();
    });
+   const nudge=(mode)=>event=>{
+    const g=state.layout;
+    if(!g||g.place!=='float')return;
+    const step=event.shiftKey?50:20,d={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];
+    if(!d)return;
+    event.preventDefault?.();
+    const vp=viewport(),
+      area=Math.max(1,vp.width-g.lead),
+      p=g.panel,
+      box=mode==='move'?{x:p.left+d[0],y:p.top+d[1],w:p.width,h:p.height}:{x:p.left,y:p.top,w:p.width+d[0],h:p.height+d[1]};
+    state.view.float={
+      x:Math.max(0,Math.min(.999,(box.x-g.lead)/area)),
+      y:Math.max(0,Math.min(.999,box.y/vp.height)),
+      w:Math.max(.05,Math.min(1,box.w/area)),
+      h:Math.max(.05,Math.min(1,box.h/vp.height))
+    };
+    relayout();
+    remember();
+   };
+   watch(strap,'keydown',nudge('move'));watch(corner,'keydown',nudge('size'));
    watch(frame,'error',()=>fallback(state,Error('The reader could not load at this school address.')));
-   watch(env,'resize',()=>setWidth(state.width),{passive:true});
+   watch(env,'resize',()=>relayout(),{passive:true});
    watch(env,'pagehide',()=>restore(state,false),{once:true});
    const sendIfReady=()=>{
     if(state.closed||!state.ready||!state.bytes&&!state.fetchInReader||!state.appearanceLoaded||state.sent)return;
@@ -591,7 +743,10 @@
     for(const timer of state.timers)env.clearTimeout?.(timer);state.timers=[];
     try{frame.contentWindow.postMessage({type:'reserve-pdf-init',token,origin:env.location.origin,fileId:info.fileId,
       name:info.name,url:info.url,bytes,appearance:state.appearance,...(info.local?{local:true,accountId:info.owner.accountId}:{}),
-      ...(info.remote?{remote:info.remote,page:info.page,fetchInReader:true}:{}),aiEnabled:!info.local&&!info.remote&&enabled('ai')&&!!env.CanvasHarnessAISource?.mount},
+      ...(info.remote?{remote:info.remote,page:info.page,fetchInReader:true}:{}),
+      place:{place:state.layout?.wanted||'right',used:state.layout?.place||'right',bottomAllowed:!!state.layout?.bottomAllowed},
+      aiEnabled:!info.local&&!info.remote&&enabled('ai')&&!!env.CanvasHarnessAISource?.mount
+    },
       extensionOrigin,
       bytes?[bytes]:[]);
       status.hidden=true;
@@ -615,6 +770,7 @@
     else if(data.type==='reserve-pdf-ai')void openAI(state,data);
     else if(data.type==='reserve-pdf-fullscreen')toggleFullscreen();
     else if(data.type==='reserve-pdf-canvas')toCanvasViewer(state);
+    else if(data.type==='reserve-pdf-place'&&typeof data.place==='string')setPlace(data.place);
    });
    // Full screen: the reader panel itself fills the screen (or, if the browser refuses, the window). Canvas's own
    // assignment details stay at hand as a card (a copy of Canvas's page content, shown in Canvas's page).
@@ -659,8 +815,8 @@
    };
    // "Full screen" fills the browser window with the reader (not the browser's full-screen mode); Escape or the
    // button brings the split back.
-   function toggleFullscreen(){panel.classList.toggle('is-maximized');fullChanged();}
-   watch(doc,'keydown',event=>{if(event.key==='Escape'&&panel.classList.contains('is-maximized')){panel.classList.remove('is-maximized');fullChanged();}});
+   function toggleFullscreen(){panel.classList.toggle('is-maximized');fullChanged();tellRoom();}
+   watch(doc,'keydown',event=>{if(event.key==='Escape'&&panel.classList.contains('is-maximized')){panel.classList.remove('is-maximized');fullChanged();tellRoom();}});
    watch(assignTab,'click',()=>{
     if(!card.hidden){closeCard();return;}
     const source=doc.querySelector('#assignment_show')||doc.querySelector('#content');card.replaceChildren();
@@ -676,12 +832,20 @@
    frame.src=readerURL.href;
    state.timers.push(env.setTimeout?.(()=>{if(!state.sent)fallback(state,Error('The PDF reader did not establish a secure connection.'));},20000));
    state.timers.push(env.setTimeout?.(()=>state.abort.abort(),25000));
-   Promise.resolve(persisted(WIDTH_KEY)).then(value=>{if(!state.closed&&Number.isFinite(value)&&value>0)setWidth(value);});
+   // A new tab starts from the place and sizes chosen last (the width from before places existed counts as a width the
+   // student set beside a page, only while no place was ever kept: once one is, each window's width is its own and a
+   // double press's default stays the default); a tab that has its own keeps them.
+   if(!sessionView)Promise.all([persisted(PLACE_KEY),persisted(WIDTH_KEY)]).then(([saved,width])=>{
+    if(state.closed||state.touched)return;
+    const view=model.placeState(saved),size=model.widthClass(viewport().width);
+    if(saved==null&&!view.side.page[size]&&Number.isFinite(width)&&width>0)view.side.page[size]=Math.round(width);
+    state.view=view;relayout();
+   }).catch(()=>{});
    Promise.resolve(persisted(APPEARANCE_KEY)).then(value=>{
      if(!state.closed){
        state.appearance=value&&typeof value==='object'?value:{theme:'light'};
        panel.dataset.theme=model.theme(state.appearance);
-       setWidth(state.width);
+       relayout();
        state.appearanceLoaded=true;
        sendIfReady();
      }

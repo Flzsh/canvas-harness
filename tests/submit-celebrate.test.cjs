@@ -6,7 +6,7 @@ const KEY='reserve:just-submitted',LAST='reserve:last-submit-scene',route='/cour
 const ORIGIN='https://school.instructure.com';
 const json=value=>JSON.parse(JSON.stringify(value));
 function store(initial={}){const data=new Map(Object.entries(initial));return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};}
-function fixture({pathname=route,record,submitted='Submitted!',scope='#right-side .details',motion,reduce=false,random=0,local=store(),readyState='complete',loadError=false,enabled=true,onCanvas=true,enabledRead,enabledError=false,load}={}){
+function fixture({pathname=route,record,submitted='Submitted!',scope='#right-side .details',motion,reduce=false,random=0,local=store(),readyState='complete',loadError=false,enabled=true,onCanvas=true,enabledRead,enabledError=false,load,pane,shared}={}){
  const listeners=new Map(),messages=[],mounts=[],timers=new Map(),observers=[],nodes=[],storageReads=[],storageEvents=new Set(),localCalls=[];
  const pageLocal=Object.fromEntries(['getItem','setItem','removeItem'].map(method=>[method,(...args)=>{localCalls.push({method,args});return local[method](...args);} ]));
  let preference=enabled,canvasEnabled=onCanvas,attempt=0;const destroys=[],motionChanges=[];
@@ -43,11 +43,11 @@ function fixture({pathname=route,record,submitted='Submitted!',scope='#right-sid
  const content=element();content.id='content';doc.body.append(content);
  const area=element(scope==='main'?'main':'div');if(scope==='#right-side .details'){const side=element();side.id='right-side';doc.body.append(side);area.className='details';side.append(area);}else{if(scope[0]==='#')area.id=scope.slice(1);else if(scope[0]==='.')area.className=scope.slice(1);else if(scope[0]==='[')area.setAttribute('data-testid',scope.match(/="([^"]+)"/)[1]);doc.body.append(area);}
  const status=element('span',submitted);area.append(status);
- const session=store(record===undefined?{}:{[KEY]:typeof record==='string'?record:JSON.stringify(record)});
+ const session=shared||store(record===undefined?{}:{[KEY]:typeof record==='string'?record:JSON.stringify(record)});
  let onMessage;
  const runtime={onMessage:{addListener:fn=>{onMessage=fn;}},sendMessage:async message=>{messages.push(json(message));if(loadError)throw Error('Injection failed');return load?load():{ok:true};}};
  const math=Object.create(Math);math.random=()=>random;
- const context={document:doc,location:new URL(ORIGIN+pathname),ReserveSite:Site,sessionStorage:session,localStorage:pageLocal,Math:math,
+ const context={document:doc,location:new URL(ORIGIN+pathname),ReserveSite:pane?{...Site,pane:()=>true}:Site,...(pane?{ReservePaneGate:{verified:true,pane}}:{}),sessionStorage:session,localStorage:pageLocal,Math:math,
   Date:{now:()=>now},matchMedia:()=>{matchMediaReads++;return {matches:reduce};},chrome:{runtime,storage:{
    onChanged:{addListener:fn=>storageEvents.add(fn),removeListener:fn=>storageEvents.delete(fn)},
    local:{get(key){storageReads.push(key);if(key==='reserve:enabled'){if(enabledError)throw Error('Storage unavailable');return enabledRead||Promise.resolve({'reserve:enabled':canvasEnabled});}return Promise.resolve({'reserve:appearance':motion?{motion}:undefined});}}

@@ -123,3 +123,7 @@
    drawn larger than their box, they crossed the frame's border and read as smudges */
 .rd[data-theme-kit] .rd-course-rail .rd-course-name > .rd-rail-art{left:9px!important;bottom:9px!important}
 .rd[data-theme-kit] .rd-course-rail .rd-course-name > .rd-rail-art > .tk-icon{width:100%!important;height:100%!important;margin:0!important}
+/* More views stands on the scene beside the views, so it has their paper: its words were the scene's own colour */
+.rd[data-theme-kit] .rd-more-views > select{background:rgba(12,18,36,.74);box-shadow:inset 0 0 0 1px rgba(157,184,255,.2);color:#CDD5E6}
+.rd[data-theme-kit] .rd-more-views > select:hover{background:#1A2238;color:#EEF2FB}
+.rd[data-theme-kit] .rd-more-views option{background:#1A2238;color:#EEF2FB}

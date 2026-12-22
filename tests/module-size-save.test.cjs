@@ -1,7 +1,7 @@
 'use strict';
 // A module's size menu (Narrow / Normal / Wide) and its Pin save through pinModule(). The public widgets.js called it
 // without defining it, so every size choice failed with "Could not save: pinModule is not defined. Your work has not
-// been changed." (seen on the real page 2026-11-14, 4.0 Preview 7, Home > a module's "size and place" menu).
+// been changed." (seen on the real page, Home > a module's "size and place" menu).
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const file=path.join(__dirname,'..','extension','widgets.js'),src=fs.readFileSync(file,'utf8');
 test('every bare call to pinModule in widgets.js has a definition in the same file',()=>{

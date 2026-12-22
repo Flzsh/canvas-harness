@@ -109,6 +109,13 @@ test('frame rules use validated nine-slice geometry on Home panels and course ca
  assert.match(css,/border-image-slice:24 20 18 16/);assert.match(css,/border-image-width:24px 20px 18px 16px/);assert.match(css,/border-image-slice:8 7 6 5/);assert.match(css,/border-image-repeat:stretch/);
  const frameURL=/border-image-source:url\("(blob:[^"]+)"\)/.exec(css)[1];assert.equal(await h.urls.get(frameURL).text(),svg,'frame SVG uses the prevalidated still copy');
 });
+test('in Firefox a frame’s picture stands in the sheet itself: a content script’s sheet may not open the page’s blob address',t=>{
+ const h=cleanup(t,fixture());h.env.exportFunction=()=>{};const p=illustrated();p.assets.frame=asset('image/svg+xml',moving,{svg:moving,still:svg});p.assets.line=asset('image/svg+xml',svg,{svg});p.frames.card={asset:'line',slice:[8,7,6,5]};assert.equal(h.apply(p),true);
+ const list=[...h.css().matchAll(/border-image-source:url\("([^"]*)"\)/g)].map(m=>m[1]);assert.ok(list.length>1&&list.every(url=>url.startsWith('data:')));
+ assert.equal(decodeURIComponent(/^data:image\/svg\+xml,(.*)$/.exec(list[0])[1]),svg,'the prevalidated still copy');
+ assert.equal(decodeURIComponent(list.at(-1).slice('data:image/svg+xml,'.length)),svg);assert.ok(list.every(url=>!/["'()\s]/.test(url)),'nothing that ends a CSS url');
+ const bare=illustrated(),other=cleanup(t,fixture());other.env.exportFunction=()=>{};bare.assets.frame=asset('image/svg+xml',moving,{svg:moving});assert.throws(()=>other.apply(bare),/still copy/);
+});
 test('validated asset IDs and finite slices have no extra renderer-specific length or size caps',t=>{
  const id='frame-'+('a'.repeat(200)),wide='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50000 40000"><path d="M0 0L50000 40000"/></svg>',h=cleanup(t,fixture()),p=pack({frames:{panel:{asset:id,slice:[12000,15000,12000,15000]}},assets:{[id]:asset('image/svg+xml',wide,{svg:wide})}});
  assert.equal(h.apply(p),true);assert.match(h.css(),/border-image-slice:12000 15000 12000 15000/);assert.ok(!h.css().includes(id));

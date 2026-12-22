@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{req}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-06: a graded discussion with checkpoints (reply to the topic, reply to entries) has no due date of its own; Home
 // called it undated, so it never reached Up next, Today, the week strip, the chips, the rail counts or the Planner.
 test('B1-06 a discussion with checkpoints is dated by its next open checkpoint, as the AI already does',()=>{

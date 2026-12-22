@@ -17,7 +17,7 @@ const context=(showGrades=true,extra={})=>({s:{showGrades,timeZone:'America/New_
 const helpers={E:value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),formatDate:value=>value.slice(5,10),icon:()=>'',scoreText:c=>c.score+'%',gradePeriodLabel:()=> 'Overall grade',assignmentLink:item=>`${ORIGIN}/courses/${item.courseId}/assignments/${item.id}`};
 const ready=data=>({owner:'9',get:()=>({state:'ready',model:model(data)})});
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}
-function response(body,{status=200,link=''}={}){return {ok:status>=200&&status<300,status,headers:{get:name=>name==='link'?link:name==='content-type'?'application/json':null},json:async()=>body};}
+function response(body,{status=200,link=''}={}){return {ok:status>=200&&status<300,status,headers:{get:name=>name==='link'?link:name==='content-type'?'application/json':null},text:async()=>JSON.stringify(body)};}
 
 test('ported weighted arithmetic: current grade and one upcoming assignment at 0/70/85/100 percent',()=>{
  const m=model(base());assert.equal(m.supported,true);close(m.current,85);
@@ -67,19 +67,39 @@ test('missing course settings, ambiguous enrollment and foreign account metadata
  data.course.enrollments=[{type:'student',user_id:'10',computed_current_score:85}];assert.equal(model(data).supported,false);
  for(const change of [{origin:'https://other.instructure.com'},{accountId:null},{courseId:'6'}])assert.equal(model({...base(),...change}).supported,false);
 });
-test('drop rules, unknown rules, grade overrides, invalid weights and extra credit refuse every calculation',()=>{
+test('drop rules, unknown rules, grade overrides and invalid weights refuse every calculation',()=>{
  for(const rules of [{drop_lowest:1},{drop_highest:1},{never_drop:['1']},{future_rule:true},{drop_lowest:-1}]){const data=base();data.groups[0].rules=rules;assert.equal(model(data).reason,'rules');}
  const zeros=base();zeros.groups[0].rules={drop_lowest:0,drop_highest:0,never_drop:[]};assert.equal(model(zeros).supported,true);
  const override=base();override.course.enrollments[0].override_score=85;assert.equal(model(override).supported,false);
  for(const weight of [null,-1,101,45]){const data=base();data.groups[0].group_weight=weight;assert.equal(model(data).supported,false);}
- const extra=base();extra.assignments[0].submission.score=51;assert.equal(model(extra).reason,'extra');
- const zero=base();zero.assignments[0].points_possible=0;assert.equal(model(zero).reason,'extra');
 });
-test('unposted, earlier-attempt, hidden, incomplete and unsupported submission grades are refused',()=>{
- for(const change of [{posted_at:null},{grade_matches_current_submission:false},{hidden:true},{score:null},{score:'not a number'},{score:-1},{workflow_state:'pending_review'}]){const data=base();Object.assign(data.assignments[0].submission,change);assert.equal(model(data).supported,false,JSON.stringify(change));}
- for(const change of [{submission:null},{points_possible:null},{grading_type:'pass_fail'},{anonymous_grading:true},{moderated_grading:true}]){const data=base();Object.assign(data.assignments[0],change);assert.equal(model(data).supported,false,JSON.stringify(change));}
+test('extra credit is counted as Canvas counts it: above full marks, a mark on work worth no points, and a category worth no points',()=>{
+ // above full marks: 51/50 in a 50% category and 9/10 in the other = 96
+ const extra=base();extra.assignments[0].submission.score=51;assert.equal(model(extra).reason,'mismatch');extra.course.enrollments[0].computed_current_score=96;let m=model(extra);assert.equal(m.supported,true);close(m.current,96);
+ // weighted: a category whose marked work is worth no points is left out, so the other category is the whole grade
+ for(const points of [0,null]){const zero=base();zero.assignments[0].points_possible=points;assert.equal(model(zero).reason,'mismatch',String(points));zero.course.enrollments[0].computed_current_score=90;m=model(zero);assert.equal(m.supported,true,String(points));close(m.current,90);assert.deepEqual(m.upcoming.map(row=>row.id),['2']);close(m.impact(m.upcoming[0]).at(1),.5*(90/50*100)+.5*90);}
+ // points: every category's marks are added, also the 5 extra points of a category worth nothing
+ m=model(envelope([group('1',0,[graded('1',40,50),coming('2',10,day(3))]),group('2',0,[graded('3',9,10)]),group('3',0,[graded('4',5,0)])],false,90));
+ assert.equal(m.supported,true);close(m.current,54/60*100);close(m.impact(m.upcoming[0]).at(1),64/70*100);
+});
+test('a mark counts as Canvas counts it: any grading type, a resubmission; an unposted mark and a quiz in review are left out',()=>{
+ // counted: the grade stays Canvas's 85
+ for(const change of [{grade_matches_current_submission:false},{workflow_state:'submitted'}]){const data=base();Object.assign(data.assignments[0].submission,change);const m=model(data);assert.equal(m.supported,true,JSON.stringify(change));close(m.current,85);}
+ for(const change of [{grading_type:'pass_fail'},{grading_type:'letter_grade'},{grading_type:'gpa_scale'},{anonymous_grading:true},{moderated_grading:true}]){const data=base();Object.assign(data.assignments[0],change);const m=model(data);assert.equal(m.supported,true,JSON.stringify(change));close(m.current,85);assert.deepEqual(m.upcoming.map(row=>row.id),['2']);}
+ // left out, as Canvas leaves it out: the other category is the whole grade (90), and only when Canvas says 90 too
+ for(const change of [{posted_at:null},{hidden:true},{score:null},{workflow_state:'pending_review'}]){
+  const data=base();Object.assign(data.assignments[0].submission,change);assert.equal(model(data).reason,'mismatch',JSON.stringify(change));
+  data.course.enrollments[0].computed_current_score=90;const m=model(data);assert.equal(m.supported,true,JSON.stringify(change));close(m.current,90);assert.deepEqual(m.upcoming.map(row=>row.id),['2']);
+ }
+ // work handed in and not marked yet is never offered as coming work, whatever its state
+ for(const state of ['graded','submitted','pending_review','some_new_state']){const data=base();Object.assign(data.assignments[1].submission,{workflow_state:state,submitted_at:day(-1)});const m=model(data);assert.equal(m.supported,true,state);assert.deepEqual(m.upcoming,[]);}
+});
+test('a mark that cannot be read, a missing submission and a foreign record are refused',()=>{
+ for(const change of [{score:'not a number'},{score:-1},{score:NaN}]){const data=base();Object.assign(data.assignments[0].submission,change);assert.equal(model(data).reason,'submission',JSON.stringify(change));}
+ for(const change of [{submission:null},{points_possible:-1},{points_possible:'ten'}]){const data=base();Object.assign(data.assignments[0],change);assert.equal(model(data).reason,'data',JSON.stringify(change));}
  const foreign=base();foreign.assignments[0].submission.user_id='10';assert.equal(model(foreign).supported,false);
  const assignment=base();assignment.assignments[0].submission.assignment_id='88';assert.equal(model(assignment).supported,false);
+ assert.equal(G.REASONS.extra,undefined);assert.equal(G.REASONS.submission,'A mark Canvas sent cannot be read');
 });
 test('duplicate or orphan records and malformed lists fail closed',()=>{
  const duplicate=base();duplicate.assignments.push(clone(duplicate.assignments[0]));assert.equal(model(duplicate).reason,'data');
@@ -408,6 +428,21 @@ test('a course Canvas cannot be weighed for keeps the Grades page: its grade, it
  const failing=G.create({user,client:{loadGradeImpact:async()=>{throw Error('Canvas refused (403).');}},navigate:()=>true}),c=roomOf();failing.ensure(c);assert.match(G.render(c,helpers,failing),/class="gi gi-room"/,'loading is still the room');await tick();assert.equal(G.render(c,helpers,failing),'','a failed read falls back too');failing.destroy();
  const {loader}=await live();assert.match(G.render(roomOf(),helpers,loader),/class="gi gi-room"/);assert.match(G.render(roomOf(false),helpers,loader),/class="gi gi-room"[^>]*data-gi-hidden="1"/,'hidden grades keep the room');loader.destroy();
 });
+test('a room on show steps aside when its course cannot be weighed: the dashboard is asked to draw the plain Grades page, the room is not redrawn empty',async()=>{
+ // a page that holds one room for course 5 and can build a template (so the room could be redrawn where it stands)
+ const page=()=>{const dom=fakeDom(),drawn=[],one=dom.container.querySelector,all=dom.container.querySelectorAll,roomEl={...one('.gi-room'),nodeType:1,attributes:[],childNodes:[],getAttribute:n=>n==='data-gi-room'?'5':n==='data-rd-key'?'gi-room-5':null,closest:s=>s==='.rd'?dom.rd:null};
+  dom.container.querySelector=s=>s.startsWith('.gi-room')?roomEl:s==='.gi-strip'?null:one(s);dom.container.querySelectorAll=s=>s==='.gi-mod'?[]:all(s);
+  dom.container.ownerDocument.createElement=()=>({content:{querySelector:()=>null},set innerHTML(v){drawn.push(v);}});return {dom,drawn};};
+ const refused=two();refused.groups[0].rules={drop_lowest:1};
+ for(const [name,read]of [['refused',async()=>clone(refused)],['failed',async()=>{throw Error('Canvas refused (403).');}]]){
+  const {dom,drawn}=page();let asked=0;const loader=G.create({user,container:dom.container,client:{loadGradeImpact:read},navigate:()=>true,onChange:()=>{asked++;}}),c=roomOf();
+  loader.ensure(c);assert.match(G.render(c,helpers,loader),/class="gi gi-room"/,name+': loading is the room');await tick();
+  assert.ok(asked>=1,name+': the dashboard is asked to draw');assert.deepEqual(drawn,[],name+': the room is not redrawn in place');assert.equal(G.render(c,helpers,loader),'',name+': and that draw is the plain page');loader.destroy();
+ }
+ // a course that can be weighed is still redrawn where it stands
+ const {dom,drawn}=page();let asked=0;const loader=G.create({user,container:dom.container,client:{loadGradeImpact:async()=>two()},navigate:()=>true,onChange:()=>{asked++;}}),c=roomOf();
+ loader.ensure(c);G.render(c,helpers,loader);await tick();assert.equal(drawn.length,1);assert.match(drawn[0],/class="gi gi-room"/);loader.destroy();
+});
 test('the room hands focus over itself: navigation renders without restoring the opener\'s old focus',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../extension/dashboard.js'),'utf8'),fn=source.slice(source.indexOf('function gradeImpactNavigate'),source.indexOf('function bookmarkItem'));
  assert.match(fn,/render\(\{[^}]*preserveFocus:false[^}]*\}\)/);
@@ -440,10 +475,25 @@ test('one name, one function in the room\'s motion: the sheet that grows over Ho
  assert.match(css,/\.rd \.gi-flylayer\{position:fixed;inset:0;[^}]*pointer-events:none/);assert.match(css,/\.gi-flysheet\{position:fixed;transform-origin:0 0;background:var\(--gi-wall\)/,'the sheet is the wall\'s wash, never a white box');
 });
 
-test('round 3: Escape folds the room from the page body (heard on the document), never while the Focus room is open over it',async()=>{
+test('Escape folds the room from the page body (heard on the document), never while the Focus room is open over it',async()=>{
  const dom=fakeDom();const navigations=[];const loader=G.create({user,container:dom.container,client:{loadGradeImpact:async()=>two()},navigate:r=>{navigations.push(r);return true;}});
  loader.control.open('5',{left:0,top:0,width:300,height:200},'module');loader.ensure(roomOf());await tick();assert.equal(typeof dom.listeners.keydown,'function');
  dom.rd.dataset.chRoom='open';const before=navigations.length;
  dom.listeners.keydown({key:'Escape',target:{},composedPath:()=>[{}],defaultPrevented:false,preventDefault(){},stopPropagation(){}});await tick();await tick();await new Promise(r=>setTimeout(r,200));
  assert.equal(navigations.length,before,'the Focus room owns Escape while it is open');
+});
+
+test('a course that could not be weighed last time opens as the plain list while it is read again, and as the room once it can be',async()=>{
+ const kept=new Map(),had=Object.getOwnPropertyDescriptor(global,'localStorage');
+ Object.defineProperty(global,'localStorage',{configurable:true,value:{getItem:k=>kept.has(k)?kept.get(k):null,setItem:(k,v)=>kept.set(k,String(v))}});
+ try{
+  const one=context(true,{state:{courseId:'5'}}),off=()=>{const b=base();b.course.apply_assignment_group_weights=null;return b;};let answer=off;
+  const make=()=>G.create({user,client:{loadGradeImpact:async()=>answer()}});
+  const first=make();first.ensure(one);assert.match(G.render(one,helpers,first),/gi-room/,'a course never read before: its room, loading');
+  await tick();assert.equal(first.get('5',one).state,'unavailable');assert.equal(G.render(one,helpers,first),'');
+  assert.deepEqual(JSON.parse(kept.get('reserve:grades-plain')),['5'],'the course is kept, and nothing about its grade');
+  const second=make();second.ensure(one);assert.equal(G.render(one,helpers,second),'','the plain list from the first moment');await tick();
+  answer=base;const third=make();third.ensure(one);assert.equal(G.render(one,helpers,third),'');await tick();
+  assert.equal(third.get('5',one).state,'ready');assert.match(G.render(one,helpers,third),/gi-room/);assert.deepEqual(JSON.parse(kept.get('reserve:grades-plain')),[]);
+ }finally{if(had)Object.defineProperty(global,'localStorage',had);else delete global.localStorage;}
 });

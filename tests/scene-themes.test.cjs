@@ -65,6 +65,21 @@ test('scene sky outside the viewport rests while frame rings remain available',(
  const h=fixture();h.apply('stars');h.raf();h.intersections[0].fn([{target:h.rd.querySelector('.tk-sky'),isIntersecting:false}]);h.raf();assert.equal(h.frames.size,0);assert.equal(h.rd.querySelector('.tk-poster').hidden,false);
  h.pointer(150,80);h.raf();assert.ok(h.frames.size<=1);h.intersections[0].fn([{target:h.rd,isIntersecting:false}]);assert.equal(h.frames.size,0);h.api.remove();
 });
+test('a course keeps its picture when its card is moved, its rows wear the same one, and a carried copy is left alone',()=>{
+ const card=id=>`<div class="rd-rail-course" data-arrange-course="${id}"><span class="rd-rail-art"><svg></svg></span></div>`;
+ const row=id=>`<p class="row"><svg class="rd-mini" data-art-course="${id}"></svg></p>`;
+ const h=fixture();h.rd.setAttribute('data-courses-known','7,8,9');h.apply('sea');
+ const lay=(order,extra='')=>{h.rd.innerHTML=order.map(card).join('')+order.map(row).join('')+extra;
+  for(const el of h.rd.querySelectorAll('svg'))el.before=node=>{node.remove();const up=el.parentNode;node.parentNode=up;up.childNodes.splice(up.childNodes.indexOf(el),0,node);};
+  h.mutate();h.settle();};
+ const worn=()=>Object.fromEntries(h.rd.querySelectorAll('[data-arrange-course]').filter(el=>!el.closest('.rd-lift-ghost')).map(el=>[el.getAttribute('data-arrange-course'),el.querySelector('.tk-icon')?.dataset.motif]));
+ lay(['7','8','9']);const before=worn();assert.deepEqual(before,{7:'fish',8:'coral',9:'jelly'});
+ assert.deepEqual(h.rd.querySelectorAll('.tk-mini').map(el=>el.dataset.motif),['fish','coral','jelly'],'the rows wear their course\'s picture');
+ lay(['9','7','8'],'<div class="rd-lift-ghost">'+card('7')+row('7')+'</div>');
+ assert.deepEqual(worn(),before,'the order of the cards does not deal the pictures again'); h.api.remove();h.apply('sea');lay(['9','7','8']);assert.deepEqual(worn(),before,'nor does opening the page again');
+ lay(['9','7','8'],'<div class="rd-lift-ghost">'+card('7')+row('7')+'</div>');
+ assert.equal(h.rd.querySelector('.rd-lift-ghost').querySelector('.tk-icon'),null,'the copy in the hand is given no second picture');
+});
 test('debounced rerenders restore sky and motifs without duplicates; None cancels pending work',()=>{
  const h=fixture();h.apply('sea');h.rd.innerHTML=Array.from({length:8},()=>'<span class="rd-rail-art"><svg></svg></span>').join('');h.mutate();h.mutate();assert.equal(h.timers.size,1);h.settle();
  assert.equal(h.rd.firstChild.className,'tk-sky');assert.deepEqual(h.rd.querySelectorAll('.tk-icon').map(icon=>icon.dataset.motif),['turtle','fish','coral','jelly','shell','ray','turtle','fish']);
@@ -77,7 +92,7 @@ test('motion and idle rest changes pause a live scene and resume with a fresh cl
 test('remove restores a previous theme and pause attribute; stale dashboards cannot remove the current scene',()=>{
  const h=fixture();h.rd.dataset.themeKit='previous';h.rd.setAttribute('data-scene-paused','');const before=h.shadow.innerHTML;h.apply('sea');h.api.remove({});h.api.apply(h.shadow,{},'');assert.equal(h.rd.dataset.themeKit,'sea');h.api.remove(h.rd);assert.equal(h.shadow.innerHTML,before);
 });
-test('Starfield pointer reach is 46 px in both skies (2026-11-09) and its optional document shares the local renderer',()=>{
+test('Starfield pointer reach is 46 px in both skies and its optional document shares the local renderer',()=>{
  const source=read('scene-themes.js');assert.equal((source.match(/REACH\s*=\s*46\b/g)||[]).length,2);assert.equal((source.match(/REACH\s*=\s*20\b/g)||[]).length,0);assert.doesNotMatch(source,/sky\.html|sky\.js|data-ch-media/);
  // (4.2: only the band's own pages (Soul Passage's band and land, frameBand and framePage) are spoken to by message; Starfield never is)
  const framed=['function frameBand(','function framePage('].map(head=>{const at=source.indexOf(head);return source.slice(at,source.indexOf('\n }\n',at));});

@@ -1,5 +1,5 @@
 'use strict';
-/* Job biscuit-42: scores Biscuit on written student lines the way the bubble runs them (pets.js enginePreview):
+/* biscuit-42: scores Biscuit on written student lines the way the bubble runs them (pets.js enginePreview):
    the named-control reader first, then the engine, then the answer card. One invented world
    (tests/biscuit-42/world.cjs), a fresh session per line. A line is a hit only when every check its label names holds;
    a wrong fact (an item that does not belong, a wrong day, a refusal of something he can do) is a miss.

@@ -1,5 +1,5 @@
 'use strict';
-// Job biscuit-42, round 2 (2026-11-22): a second invented student, for set C only (so the round 2 fixes are measured on
+// biscuit-42, round 2: a second invented student, for set C only (so the round 2 fixes are measured on
 // courses and work they were not written against). Made-up courses, teachers and work; no real people or Canvas data.
 // "now" is Wednesday 16 December 2026, 8:20 PM in New York (UTC-5).
 const DAY = 864e5;

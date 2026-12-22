@@ -1,11 +1,15 @@
 /*! Small document bootstrap; early drawings self-check, remaining add-ons load through the worker. */
 (function(){
  'use strict';
- if(window.top!==window||globalThis.ReserveFeatureLoad||!globalThis.ReserveSite?.supported(location.href))return;
+ if(window.top!==window&&globalThis.ReserveSite?.pane?.()!==true||globalThis.ReserveFeatureLoad||!globalThis.ReserveSite?.supported(location.href))return;
+ // Multitask (the desk): a pane of the desk (site.js pane(), a frame the worker checked). The worker put this file and the
+ // pane's add-ons into it in one go (pane-worker.js), so a pane never asks the worker: it reads the saved choice itself, as
+ // the worker answers a page. It writes no first-frame hint: Canvas's site storage is the top page's too.
+ const pane=globalThis.ReserveSite?.pane?.()===true;
  let revision=0;
  function hint(selection){
   // (switched off on Canvas the selection is empty: the hint keeps what the student chose, for the day it is on again)
-  if(selection?.off)return;
+  if(selection?.off||pane)return;
   try{
    localStorage.setItem('reserve:features-hint',JSON.stringify({preset:selection.preset,enabled:selection.enabled}));
    if(!selection.enabled.includes('canvas-nav'))localStorage.removeItem('reserve:navEarly');
@@ -22,7 +26,8 @@
   const at=event.composedPath?.()[0]||event.target;
   if(at&&(at.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName||'')))typed=true;
  },true);
- const holding=()=>handIn||typed||document.activeElement?.tagName==='IFRAME';
+ // (with the desk up, a pane with work in it holds the tab too: desk-shell.js busy)
+ const holding=()=>handIn||typed||document.activeElement?.tagName==='IFRAME'||globalThis.ReserveMultitaskDesk?.busy?.()===true;
  // Keep the next document's prepaint selection current without changing this
  // document's snapshot. A pending worker reply must not restore an older hint.
  globalThis.chrome?.storage?.onChanged?.addListener((changes,area)=>{
@@ -44,6 +49,22 @@
    await new Promise(done=>globalThis.setTimeout(done,i?3000:1000));
   }
  }
+ // A pane's answer: the student's saved choice as the worker gives it to a Canvas page (background.js canvasPrefs and
+ // loadFeatures): switched off on Canvas it selects nothing; AI help only with its record (and never in a pane: features.js).
+ async function own(){
+  const F=globalThis.ReserveFeatures,saved=await chrome.storage.local.get([F.KEY,F.ON]);
+  const prefs=saved?.[F.ON]===false?F.forSwitch(saved?.[F.KEY],false):saved?.[F.KEY],selection=F.resolve(prefs);
+  return {
+   ok:true,
+   preset:selection.preset,
+   enabled:selection.enabled,
+   ...(selection.off?{off:true}:{}),
+   ...(selection.aiUnlocked?{aiUnlock:F.normalize(prefs).aiUnlock}:{})
+  };
+ }
+ // The worker's pane registration (pane-worker.js 'chd-pane-gate'), asked for on each load while the desk is on (its shell
+ // is in this document): the worker makes it, or brings it up to date, once a worker life.
+ function paneGate(){try{Promise.resolve(chrome.runtime.sendMessage({type:'chd-pane-gate'})).catch(()=>{});}catch{}}
  // Edge runs an extension's content-script groups in the order of their internal ids compared as text ("_mc_10" before
  // "_mc_9"), not as the manifest lists them: this file, last in the second group, can run before features.js of the
  // first. Wait for it a task at a time, so the early drawings still confirm their hint first.
@@ -55,11 +76,12 @@
  // Static art must confirm its hint and reconcile before modules injected by
  // the worker capture it, including when this document has a stale hint.
  globalThis.ReserveFeatureLoad=featuresReady.then(features=>features?.earlyReady).then(async()=>{
-  const reading=revision,reply=await ask();
+  const reading=revision,reply=pane?await own():await ask();
   if(!reply?.ok)throw Error(reply?.error||'Canvas Harness could not load.');
   // Only the content world can write the Canvas origin's synchronous prepaint hint.
   if(revision===reading)hint(reply);
   document.dispatchEvent(new Event('reserve:features-ready'));
+  if(!pane&&globalThis.ReserveMultitaskDesk&&globalThis.ReserveFeatures?.enabled?.('desk'))paneGate();
   return reply;
  }).catch(error=>{
   globalThis.ReserveStartup?.release();

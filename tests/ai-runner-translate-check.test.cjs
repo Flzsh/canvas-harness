@@ -1,5 +1,5 @@
 'use strict';
-// Owner-approved 2026-10-28: translation help gets one hidden self-check. After the card reads, CH asks the same chat to
+// Translation help gets one hidden self-check. After the card reads, CH asks the same chat to
 // check every headword, form label, meaning, check translation, romanisation and scansion against dictionary knowledge
 // and the text, and to send the whole corrected card. CH keeps the checked card only when it reads and keeps the same
 // lines; a diff, prose, a file request, a stop or anything else leaves the first card. The student sees one card.

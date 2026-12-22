@@ -9,7 +9,7 @@ function response(body,{status=200,link='',redirected=false,type='basic'}={}){
     redirected,
     type,
     headers:{get:name=>name==='link'?link:name==='content-type'?'application/json':null},
-    json:async()=>body,
+    text:async()=>JSON.stringify(body),json:async()=>body,
   };
 }
 

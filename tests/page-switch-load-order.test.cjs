@@ -3,7 +3,7 @@
 // Edge runs the content-script groups in (the drawn menu started before features.js is handed over as running, so the
 // selection stops it), also when "On Canvas" changes while the page is open; switched back on, the page gets the
 // student's own preset, never a made-up Full; and the switch waits a few seconds for its place when Canvas draws it late,
-// following other tabs from the start. (The switch's own hidden node while "On Canvas" is off is the owner's decision
+// following other tabs from the start. (The switch's own hidden node while "On Canvas" is off is decided elsewhere
 // and is not changed here.)
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'../extension',file),'utf8');

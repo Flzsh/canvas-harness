@@ -10,7 +10,7 @@
   const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
   const copy = value => JSON.parse(JSON.stringify(value));
   const amount = value => new Intl.NumberFormat('en-US', {maximumFractionDigits: 4}).format(value);
-  const gpa = value => value === null ? '—' : value.toFixed(2);
+  const gpa = value => value === null ? '—' : (Math.round(value * 100 + 1e-6) / 100).toFixed(2);
   const errorText = error => typeof error?.message === 'string' ? error.message : 'The calculator could not finish that action.';
 
   function create({container, store, getContext, onRefresh}) {

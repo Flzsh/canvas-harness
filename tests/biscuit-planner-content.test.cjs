@@ -1,5 +1,5 @@
 'use strict';
-// What a plan says must be plainly right (2026-11-14): not in the middle of the night, no sliver of work before a break,
+// What a plan says must be plainly right: not in the middle of the night, no sliver of work before a break,
 // late work called late, and a plan edited by item can keep the time the student named as busy.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const P=require('../extension/biscuit-planner.js'),Clock=require('../extension/agent-clock.js');

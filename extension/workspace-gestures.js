@@ -15,7 +15,8 @@
  const spring=Array.from({length:25},(_,i)=>{const t=i/24,p=i===24?1:1-(1+9*t)*Math.exp(-9*t);return {offset:t,p};});
  function create({container,getSettings,getCourseIds=()=>[],onChange,onModeChange},M){
   const doc=container.ownerDocument||root.document,win=doc.defaultView||root;
-  const raf=cb=>(win.requestAnimationFrame||((f)=>setTimeout(f,16)))(cb),caf=id=>(win.cancelAnimationFrame||clearTimeout)(id);
+  const raf=cb=>win.requestAnimationFrame?win.requestAnimationFrame(cb):setTimeout(cb,16),
+    caf=id=>win.cancelAnimationFrame?win.cancelAnimationFrame(id):clearTimeout(id);
   let pending=null,drag=null,live=null,hud=null,ghost=null,slot=null,dead=false,saving=false,frame=0,revision=0,suppressUntil=0,observed=null,observedWidth=0;
   const animations=new Map(),panelSizes=new WeakMap();let layoutMemo=null;
   // The last desk's width and each module's last height, by its key: a desk drawn again starts from them (applyLayout).
@@ -61,6 +62,9 @@
   };
   function applyLayout(layout=drawnLayout()){
    const desk=main();if(!desk)return;
+   // Beside the PDF reader the modules are cards in one column (dashboard.js createPdfRail); the grid waits, and its
+   // last placement is still on the modules for when the reader closes.
+   if(container.dataset.pdfRail==='column')return;
    // The Assignments tab is the list beside the reader, whatever Home looks like.
    const fixed=container.dataset.workPage==='assignments';if(fixed)layout={axis:'x',children:['work','reader']};
    // While dragging, a hidden course-information panel keeps its place only if it is actually drawn (Lite never draws it).
@@ -109,7 +113,7 @@
    // The course dock and the top bar use the same measured rows when a stack stands beside other modules: their CSS turns
    // the fitted fraction rows into automatic ones (responsive-layout.css), where a module stacked under a short one waited
    // for the tall module beside them. Without such a stack automatic rows already place every module right, and they keep
-   // the fitted path of 4.0.164 (measured rows lay the desk out again whenever a module's height changes). They keep their
+   // the earlier fitted path (measured rows lay the desk out again whenever a module's height changes). They keep their
    // own look: the desk's 32 px gap between stacked modules, no outline drawn down to a row's end.
    const stacked=node=>!!node&&typeof node!=='string'&&(node.axis==='x'&&node.children.some(child=>child?.axis==='y')||node.children.some(stacked));
    if(measured&&M.rows&&(!fits||stacked(spec.resolved))){
@@ -192,6 +196,8 @@
    if(card)return {node:card,head:card,kind:'course',key:card.dataset.arrangeCourse,label:card.querySelector('.rd-rail-name')?.textContent||'Course'};
    const head=target.closest('[data-arrange-head]');
    if(!head||target.closest('button:not([data-arrange-grip])'))return null;
+   // (in the column beside the PDF reader a heading's press opens or folds its card instead)
+   if(container.dataset.pdfRail==='column')return null;
    const key=head.dataset.arrangeHead,node=head.closest('[data-arrange-key]');
    if(!node||key!=='rail'&&(container.dataset.workspace!=='work'||container.dataset.workPage==='assignments'))return null;
    return {node,head,key,kind:key==='rail'?'rail':'panel',label:M.LABELS[key]};
@@ -244,6 +250,9 @@
     // text inside the card's stacking context, not behind the floating sheet.
     const rail=doc.createElement('div');rail.className='rd-course-rail rd-lift-rail-context';
     rail.style.setProperty('--rd-rail-row-h',rect.height+'px');
+    // (a theme deals the roofs and mats by place in the rail: the card in the hand stands at its own place here too)
+    const place=[...(info.node.parentNode?.children||[])].indexOf(info.node);
+    for(let i=0;i<place;i++){const before=doc.createElement('i');before.hidden=true;rail.append(before);}
     rail.append(clone);ghost.append(rail);
    }else ghost.append(clone);
    ghost.style.left=rect.left+'px';ghost.style.top=rect.top+'px';
@@ -298,7 +307,7 @@
      const area=scrollArea(),view=area&&area.scrollHeight>area.clientHeight+2?Math.min(win.innerHeight,area.getBoundingClientRect().bottom):win.innerHeight;
      const top=Math.max(desk.top,70),bottom=Math.min(desk.bottom,view-8);
      // (the desk's own edges begin where the modules end: a module's own edge, even the outermost one's, is the module's;
-     // until 4.0.194 the last 10-12 px inside the outer modules made a whole column or row instead)
+     // earlier the last 10-12 px inside the outer modules made a whole column or row instead)
      if(x>=desk.left-30&&x<=desk.right+30){
       if(y<=desk.top+2)return {type:'dock',key:drag.key,target:M.ROOT,edge:'top'};   // anywhere above the modules means a row across the top
       if(desk.bottom<=view+1&&y>=desk.bottom-2)return {type:'dock',key:drag.key,target:M.ROOT,edge:'bottom'};
@@ -308,7 +317,7 @@
       if(x>=desk.right-2&&x<=desk.right+60)return {type:'dock',key:drag.key,target:M.ROOT,edge:'right'};
      }
     }}
-   // The module under the pointer is the target; only in a gap the nearest one within 24 px (until 4.0.194 the first module in the
+   // The module under the pointer is the target; only in a gap the nearest one within 24 px (earlier the first module in the
    // page's order within 24 px won, so the pointer on the top of a module just below another dropped "below" the one above).
    const boxOf=original=>{
      const r={...original,left:original.left,top:original.top,right:original.right,bottom:original.bottom,width:original.width,height:original.height};
@@ -330,14 +339,14 @@
     // A diagonal trip to a panel's bottom still means "below". Heading-to-
     // heading horizontal movement remains a swap, even near the top edge.
     const band=Math.min(90,Math.max(38,r.height*.22));
-    // (the bottom band means below, from whichever side the module comes: until 4.0.194 only a module carried DOWN to it did,
+    // (the bottom band means below, from whichever side the module comes: earlier only a module carried DOWN to it did,
     // and one brought up or across to a module's bottom exchanged places with it)
     if(y>=r.bottom-band&&(dy>56||Math.abs(dx)<=Math.abs(dy)*1.15||y>=r.bottom-band/2))return {type:'dock',key:drag.key,target:keyOf(node),edge:'bottom'};
     if(dy< -56&&y<=r.top+band)return {type:'dock',key:drag.key,target:keyOf(node),edge:'top'};
     const horizontal=Math.abs(dx)>Math.abs(dy)*1.15;
     if(horizontal||!edge||['left','right'].includes(edge)){
      // Across: the middle of a module exchanges places with it; its left or right third puts the module beside it, on that
-     // side (until 4.0.194 anywhere across another column exchanged places, so a module carried to the far end of a row sent the one
+     // side (earlier anywhere across another column exchanged places, so a module carried to the far end of a row sent the one
      // there back to where it came from).
      const third=(x-r.left)/Math.max(1,r.width);
      if(third<.3||third>.7)return {type:'dock',key:drag.key,target:keyOf(node),edge:third<.3?'left':'right'};
@@ -389,7 +398,7 @@
   }
   // Where Home stands scrolled (its own column and the page): the places a module can go are measured at the lift, so a scroll
   // that is not the held module's own (the wheel, or the browser keeping its place while a preview changes heights above the
-  // view) moves them by as much (until 4.0.194 they stayed where they had been, and a drop landed on the module that had been
+  // view) moves them by as much (earlier they stayed where they had been, and a drop landed on the module that had been
   // there before the scroll).
   const scrolled=()=>{
     const shell=container.querySelector('.rd-shell'),column=container.querySelector('.rd-shell > .rd-workspace'),page=doc.scrollingElement;
@@ -413,7 +422,7 @@
    // With the course dock or the top bar the Canvas page does not scroll (startup.css reserve-fit): Home scrolls inside
    // its work area (dock) or its shell (top bar), so that is what a module held at the edge scrolls.
    // With the courses on the left, Home's work column scrolls by itself too on a wide window (dashboard.js reserve-fit when
-   // its overflow is auto): it is that column a module held at the edge scrolls (until 4.0.194 the page was scrolled, which
+   // its overflow is auto): it is that column a module held at the edge scrolls (earlier the page was scrolled, which
    // could not move, so a place below the visible part of Home could not be reached). Looked at once per lift.
    const area=scrollArea();
    const scroller=horizontal?rail:drag.kind==='course'&&rail.scrollHeight>rail.clientHeight+2?rail:area&&area.scrollHeight>area.clientHeight+2?area:doc.scrollingElement;
@@ -460,7 +469,7 @@
    if(node&&!grab){node.dataset.sizeGrab=edge;grab={node,edge};}
    if(!node){mark?.remove();mark=null;return;}
    if(!mark){mark=make('rd-size-mark');mark.setAttribute('aria-hidden','true');}
-   // (2026-11-23: the edge's mark stands where the pointer is. It stood at the module's middle, which on a tall module is
+   // (the edge's mark stands where the pointer is. It stood at the module's middle, which on a tall module is
    // off the window: the student pointed at the edge and saw no mark at all.)
    const r=zone.rect,mid=Number.isFinite(zone.y)?zone.y:r.top+r.height/2;
    mark.dataset.edge=edge;
@@ -657,7 +666,9 @@
     }
    }
    if((event.key===' '||event.key==='Enter'&&event.altKey)&&event.target?.closest?.('[data-arrange-grip]')){event.preventDefault();return keyboardStart(event.target);}
-   if(event.altKey&&event.key===' '&&event.target?.closest?.('[data-arrange-course]')){event.preventDefault();return keyboardStart(event.target);}
+   // (the key is heard on the document: the element is the first of the press's path, as in sizeKey)
+   const at=event.composedPath?.()[0]||event.target;
+   if(event.altKey&&event.key===' '&&at?.closest?.('[data-arrange-course]')){event.preventDefault();return keyboardStart(at);}
    return false;
   }
   function action(button){

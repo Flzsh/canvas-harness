@@ -67,7 +67,7 @@ test('a quick add is saved with its deadline time in the student\'s zone, its re
 });
 
 test('saved planner data from every earlier build loads unchanged; the new fields survive a save and a backup',async()=>{
- // a 4.0.190 record: planned days, a time, lengths, steps, a personal task with a source, a Canvas assignment's plan
+ // an older record: planned days, a time, lengths, steps, a personal task with a source, a Canvas assignment's plan
  const old={format:'reserve-backup',version:1,data:{settings:{},customTasks:[{id:'local-1',name:'Outline the lab write-up',courseId:'101',dueAt:null,createdAt:'2026-11-10T12:00:00.000Z'},{id:'local-2',name:'Pack gym bag',courseId:'personal',dueAt:null,createdAt:'2026-11-10T12:00:00.000Z'}],
   tasks:{'local-1':{pinned:false,checkedOff:false,progress:'not-started',notes:'',estimate:45,plannedDate:'2026-11-23',plannedTime:'16:00',checklist:[{id:'a',text:'Intro',done:true}]},'local-2':{pinned:false,checkedOff:false,progress:'not-started',notes:'',estimate:0,plannedDate:'2026-11-19',checklist:[]},'10103':{pinned:true,checkedOff:false,progress:'in-progress',notes:'n',estimate:60,plannedDate:'2026-11-24',checklist:[]}}}};
  const data=validateBackup(JSON.parse(JSON.stringify(old)));
@@ -101,7 +101,7 @@ function page(){
  return {UI:sandbox.ReservePlannerUI,c,h};
 }
 test('the page: the chosen day (today first), work past its day in the folded Overdue line, a reading line for a draft, a day view',()=>{
- // (4.2.13: the day's page and the calendar replace the rows; work left on a day already gone is no longer carried to today:
+ // (the day's page and the calendar replace the rows; work left on a day already gone is no longer carried to today:
  // it stays on its day and is counted in the one Overdue line, whose list holds it)
  const {UI,c,h}=page();
  const html=UI.render(c,h,{drafts:{'':{text:'chem essay due fri 5pm 45m',ignore:[]}}});
@@ -148,7 +148,7 @@ test('a task Biscuit adds is filed under the course its title names, title kept 
 });
 
 test('Week or Month is remembered with the student\'s data; data without it opens on Month',async()=>{
- // (4.2.13: the default is Month; 4.2.12's "list" and 4.2's "day" read as Month; Week saved stays Week)
+ // (the default is Month; the earlier "list" and 4.2's "day" read as Month; Week saved stays Week)
  const {UI,c,h}=page();
  assert.match(UI.render(c,h,{}),/data-mode="month"/,'old data: Month');
  for(const v of ['day','list','month','nonsense'])assert.match(UI.render({...c,personal:{toolbox:{planner:{view:v}}},__plan:null},h,{}),/data-mode="month"/,v);
@@ -160,12 +160,20 @@ test('Week or Month is remembered with the student\'s data; data without it open
  assert.equal(validateBackup({format:'reserve-backup',version:1,data:saved}).toolbox.planner.view,'day','kept by a backup');
 });
 test('a long word in a narrow day breaks only between its syllables, with a hyphen, and only when it must',()=>{
- // (4.2.13: the day's page; its row's title ends in an ellipsis rather than wrapping, and keeps the soft hyphens)
+ // (the day's page; its row's title ends in an ellipsis rather than wrapping, and keeps the soft hyphens)
  const {UI,c,h}=page(),html=UI.render({...c,items:[...c.items,item('local-m','Microcontroller wiring diagram')],local:{...c.local,'local-m':{plannedDate:'2026-11-24'}},__plan:null},h,{day:'2026-11-24'});
  assert.match(html,/<span>Micro­con­trol­ler wiring diagram<\/span>/);
  assert.match(html,/aria-label="Microcontroller wiring diagram"/,'read aloud whole');
  assert.match(UI.render(c,h,{day:'2026-11-23'}),/<span>Flashcards<\/span>/,'a word of ten letters or fewer is left alone');
  assert.match(fs.readFileSync(ext('widgets.css'),'utf8'),/\.rd \.rd-plan-title > span \{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\}/);
+});
+
+test('in the week a long word with a capital breaks between its syllables too, and the sheet ends above the courses at the bottom',()=>{
+ const {UI,c,h}=page(),html=UI.render({...c,items:[...c.items,item('local-v','Vocabulary quiz')],local:{...c.local,'local-v':{plannedDate:'2026-11-24'}},__plan:null},h,{mode:'week',day:'2026-11-24'});
+ assert.match(html,/rd-plan-etitle">Voca\u00adbulary quiz</);
+ assert.match(html,/aria-label="Vocabulary quiz[^"]*"/,'read aloud whole');
+ const src=fs.readFileSync(ext('planner-ui.js'),'utf8');
+ assert.match(src,/querySelector\('\.rd-dock'\)/);assert.match(src,/lo\.bottom=Math\.min\(lo\.bottom,Math\.max\(lo\.top\+200,r\.top\+head-18\)\)/);
 });
 
 test('a repeating task put away on Home (Archive) is that day done; the next days still show, and the Planner carries on from it',()=>{

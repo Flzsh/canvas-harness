@@ -8,11 +8,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(root){
   'use strict';
-  // Speed (2026-11-05): reading el.tabIndex makes Chrome bring the page's style up to date first (focusability depends on
+  // Speed: reading el.tabIndex makes Chrome bring the page's style up to date first (focusability depends on
   // style), so comparing a tab's tabIndex inside a render cost a whole style pass each time (8-11 ms on a large Home).
   // The tabindex attribute says the same without that. It is never read even when there is none yet: a render takes
   // the attribute off (the markup has none), so that read came every render and cost a style pass each time (measured
-  // 2026-11-05 at 2x CPU: 22-53 ms of a tab click). Writing the attribute only queues a small restyle.
+  // at 2x CPU: 22-53 ms of a tab click). Writing the attribute only queues a small restyle.
   const setTabIndex=(el,value)=>{
     if(!el)return;
     const want=String(value);
@@ -70,8 +70,37 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       }
     }
   }
+  // A press keeps its button. Many controls lift under the pointer or shrink while held, so a press near an edge could be
+  // let go just outside the button it began on: the browser then gives the click to what lies around both, and nothing
+  // happened. When a press begins on a control and is let go inside the place that control had when it began, the click is
+  // the control's. A press let go anywhere else, a drag, a press with a modifier key and a keyboard press are as before.
+  const PRESSABLE='button,a[href],summary,[role="button"],[role="tab"],[role="switch"],[role="menuitem"]';
+  function pressGuard(scope){
+    let held=null;
+    const plain=event=>event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey;
+    return {
+      down(event){
+        held=null;if(!plain(event))return;
+        const at=event.composedPath?.()[0]||event.target,el=at?.closest?.(PRESSABLE);
+        if(!el||!scope.contains?.(el)||el.disabled||el.getAttribute?.('aria-disabled')==='true')return;
+        held={el,box:el.getBoundingClientRect?.(),t:Date.now()};
+      },
+      click(event){
+        const h=held;held=null;if(!h||!h.box||!event.detail||!plain(event)||event.defaultPrevented||Date.now()-h.t>2000)return false;
+        const at=event.composedPath?.()[0]||event.target;
+        if(!h.el.isConnected||h.el===at||h.el.contains?.(at)||!at?.contains?.(h.el))return false;
+        const x=event.clientX,y=event.clientY,b=h.box;if(!(x>=b.left-1&&x<=b.right+1&&y>=b.top-1&&y<=b.bottom+1))return false;
+        event.stopImmediatePropagation?.();event.preventDefault?.();h.el.click?.();return true;
+      }
+    };
+  }
   // Same rule as storage.js same(): plain objects and arrays by value, anything else by its JSON; no JSON copies of
   // large notes or artwork.
+  // What normalizeData (below) reads of the account's record: the settings, the student's marks and their own tasks.
+  // A new input there needs its name here, or a save that changes it would show the old list.
+  // (kept as text: the record may be edited in place before it is saved, and then old and new are the same object)
+  const WORK_PARTS=['settings','tasks','customTasks'];
+  const workKey=record=>{try{return JSON.stringify(WORK_PARTS.map(part=>record?.[part]??null));}catch{return '';}};
   function sameData(a,b){
     if(a===b)return true;
     if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
@@ -104,6 +133,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     };
     return sameBut(before,after,'toolbox')&&sameBut(before.toolbox,after.toolbox,'agent')&&sameBut(a,b,'prepareStatus');
   }
+  // What createCourseDock writes on the dock and its card (their place and the fit): a render keeps it, as it keeps a panel's
+  // place. --rd-dock-n (the count) is the view's own.
+  const DOCK_PLACE=['--rd-dock-center','--rd-dock-available','--rd-dock-shift','--rd-dock-cw','--rd-dock-tt','--rd-dock-vis'];
   function patchUI(current,next){
     const nextValue=next.value;
     const key=node=>node.nodeType===1?(node.getAttribute('data-rd-key')||node.id||(node.getAttribute('data-rd-section')?'section:'+node.getAttribute('data-rd-section'):'')):'';
@@ -134,6 +166,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // that dropped them left the loop running on nothing, so the part stood still until something drew it again, and
     // whether it moved depended on when the last render happened.
     if(current.style?.length&&current.style.cssText.includes('--rd-')){
+      if(current.classList.contains('rd-dock')||current.classList.contains('rd-dock-menu'))
+        for(const name of Array.from(current.style))if(DOCK_PLACE.includes(name))next.style.setProperty(name,current.style.getPropertyValue(name));
       for(const name of Array.from(current.style))
         if((name.startsWith('--rd-sel-')||name.startsWith('--rd-echo-')||name==='--rd-tf'||name==='--rd-op')&&!next.style.getPropertyValue(name))
           next.style.setProperty(name,current.style.getPropertyValue(name));
@@ -141,7 +175,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         if(current.style.getPropertyValue(name)===value&&!next.style.getPropertyValue(name))next.style.setProperty(name,value);
     }
     // A part that already is the wanted one, attributes and every child (the toolbar, the dock, a row that did not change),
-    // is left as it is: walking it changed nothing and was about half of a tab click's patch (2026-11-05). Not where a
+    // is left as it is: walking it changed nothing and was about half of a tab click's patch. Not where a
     // field lives: a typed value is not an attribute, so a field the render empties (a quick-add after it is sent) would
     // look the same and keep its text.
     if(current.firstElementChild&&current.localName!=='select'&&current.localName!=='textarea'&&current.isEqualNode?.(next)&&!current.querySelector?.('input,textarea,select'))return;
@@ -163,10 +197,23 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     if(current.tagName==='TEXTAREA'){if(current.value!==next.value)current.value=next.value;return;}
     if(current.classList.contains('rd-rich-text')){if(current.innerHTML!==next.innerHTML)current.innerHTML=next.innerHTML;return;}
     const keyed=new Map(Array.from(current.childNodes).filter(key).map(node=>[key(node),node]));
-    let cursor=current.firstChild;
+    // A keyed part the render no longer has ("spent") used to stay in front until the end, and every keyed part after it was
+    // taken out and put back before it: a new greeting replayed the fades of all of Home. Which nodes are kept and which
+    // are drawn anew is as it was (past a spent part, a part without a key is always drawn anew); what will not be used
+    // again leaves first, so the parts that stay are not moved.
+    // (the list of what is wanted is made only when a part is out of its place: most renders never need it)
+    let wanted=null;
+    const unused=node=>{
+      if(!key(node))return true;
+      wanted=wanted||new Set(Array.from(next.childNodes).map(key).filter(Boolean));
+      return !wanted.has(key(node));
+    };
+    let cursor=current.firstChild,spent=false;
     for(const desired of Array.from(next.childNodes)){
-      const existing=key(desired)?keyed.get(key(desired)):cursor;
+      if(!spent&&cursor&&key(cursor)&&key(cursor)!==key(desired)&&unused(cursor))spent=true;
+      const existing=key(desired)?keyed.get(key(desired)):spent?null:cursor;
       if(compatible(existing,desired)){
+        while(spent&&cursor&&cursor!==existing&&unused(cursor)){const rest=cursor.nextSibling;cursor.remove();cursor=rest;}
         if(existing!==cursor)current.insertBefore(existing,cursor);
         patchUI(existing,desired);cursor=existing.nextSibling;
       }else{current.insertBefore(desired,cursor);}
@@ -175,37 +222,814 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     if(current.tagName==='SELECT'&&current.value!==nextValue)current.value=nextValue;
   }
 
-  function createCourseDock(container,{env=root,save=()=>{},menu=()=>{}}={}){
-    let dock=null,items=[],tabId='',observer=null,drag=null,nearFrame=0;
+  // Home beside the PDF reader (pdf-host.js places it, pdf-model.js placeLayout). With the reader on the right, on the
+  // left or as a window, Home's modules stand as cards in ONE column in the room it leaves. The column is held to the
+  // window and never scrolls itself: the open cards share its height and each scrolls inside, with a drawn scroll edge
+  // that is there while there is more, its visible part ending on a row; the cards that do not fit fold to their
+  // headings (workspace-arrange.js railHeights). A press on a folded heading opens it (the card opened longest ago
+  // folds); a press on an open one folds it; "Fill" gives one card the whole column and "Share" gives it back. Which
+  // cards are open is kept for this tab. With the reader along the bottom, Home keeps its own grid in the band above it.
+  // Closing the reader puts everything back as it was, scroll included. Home's renders patch the modules' own
+  // attributes, so everything the column needs lives on .rd, in one sheet of its own and in one layer beside it.
+  // (one step stronger than the arranged grid's own rules, customize.css: 0,6,0 on a module)
+  const RAIL_ON='.rd[data-pdf-rail=column][data-pdf-rail][data-workspace=work]';
+  const RAIL_BODY='.rd-widget-body,.rd-assignment-list,.rd-course-deck,.rd-reader-content,.ch-band-panel';
+  const RAIL_INK={light:{ink:'#2B2A27',kraft:'#E4C79F',track:'#C9C5BA',paper:'#FFFDF8',clay:'#A9522F'},dark:{ink:'#D2C8B2',kraft:'#7A5C3E',track:'#5D5A50',paper:'#2C2E29',clay:'#D38B64'}};
+  function createPdfRail(container,{env=root,Arrange=root.ReserveWorkspaceArrange,getSettings=()=>({}),onChange=()=>{}}={}){
+    const doc=container.ownerDocument||env.document,win=doc?.defaultView||env,shadow=container.getRootNode?.()||container.parentNode;
+    // (a window's own methods are called on it: taken off it they throw in a Firefox content script)
+    const raf=fn=>win.requestAnimationFrame?win.requestAnimationFrame(fn):setTimeout(fn),
+      caf=id=>win.cancelAnimationFrame?win.cancelAnimationFrame(id):clearTimeout(id);
+    const KEY='reserve:pdf-cards',TRAY=34;
+    // a card in the tray: a small folded sheet, kraft wash offset, ink line
+    const TUCK_ART='<svg viewBox="0 0 16 16" aria-hidden="true"><path class="wash" d="M3.2 3.1C5.6 3 8 3.2 10.3 3.1L12.8 5.6C12.7 8 12.9 10.4 12.8 12.8C9.6 12.9 6.4 12.7 3.2 12.8C3.3 9.6 3.1 6.3 3.2 3.1Z" transform="translate(1.1 1.3)"/><path d="M3 2.8C5.6 2.7 8 2.9 10.4 2.8L13 5.4C12.9 7.9 13.1 10.4 13 13C9.7 13.1 6.3 12.9 3 13C3.1 9.6 2.9 6.2 3 2.8Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M10.4 2.9V5.5H12.9" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>';
+    let column=null,
+      settle=0,
+      mode='',
+      dead=false,
+      frame=0,
+      saved=null,
+      sheet=null,
+      layer=null,
+      cards=new Map(),
+      plan=null,
+      watcher=null,
+      lastSheet='',
+      edges=new Map(),
+      checking=false,
+      passes=0,
+      trayWant=0,
+      trayTries=0,
+      trims=new Map(),
+      trimTries=0,
+      tick=0,
+      later=0,
+      scroller=null,
+      drawn='',
+      held=null,
+      restore=null,
+      rooms=null,
+      sight=null,
+      seen=true;
+    // the room's edges for Home's own fixed layers (responsive-layout.css)
+    const roomVars=info=>{
+      const vw=win.innerWidth||0,vh=win.innerHeight||0,[l,,r,b]=info.room;
+      return '.rd[data-pdf-rail]{--rd-room-l:'+
+        Math.round(l)+
+        'px;--rd-room-r:'+
+        Math.max(0,Math.round(vw-r))+
+        'px;--rd-room-b:'+
+        Math.max(0,Math.round(vh-b))+
+        'px;--rd-room-w:'+
+        Math.max(0,Math.round(r-l))+
+        'px;--rd-room-h:'+
+        Math.round(b)+
+        'px}';
+    };
+    let memo={};try{memo=JSON.parse(env.sessionStorage?.getItem(KEY)||'null')||{};}catch{}
+    const clean=list=>Array.isArray(list)?list.filter(k=>typeof k==='string'&&k.length<40).slice(0,24):[];
+    let press={open:clean(memo.open),shut:clean(memo.shut),full:typeof memo.full==='string'?memo.full:''};
+    const keep=()=>{try{env.sessionStorage?.setItem(KEY,JSON.stringify(press));}catch{}};
+    const reader=()=>{
+      const p=doc?.getElementById?.('reserve-pdf-host');if(!p||p.hidden||p.classList.contains('is-full'))return null;
+      const room=String(p.dataset.room||'').split(',').map(Number);
+      return room.length===4&&room.every(Number.isFinite)?{place:p.dataset.place||'right',room}:null;
+    };
+    const desk=()=>container.querySelector('.rd-main.rd-desk');
+    // (a room over Home, Review or Grade impact, covers the cards: their presses are not over it; Home behind Canvas's own
+    // page, "Canvas dashboard", is not beside the reader at all)
+    const roomUp=()=>!!container.querySelector('.rd-roomlayer[data-state="open"]');
+    const shown=()=>typeof container.getClientRects!=='function'||container.getClientRects().length>0;
+    // (a card waiting in the tray is not drawn, and is still one of the column's cards)
+    const modules=()=>
+      Array.from(desk()?.children||[]).filter(node=>node.dataset?.arrangeKey&&(node.getClientRects().length||!!plan?.tucked?.includes(node.dataset.arrangeKey)));
+    const headOf=node=>node.querySelector('[data-arrange-head]');
+    const bodyOf=node=>node.querySelector(RAIL_BODY);
+    const theme=()=>container.dataset.theme==='dark'?RAIL_INK.dark:RAIL_INK.light;
+    function write(text){
+      if(!sheet){sheet=doc.createElement('style');sheet.setAttribute('data-pdf-rail','');(shadow||container.parentNode)?.appendChild?.(sheet);}
+      if(text!==lastSheet){sheet.textContent=text;lastSheet=text;}
+    }
+    function enter(next){
+      if(!saved){
+        // (with the courses across the top, the shell is what scrolls: its place is kept too)
+        const ws=container.querySelector('.rd-workspace'),shell=container.querySelector('.rd-shell');
+        saved={
+          x:win.scrollX||0,
+          y:win.scrollY||0,
+          ws:ws?ws.scrollTop:0,
+          shell:shell?shell.scrollTop:0,
+          bodies:new Map(modules().map(node=>[node.dataset.arrangeKey,bodyOf(node)?.scrollTop||0]))
+        };
+      }
+      mode=next;container.dataset.pdfRail=next;watchRooms(next==='column');
+      doc.documentElement.classList.toggle('reserve-pdf-rail',next==='column');
+      if(next==='column'&&(win.scrollY||win.scrollX))win.scrollTo?.(0,0);
+    }
+    // (hold: the column only gives way to Edit Home, or comes back from it: the scroll kept for the reader's close stays kept)
+    function leave(hold){
+      if(!mode)return;
+      clearInterval(tick);tick=0;scroller?.removeEventListener('scroll',onDeskScroll);scroller=null;drawn='';
+      mode='';delete container.dataset.pdfRail;doc.documentElement.classList.remove('reserve-pdf-rail');watchRooms(false);
+      // (each card's list gives back the scroll watch it was given; the tray's rows and the lines the lists end on are measured
+      // again the next time, as Home may have changed in between: cards added or taken away in Edit Home, a theme, what they hold)
+      for(const e of edges.values())e.watching?.removeEventListener('scroll',e.onScroll);
+      write('');layer?.replaceChildren();edges.clear();if(layer)layer.hidden=true;plan=null;
+      trims.clear();trayWant=0;trayTries=0;trimTries=0;
+      const back=hold?null:saved;if(!hold)saved=null;
+      if(back){
+        const ws=container.querySelector('.rd-workspace'),shell=container.querySelector('.rd-shell');
+        for(const node of modules()){const body=bodyOf(node),top=back.bodies.get(node.dataset.arrangeKey);if(body&&Number.isFinite(top))body.scrollTop=top;}
+        if(ws)ws.scrollTop=back.ws;if(shell&&back.shell)shell.scrollTop=back.shell;win.scrollTo?.(back.x,back.y);
+      }
+      onChange();
+    }
+    // the column's cards in reading order: the layout's own order, then any other drawn module
+    function order(list){
+      const keys=Arrange?.leaves&&Arrange?.drawn?Arrange.leaves(Arrange.drawn(getSettings()||{})):[];
+      const rank=key=>{const i=keys.indexOf(key);return i<0?keys.length:i;};
+      return list.slice().sort((a,b)=>rank(a.dataset.arrangeKey)-rank(b.dataset.arrangeKey));
+    }
+    // the clean places to end a card's visible part: the bottoms of its rows, and inside a block of text its lines
+    // (measured from the top of the list, as the share is, whatever the list is scrolled to: a column laid out again while a
+    // list is scrolled keeps the same heights)
+    function cuts(body){
+      const out=[],top=body.getBoundingClientRect().top+(body.clientTop||0)-body.scrollTop,limit=body.clientHeight*1.6;
+      const walk=(node,depth)=>{
+        for(const child of node.children){
+          const r=child.getBoundingClientRect();if(!r.height)continue;
+          const a=r.top-top,b=r.bottom-top;if(a>limit)break;
+          if(b>body.clientHeight*.5&&child.children.length&&depth<4&&a<limit)walk(child,depth+1);
+          out.push(Math.round(b));
+          if(!child.children.length||/^(P|LI|H\d|BLOCKQUOTE)$/.test(child.tagName)){
+            const lh=parseFloat(win.getComputedStyle(child).lineHeight);
+            if(lh>8&&r.height>lh*1.5)for(let y=a+lh;y<b;y+=lh)out.push(Math.round(y));
+          }
+        }
+      };
+      walk(body,0);return out;
+    }
+    function measure(list,column){
+      const out=[];
+      for(const node of list){
+        const key=node.dataset.arrangeKey,head=headOf(node),body=bodyOf(node),box=node.getBoundingClientRect();
+        const known=cards.get(key)||{};
+        if(!node.getClientRects().length){if(cards.has(key))out.push(known);continue;}
+        if(!body||!head){out.push({key,head:Math.round(box.height),natural:Math.round(box.height)});continue;}
+        // a folded card's heading is what it shows (its height as drawn); an open one's is read off its heading
+        const shut=!!plan?.folded?.includes(key),folded=shut&&!!known.fold;
+        // (Help's heading is its toolbar: folded, it keeps only its name, so its heading is read to the name's foot)
+        const title=head.matches?.('.ch-band-toolbar')?head.querySelector(':scope > .ch-band-title'):null;
+        const hb=(title&&title.getClientRects().length?title:head).getBoundingClientRect(),cs=win.getComputedStyle(node);
+        const below=(parseFloat(cs.paddingBottom)||0)+(parseFloat(cs.borderBottomWidth)||0);
+        const fold=folded?Math.round(box.height):known.fold||Math.round(hb.bottom-box.top+below+(key==='help'?8:0));
+        let natural=known.natural||fold+200,chrome=known.chrome||0,list2=known.cuts||[],tools=known.tools||0;
+        if(!shut&&body.getClientRects().length){
+          // (the body's visible part is the card less everything above and below it; Help's heading is inside its body,
+          // and so is its toolbar, which a card opened to its least still shows whole)
+          const br=body.getBoundingClientRect(),around=(br.top-box.top)+(box.bottom-br.bottom);
+          natural=Math.round(around+body.scrollHeight);chrome=Math.round(around-fold);list2=cuts(body);
+          const bar=body.querySelector(':scope > .ch-band-toolbar');tools=bar?Math.max(0,Math.round(bar.getBoundingClientRect().bottom-(bar===head?hb.bottom:bar.getBoundingClientRect().top))):0;
+        }
+        const card={key,head:fold,fold:folded?fold:known.fold,natural:Math.max(fold,natural),chrome,tools,cuts:list2};cards.set(key,card);out.push(card);
+      }
+      return out;
+    }
+    function layout(){
+      frame=0;if(dead||mode!=='column')return;
+      const d=desk(),list=d?order(modules()):[];if(!d||!list.length){write('');return;}
+      const info=reader();if(!info)return;
+      // (Home lays itself out for the room a frame or two after the reader moves: until the desk stands in the room, wait;
+      // a column of another width has cards of other heights, so all of them are measured again)
+      const dr=d.getBoundingClientRect(),roomW=info.room[2]-info.room[0];
+      if((dr.width<roomW*.45||dr.left<info.room[0]-2||dr.right>info.room[2]+2)&&settle++<12){frame=raf(layout);return;}
+      settle=0;if(column&&Math.abs(column.width-dr.width)>2){cards.clear();trayWant=0;trayTries=0;trims.clear();trimTries=0;}
+      // (a column that runs on scrolls the cards under the presses: they follow)
+      if(scroller!==d){scroller?.removeEventListener('scroll',onDeskScroll);scroller=d;d.addEventListener('scroll',onDeskScroll,{passive:true});}
+      // the column runs from where the cards start to the foot of the room, less the corner button and the course dock
+      const top=Math.max(0,d.getBoundingClientRect().top);let bottom=info.room[3]-12;
+      for(const sel of ['.rd-corner-button','.rd-dock']){
+        const el=container.querySelector(sel),r=el?.getBoundingClientRect?.();
+        if(r&&r.height>0&&r.width>0&&r.top>top+120&&win.getComputedStyle(el).visibility!=='hidden')bottom=Math.min(bottom,r.top-10);
+      }
+      const height=Math.max(120,Math.floor(bottom-top));
+      const measured=measure(list,height);
+      // (headings that do not fit wait in a tray of names along the column's foot: one row, or more when the names need
+      // it: guessed from their length first, then as tall as the tray's rows were drawn, three at most)
+      // (the gap between cards is the desk's own: wider where a theme's frames reach outside the cards)
+      const gap=Math.max(0,Math.round(parseFloat(win.getComputedStyle(d).rowGap)))||10;
+      const ask=tray=>Arrange.railHeights({height,cards:measured,open:press.open.length?press.open:['work','reader'],shut:press.shut,full:press.full,gap,tray});
+      const names=list=>list.reduce((sum,key)=>sum+String(Arrange?.label?.(key)||key).length*7+40,0)+6*Math.max(0,list.length-1);
+      plan=Arrange?.railHeights?ask(TRAY):null;
+      if(!plan)return;
+      if(plan.tucked?.length){const t=trayWant||(names(plan.tucked)>dr.width-8?TRAY*2-4:TRAY);if(t!==TRAY)plan=ask(t);}
+      column={top,height,left:dr.left,width:dr.width};
+      const keys=list.map(node=>node.dataset.arrangeKey),q=key=>RAIL_ON+' .rd-main.rd-desk>[data-arrange-key="'+String(key).replace(/["\\]/g,'')+'"]';
+      // (folded, a card shows its heading only: Help, whose heading is its toolbar, its name; Course information its title)
+      const folded=key=>
+        ['.rd-widget-body','.rd-assignment-list','.rd-course-deck','.rd-reader-content','.ch-band-panel>:not(.ch-band-toolbar)','.ch-band-toolbar>:not(.ch-band-title):not(.rd-arrange-tools)','.ch-band-toolbar::before'].map(body=>q(key)+' '+body).join(',')+'{display:none!important}'+q(key)+' .ch-band-panel{min-height:0!important;padding-bottom:0!important}'+q(key)+' .ch-band-panel>.ch-band-toolbar{background:transparent!important}'+q(key)+' .rd-deck-header>.rd-heading-actions,'+q(key)+' .rd-deck-header>div>p{display:none!important}';
+      let css=roomVars(info)+'.rd[data-pdf-rail=column]{--rd-rail-h:'+height+'px}'+RAIL_ON+' .rd-main.rd-desk{position:relative!important}';
+      keys.forEach((key,i)=>{
+        // (a card in the tray stays laid out, folded and out of sight, so its heading can still be measured)
+        if(plan.tucked?.includes(key)){css+=q(key)+'{position:absolute!important;left:0!important;right:0!important;top:0!important;height:auto!important;visibility:hidden!important;pointer-events:none!important}'+folded(key);return;}
+        const open=plan.open.includes(key);
+        // (less the trim that brings its visible part's foot above a line it would cross, for this very share)
+        const trim=trims.get(key),size=open?plan.sizes[key]-(trim&&trim.size===plan.sizes[key]?trim.d:0):0;
+        css+=q(key)+'{order:'+i+';height:'+(open?size+'px':'auto')+'!important}';
+        if(!open)css+=folded(key)+q(key)+' [data-arrange-head]{cursor:pointer}';
+      });
+      // (moving a card and its size and place wait while the reader is open beside: the grip and the size menu would be dead
+      // controls here; Edit Home's remove stays, and while Edit Home is open Home is a page again, where they work)
+      css+=RAIL_ON+' :is(.rd-arrange-grip,.rd-arrange-more){display:none!important}';
+      if(!plan.fits)css+=RAIL_ON+' .rd-main.rd-desk{overflow-y:auto!important;max-height:'+(height-(plan.tray?plan.tray+gap:0))+'px}';
+      write(css);
+      paint();
+      // a folded card is as tall as its heading as drawn: read once after this frame's layout, and shared again if that
+      // differs from what was thought (twice at most)
+      // and an open card's visible part ends on a line: when a line of text or a control crosses its foot as drawn, the card
+      // ends at that line's top instead (a few tries)
+      if(!checking){checking=true;raf(()=>{checking=false;if(dead||mode!=='column'||!plan)return;let off=false;
+        for(const node of modules()){
+          const key=node.dataset.arrangeKey,card=cards.get(key);
+          if(!card||!plan.folded.includes(key))continue;
+          const h=Math.round(node.getBoundingClientRect().height);
+          if(Math.abs((card.fold||0)-h)>1){card.fold=h;off=true;}
+        }
+        if(!off&&trimTries<3)
+          for(const node of modules()){
+            const key=node.dataset.arrangeKey,body=bodyOf(node);
+            if(!plan.open.includes(key)||!body||body.scrollHeight<=body.clientHeight+2||body.scrollTop>1)continue;
+          const d=crossing(body);if(d>0&&d<120){const was=trims.get(key),size=plan.sizes[key];trims.set(key,{size,d:(was&&was.size===size?was.d:0)+d});off=true;trimTries++;}}
+        if(off&&!frame&&passes++<4)frame=raf(layout);else if(!off)passes=0;
+        // (back from Edit Home: once the column has settled, each list at its top as when the column first came in, each
+        // card is scrolled as it was)
+        if(restore&&!frame)putBack();});}
+    }
+    function putBack(){
+      const r=restore;restore=null;if(!r)return;
+      for(const node of modules()){const body=bodyOf(node),top=r.bodies.get(node.dataset.arrangeKey);if(body&&top>0)body.scrollTop=top;}
+      const d=desk();if(d&&r.desk>0)d.scrollTop=r.desk;paint();
+    }
+    // the foot of what clips an element inside a card (a clamp of two lines hides the rest: those lines are not seen)
+    function clipFoot(el,body){
+      let foot=Infinity;
+      for(let e=el;e&&e!==body;e=e.parentElement){
+        const cs=win.getComputedStyle(e);
+        if(cs.overflowY!=='visible'||cs.overflowX!=='visible')foot=Math.min(foot,e.getBoundingClientRect().bottom);
+      }
+      return foot;
+    }
+    // how far above a card's visible foot the highest line of text (or small control) that crosses it starts; 0 when none
+    function crossing(body){
+      const r=body.getBoundingClientRect(),edge=r.bottom-(parseFloat(win.getComputedStyle(body).borderBottomWidth)||0);let top=edge;
+      const walker=doc.createTreeWalker(body,4),range=doc.createRange();
+      for(let n=walker.nextNode(),k=0;n&&k<3000;n=walker.nextNode(),k++){
+        if(!n.nodeValue.trim())continue;const p=n.parentElement?.getBoundingClientRect?.();if(!p||p.bottom<=edge+1||p.top>=edge-1)continue;
+        const clip=clipFoot(n.parentElement,body);
+        range.selectNodeContents(n);
+        for(const q of range.getClientRects())if(q.height>0&&q.top<edge-2&&q.bottom>edge+2&&q.top<clip-1)top=Math.min(top,q.top);
+      }
+      for(const el of body.querySelectorAll('button,input,select,textarea,img,svg,[role=button]')){
+        const q=el.getBoundingClientRect();
+        if(q.height>0&&q.height<80&&q.top<edge-2&&q.bottom>edge+2&&q.top<clipFoot(el.parentElement,body)-1)top=Math.min(top,q.top);
+      }
+      return Math.max(0,Math.ceil(edge-top));
+    }
+    // the drawn layer: each scrolling card's edge (a pencil hairline and a kraft grip with three ticks, where the card is
+    // scrolled to; drag it, or press the hairline to jump), and each heading's own press (Open, Fill, Share)
+    function ensureLayer(){
+      if(layer)return layer;
+      layer=doc.createElement('div');layer.className='rd-rail-layer';layer.setAttribute('data-pdf-rail-layer','');
+      (shadow||container.parentNode)?.appendChild?.(layer);
+      layer.addEventListener('pointerdown',edgeDown);layer.addEventListener('wheel',edgeWheel,{passive:true});layer.addEventListener('click',layerClick);
+      return layer;
+    }
+    const wobble=n=>Math.sin(n*12.9898)*.7;
+    function edgeSVG(h,ink){
+      let track='M7 1';for(let y=24,i=1;y<h;y+=24,i++)track+=' Q'+(7+wobble(i)).toFixed(1)+' '+(y-12)+' '+(7+wobble(i+7)*.6).toFixed(1)+' '+Math.min(y,h-1);
+      return '<svg viewBox="0 0 14 '+h+'" width="14" height="'+h+'" aria-hidden="true"><path d="'+track+'" fill="none" stroke="'+ink.track+'" stroke-width="1.3" stroke-linecap="round"/><g class="rd-rail-thumb"></g></svg>';
+    }
+    function thumbSVG(th,ink){
+      const x0=2.2,
+        x1=11.8,
+        y0=.6,
+        y1=th-.6,
+        pill=(dx,dy)=>
+          'M'+
+            (x0+dx+.4)+
+            ' '+
+            (y0+dy+4.4)+
+            'C'+
+            (x0+dx)+
+            ' '+
+            (y0+dy+1)+
+            ' '+
+            (x1+dx-1.2)+
+            ' '+
+            (y0+dy-.4)+
+            ' '+
+            (x1+dx-.2)+
+            ' '+
+            (y0+dy+3.6)+
+            'L'+
+            (x1+dx+.2)+
+            ' '+
+            (y1+dy-4)+
+            'C'+
+            (x1+dx)+
+            ' '+
+            (y1+dy-.2)+
+            ' '+
+            (x0+dx+1.4)+
+            ' '+
+            (y1+dy+.4)+
+            ' '+
+            (x0+dx+.2)+
+            ' '+
+            (y1+dy-3.8)+
+            'Z';
+      const mid=th/2,ticks=th>=40?[-6,0,6]:[-3,3];
+      return '<path d="'+
+        pill(1.1,1.3)+
+        '" fill="'+
+        ink.kraft+
+        '"/><path d="'+
+        pill(0,0)+
+        '" fill="none" stroke="'+
+        ink.ink+
+        '" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>'+
+        ticks.map(t=>'<path d="M5.2 '+(mid+t)+'H8.8" stroke="'+ink.ink+'" stroke-width="1.1" stroke-linecap="round"/>').join('');
+    }
+    const ART={
+      open:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 6.2C5.4 8 6.6 9.4 8.1 11.1C9.6 9.3 11 7.9 12.5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      fill:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8V5.6M5.8 3.9C6.6 3.1 7.3 2.4 8 1.8C8.8 2.5 9.5 3.2 10.2 3.9M8 14.2V10.4M5.8 12.1C6.6 12.9 7.3 13.6 8 14.2C8.8 13.5 9.5 12.8 10.2 12.1M3 8.1C6.4 7.8 9.6 8.2 13 7.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      share:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 5.8V2M5.8 3.9C6.6 4.7 7.3 5.3 8 5.8C8.8 5.2 9.5 4.6 10.2 3.9M8 10.2V14M5.8 12.1C6.6 11.3 7.3 10.7 8 10.2C8.8 10.8 9.5 11.4 10.2 12.1M3 8.1C6.4 7.8 9.6 8.2 13 7.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    };
+    function paint(){
+      if(dead||mode!=='column'||!plan){return;}
+      const L=ensureLayer(),ink=theme(),list=modules(),seen=new Set();L.hidden=roomUp();L.dataset.theme=container.dataset.theme==='dark'?'dark':'light';
+      // the layer is the room itself (nothing of it under the reader); what is in it stands in the room's own coordinates
+      const room=reader()?.room||[0,0,win.innerWidth||0,win.innerHeight||0],ox=room[0],oy=room[1];
+      L.style.inset='auto';
+      L.style.left=Math.round(ox)+'px';
+      L.style.top=Math.round(oy)+'px';
+      L.style.width=Math.max(0,Math.round(room[2]-ox))+'px';
+      L.style.height=Math.max(0,Math.round(room[3]-oy))+'px';
+      for(const node of list){
+        const key=node.dataset.arrangeKey,open=plan.open.includes(key),body=bodyOf(node),head=headOf(node);seen.add(key);
+        let e=edges.get(key);
+        if(plan.tucked?.includes(key)){if(e){e.edge.hidden=true;e.button.hidden=true;}continue;}
+        if(!e){e={edge:doc.createElement('div'),button:doc.createElement('button'),h:0,th:0};e.edge.className='rd-rail-edge';e.edge.dataset.key=key;e.edge.setAttribute('aria-hidden','true');
+          e.button.type='button';e.button.className='rd-rail-press';e.button.dataset.key=key;L.append(e.edge,e.button);edges.set(key,e);}
+        // the press: Open on a folded card, Fill on an open one (when more than one card is open), Share on the filled one
+        const word=!open?'open':press.full===key?'share':plan.open.length>1||list.length>1?'fill':'';
+        if(head&&word){
+          // (a paper tab on the card's top edge, at its right: always there, whatever the heading holds)
+          const box=node.getBoundingClientRect(),label={open:'Open',fill:'Fill',share:'Share'}[word];
+          if(e.button.dataset.word!==word){e.button.dataset.word=word;e.button.innerHTML=ART[word]+'<span>'+label+'</span>';e.button.setAttribute('aria-label',label+' '+(Arrange?.label?.(key)||key));}
+          e.button.style.left=Math.round(box.right-30-ox)+'px';e.button.style.top=Math.round(box.top-oy)+'px';
+          e.button.hidden=!column||box.top<column.top-2||box.top>column.top+column.height-24;
+        }else e.button.hidden=true;
+        // the drawn edge, while the card has more than it shows
+        if(open&&body&&body.scrollHeight>body.clientHeight+2){
+          const br=body.getBoundingClientRect(),h=Math.max(30,Math.round(br.height-8)),th=Math.max(30,Math.round(h*body.clientHeight/body.scrollHeight));
+          e.edge.hidden=false;e.edge.style.left=Math.round(br.right-16-ox)+'px';e.edge.style.top=Math.round(br.top+4-oy)+'px';e.edge.style.height=h+'px';
+          if(e.h!==h||e.ink!==ink){e.edge.innerHTML=edgeSVG(h,ink);e.h=h;e.ink=ink;e.th=0;}
+          if(e.th!==th){e.edge.querySelector('.rd-rail-thumb').innerHTML=thumbSVG(th,ink);e.th=th;}
+          scrolled(key);
+          if(!e.watching&&body){e.watching=body;body.addEventListener('scroll',e.onScroll=()=>scrolled(key),{passive:true});}
+        }else e.edge.hidden=true;
+        if(e.watching&&e.watching!==body){e.watching.removeEventListener('scroll',e.onScroll);e.watching=null;}
+      }
+      tuckTray(L,ox,oy);
+      for(const [key,e] of edges)if(!seen.has(key)){e.edge.remove();e.button.remove();e.watching?.removeEventListener('scroll',e.onScroll);edges.delete(key);}
+      drawn=where();
+    }
+    // where the desk and its cards stand: Home lays itself out again for the room after this layer is drawn (its media fit
+    // follows its host's size a frame later) and a move changes no size a ResizeObserver sees; a light look twice a second
+    // finds such a move and lays the column out again
+    const where=()=>{
+      const d=desk();
+      if(!d)return '';
+      const r=d.getBoundingClientRect();
+      return [r.left,r.top,r.width,...modules().map(n=>n.getBoundingClientRect().top)].map(Math.round).join(',');
+    };
+    function look(){if(dead||mode!=='column'||frame||doc.hidden||!plan)return;if(where()!==drawn)frame=raf(layout);}
+    let scrollFrame=0;
+    function onDeskScroll(){if(mode!=='column'||scrollFrame)return;scrollFrame=raf(()=>{scrollFrame=0;paint();});}
+    function scrolled(key){
+      const e=edges.get(key),node=modules().find(n=>n.dataset.arrangeKey===key),body=node&&bodyOf(node);if(!e||!body||e.edge.hidden)return;
+      const over=Math.max(1,body.scrollHeight-body.clientHeight),y=Math.round((e.h-e.th)*Math.min(1,body.scrollTop/over));
+      e.edge.querySelector('.rd-rail-thumb')?.setAttribute('transform','translate(0 '+y+')');
+    }
+    let grab=null;
+    function edgeDown(event){
+      const edge=event.target.closest?.('.rd-rail-edge');if(!edge||event.button!==0)return;
+      const key=edge.dataset.key,e=edges.get(key),node=modules().find(n=>n.dataset.arrangeKey===key),body=node&&bodyOf(node);if(!e||!body)return;
+      event.preventDefault();
+      const r=edge.getBoundingClientRect(),over=body.scrollHeight-body.clientHeight,y=(e.h-e.th)*body.scrollTop/Math.max(1,over),at=event.clientY-r.top;
+      // a press on the hairline away from the grip moves there first
+      if(at<y||at>y+e.th)body.scrollTop=Math.max(0,Math.min(over,(at-e.th/2)/Math.max(1,e.h-e.th)*over));
+      grab={key,body,e,startY:event.clientY,startTop:body.scrollTop,id:event.pointerId};
+      try{edge.setPointerCapture(event.pointerId);}catch{}
+      edge.addEventListener('pointermove',edgeMove);edge.addEventListener('pointerup',edgeUp);edge.addEventListener('pointercancel',edgeUp);
+    }
+    function edgeMove(event){
+      if(!grab||event.pointerId!==grab.id)return;
+      const over=grab.body.scrollHeight-grab.body.clientHeight;
+      grab.body.scrollTop=grab.startTop+(event.clientY-grab.startY)*over/Math.max(1,grab.e.h-grab.e.th);
+    }
+    function edgeUp(event){
+      const edge=event.currentTarget;
+      edge.removeEventListener('pointermove',edgeMove);
+      edge.removeEventListener('pointerup',edgeUp);
+      edge.removeEventListener('pointercancel',edgeUp);
+      grab=null;
+    }
+    function edgeWheel(event){
+      const edge=event.target.closest?.('.rd-rail-edge');if(!edge)return;const node=modules().find(n=>n.dataset.arrangeKey===edge.dataset.key),body=node&&bodyOf(node);
+      if(body)body.scrollTop+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?body.clientHeight:1);
+    }
+    function choose(key,word){
+      if(word==='fill')press={...press,full:key,open:[key,...press.open.filter(k=>k!==key)]};
+      else if(word==='share')press={...press,full:''};
+      else press=Arrange?.railPress?Arrange.railPress(press,key,false):press;
+      trayTries=0;trimTries=0;keep();layout();
+    }
+    // the tray: the cards whose headings do not fit, by name; a press opens one (it comes into the column, first in line)
+    function tuckTray(L,ox,oy){
+      let tray=L.querySelector('.rd-rail-tray');const keys=plan?.tucked||[];
+      if(!keys.length||!column){if(tray)tray.hidden=true;return;}
+      if(!tray){tray=doc.createElement('div');tray.className='rd-rail-tray';tray.setAttribute('role','group');tray.setAttribute('aria-label','More cards');L.append(tray);}
+      tray.hidden=false;
+      tray.style.left=Math.round(column.left-ox)+'px';
+      tray.style.width=Math.round(column.width)+'px';
+      tray.style.top=Math.round(column.top+column.height-plan.tray-oy)+'px';
+      tray.style.height=plan.tray+'px';
+      const sig=keys.join(',');if(tray.dataset.keys!==sig){tray.dataset.keys=sig;tray.replaceChildren();
+        for(const key of keys){
+          const b=doc.createElement('button');
+          b.type='button';
+          b.className='rd-rail-tuck';
+          b.dataset.key=key;
+          b.innerHTML=TUCK_ART;
+          const name=doc.createElement('span');
+          name.textContent=String(Arrange?.label?.(key)||key);
+          b.append(name);
+          tray.append(b);
+        }}
+      // (the rows the names took as drawn: the column gives the tray just that, three rows at most; a few tries a width)
+      const tops=new Set([...tray.children].map(b=>b.getBoundingClientRect()).filter(r=>r.height>0).map(r=>Math.round(r.top/6)));
+      if(tops.size){const rows=Math.min(3,tops.size),want=rows===1?TRAY:rows*26+(rows-1)*4+8;
+        if(want!==plan.tray&&trayTries<4){trayTries++;trayWant=want;if(!frame)frame=raf(layout);}}
+    }
+    // (a name pressed in the tray leaves it: focus goes with the card, to its press in the column, or stays in the tray)
+    function layerClick(event){const tuck=event.target.closest?.('.rd-rail-tuck');if(tuck){const key=tuck.dataset.key,had=tuck.getRootNode?.()?.activeElement===tuck;choose(key,'open');
+      if(had&&(!tuck.isConnected||tuck.closest('[hidden]'))){
+        const to=edges.get(key)?.button;
+        (to&&!to.hidden?to:layer?.querySelector('.rd-rail-tray:not([hidden]) .rd-rail-tuck'))?.focus?.({preventScroll:true});
+      }
+      return;
+    }
+      const button=event.target.closest?.('.rd-rail-press');
+      if(!button)return;
+      choose(button.dataset.key,button.dataset.word);
+    }
+    // a press on a heading (not on one of its own controls) opens a folded card or folds an open one
+    function headingPress(event){
+      if(mode!=='column'||!plan||event.defaultPrevented||event.button)return false;
+      const head=event.target.closest?.('[data-arrange-head]');if(!head||event.target.closest('a,button,input,textarea,select,label,summary,[role=button],[contenteditable="true"],.rd-arrange-tools'))return false;
+      const node=head.closest('[data-arrange-key]');if(!node||node.parentElement!==desk())return false;
+      const key=node.dataset.arrangeKey,isOpen=plan.open.includes(key);
+      if(isOpen&&plan.open.length<=1&&!press.full)return false;
+      press=Arrange?.railPress?Arrange.railPress(press,key,isOpen):press;trayTries=0;trimTries=0;keep();layout();return true;
+    }
+    // along the bottom: Home's own scrolling parts end at the room's foot (the window's own measures, refresh.css, would
+    // reach under the band): the workspace (or the whole shell with the course dock or top bar) and the course rail
+    function bandFit(info){
+      const foot=info.room[3]-10,B='.rd[data-pdf-rail=band][data-pdf-rail][data-workspace]',fit=(node,sel,least)=>{
+        if(!node||!node.getClientRects().length)return '';
+        const h=Math.max(least,Math.floor(foot-node.getBoundingClientRect().top));
+        return B+' '+sel+'{height:'+h+'px!important;min-height:0!important;max-height:'+h+'px!important}';
+      };
+      const shell=/^(dock|topbar)$/.test(container.dataset.courseNavigation||'');
+      return (shell?fit(container.querySelector('.rd-shell'),'.rd-shell',160):fit(container.querySelector('.rd-shell > .rd-workspace'),'.rd-shell > .rd-workspace',160))+
+        fit(container.querySelector('.rd-course-rail'),'.rd-course-rail',100);
+    }
+    function sync(){
+      if(dead)return;
+      const info=reader(),home=container.dataset.workspace==='work'&&!!desk();if(info)see();
+      // (Home put away behind Canvas's own page: Canvas's page scrolls in the room beside the reader; the column steps aside,
+      // keeping the scroll it will give back when the reader closes, and comes back when Home is shown again)
+      if(info&&!shown()){if(mode)leave(true);return;}
+      // while Edit Home's sheet of switches is open (above the cards, taller than the window) Home is a page that scrolls in
+      // the room, as before the column; on Done the column comes back as it was, each card's own scroll included
+      const editing=home&&container.dataset.boardEditing==='true'&&!!container.querySelector('.rd-gallery');
+      const {next,hold}=Arrange?.railMode?Arrange.railMode({open:!!info,place:info?.place,home,editing,mode,held:!!held}):{next:!info?'':info.place==='bottom'?'band':'page',hold:''};
+      if(!next){held=restore=null;leave();saved=null;return;}
+      if(next!==mode){
+        // (Edit Home opened again before the column had put its scroll back: what it was still waiting to put back is kept)
+        if(hold==='out'){held=restore||{bodies:new Map(modules().map(node=>[node.dataset.arrangeKey,bodyOf(node)?.scrollTop||0])),desk:desk()?.scrollTop||0};restore=null;}
+        else{restore=hold==='back'?held:null;held=null;}
+        if(mode)leave(!!hold);enter(next);
+        // (the sheet starts at the top of the room, where the column's cards began; on the way back each list starts at its
+        // top, so the column measures as when it first came in, and layout puts each card's scroll back once it settles)
+        if(hold==='out'){const ws=container.querySelector('.rd-workspace');if(ws)ws.scrollTop=0;}
+        if(hold==='back'){for(const node of modules()){const body=bodyOf(node);if(body)body.scrollTop=0;}const d=desk();if(d)d.scrollTop=0;}
+        onChange();
+      }
+      if(next!=='column'){write(roomVars(info)+(next==='band'?bandFit(info):''));return;}
+      if(!tick)tick=setInterval(look,500);
+      if(!frame)frame=raf(layout);
+    }
+    // (the room moved: once now, and once more when Home has laid itself out for it)
+    // (the cards it watches follow the column: it comes and goes with the reader, without a render of Home in between)
+    const onRoom=()=>{sync();rewatch();clearTimeout(later);later=setTimeout(()=>{if(mode){sync();rewatch();}},300);},onResize=()=>{if(mode){sync();rewatch();}};
+    win.addEventListener?.('reserve-pdf-room',onRoom);win.addEventListener?.('resize',onResize,{passive:true});
+    // a card whose content grows or shrinks (a list loads, a note is typed) shares the column again
+    watcher=typeof win.ResizeObserver==='function'?new win.ResizeObserver(()=>{if(mode==='column'&&!frame)frame=raf(layout);}):null;
+    let watched=[];
+    const rewatch=()=>{
+      if(!watcher)return;
+      const next=mode==='column'?[desk(),...modules().flatMap(node=>[bodyOf(node)?.firstElementChild,bodyOf(node)])].filter(Boolean):[];
+      if(next.length===watched.length&&next.every((n,i)=>n===watched[i]))return;
+      watcher.disconnect();
+      watched=next;
+      for(const n of next)watcher.observe(n);
+    };
+    // Home put away and shown again (Canvas's own page, "Canvas dashboard", and the Canvas Harness button), and a room opened over
+    // Home or folded away: the column follows at once
+    // (made the first time a reader is found, so Home without one watches nothing more)
+    function see(){
+      if(sight||typeof win.ResizeObserver!=='function')return;
+      seen=shown();
+      sight=new win.ResizeObserver(()=>{const now=shown();if(now===seen)return;seen=now;sync();rewatch();});
+      sight.observe(container);
+    }
+    // (watched only while the column is in)
+    function watchRooms(on){
+      if(on&&!rooms&&typeof win.MutationObserver==='function'){
+        rooms=new win.MutationObserver(()=>{if(mode!=='column'||!layer)return;const up=roomUp();if(up)layer.hidden=true;else if(layer.hidden&&!frame)frame=raf(layout);});
+        rooms.observe(container,{attributes:true,attributeFilter:['data-state','data-in-room'],subtree:true});
+      }
+      else if(!on&&rooms){rooms.disconnect();rooms=null;}
+    }
+    return {
+      sync(){sync();rewatch();},
+      active:()=>mode==='column',
+      mode:()=>mode,
+      headingPress,
+      destroy(){
+        dead=true;
+        if(frame)caf(frame);
+        clearTimeout(later);
+        leave();
+        watcher?.disconnect();
+        sight?.disconnect();
+        rooms?.disconnect();
+        win.removeEventListener?.('reserve-pdf-room',onRoom);
+        win.removeEventListener?.('resize',onResize);
+        sheet?.remove();
+        layer?.remove();
+        sheet=layer=null;
+      }
+    };
+  }
+
+  // The course bar's fit (so the full course list shows). Pure: from the
+  // room the bar may take (px), the shelf's own padding at each side (14px; a scene may pad it more: the train's rug
+  // runner, 36px), the number of courses with All courses, the look and the full tile size: how wide each course is and
+  // whether they all show. A card narrows from its own width (the tile and 126px) to a readable floor of 116px (its 40px
+  // drawing, which the frames are drawn round, and a 53px name in 11px type; eight courses and All courses then fit
+  // 1207px of room even inside the train's rug); a tile from its size to 36px. When the floor cannot hold them all, the bar
+  // shows as many whole courses as fit (k, `vis` px of them) between its arrows (each with its gap and the row's inset:
+  // 40px a side within the padding), so at rest no course is cut. Cards stand 8px apart with the separator drawn in a
+  // gap; tiles keep theirs beside All courses while they all fit.
+  const DOCK_FIT={gap:8,pad:14,sep:8,arrow:40,cardMin:116,cardMore:126,tileMin:36};
+  function dockFit({room=0,n=1,look='tiles',size=54,pad=DOCK_FIT.pad}={}){
+    const {gap,sep,arrow,cardMin,cardMore,tileMin}=DOCK_FIT,
+      cards=look==='cards',
+      count=Math.max(1,Math.floor(Number(n))||1),
+      space=Math.max(0,Number(room)||0),
+      tile=Math.max(1,Number(size)||54),
+      side=Math.max(0,Number(pad)||0);
+    const ideal=cards?Math.round(tile+cardMore):tile,min=cards?cardMin:tileMin;
+    const each=cards?Math.floor((space-2*side-(count-1)*gap)/count):(space-2*side-sep-count*gap)/count;
+    if(each>=min||count<2)return {over:false,k:count,size:Math.max(Math.min(min,ideal),Math.min(ideal,cards?each:Math.floor(each*100)/100)),pitch:0,width:0,vis:0};
+    const end=side+arrow,
+      inner=space-2*end,
+      k=Math.max(1,Math.min(count-1,Math.floor((inner+gap)/(min+gap)))),
+      one=Math.min(ideal,Math.max(min,Math.floor((inner-(k-1)*gap)/k))),
+      vis=k*one+(k-1)*gap;
+    return {over:true,k,size:one,pitch:one+gap,width:2*end+vis,vis};
+  }
+
+  function createCourseDock(container,{env=root,save=()=>{},menu=()=>{},redraw=()=>{}}={}){
+    let dock=null,row=null,items=[],tabId='',observer=null,drag=null,nearFrame=0,scrollFrame=0,wheelSum=0,wheelTimer=0,aim=null,aimTimer=0,shownId='';
+    // What the bar shows: the last fit (dockFit) and how many courses wait beyond each end of the row. The view
+    // draws the same (view(), dashboard-view.js dock()), so a render leaves them as they are.
+    let fit={over:false,k:0,size:0,pitch:0,width:0,vis:0,key:''},ends={start:0,end:0};
+    // The shelf's own side padding: 14px, or what a scene gives it (themes/train: 36px by day). Read from its style when
+    // the bar is new or re-measured, when the scene's marks on .rd change, and when the bar's own box does (a scene's
+    // sheet arriving later), never on a pointer move.
+    let padX=null,padMark='',padObserver=null,themeWatch=null,drawnNarrow=false;
+    const readPad=()=>{
+      if(!dock)return false;
+      const cs=env.getComputedStyle?.(dock),
+        l=parseFloat(cs?.paddingLeft),
+        r=parseFloat(cs?.paddingRight),
+        next=Number.isFinite(l)&&Number.isFinite(r)?Math.round((l+r)/2*10)/10:DOCK_FIT.pad;
+      if(next===padX)return false;
+      padX=next;
+      return true;
+    };
+    // Is this page a side of Split (multitask: data-chd-side on the host)? There the corner button steps aside, so the dock
+    // has its room; the mark comes and goes after the page's width does, so it is watched with the scene's marks.
+    let sided=false;const sideNow=()=>container.getRootNode?.()?.host?.hasAttribute?.('data-chd-side')===true;
+    const markOf=()=>[container.dataset.themeKit,container.dataset.pageLand,container.dataset.theme].join('|');
     const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)?n:d;};
     // Its place: dockShift -1..1 of the room either side of the middle of the workspace.
+    // The "Canvas dashboard" button stands in the window's bottom right corner: the dock gives up as much room on both
+    // sides (it stays in the middle of the workspace) and so never reaches under it, at any size, place or course count.
+    // When that leaves courses behind the arrows and the room up to the button holds more of them, the dock stands in the
+    // middle of that room instead (at 984px it showed three of eight courses between two empty stretches).
+    // (the page's own width: in a side of Split that is the side, not the window. ReservePageWidth, content.js)
+    const pageW=()=>num(env.ReservePageWidth?.(),0)||num(env.innerWidth,0);
+    // A page of 600px or less holds one or two cards between arrows, so there the courses stand as tiles: all of them show.
+    const narrow=()=>{const w=pageW();return w>0&&w<=600;};
+    const budgetFor=(available,look)=>{const view=pageW()||available;return view<=600?available:look==='cards'?Math.min(view-32,available-16):Math.min(view-28,available);};
+    const dockHolds=available=>{
+      const look=dock?.dataset?.look==='cards'?'cards':'tiles';
+      return dockFit({room:budgetFor(available,look),n:items.length,look,size:Math.round(54*scaleNow()*100)/100,pad:padX??DOCK_FIT.pad});
+    };
     const room=()=>{
-      const r=(container.querySelector('.rd-shell')||container).getBoundingClientRect(),
-        view=env.innerWidth||r.right,
-        left=Math.max(0,r.left),
-        right=Math.min(view,r.right),
-        w=dock?.getBoundingClientRect?.().width||0;
+      const r=(container.querySelector('.rd-shell')||container).getBoundingClientRect(),view=env.innerWidth||r.right,w=dock?.getBoundingClientRect?.().width||0;
+      let left=Math.max(0,r.left),right=Math.min(view,r.right);
+      const corner=container.querySelector(':scope > .rd-corner-button')?.getBoundingClientRect?.(),clear=corner&&corner.width>0&&corner.height>0?Math.max(0,right-(corner.left-12)):0;
+      if(clear){
+        const mid=dockHolds(right-left-2*clear),side=dockHolds(right-left-clear);
+        if(mid.over&&(!side.over||side.k>mid.k))right=Math.max(left,right-clear);else{left+=clear;right=Math.max(left,right-clear);}
+      }
       return {left,right,half:Math.max(0,(right-left-w)/2-8)};
     };
-    // The dock's place lives in custom properties on .rd, which every element inherits: a write there restyles the whole
-    // page. So a value is written only when it changed, and the boxes are read once, before any write. A dock in the
+    // The dock's place lives in custom properties on the dock and on its card, the only two that read them (on .rd every
+    // element inherited them, and each change restyled the whole page). A render keeps them (patchUI, DOCK_PLACE). A value
+    // is written only when it changed, and the boxes are read once, before any write. A dock in the
     // middle (shift 0, the usual) needs no second read; one moved aside reads its own new width after the first write,
-    // as before. (Measured 2026-11-05: opening Make it yours at 2x CPU read the page's boxes again right after the
+    // as before. (Measured: opening Make it yours at 2x CPU read the page's boxes again right after the
     // write, a whole style and layout pass of its own: 0.37 s in a profile.)
-    const dockVar=(name,value)=>{if(container.style.getPropertyValue(name)!==value)container.style.setProperty(name,value);};
+    const dockCard=()=>container.querySelector('.rd-dock-menu'),placeOf=name=>dock?.style?.getPropertyValue?.(name)||'';
+    const dockVar=(name,value)=>{
+      for(const node of [dock,dockCard()])
+        if(node?.style&&node.style.getPropertyValue(name)!==value){if(value)node.style.setProperty(name,value);else node.style.removeProperty(name);}
+    };
+    // the card comes and goes with a render: it takes the dock's place as it stands
+    const placeCard=()=>{
+      const card=dockCard();
+      if(card?.style)
+        for(const name of DOCK_PLACE){
+          const value=placeOf(name);
+          if(card.style.getPropertyValue(name)!==value){if(value)card.style.setProperty(name,value);else card.style.removeProperty(name);}
+        }
+    };
     const place=shift=>{const {half}=room();dockVar('--rd-dock-shift',Math.round(shift*half)+'px');};
+    // (a workspace not laid out yet, 0px wide, gets no fit: it would show one course between arrows for a frame;
+    // the resize observer brings the real room right after.)
     const layout=()=>{
       if(!dock)return;
+      readPad();
       const {left,right}=room();
+      padMark=markOf();
       dockVar('--rd-dock-center',(left+right)/2+'px');
       dockVar('--rd-dock-available',Math.max(36,right-left)+'px');
+      if(right-left>=1)refit();
       const shift=drag?.shift??num(container.dataset.dockShift,0);
       if(shift)place(shift);else dockVar('--rd-dock-shift','0px');
     };
+    // The fit again from the room layout() last wrote, the course count, the look and the size (the slider's live value):
+    // no box is read for it, and nothing is written when none of them changed. The card width, the bar's width while it
+    // scrolls and the tile then go on the dock with its place; data-over and the arrows on the bar.
+    const scaleNow=()=>{
+      const live=parseFloat(container.style?.getPropertyValue?.('--rd-dock-scale'));
+      return Math.max(.7,Math.min(1.5,Number.isFinite(live)&&live>0?live:num(container.dataset.dockScale,1)||1));
+    };
+    function refit(){
+      if(!dock)return false;
+      const look=dock.dataset.look==='cards'?'cards':'tiles',available=parseFloat(placeOf('--rd-dock-available'))||0;
+      if(available<=0)return false;
+      const budget=budgetFor(available,look),size=Math.round(54*scaleNow()*100)/100,pad=padX??DOCK_FIT.pad,key=[look,items.length,size,Math.round(budget),pad].join('|');
+      if(key===fit.key)return false;
+      fit={...dockFit({room:budget,n:items.length,look,size,pad}),key};
+      dockVar(look==='cards'?'--rd-dock-cw':'--rd-dock-tt',fit.size+'px');
+      dockVar('--rd-dock-vis',fit.over?fit.vis+'px':'');
+      ends=counts();write();keepChosen(true);outs();
+      return true;
+    }
+    // How many courses wait before and after the ones in view: whole courses from the row's scroll (it rests on a course).
+    const counts=()=>{
+      if(!fit.over||!row||!fit.pitch)return {start:0,end:0};
+      const max=Math.max(0,items.length-fit.k),start=Math.max(0,Math.min(max,Math.round(Math.max(0,num(row.scrollLeft,0))/fit.pitch)));
+      return {start,end:max-start};
+    };
+    // What the view draws for the same state, set only where it differs. An arrow that goes while it has the keyboard
+    // hands it to the nearest course on its side.
+    function write(){
+      if(!dock)return;
+      if(fit.over!==dock.hasAttribute('data-over')){if(fit.over)dock.setAttribute('data-over','true');else dock.removeAttribute('data-over');}
+      const active=container.getRootNode?.()?.activeElement;
+      for(const side of ['start','end']){
+        const button=dock.querySelector(`.rd-dock-more[data-side="${side}"]`);if(!button)continue;
+        const count=ends[side],show=fit.over&&count>0,label=View?.dockMore?.(side,count)||`${count} more courses`,text=count>0?String(count):'',n=button.querySelector('.rd-dock-more-n');
+        if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+        if(n&&n.textContent!==text)n.textContent=text;
+        if(show===button.hasAttribute('hidden')){
+          if(show)button.removeAttribute('hidden');
+          else{
+            if(active===button){const it=items[side==='start'?ends.start:Math.min(items.length-1,ends.start+fit.k-1)];if(it){rove(it);it.focus?.({preventScroll:true});}}
+            button.setAttribute('hidden','');
+          }
+        }
+      }
+    }
+    // A course wholly outside the row's view is clipped away (data-out, customize.css), so its seal, or a frame that reaches
+    // a few px past its box, never peeks in at an edge (with All courses goes the separator after it). It stays in the tab order (focus brings it in). From the fit and
+    // the scroll alone: course i starts at the row's 8px inset and i pitches; no box is read.
+    function outs(){
+      if(!row)return;
+      const left=num(row.scrollLeft,0),right=left+fit.vis+16,kids=Array.from(row.children||[]),is=(node,name)=>!!node?.classList?.contains?.(name);
+      items.forEach((el,i)=>{
+        const x=8+i*fit.pitch,
+          out=fit.over&&(x+fit.size<=left+.5||x>=right-.5),
+          at=kids.indexOf(el),
+          before=kids[at-1],
+          after=i===0?kids[at+1]:null,
+          nodes=[el,...(is(before,'rd-dock-grade')?[before]:[]),...(is(after,'rd-dock-sep')?[after]:[])];
+        for(const node of nodes)if(out!==node.hasAttribute('data-out')){if(out)node.setAttribute('data-out','');else node.removeAttribute('data-out');}
+      });
+    }
+    // Moving the row: to a whole course (it rests there; scroll-snap holds it), smoothly unless motion is still or reduced.
+    // `aim` is where a move is going, so a second press while the first still glides goes on from there.
+    const smooth=()=>container.dataset.motionStyle==='gentle'&&!env.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const first=()=>aim??Math.round(Math.max(0,num(row?.scrollLeft,0))/(fit.pitch||1));
+    function goTo(index,animate){
+      if(!fit.over||!row)return;
+      const to=Math.max(0,Math.min(Math.max(0,items.length-fit.k),index)),left=to*fit.pitch;
+      aim=to;
+      env.clearTimeout?.(aimTimer);
+      aimTimer=env.setTimeout?.(()=>{aim=null;},900)||0;
+      if(typeof row.scrollTo==='function')row.scrollTo({left,behavior:animate?'smooth':'instant'});else row.scrollLeft=left;
+    }
+    function reveal(index,animate){
+      if(!fit.over||!row||index<0)return;
+      const at=first();
+      if(index<at)goTo(index,animate);else if(index>at+fit.k-1)goTo(index-fit.k+1,animate);
+    }
+    const step=(by,animate)=>{if(fit.over&&row)goTo(first()+by,animate);};
+    // The chosen course stays in view: when it changes, when it is moved to another place, and when the fit does.
+    function keepChosen(again){
+      if(!fit.over){shownId='';return;}
+      const index=items.findIndex(el=>el.getAttribute('aria-pressed')==='true'),id=index>=0?items[index].dataset.id:'',mark=id+'@'+index;
+      if(!id||!again&&mark===shownId)return;
+      shownId=mark;
+      reveal(index,false);
+    }
+    // The row scrolled (an arrow, the wheel, a swipe, the keyboard): the arrows' counts once a frame.
+    const onScroll=()=>{
+      if(scrollFrame)return;
+      const run=()=>{
+        scrollFrame=0;
+        if(aim!==null&&row&&Math.abs(num(row.scrollLeft,0)-aim*fit.pitch)<1)aim=null;
+        const next=counts();
+        if(next.start!==ends.start||next.end!==ends.end){ends=next;write();}
+        outs();
+      };
+      scrollFrame=env.requestAnimationFrame?.(run)||0;
+      if(!scrollFrame)run();
+    };
+    // (a move that ended, wherever it ended: the next press goes on from there)
+    const onSettle=()=>{aim=null;onScroll();};
+    // A wheel turned over the bar moves it a course a notch while it scrolls (not the page under it); a sideways swipe
+    // over the courses is the row's own scroll.
+    const wheel=ev=>{
+      if(!fit.over||!row||ev.ctrlKey)return;
+      const dx=num(ev.deltaX,0),dy=num(ev.deltaY,0),across=Math.abs(dx)>Math.abs(dy);
+      if(across&&row.contains?.(ev.target))return;
+      const d=(across?dx:dy)*(ev.deltaMode===1?40:ev.deltaMode===2?400:1);
+      if(!d)return;
+      ev.preventDefault?.();
+      wheelSum+=d;
+      env.clearTimeout?.(wheelTimer);
+      wheelTimer=env.setTimeout?.(()=>{wheelSum=0;},250)||0;
+      if(Math.abs(wheelSum)<40)return;
+      const by=Math.sign(wheelSum)*Math.max(1,Math.round(Math.abs(wheelSum)/120));
+      wheelSum=0;
+      step(by,smooth());
+    };
     // Pressing the empty shelf moves the dock along the bottom (it settles in the middle when let go near it); the
     // shelf's top edge resizes it. Arrows show where the press would grab, only while the pointer is there.
+    // (a course's grade link, Show grades, lies beside its button, not in it: it is pressed like the course, never as the shelf)
     const edgeOf=ev=>{
-      if(!dock||ev.target.closest?.('.rd-dock-it,.rd-dock-menu'))return '';
+      if(!dock||ev.target.closest?.('.rd-dock-it,.rd-dock-grade,.rd-dock-menu,.rd-dock-more'))return '';
       const r=dock.getBoundingClientRect(),top=r.top+num(env.getComputedStyle?.(dock)?.getPropertyValue?.('--rd-dock-headroom')?.replace('px',''),80);
       return ev.clientY<top-2?'':ev.clientY<top+9?'size':'move';
     };
@@ -227,7 +1051,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         drag.shiftNow=Math.abs(s)<.06?0:Math.round(s*100)/100;
         place(drag.shiftNow);
       }
-      else{const s=Math.max(.7,Math.min(1.5,drag.scale*(1+(drag.y-ev.clientY)/140)));drag.scaleNow=Math.round(s*100)/100;container.style.setProperty('--rd-dock-scale',String(drag.scaleNow));}
+      else{const s=Math.max(.7,Math.min(1.5,drag.scale*(1+(drag.y-ev.clientY)/140)));drag.scaleNow=Math.round(s*100)/100;container.style.setProperty('--rd-dock-scale',String(drag.scaleNow));refit();}
     };
     const up=ev=>{
       if(!drag)return;
@@ -247,8 +1071,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     };
     const escape=ev=>{if(ev.key==='Escape'&&container.querySelector('.rd-dock-menu')){menu(false);dock?.querySelector('.rd-dock-it[tabindex="0"]')?.focus?.({preventScroll:true});}};
     // Hovering a course plays its drawing once (Lively); the parts move from rest back to rest.
+    // (a course's grade link counts as the course)
     const play=ev=>{
-      const it=ev.target.closest?.('.rd-dock-it');
+      const it=ev.target.closest?.('.rd-dock-it')||ev.target.closest?.('.rd-dock-grade')?.nextElementSibling;
       if(!it||container.dataset.dockLively==='false'||container.dataset.motionStyle==='off'||env.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
       const M=root.ReserveMotion,svg=it.querySelector('svg.rd-mini');
       if(!M?.loopSpec||!svg||svg.dataset.playing)return;
@@ -264,19 +1089,24 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(longest){svg.dataset.playing='true';env.setTimeout?.(()=>{delete svg.dataset.playing;},longest);}
     };
     // Hide until near: the dock waits below the window's edge until the pointer comes within reach of it.
+    // (a grade under each course stands the dock up to 26px taller, so its reach grows by as much)
     const near=ev=>{
       if(container.dataset.dockHide!=='true'&&(env.innerHeight||0)>=560||!dock||nearFrame)return;
       nearFrame=env.requestAnimationFrame?.(()=>{
         nearFrame=0;
-        const show=ev.clientY>(env.innerHeight||0)-110||dock.contains?.(container.getRootNode?.().activeElement);
+        const show=ev.clientY>(env.innerHeight||0)-110-(container.dataset.showGrades==='true'?26:0)||dock.contains?.(container.getRootNode?.().activeElement);
         if(show)dock.dataset.near='true';else delete dock.dataset.near;
       })||0;
     };
-    const resize=()=>layout();
+    const turned=()=>{if(dock&&narrow()!==drawnNarrow)redraw();};
+    // (also when the room moves and keeps its width: two sides of Split that trade places)
+    const resize=()=>{layout();turned();};
     const rove=el=>{if(!items.includes(el))return;tabId=el.dataset.id;for(const item of items)setTabIndex(item,item===el?0:-1);};
-    const focus=ev=>rove(ev.target.closest?.('.rd-dock-it'));
-    const click=ev=>rove(ev.target.closest?.('.rd-dock-it'));
-    const listeners={focusin:focus,click,pointermove:hover,pointerdown:down,pointerup:up,pointercancel:up,contextmenu:context,pointerover:play};
+    // A course that takes the keyboard (Tab, the arrow keys) is brought into view whole.
+    const focus=ev=>{const it=ev.target.closest?.('.rd-dock-it');rove(it);if(it&&fit.over)reveal(items.indexOf(it),smooth());};
+    // An arrow moves the row a page of whole courses (all but one of those in view, so one stays for context).
+    const click=ev=>{const more=ev.target.closest?.('.rd-dock-more');if(more){step((more.dataset.side==='start'?-1:1)*Math.max(1,fit.k-1),smooth());return;}rove(ev.target.closest?.('.rd-dock-it'));};
+    const listeners={focusin:focus,click,pointermove:hover,pointerdown:down,pointerup:up,pointercancel:up,contextmenu:context,pointerover:play,wheel};
     // The size slider moves the dock as it slides; the setting is saved when it is let go (change).
     const slide=ev=>{
       const t=ev.target;
@@ -284,6 +1114,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const v=Math.max(.7,Math.min(1.5,Number(t.value)||1));
       t.style.setProperty('--v',String((v-.7)/.8));
       container.style.setProperty('--rd-dock-scale',String(v));
+      refit();
     };
     const docListeners={pointermove:ev=>{move(ev);near(ev);},pointerdown:outside,keydown:escape,input:slide};
     function detach(){
@@ -291,20 +1122,36 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         for(const [name,fn] of Object.entries(listeners))dock.removeEventListener(name,fn);
         for(const [name,fn] of Object.entries(docListeners))container.removeEventListener(name,fn,true);
         env.removeEventListener?.('resize',resize);
+        env.removeEventListener?.('chd-desk-room',resize);
       }
+      row?.removeEventListener?.('scroll',onScroll);
+      row?.removeEventListener?.('scrollend',onSettle);
       if(nearFrame)env.cancelAnimationFrame?.(nearFrame);
-      nearFrame=0;
+      if(scrollFrame)env.cancelAnimationFrame?.(scrollFrame);
+      env.clearTimeout?.(wheelTimer);
+      env.clearTimeout?.(aimTimer);
+      nearFrame=scrollFrame=0;
+      wheelSum=0;
+      aim=null;
       drag=null;
       observer?.disconnect();
       observer=null;
-      dock=null;
+      padObserver?.disconnect();
+      padObserver=null;
+      themeWatch?.disconnect();
+      themeWatch=null;
+      padX=null;
+      padMark='';
+      dock=row=null;
       items=[];
+      fit={...fit,key:''};
+      shownId='';
     }
     // The dock centres on the content column (.rd-shell, room()); it is re-measured when the dashboard's width changes and
     // when the column's does alone (the Canvas menu drawer beside a scene moves only the content aside, scene-themes.css).
     function sync(){
-      const next=container.querySelector('.rd-dock');
-      if(next!==dock){
+      const next=container.querySelector('.rd-dock'),fresh=next!==dock;
+      if(fresh){
         detach();
         dock=next;
         tabId='';
@@ -312,6 +1159,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           for(const [name,fn] of Object.entries(listeners))dock.addEventListener(name,fn);
           for(const [name,fn] of Object.entries(docListeners))container.addEventListener(name,fn,true);
           env.addEventListener?.('resize',resize);
+          env.addEventListener?.('chd-desk-room',resize);
           if(typeof env.ResizeObserver==='function'){
             const widths=new Map();
             observer=new env.ResizeObserver(entries=>{
@@ -322,14 +1170,46 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
             observer.observe(container);
             const column=container.querySelector('.rd-shell');
             if(column)observer.observe(column);
+            const boxes=new Map();
+            padObserver=new env.ResizeObserver(entries=>{
+              let moved=false;
+              for(const e of entries){const w=e.borderBoxSize?.[0]?.inlineSize;if(boxes.get(e.target)!==w){boxes.set(e.target,w);moved=true;}}
+              if(moved&&readPad())refit();
+            });
+            padObserver.observe(dock,{box:'border-box'});
+            const inner=dock.querySelector('.rd-dock-row');
+            if(inner)padObserver.observe(inner,{box:'border-box'});
           }
-          layout();
+          if(typeof env.MutationObserver==='function'){
+            themeWatch=new env.MutationObserver(()=>{
+              if(sideNow()!==sided){sided=sideNow();layout();turned();return;}
+              const mark=markOf();
+              if(mark!==padMark){padMark=mark;if(readPad())refit();}
+            });
+            themeWatch.observe(container,{attributes:true,attributeFilter:['data-theme-kit','data-page-land','data-theme']});
+            sided=sideNow();
+            const host=container.getRootNode?.()?.host;
+            if(host?.setAttribute)themeWatch.observe(host,{attributes:true,attributeFilter:['data-chd-side']});
+          }
         }
       }
       if(!dock)return;
       items=Array.from(dock.querySelectorAll('.rd-dock-it'));
+      const nextRow=dock.querySelector('.rd-dock-row');
+      if(nextRow!==row){
+        row?.removeEventListener?.('scroll',onScroll);
+        row?.removeEventListener?.('scrollend',onSettle);
+        row=nextRow;
+        aim=null;
+        row?.addEventListener?.('scroll',onScroll,{passive:true});
+        row?.addEventListener?.('scrollend',onSettle,{passive:true});
+      }
+      // (a new course count, look or size is a new fit; the room is measured only for a new dock, as before)
+      if(fresh){fit.key='';layout();}else refit();
+      placeCard();
       const active=container.getRootNode?.()?.activeElement||env.document?.activeElement,chosen=items.find(el=>el.getAttribute('aria-pressed')==='true');
       rove(items.includes(active)?active:items.find(el=>el.dataset.id===tabId)||chosen||items[0]);
+      keepChosen(false);outs();
     }
     function keydown(ev){
       const it=(ev.composedPath?.()[0]||ev.target)?.closest?.('.rd-dock-it');
@@ -340,13 +1220,18 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         const index=items.indexOf(it),next=key==='Home'?0:key==='End'?items.length-1:(index+(key==='ArrowRight'?1:-1)+items.length)%items.length;
         rove(items[next]);
         items[next].focus({preventScroll:true});
-        items[next].scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+        if(fit.over)reveal(next,smooth());else items[next].scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
         return true;
       }
       if(key==='Enter'||key===' '){ev.preventDefault();if(!ev.repeat)it.click();return true;}
       return false;
     }
-    return {sync,keydown,destroy:detach};
+    return {
+      sync,
+      keydown,
+      destroy:detach,
+      view:()=>({narrow:(drawnNarrow=narrow()),over:fit.over,start:ends.start,end:ends.end,out:items.filter(el=>el.hasAttribute?.('data-out')).map(el=>String(el.dataset.id))})
+    };
   }
 
   function sameOriginLink(value,fallback='/'){
@@ -429,7 +1314,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
 
     const container=document.createElement('section');
     container.className='rd';
-    // Keyboard input also marks the dashboard with a bare data-kb (2026-11-05): the keyboard-only rules that reach every
+    // (a mouse or a finger until a key says otherwise, from the start: the mark put on by the first press styled every element anew)
+    container.dataset.input='pointer';
+    // Keyboard input also marks the dashboard with a bare data-kb: the keyboard-only rules that reach every
     // element (.rd[data-kb] *, refresh.css 11.7) name an attribute only keyboard input puts there, so on every other visit
     // Chrome rules them out at once, as it does data-calm. Written as [data-input=keyboard] they were tried on every
     // element of every style pass (Chrome's selector stats: the costliest selectors on Home, 29 ms over three clicks).
@@ -512,8 +1399,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     function sourceChange(){scheduleRender();visitAgent();}
     // (a render asked for by data or a timer, not by the student's own press: while a room is up it waits, see below)
     let sourcing=false;
-    function scheduleRender(options=null){
+    // A save made elsewhere (another side, another tab) often changes nothing Home draws. When that save alone asked for
+    // the render and the page comes out word for word the same, the page that stands is kept: not parsed, not patched.
+    // Every other render (a press, new Canvas data, a control the store set back) patches the page as before.
+    let fullRender=true,drawnPage=null;
+    function scheduleRender(options=null,saved=false){
       if(destroyed)return;
+      if(!saved||options)fullRender=true;
       if(options)pendingRender={...pendingRender,...options};
       if(!sourceFrame)
         sourceFrame=beforePaint(()=>{
@@ -694,7 +1586,27 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // While a room is up the toolbar marks its tab (the Review deck's, Grades for Grade impact) and the course rail marks
     // its course (Grade impact's), as they did when the room was a page: only those few attributes change, never
     // data-workspace or the page's markup; when the room goes, the page's own marks come back.
+    // Home as a pane of the desk (Multitask) is a second Canvas Harness: its address follows the tab it shows and the course it is
+    // on (content.js reads both back: ?reserve=open&workspace=<tab>&course=<id>), so the desk names the pane by that tab and
+    // a saved desk or Back brings that tab and course back. Home in a tab of its own never changes its address.
+    const tabShown=()=>room?(room.kind==='review'?'review':'grades'):workspace==='work'&&workPage==='assignments'?'assignments':workspace;
+    let paneAt=null;
+    function followTab(){
+      if(root.ReserveSite?.pane?.()!==true)return;
+      const course=room?.kind==='impact'?String(room.course??''):String(state.courseId??''),at='/?reserve=open&workspace='+tabShown()+(/^\d+$/.test(course)?'&course='+course:'');
+      try{
+        if(paneAt===null){
+          const q=String(root.location.search||'');
+          paneAt='/?reserve=open&workspace='+(/[?&]workspace=([^&#]*)/.exec(q)?.[1]||'work')+(/[?&]course=(\d+)(?:[&#]|$)/.test(q)?'&course='+/[?&]course=(\d+)(?:[&#]|$)/.exec(q)[1]:'');
+        }
+        if(at===paneAt)return;
+       // (the record follows only an address that was written: a browser that will not take the page's own state back gets none)
+       let done=false;try{root.history.replaceState(root.history.state,'',at);done=true;}catch{}
+       if(!done){root.history.replaceState(null,'',at);}
+       paneAt=at;root.ReservePaneClient?.moved?.();}catch{}
+    }
     function markRoom(){
+      followTab();
       const shellNow=container.querySelector(':scope > .rd-shell');if(shellNow&&shellNow.hasAttribute('data-in-room')!==!!room)shellNow.toggleAttribute('data-in-room',!!room);
       const pageTab=workspace==='work'&&workPage==='assignments'?'assignments':workspace,
         tabNow=room?(room.kind==='review'?'review':'grades'):pageTab,
@@ -874,7 +1786,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       spareWait=typeof root.requestIdleCallback==='function'?root.requestIdleCallback(go,{timeout:400}):root.setTimeout(go,60);
     }
     function render(options={}){
-      if(destroyed)return;if(rendering){scheduleRender(options);return;}
+      if(destroyed)return;if(!sourcing)fullRender=true;if(rendering){scheduleRender(options);return;}
       if(mounted&&container.dataset.chRoom==='open'&&typeof root.MutationObserver==='function'&&container.querySelector(':scope > .fr-room')){holdForRoom(options);return;}
       // While a room is up, renders asked for by data or timers wait (the room alone is redrawn) and so does everything
       // during a room's move; a press on the page around the room (the toolbar: Make it yours, Show grades) still draws
@@ -894,6 +1806,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(room){homeColumn()?.style.setProperty('will-change','opacity');hideHome();markRoom();renderRoomNow();}
       // a link to the Review deck opens its room over Home once Home is drawn
       if(bootRoom&&!destroyed){const kind=bootRoom;bootRoom=null;openRoom(kind,'',{fade:true});}
+      if(!destroyed)followTab();
     }
     // syncFocus
     let focusTimer=0,focusSettling=false,focusDoneUntil=0;
@@ -905,8 +1818,19 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     const courseMemory=Model.createCourseMemory(bootState.courseViews),restoredView=Model.cleanCourseView(bootState,state.courseId);
     let visibleLimit=state.limit;
     let personal=store.get()||{},personalRevision=0,companionPack=null,companionKey='',companionTurn=0;
+    // Tools' size (toolbox-resize.js) lives on this root and every element inherits it; written first in the first Tools
+    // press, it restyled the whole page inside that press. Written here it is part of the first paint (only an open
+    // Tools reads it, so nothing looks different), and Tools' own write then finds the same value.
+    try{
+      const R=root.ReserveToolboxResize;
+      if(R?.resolveSize&&enabled('tools')&&!root.ReserveSite?.vanillaPage?.(root.location)){
+        const size=R.resolveSize(personal.toolbox?.dockSize,{width:root.ReservePageWidth?.()||root.innerWidth,height:root.innerHeight});
+        if(size.width>0&&size.height>0){container.style.setProperty('--rd-dock-width',size.width+'px');container.style.setProperty('--rd-dock-height',size.height+'px');}
+      }
+    }catch{}
     let bandFactsMemo=[null,null,null],
       normalizedCache=null,
+      normalizedKey='',
       gradeVisibilityOverride=(initialState?.gradeVisibilityOverride??savedState?.gradeVisibilityOverride)===false?false:null,
       gradeSaveVersion=0;
     let selectedId=restoredView.selectedId;
@@ -915,6 +1839,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       customizeTab='all',
       customizeOpen=false,
       canvasNav='drawn',
+      firstRunDone=null,
       customizeCourseId='all',
       customizeStatus='',
       customizeBusy=false,
@@ -924,6 +1849,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       gradeLimit=40;
     let quickPackDraft='',quickPackFileName='',quickPackError='',quickPackLoading=false,quickPackRead=0;
     let pendingReaderScroll={courseId:state.courseId,id:selectedId,top:restoredView.readerScroll};
+    let listPlace=null;// where the list was left for a card below it (revealReader)
     const readerLayout=typeof root.ResizeObserver==='function'?new root.ResizeObserver(()=>{if(restoreReaderScroll())remember();}):null;
     // The reader's text and a Materials page keep the wheel inside them only while they have something to scroll
     // (refresh.css, data-scrolls): a box that fits lets the page scroll under the pointer.
@@ -1098,16 +2024,27 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         text.innerHTML=item.description||'';
         return {...item,description:text.content?.textContent||'',url:item.personal?(root.ReservePersonalWork.safeSource(item.source)?.url||CANVAS_ORIGIN+'/'):item.url};
       });
-    }});
+        },
+    // (Canvas Harness calendar: the planner's planned days and sessions for the same file, calendar.js)
+    plan:()=>{const c=buildContext();return {items:c.items,local:c.local,zone:settings().timeZone};}});
     const motion=enabled('motion')?root.ReserveMotion?.create(container):null;
+    // Make it yours as a panel (a window too small for the studio) does over Split what the studio does: the page has the
+    // window while it is open, so the panel is never under another side, and the sides stand again on Done (desk.css).
+    function panelOverSplit(on=customizeOpen&&container.dataset.studio!=='on'){
+      const html=root.document?.documentElement,classes=html?.classList;
+      if(!classes?.contains||classes.contains('ch-panel')===on||on&&root.ReserveMultitaskDesk?.active!==true)return;
+      classes.toggle('ch-panel',on);try{root.dispatchEvent(new root.CustomEvent('chd-desk-room'));}catch{}
+    }
     const courseDock=createCourseDock(container,{save:patch=>savePersonal(data=>{Object.assign(data.settings,patch);}),menu:open=>{
       if(dockMenu===open)return;
       dockMenu=open;
       render();
-    }});
-    const settingsDock=root.ReserveSettingsDock?.createDock({container,store,getCustomPet:()=>makeOwn?.state.pet||companionPack,
+    },redraw:()=>render()});
+    const settingsDock=root.ReserveSite?.pane?.()===true?
+      null:
+      root.ReserveSettingsDock?.createDock({container,store,getCustomPet:()=>makeOwn?.state.pet||companionPack,
       onOpen:()=>{if(drawerOpen())setDrawer(false,{focus:false});toolbox?.close({restoreFocus:false});customizeCourseId=state.courseId;},
-      onChange:open=>{customizeOpen=open;makeOwn?.setOpen?.(open);if(!open)preferences?.cancel();render();}
+      onChange:open=>{customizeOpen=open;panelOverSplit();makeOwn?.setOpen?.(open);if(!open)preferences?.cancel();render();}
     });
     const arrange=enabled('arrange')&&(!root.ReserveFeatures||root.ReserveWorkspaceGestures?.create)?
       Arrange?.createController({container,getSettings:settings,getCourseIds:()=>normalizeData(settings()).allCourses.map(course=>String(course.id)),
@@ -1118,6 +2055,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       }
     // Added Home modules (week, timer, clock, notes...) and the companion: widgets.js draws and runs them.
     }):null;
+    // Home beside the PDF reader: one column of cards in the room the reader leaves (createPdfRail above)
+    const pdfRail=enabled('pdf')?createPdfRail(container,{env:root,Arrange,getSettings:settings,onChange:()=>arrange?.sync()}):null;
     const board=(enabled('planner')||enabled('ai')&&enabled('tools'))?
       root.ReserveWidgets?.create({
         container,
@@ -1138,6 +2077,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     notePlan:list=>notePlanned(list),
     noteDone:ids=>noteDone(ids),
     noteAdded:list=>noteAdded(list),
+    noteGone:list=>noteGone(list),
     save:change=>savePersonal(change),
     rerender:()=>render(),
     getContext:()=>{
@@ -1147,6 +2087,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         studyAids,
         pageKind:room?room.kind==='impact'?'course':'dashboard':readerOpen?'assignment':state.courseId!=='all'?'course':'dashboard',
         biscuitData:{
+          ...(firstRunDone?{firstRun:{doneAt:firstRunDone}}:{}),
           courseId:hereCourse(),
           itemId:!room&&readerOpen?selectedId:null,
           files:c.courses.flatMap(course=>materials?.getItems(course.id)||[]),
@@ -1310,7 +2251,17 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         ...['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter'].map(id=>
           ({
             id:'builtin:scene:'+id,
-            name:({starry:'Starry Night',sea:'Under the Sea',stars:'Starfield',blueprint:'Blueprint',maple:'Maple Wind',thanksgiving:'Thanksgiving',christmas:'Christmas',train:'Soul Passage',winter:'Maple Frost'})[id],
+            name:({
+              starry:'Starry Night',
+              sea:'Under the Sea',
+              stars:'Starfield',
+              blueprint:'Blueprint',
+              maple:'Maple Wind',
+              thanksgiving:'Thanksgiving',
+              christmas:'Christmas',
+              train:'Soul Passage',
+              winter:'Maple Frost'
+            })[id],
             kind:'scene',
             current:!s.makeYourOwn?.theme&&s.sceneTheme===id
           })),
@@ -1358,14 +2309,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       return {ok:true,message:'Using '+row.name+'.'};
     }
     function navigateBiscuit(request){
-      /* T2: Biscuit opens a tool in the Tools drawer; nothing of the student's changes, so there is nothing to undo */
+      /* Biscuit opens a tool in the Tools drawer; nothing of the student's changes, so there is nothing to undo */
       if(request.tool){
         const names={calculator:{graphing:'the graphing calculator',scientific:'the scientific calculator','':'the calculator'},gpa:{'':'the GPA calculator'},quick:{'':'Quick open'}}[request.tool];
         if(!names||!toolbox?.openTool)return false;
         const opened=toolbox.openTool(request.tool,{mode:request.mode});
         return opened?{ok:true,message:'Opened '+(names[request.mode||'']||names[''])+' in Tools.'}:{ok:false,message:'Tools could not open here.'};
       }
-      /* Round 9: Biscuit opens the Review deck room, Grade impact for a course, and the Assignments views; each undo puts the page back */
+      /* Biscuit opens the Review deck room, Grade impact for a course, and the Assignments views; each undo puts the page back */
       if(request.tab==='review'){
         if(!workspaceEnabled('review'))return false;
         const had=room&&room.kind!=='review'?{kind:room.kind,course:room.course}:null;
@@ -1516,7 +2467,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
 
     // Saved dark/system preferences render in the original light palette.
     // Course drawings retain their authored colors.
-    // Dark only when chosen in Make it yours (never from the system: the user, 2026-10). 'system' from older saves is light.
+    // Dark only when chosen in Make it yours (never from the system). 'system' from older saves is light.
     function effectiveTheme(s){
       const wanted=s.theme==='dark'?'dark':'light',colors=makeOwn?.state.theme?.colors,adjusted=s.makeYourOwn?.adjustments?.['pack:'+s.makeYourOwn?.theme?.id]?.colors;
       return colors&&!colors[wanted]&&!adjusted?.[wanted]?(colors.light?'light':'dark'):wanted;
@@ -1578,7 +2529,54 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(records.some(record=>record.attributeName!=='class'||(record.oldValue||'').replace(/\breserve-fit\b/g,'').trim()!==(record.target.getAttribute('class')||'').replace(/\breserve-fit\b/g,'').trim()))
         queueRail();
     }):null;
-    // THE REVIEW DRAWER ON THE ROOT (speed, 2026-11-05). While the Review deck's card files are open the dock steps aside
+    // THE BAR MEASURES ITSELF. refresh.css gives the command bar's words up at fixed widths: steps set for one
+    // bar on one computer. A bar can hold more (Split, Due, Changes, a running clock) and another computer draws the
+    // same words wider, so the bar also measures: while its tools would pass its edge it takes the next step
+    // (data-fit="1 2 ..": refresh.css, "the bar measures itself"). Words fold first (steps 1 to 7); only then do the
+    // clock's buttons and Due leave (8 to 10). The tabs' words are the widest thing on the bar, so step 7 can free far
+    // more than was missing: while only words are folded, each earlier word that fits again is given back, the last one
+    // folded first. Fitted after every render, when the bar's width changes, when a thing in it appears or goes (the
+    // clock, Split, an open list) and when the page's fonts arrive: always before the frame is painted. Its writes change
+    // what is inside the bar, never the bar's own box, so the observers cannot call each other.
+    const BAR_STEPS=11,BAR_WORDS=8;let barNodes=[],barFitted='';
+    const barWatch=typeof root.ResizeObserver==='function'?new root.ResizeObserver(()=>fitBar()):null;
+    const barChanges=typeof root.MutationObserver==='function'?new root.MutationObserver(()=>fitBar()):null;
+    const barFonts=()=>fitBar(true);
+    function fitBar(again=false){
+      if(destroyed)return;
+      const bar=container.querySelector('.rd-toolbar'),tools=bar?.querySelector(':scope > .rd-tools')||null,tabs=bar?.querySelector(':scope > .rd-workspace-tabs')||null;
+      // (a render may keep the bar and draw its tools or tabs again: each of the three is watched as it is now)
+      const parts=[bar||null,tools,tabs];
+      if(parts.some((node,i)=>node!==barNodes[i])){
+        barWatch?.disconnect();barChanges?.disconnect();barNodes=parts;barFitted='';
+        if(bar)barWatch?.observe(bar);
+        if(tools)barChanges?.observe(tools,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','style','aria-expanded']});
+        if(tabs)barChanges?.observe(tabs,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+      }
+      if(!bar||!tools||!bar.clientWidth)return;
+      // The row as it stands: the bar's width, the tools' and the tabs' boxes, where the first tool stands, the steps taken.
+      // (the search field is not in it: on a tab without it its room is kept on the bar, refresh.css "the same on every tab")
+      const first=()=>Array.prototype.find.call(tools.children,node=>node.offsetWidth>0)||null;
+      const stands=()=>[bar.clientWidth,tools.offsetLeft,tools.offsetWidth,tabs?.offsetWidth||0,first()?.offsetLeft||0,bar.getAttribute('data-fit')||''].join(' ');
+      // (exactly as the last fit left it: a clock counting down, a render that changed nothing on the bar)
+      if(!again&&barFitted&&stands()===barFitted)return;
+      const right=parseFloat(root.getComputedStyle?.(bar)?.paddingRight)||0,taken=new Set();
+      const write=()=>{
+        const value=[...taken].sort((a,b)=>a-b).join(' ');
+        if(!value){if(bar.hasAttribute('data-fit'))bar.removeAttribute('data-fit');}else if(bar.getAttribute('data-fit')!==value)bar.setAttribute('data-fit',value);
+      };
+      // The tools pass the bar's right edge (the wide row), or stand out of their own box on its left (the phone row
+      // packs them to the right, so what does not fit leaves on that side).
+      const over=()=>{
+        if(tools.offsetLeft+tools.offsetWidth>bar.clientWidth-right+1)return true;
+        const node=first();return !!node&&node.getBoundingClientRect().left<tools.getBoundingClientRect().left-1;
+      };
+      write();
+      let last=0;for(let step=1;step<=BAR_STEPS&&over();step++){taken.add(last=step);write();}
+      if(last>1&&last<=BAR_WORDS)for(let step=last-1;step>=1;step--){taken.delete(step);write();if(over()){taken.add(step);write();}}
+      barFitted=stands();
+    }
+    // THE REVIEW DRAWER ON THE ROOT. While the Review deck's card files are open the dock steps aside
     // and the page's corner mark hides (refresh.css). That was asked of the root with :has(), which made Chrome re-check
     // the root, and restyle the whole page, for every node any animation put into it. The root now carries it itself:
     // the same test as that :has() (a Review room whose data-rv-drawer is neither false nor empty), kept by an observer
@@ -1591,13 +2589,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       for(let node=container.parentElement||container.getRootNode?.()?.host;node?.nodeType===1;node=node.parentElement||node.getRootNode?.()?.host)
         railAncestors.observe(node,{attributes:true,attributeOldValue:true,childList:true,attributeFilter:['class','style','hidden']});
     // Phones: the open reader sheet (refresh.css section 16) covers the workspace below the command bar.
-    root.addEventListener?.('resize',queueRail);document.fonts?.addEventListener?.('loadingdone',queueRail);
+    root.addEventListener?.('resize',queueRail);document.fonts?.addEventListener?.('loadingdone',queueRail);document.fonts?.addEventListener?.('loadingdone',barFonts);
     // What it covers is inert, so Tab never lands behind it; the sheet stays non-modal (the bar above it,
     // Esc and Back to list still work). Every render and every resize past 600px sets or clears it (patchUI
     // strips attributes the markup does not carry, so it is re-applied after each patch).
     function sheetCover(){
       const workspaceNode=container.querySelector?.('.rd-workspace');if(!workspaceNode?.children)return;
-      const covered=!destroyed&&readerOpen&&workspace==='work'&&phone()&&!!workspaceNode.querySelector?.('.rd-information > .rd-reader'),nodes=[];
+      const covered=!destroyed&&readerOpen&&workspace==='work'&&sheet()&&!!workspaceNode.querySelector?.('.rd-information > .rd-reader'),nodes=[];
       for(const node of workspaceNode.children){
         if(!node.classList?.contains('rd-main')){nodes.push(node);continue;}
         for(const part of node.children||[]){
@@ -1641,7 +2639,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         // Short labels come from the Canvas name; a student's own name is shown as typed.
         const color=validColor(pref.color,COURSE_COLORS[(course._index??index)%COURSE_COLORS.length]),ownColor=validColor(pref.color,'')!=='';
         // A leading subject ("English: …") leads the line under the title ("Subject · Teacher").
-        const label=C.courseLabel?.(course.name)||{title:course.name,teacher:'',sub:'',tag:'',subject:''},custom=pref.name||'';
+        // (a stored name that is Canvas's own name again is no name of the student's: C.courseOwnName)
+        const label=C.courseLabel?.(course.name)||{title:course.name,teacher:'',sub:'',tag:'',subject:''},
+          custom=C.courseOwnName?C.courseOwnName(pref.name,[course.name,course.nickname]):(pref.name||'');
         const extra=value=>custom&&value&&String(custom).toLowerCase().includes(value.toLowerCase())?'':value;
         return {
           ...course,
@@ -1671,6 +2671,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       }).filter(Boolean);
       items.push(...(root.ReservePersonalWork?.normalize(personal,courses)||[]).map(item=>
         ({...item,courseSearch:courseMap.get(String(item.courseId))?.courseSearch||''})));
+      normalizedKey=workKey(personal);
       return normalizedCache={courses,allCourses,courseMap,items};
     }
 
@@ -1682,9 +2683,26 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const value=NAV_CHOICES.includes(next)?next:'drawn';
       if(value!==canvasNav){canvasNav=value;if(customizeOpen&&!destroyed)sourceChange();}
     }
+    // Canvas's pages in the dark (dark-pages.js keeps the choice): a change made elsewhere redraws an open panel
+    let darkShown=root.ReserveDarkPages?.value?.();
+    const darkOff=root.ReserveDarkPages?.subscribe?.(value=>{if(value===darkShown)return;darkShown=value;if(customizeOpen&&!destroyed)sourceChange();});
     try{
       root.chrome?.storage?.local?.get?.('reserve:canvasNav')?.then?.(saved=>navChanged({'reserve:canvasNav':{newValue:saved?.['reserve:canvasNav']??'drawn'}},'local'))?.catch?.(()=>{});
       root.chrome?.storage?.onChanged?.addListener?.(navChanged);
+    }catch{}
+    // When the first week began: the first run's Keep writes it on this device (first-run-studio.js), on a new install
+    // only and after this page has mounted, so it is read once here and then followed. Biscuit's first-week lines count from it
+    // (getContext's biscuitData.firstRun); it is never written to the account record or a backup.
+    function firstRunChanged(changes,area){
+      if(area!=='local'||!Object.hasOwn(changes||{},'reserve:first-run-done'))return;
+      const at=changes['reserve:first-run-done']?.newValue?.at;
+      firstRunDone=Number.isFinite(at)?at:null;
+    }
+    try{
+      root.chrome?.storage?.local?.get?.('reserve:first-run-done')?.then?.(saved=>{
+        if(firstRunDone===null)firstRunChanged({'reserve:first-run-done':{newValue:saved?.['reserve:first-run-done']}},'local');
+      })?.catch?.(()=>{});
+      root.chrome?.storage?.onChanged?.addListener?.(firstRunChanged);
     }catch{}
     // (4.2) Soul Passage is a megapack (megapack engine 1): its pictures and data come down from the Market; the worker
     // fetches them (megapack.js). Make it yours shows where they are from the worker's answer to megapack-state: asked when
@@ -1804,6 +2822,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     function buildContext(){
       const s=settings();
       const {courses,allCourses,courseMap,items}=normalizeData(s);
+      // (a painted theme deals its pictures by this: one course, one picture, whatever is hidden or moved)
+      const known=allCourses.map(course=>String(course.id)).filter(id=>/^\d+$/.test(id)).sort((x,y)=>x.length-y.length||(x<y?-1:1)).join(',');
+      if(container.getAttribute?.('data-courses-known')!==known)container.setAttribute?.('data-courses-known',known);
       courseMemory.prune(courses.map(course=>course.id));
       if(state.courseId!=='all'&&!courses.some(x=>x.id===state.courseId))switchCourse('all',{rememberCurrent:false});
       const now=Date.now();
@@ -1825,7 +2846,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       // Rail badges and the heading summary reuse the Up next rules, so every
       const insights=Work.insights(items,local,{now,timeZone:s.timeZone,courseId:state.courseId});
       // number matches the list a student sees after choosing it.
-      // (4.2, roadmap item 6: the greeting reads the same counts, and two more: open work gone overdue today or yesterday,
+      // (4.2: the greeting reads the same counts, and two more: open work gone overdue today or yesterday,
       // and an open test, quiz or exam due tomorrow; home-bits.js greeting)
       const courseLoad=new Map(),glance={overdue:0,today:0,tomorrow:0,slipped:0,testTomorrow:0},Bits=root.ReserveHomeBits||(typeof module==='object'&&module.exports?require('./home-bits.js'):null);
       for(const item of Model.filterAssignments(items,{mode:'actionable',courseId:'all',now,timeZone:s.timeZone,local}).items){
@@ -1850,6 +2871,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         newCount:[...(state.mode==='new'&&newShown||newIds)].filter(here).length,
         machineNotice:enabled('motion')&&root.ReserveMotion?.art?.weakMachine===true&&enabled('customization')&&!personal.settings?.graphics&&!personal.settings?.graphicsTold,
         dockMenu,
+        dockState:courseDock.view(),
         s,
         courses,
         allCourses,
@@ -1937,13 +2959,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         fits=!!column&&typeof root.getComputedStyle==='function'&&(/(auto|scroll)/.test(css(column)?.overflowY||'')||fitted&&css(column)?.overflowY==='hidden'),
         classes=root.document?.documentElement?.classList;
       const rail=container.querySelector('.rd-shell .rd-course-rail'),display=rail&&typeof root.getComputedStyle==='function'?css(rail).display:'none';
-      const anchor=fitted?container.querySelector('.rd-shell'):rail;
+      // (a side of Split hides the list of courses but its page still scrolls inside the window: measured from the shell)
+      const hidden=!fitted&&fits&&display==='none',shell=fitted||hidden,anchor=shell?container.querySelector('.rd-shell'):rail;
       const status=container.querySelector('.rd-status');railStatusInline=!!status&&(typeof root.getComputedStyle!=='function'||css(status).position!=='absolute');
       let top='',rowHeight=false,below='',retry=false;
-      if(anchor&&(fitted||display!=='none')&&typeof anchor.getClientRects==='function'){
-        if(!anchor.getClientRects().length||!fitted&&display!=='flex')retry=true;
+      if(anchor&&(shell||display!=='none')&&typeof anchor.getClientRects==='function'){
+        if(!anchor.getClientRects().length||!shell&&display!=='flex')retry=true;
         else{
-          top=Math.max(0,Math.round((fitted?anchor:anchor.parentElement).getBoundingClientRect().top+(root.scrollY||0)))+'px';if(!fitted)rowHeight=railRows(rail,css,top);
+          top=Math.max(0,Math.round((shell?anchor:anchor.parentElement).getBoundingClientRect().top+(root.scrollY||0)))+'px';if(!shell)rowHeight=railRows(rail,css,top);
           const edge=(node,...sides)=>{const style=css(node);return sides.reduce((sum,side)=>sum+(parseFloat(style[side])||0),0);};
           let height=railStatusInline?status.getBoundingClientRect().height+edge(status,'marginTop','marginBottom'):0;
           for(let node=container;node?.nodeType===1;node=node.parentElement||node.getRootNode?.()?.host)height+=edge(node,'paddingBottom','borderBottomWidth','marginBottom');
@@ -1952,7 +2975,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       }
       // Writes never repeat for an unchanged value, and cannot interrupt the read phase.
       if(classes?.contains?.('reserve-fit')!==fits)root.document?.documentElement?.classList?.toggle?.('reserve-fit',fits);
-      const rowsChanged=!!rowHeight&&rowHeight!==railRowH;if(rowsChanged)container.style.setProperty('--rd-rail-row-h',railRowH=rowHeight);
+      // ('auto' is written as no value: inside the max() of a row's floor (refresh.css) the word would void the whole floor)
+      const rowsChanged=!!rowHeight&&rowHeight!==railRowH;if(rowsChanged){railRowH=rowHeight;container.style.setProperty('--rd-rail-row-h',rowHeight==='auto'?'':rowHeight);}
       if(top&&top!==railTop)container.style.setProperty('--rd-rail-top',railTop=top);
       if(status&&below&&below!==railBelow)container.style.setProperty('--rd-status-h',railBelow=below);
       // Ordinary renders leave a pending hidden/loading retry alone; only that retry or an invalidation reads again.
@@ -2019,7 +3043,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
 
     // One answer per instant and zone (bounded, as ReserveCore.dayKey; the map is the module's DAY_KEYS: a render can run
     // before this line): a render asks for many items' days, and each answer built a JSON key and formatted a date
-    // (2026-11-09: ~13 ms of opening Tools at 2x CPU).
+    // (~13 ms of opening Tools at 2x CPU).
     function dayKey(value,timeZone){
       const ms=dateMs(value);if(ms===null)return null;
       const memo=String(timeZone)+'|'+ms;let key=DAY_KEYS.get(memo);
@@ -2110,7 +3134,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     }
     function remember(){
       state=Model.cleanState({...state,limit:visibleLimit});
-      try{if(stateKey)root.sessionStorage?.setItem(stateKey,JSON.stringify(navigationState(true)));}catch{}
+      // (Home in a pane of the desk never keeps its place: this tab's site storage is the top page's too, which would
+      //  come back on the pane's page and course)
+      try{if(stateKey&&root.ReserveSite?.pane?.()!==true)root.sessionStorage?.setItem(stateKey,JSON.stringify(navigationState(true)));}catch{}
     }
 
     // The view's arguments. The panel-only form (renderPanel) leaves out the page's own HTML parts, which it never shows.
@@ -2209,6 +3235,27 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(active&&active!==column&&column?.contains?.(active)&&!active.closest?.('.rd-workspace-heading'))active.blur?.();
       return true;
     }
+    // What the bar shows besides its markup: the grade switch, the refresh ring, the unread numeral, the search, the sheet.
+    function barState(toolbar,ctx){
+        const tools=toolbar.querySelector('.rd-tools');
+        const gradeSwitch=tools.querySelector('[data-setting="showGrades"]');if(gradeSwitch)gradeSwitch.checked=ctx.s.showGrades===true;
+        // While syncing, the refresh glyph gives way to the dotted ring (CSS on aria-busy).
+        setAttr(tools.querySelector('[data-rd-action="settings"]'),'aria-expanded',String(customizeOpen));
+        {
+          const refreshButton=tools.querySelector('[data-rd-action="refresh"]');
+          for(const name of ['aria-disabled','aria-busy'])if(refreshing)setAttr(refreshButton,name,'true');else refreshButton.removeAttribute(name);
+        }
+        // Messages carries a muted unread numeral; the phone drawer button mirrors the drawer.
+        {
+          const unread=ctx.unread||0,badge=toolbar.querySelector('[data-rd-unread]'),said=toolbar.querySelector('[data-rd-unread-sr]');
+          if(badge){setProp(badge,'textContent',unread?String(unread):'');setProp(badge,'hidden',!unread);}
+          if(said)setProp(said,'textContent',unread?`, ${unread} unread`:'');
+         // The command bar's search belongs to Assignments; it keeps the list's query (typed here or in the heading's copy).
+         setAttr(toolbar.querySelector('.rd-drawer-button'),'aria-expanded',String(container.dataset.drawer==='open'));
+         {const bar=toolbar.querySelector('.rd-bar-search'),field=bar?.querySelector('input');if(bar)setProp(bar,'hidden',workspace!=='work');if(field&&field.value!==state.query)field.value=state.query;}
+         // The phone reader sheet (refresh.css section 16) covers Canvas's chrome, as the dock does.
+         container.getRootNode?.()?.host?.toggleAttribute?.('data-reserve-sheet',readerOpen&&workspace==='work');}
+    }
     function renderNow({preserveFocus=true,tabMotion=false,motionTarget='',motionKind='workspace',direction=1,snapshot=null,resetWorkspaceScroll=false}={}){
       if(destroyed)return;
       // whether a room's move is playing, read once as the render starts (a long render must not outlast its own answer)
@@ -2300,7 +3347,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       setData('livingArt',ctx.s.livingArt==='off'||detail.film==='off'?'off':'on');
       setData('readingFont',['interface','easy'].includes(ctx.s.readingFont)?ctx.s.readingFont:'book');
       setData('readerOpen',String(readerOpen));
+      if(listPlace&&(workspace!=='work'||!readerOpen||listPlace.id!==selectedId))forgetPlace();
       setData('courses',String(ctx.s.showCourseStrip!==false));
+      // Show grades makes the course dock taller (a grade under each course); the end of the page keeps room for it.
+      setData('showGrades',String(ctx.s.showGrades===true));
       if(scene||dataTheme){if(container.style.getPropertyValue?.('--rd-accent')!=='')container.style.removeProperty('--rd-accent');}else setVar('--rd-accent',ctx.accent);
       const assignmentContent=readingContent(ctx.selected);
        const markup=View.render(
@@ -2313,7 +3363,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       // The tab bar is set first, while the page is still the one already laid out (the tabs are kept, never rebuilt): a
       // new tabindex on the focused tab (the one just clicked) makes Chrome check there and then that it can still take
       // focus, a style and layout pass. After the patch that pass laid the whole new page out in the middle of the render
-      // (2026-11-05: 32 ms of a Home click at 2x CPU); before it, there is nothing new to lay out.
+      // (32 ms of a Home click at 2x CPU); before it, there is nothing new to lay out.
       if(toolbar)
         for(const tab of toolbar.querySelectorAll('.t-tab')){
           const active=tab.dataset.tab===(workspace==='work'&&workPage==='assignments'?'assignments':workspace);
@@ -2322,7 +3372,17 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         }
       const swapped=releasePageFocus();let scrollReset=false;
       if(swapped&&resetWorkspaceScroll){const column=container.querySelector('.rd-shell > .rd-workspace');if(column?.scrollTop)column.scrollTop=0;scrollReset=true;}
-      if(toolbar){
+      const asked=fullRender;fullRender=false;
+      const same=!asked&&
+        !swapped&&
+        !customizeOpen&&
+        !!toolbar&&
+        !!drawnPage&&
+        drawnPage.markup===markup&&
+        drawnPage.aids===studyAids&&
+        drawnPage.shell===container.querySelector(':scope > .rd-shell');
+      if(same)barState(toolbar,ctx);
+      else if(toolbar){
         // Keep the actual transitioning nodes connected through data renders.
         const template=document.createElement('template');template.innerHTML=markup;
         if(Object.keys(studyAids).length)StudyUI?.renderTags(template.content,studyAids,{env:root});
@@ -2358,24 +3418,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         const tools=toolbar.querySelector('.rd-tools');
         const deadlineButton=tools.querySelector('[data-rd-action="deadline-changes"]'),nextDeadline=nextToolbar?.querySelector('[data-rd-action="deadline-changes"]');
         if(deadlineButton&&nextDeadline)patchUI(deadlineButton,nextDeadline);else if(nextDeadline)tools.prepend(nextDeadline);else deadlineButton?.remove();
-        const gradeSwitch=tools.querySelector('[data-setting="showGrades"]');if(gradeSwitch)gradeSwitch.checked=ctx.s.showGrades===true;
-        // While syncing, the refresh glyph gives way to the dotted ring (CSS on aria-busy).
-        setAttr(tools.querySelector('[data-rd-action="settings"]'),'aria-expanded',String(customizeOpen));
-        {
-          const refreshButton=tools.querySelector('[data-rd-action="refresh"]');
-          for(const name of ['aria-disabled','aria-busy'])if(refreshing)setAttr(refreshButton,name,'true');else refreshButton.removeAttribute(name);
-        }
-        // Messages carries a muted unread numeral; the phone drawer button mirrors the drawer.
-        {
-          const unread=ctx.unread||0,badge=toolbar.querySelector('[data-rd-unread]'),said=toolbar.querySelector('[data-rd-unread-sr]');
-          if(badge){setProp(badge,'textContent',unread?String(unread):'');setProp(badge,'hidden',!unread);}
-          if(said)setProp(said,'textContent',unread?`, ${unread} unread`:'');
-         // The command bar's search belongs to Assignments; it keeps the list's query (typed here or in the heading's copy).
-         setAttr(toolbar.querySelector('.rd-drawer-button'),'aria-expanded',String(container.dataset.drawer==='open'));
-         {const bar=toolbar.querySelector('.rd-bar-search'),field=bar?.querySelector('input');if(bar)setProp(bar,'hidden',workspace!=='work');if(field&&field.value!==state.query)field.value=state.query;}
-         // The phone reader sheet (refresh.css section 16) covers Canvas's chrome, as the dock does.
-         container.getRootNode?.()?.host?.toggleAttribute?.('data-reserve-sheet',readerOpen&&workspace==='work');}
+        barState(toolbar,ctx);
         nextToolbar.remove();
+        // The "Canvas dashboard" corner button (dashboard-view.js cornerButton) is kept like the bar: it stays right after it.
+        const corner=container.querySelector(':scope > .rd-corner-button'),nextCorner=Array.from(template.content.children).find(node=>node.classList.contains('rd-corner-button'));
+        if(corner&&nextCorner){nextCorner.remove();if(corner.previousElementSibling!==toolbar)toolbar.after(corner);}
+        else if(nextCorner)toolbar.after(nextCorner);else corner?.remove();
         if(appearance&&nextAppearance){patchUI(appearance.querySelector('.t-acc-panel-inner'),nextAppearance.querySelector('.t-acc-panel-inner'));
         setAttr(appearance,'data-open',String(customizeOpen));
         const panel=appearance.querySelector('.t-acc-panel');setProp(panel,'inert',!customizeOpen);
@@ -2390,6 +3438,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         if(keptLive){patchUI(keptLive,nextLive);nextLive.remove();}
         for(const node of Array.from(container.childNodes)){
           if(node!==toolbar&&
+            !node.classList?.contains('rd-corner-button')&&
             node!==appearance&&
             node!==shell&&
             node!==footer&&
@@ -2402,6 +3451,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         if(shell)for(const warning of Array.from(template.content.querySelectorAll('.rd-warning')))container.insertBefore(warning,shell);
         container.append(template.content);
       }else{container.innerHTML=markup;if(Object.keys(studyAids).length)StudyUI?.renderTags(container,studyAids,{env:root});}
+      drawnPage={markup,aids:studyAids,shell:container.querySelector(':scope > .rd-shell')};
       setData('courseId',state.courseId);setData('workspace',workspace);setData('workPage',workspace==='work'?workPage:'');
       if(enabled('review-deck')&&reviewDeck||gradeImpact)roomShell();
        if(scene){
@@ -2424,6 +3474,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       }
       settingsDock?.sync();
       if(ctx.s.courseNavigation==='dock'&&container.dataset.drawer==='open')setDrawer(false,{focus:false});
+      panelOverSplit();
       courseDock.sync();
       // The Help band keeps its last height across a page swap: a new host (Home drawn again after a room folds) starts at
       // that height in its first frame, so the module row under it does not jump 24 px when the band's content comes in
@@ -2434,6 +3485,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         watchBand(host);
       }
       arrange?.sync();
+      pdfRail?.sync();
       board?.sync();
       const bandHost=container.querySelector('[data-help-band]');
       // What the band ranks by: live items with the student's own done marks (checked off, progress done), kept while
@@ -2575,7 +3627,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       ]);
       if(signature!==railSignature){railSignature=signature;railDirty=true;}
       watchRail();sheetCover();measureRail(0,false);
-      updateStatus();toolbox?.update();syncFocus();
+      updateStatus();toolbox?.update();syncFocus();fitBar();
       if(railSelectionFrame){cancelPaint(railSelectionFrame);railSelectionFrame=0;}
       // the tab bar's pill (it measures every surface) waits while a room's move plays (data-ch-moving): in the render that
       // swaps a room's page for Home it was a quarter of a second at 4x CPU in the middle of the fold. The swap itself
@@ -2642,7 +3694,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(list?.type==='own')
         materialFocus=Array.from(container.querySelectorAll?.(list.field?`[data-rd-field="${list.field}"]`:`[data-rd-action="${list.action}"]`)||[]).find(el=>
           el.dataset.course===list.courseId&&el.dataset.place===list.place&&(!list.file||el.dataset.file===list.file));
-      // Messages (pages-42): an opened conversation takes focus at its subject (its pane in view); a closed one gives it back to its row.
+      // Messages: an opened conversation takes focus at its subject (its pane in view); a closed one gives it back to its row.
       if(hubRequest?.type==='thread'){materialFocus=container.querySelector('#rd-thread-title');materialFocus?.closest?.('.rd-thread-pane')?.scrollIntoView?.({block:'nearest',behavior:'instant'});}
       if(hubRequest?.type==='message-row'){
         materialFocus=Array.from(container.querySelectorAll?.('[data-rd-action="hub-open-message"]')||[]).find(el=>el.dataset.message===hubRequest.id);
@@ -2686,7 +3738,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // yesterday"), 24 hours before a due time (Due within 24 hours), just after it (Overdue, Up next, the clock's next
     // due), 14 days after it (the work leaves the list) and a minute before an "Updated" date. Between those moments the
     // minute tick only rewrites the status line: a whole render there froze the banner for 0.3-0.7 s every minute on a
-    // real Canvas page (owner's Edge, 2026-10-28; perf loops-2). The clock's time and countdown keep their own 15 s tick
+    // real Canvas page. The clock's time and countdown keep their own 15 s tick
     // (widgets.js) and the focus clock its 1 s tick (syncFocus). No page goes longer than FRESH_MS without a whole render,
     // for anything these moments miss; the other workspaces (Materials' "Saved 5 min ago", the Planner's two-minute undo
     // list) render every minute as before.
@@ -2913,6 +3965,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         root.chrome?.storage?.local?.set?.({'reserve:canvasNav':value})?.catch?.(()=>{});
         return;
       }
+      if(field==='dark-pages'){
+        darkShown=event.target.value==='dark'?'dark':'light';
+        root.ReserveDarkPages?.set?.(event.target.value)?.catch?.(()=>{});
+        return;
+      } // Canvas's pages in the dark (dark-pages.js keeps it)
       if(field==='graphics-detail'){
         const key=event.target.dataset.detail,value=event.target.value;
         void savePersonal(data=>{data.settings.graphicsDetail=root.ReserveCustomization.graphicsDetail({...data.settings.graphicsDetail,[key]:value});});
@@ -2990,7 +4047,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         setDrawer(false,{focus:false});
       // page around it (Canvas's own links, which the sheet may cover) or for the browser: that closes the sheet, and
       // focus stays where Tab put it. Without a destination only a Tab counts (a lost window focus keeps it open).
-      else if(readerOpen&&workspace==='work'&&phone()&&event.target?.closest?.('.rd-reader')&&(next?!container.contains?.(next):Date.now()-tabAt<400)){
+      else if(readerOpen&&workspace==='work'&&sheet()&&event.target?.closest?.('.rd-reader')&&(next?!container.contains?.(next):Date.now()-tabAt<400)){
         readerOpen=false;
         render({preserveFocus:false});
       }
@@ -3001,7 +4058,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(!['course-name','planned-date','estimate','notes','personal-name','personal-due'].includes(field)||!/^(?:\d+|quiz-\d+|local-[\w-]+)$/.test(id||''))return null;
       if(field==='course-name'&&!/^\d+$/.test(id))return null;
       if(field.startsWith('personal-')&&!personal.customTasks?.some(x=>x.id===id))return null;
-      const value=String(target.value||'').slice(0,field==='notes'?20000:field==='course-name'?100:field==='personal-name'?200:30),key=`${field}:${id}`,previous=drafts.get(key);
+      let value=String(target.value||'').slice(0,field==='notes'?20000:field==='course-name'?100:field==='personal-name'?200:30);const key=`${field}:${id}`,previous=drafts.get(key);
+      // The name field starts filled with Canvas's name: that name (or one stored before this rule) is saved as none.
+      if(field==='course-name'&&C.courseOwnName){
+        const raw=(currentSnapshot.courses||[]).find(course=>String(course?.id)===id),canvas=raw?C.normalizeCourse(raw):{};
+        value=C.courseOwnName(value,[canvas.name,canvas.nickname]);
+      }
       if(previous?.value===value)return previous;
       const task=personal.tasks?.[id]||{},
         reminder=personal.customTasks?.find(x=>x.id===id),
@@ -3025,7 +4087,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           else reminder.dueAt=value?U.wallTimeToISO(value,settings().timeZone||'America/New_York'):null;
           return;
         }
-        if(field==='course-name'){const prefs=data.settings.coursePrefs||(data.settings.coursePrefs={});prefs[id]={...prefs[id],name:value};return;}
+        // (no name of their own: the key goes, and the course's preferences with it when nothing else is in them)
+        if(field==='course-name'){
+          const prefs=data.settings.coursePrefs||(data.settings.coursePrefs={});
+          if(value)prefs[id]={...prefs[id],name:value};else if(prefs[id]){const {name,...rest}=prefs[id];if(Object.keys(rest).length)prefs[id]=rest;else delete prefs[id];}
+          return;
+        }
         const task=data.tasks[id]||(data.tasks[id]={});
         if(field==='planned-date')task.plannedDate=value;
         if(field==='estimate')task.estimate=Math.min(1440,Math.max(0,Number(value)||0));
@@ -3055,10 +4122,27 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const next=container.querySelector(`[data-rd-field="new-step"][data-id="${id}"]`);if(saved){stepDrafts.delete(id);if(next){next.value='';next.focus();}}
     }
 
+    // A desktop preview stays beside the list. Only reveal an offscreen pane: where the page is one column its card stands
+    // below the list, so the page goes down to it, the card gets its close circle, and that (or Escape) leads back to the
+    // row at the place the list was left.
+    const workColumn=()=>container.querySelector('.rd-shell > .rd-workspace');
+    function forgetPlace(){listPlace=null;if('readerAway' in container.dataset)delete container.dataset.readerAway;}
+    function revealReader(){
+      const panel=container.querySelector('.rd-reader'),rect=panel?.getBoundingClientRect?.();
+      if(!rect||!(rect.top<0||rect.top>root.innerHeight-100))return;
+      const place={id:selectedId,y:root.scrollY||0,top:workColumn()?.scrollTop||0};
+      panel.scrollIntoView({block:'start',behavior:'instant'});
+      if(!sheet()){listPlace=place;container.dataset.readerAway='';}
+    }
+    function backToList(){
+      const place=listPlace;forgetPlace();if(!place||place.id!==selectedId||workspace!=='work')return false;
+      const column=workColumn();if(column)column.scrollTop=place.top;root.scrollTo?.({top:place.y,behavior:'instant'});
+      container.querySelector(`[data-rd-action="preview"][data-id="${selectedId}"]`)?.focus({preventScroll:true});return true;
+    }
     function showPreview(id,event,snapshot=null){
       let ctx=buildContext();const item=ctx.items.find(x=>x.id===String(id));
       if(!item)return;
-      if(selectedId===String(id)&&readerOpen&&container.dataset.workspace==='work')return;
+      if(selectedId===String(id)&&readerOpen&&container.dataset.workspace==='work'){revealReader();return;}
       // Work of another course (a Planner card, the clock's next due) opens under All courses, as Quick open's does.
       if(state.courseId!=='all'&&state.courseId!==String(item.courseId)&&switchCourse('all'))ctx=buildContext();
       if(!ctx.filtered.items.some(x=>x.id===item.id)){
@@ -3070,9 +4154,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       }
       selectedId=String(id);readerOpen=true;readerTab=item.personal?'plan':'details';
       render({tabMotion:event.detail>0,motionTarget:'.rd-reader-content',motionKind:'reader',snapshot});
-      // A desktop preview stays beside the list. Only reveal an offscreen pane.
-      const panel=container.querySelector('.rd-reader'),rect=panel?.getBoundingClientRect?.();
-      if(rect&&(rect.top<0||rect.top>root.innerHeight-100))panel.scrollIntoView({block:'start',behavior:'instant'});
+      revealReader();
       if(!event.detail)container.querySelector('#rd-reader-title')?.focus({preventScroll:true});
     }
 
@@ -3136,13 +4218,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const old=new Map(note.entries.map(x=>[x.id,x]));
       const fresh=list.map(x=>old.has(x.id)?{...x,previous:old.get(x.id).previous}:x);
       note.entries=[...fresh,...note.entries.filter(x=>!fresh.some(y=>y.id===x.id))].slice(0,200);
-      // It comes as one line: open, its list lay over the reader's buttons (function check, 2026-11-16). Show opens the list;
+      // It comes as one line: open, its list lay over the reader's buttons. Show opens the list;
       // a change while the list is open joins it there, a change while it is folded leaves it folded (its count ticks).
       const showing=note.phase==='open';note.phase='open';if(!showing)note.folded=true;note.putBack=0;note.bump++;
       clearTimeout(note.leaveTimer);note.leaveTimer=0;if(!note.folded)armFold();
       archiveUndo=note.entries.filter(x=>x.kind==='archive');if(!archiveUndo.length)archiveUndo=null;
     }
-    // (4.2.12) work the Planner gave days at once (a suggestion pressed, or Plan all): one note, one Undo for all of it; Undo
+    // work the Planner gave days at once (a suggestion pressed, or Plan all): one note, one Undo for all of it; Undo
     // puts each back where it was, unless it has been moved again since
     function notePlanned(list){
       try{
@@ -3162,7 +4244,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         }).filter(Boolean);
         if(!rows.length)return false;noteAdd(rows);render();drawNote();return true;}catch{return false;}
     }
-    // (4.2.13) the Planner's Tick all on its overdue list: every one marked done (the Planner has saved it), one note, one Undo
+    // the Planner's Tick all on its overdue list: every one marked done (the Planner has saved it), one note, one Undo
     function noteDone(ids){
       try{
         const ctx=buildContext(),byId=new Map(ctx.items.map(x=>[String(x.id),x])),rows=(Array.isArray(ids)?ids:[]).map(id=>{
@@ -3171,7 +4253,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         }).filter(Boolean);
         if(!rows.length)return false;noteAdd(rows);render();drawNote();return true;}catch{return false;}
     }
-    // (4.2.13) a task added from the top bar on any tab: the note says where it went; its Undo takes the new task out again
+    // a task added from the top bar on any tab: the note says where it went; its Undo takes the new task out again
     function noteAdded(list){
       try{
         const ctx=buildContext(),byId=new Map(ctx.items.map(x=>[String(x.id),x])),today=dayKey(Date.now(),ctx.s.timeZone),rows=(Array.isArray(list)?list:[]).map(x=>{
@@ -3188,6 +4270,16 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         }).filter(Boolean);
         if(!rows.length)return false;noteAdd(rows);render();drawNote();return true;}catch{return false;}
     }
+    // an own task deleted from its sheet in the Planner: the note says so; its Undo puts the whole task back
+    function noteGone(list){
+      try{
+        const ctx=buildContext(),
+          rows=(Array.isArray(list)?list:[]).filter(x=>x?.task&&/^local-[\w-]+$/.test(String(x.id||''))).map(x=>({...noteFacts(x.task,ctx),id:'gone:'+x.id,taskId:String(x.id),kind:'gone',kept:x}));
+        if(!rows.length)return false;
+        // (what the note still offered for it, Added or Marked done, has nothing left to act on)
+        const ids=new Set(rows.map(x=>x.taskId));note.entries=note.entries.filter(x=>!ids.has(String(x.taskId||x.id)));
+        noteAdd(rows);render();drawNote();return true;}catch{return false;}
+    }
     async function putBack(ids){
       if(archiving)return;const chosen=note.entries.filter(x=>ids.includes(x.id));if(!chosen.length)return;
       archiving=true;render();drawNote();
@@ -3195,6 +4287,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       try{
         saved=await savePersonal(data=>{
           for(const x of chosen){
+            if(x.kind==='gone'){root.ReservePlanner?.restore?.(x.kept)(data);continue;}
             if(x.kind==='add'){if(/^local-[\w-]+$/.test(x.taskId||'')){data.customTasks=(data.customTasks||[]).filter(t=>t&&t.id!==x.taskId);delete data.tasks[x.taskId];}continue;}
             if(x.kind==='plan'){
               const t=data.tasks?.[x.taskId];
@@ -3294,7 +4387,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const drawn=View.noteHTML?.({entries:note.entries,state,putBack:note.putBack,busy:archiving},{E,icon})||{said:'',html:''};
       note.body.innerHTML=drawn.html;if(note.live.textContent!==drawn.said)note.live.textContent=drawn.said;
       if(!firstDraw)for(const el of n.querySelectorAll('[data-note-id]'))if(!before.has(el.getAttribute('data-note-id')))el.setAttribute('data-new','');
-      // (4.2.13: the entrance mark goes once it has played, so a later switch from the keyboard to the mouse never replays it
+      // (the entrance mark goes once it has played, so a later switch from the keyboard to the mouse never replays it
       //  under a press: the first click on Undo after a task added by Enter slid the slip away and missed)
       if(firstDraw){
         n.setAttribute('data-enter','');
@@ -3356,11 +4449,22 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // The phone drawer (refresh.css section 16): the course rail slides in over a scrim. It is
     // non-modal; Esc, the scrim, its close button and any pick close it. Focus moves into it
     // on open and back to its trigger on close.
-    const phone=()=>!!root.matchMedia?.('(max-width: 600px)')?.matches;
-    const drawerOpen=()=>container.dataset.drawer==='open'&&phone();
+    // (the page's own width, as the style sheets are fitted to it: in a side of Split the window is wider than the page)
+    const phone=()=>{if(container.dataset.pdfRail==='column')return false;const w=Number(root.ReservePageWidth?.())||0;return w>0?w<=600:!!root.matchMedia?.('(max-width: 600px)')?.matches;};
+    // With the courses in the dock or across the top the reading card stands in the page (responsive-layout.css), it covers
+    // nothing: what is around it stays in use, and Tab goes on from it.
+    const sheet=()=>phone()&&!['dock','topbar'].includes(container.dataset.courseNavigation);
+    // (Home beside the PDF reader is narrower than the window: its width rules are fitted to the page's width,
+    //  content.js ReservePageWidth, so the drawer is there in a wide window too and closes as on a phone. Only the
+    //  drawer: the reading sheet's rules do not apply there, because beside the reader the reading card is a card of
+    //  the column, not a sheet over the list)
+    const drawerWidth=()=>phone()||(w=>Number.isFinite(w)&&w>0&&w<=600)(root.ReservePageWidth?.());
+    const drawerOpen=()=>container.dataset.drawer==='open'&&drawerWidth();
     function setDrawer(open,{focus=true}={}){
       const trigger=container.querySelector('.rd-drawer-button'),within=container.querySelector('.rd-shell .rd-course-rail')?.contains?.(container.getRootNode?.()?.activeElement);
-      if(open)container.dataset.drawer='open';else delete container.dataset.drawer;
+      // (shut: marked while it slides out, so a page that only got narrower does not slide it: refresh.css)
+      if(!open&&container.dataset.drawer==='open'){container.dataset.drawerShut='';setTimeout(()=>{delete container.dataset.drawerShut;},400);}
+      if(open){container.dataset.drawer='open';delete container.dataset.drawerShut;}else delete container.dataset.drawer;
       // Like the Tools dock, the open drawer lifts the host's paint isolation so it covers Canvas's own chrome.
       trigger?.setAttribute('aria-expanded',String(open));queueRail();
       container.getRootNode?.()?.host?.toggleAttribute?.('data-reserve-drawer',open);
@@ -3421,20 +4525,25 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(action==='workspace'||action==='course-section')return workspaceEnabled(button.dataset.tab);
       return true;
     }
+    const guard=pressGuard(container);
     function onClick(event){
+      if(guard.click(event))return;
       const candidate=event.target.closest?.('[data-rd-action]');
       if(candidate&&!actionEnabled(candidate.dataset.rdAction,candidate))return;
       if(candidate?.dataset.rdAction?.startsWith('preferences-')){void preferences?.action(candidate.dataset.rdAction.slice(12));return;}
+      // (a tab opens at its top: the panel kept the last tab's place, so a tab opened halfway down, or at its end)
       // (a tab press can also pick the artwork it opens on, and the slot to show: Look's "Adjust" on your own banner)
       if(candidate?.dataset.rdAction==='customize-tab'){
         customizeTab=candidate.dataset.value||'layout';
         if(candidate.dataset.course&&validArtTarget(candidate.dataset.course))customizeCourseId=candidate.dataset.course;
         if(!renderPanel())render();
         const slot=['banner','card','background'].includes(candidate.dataset.slot)?container.querySelector(`.ch-art-slot[data-kind="${candidate.dataset.slot}"]`):null;
-        if(slot){slot.scrollIntoView?.({block:'center'});slot.focus?.({preventScroll:true});}else container.querySelector('.cz-tab[aria-selected="true"]')?.focus({preventScroll:true});
+        if(slot){slot.scrollIntoView?.({block:'center'});slot.focus?.({preventScroll:true});}
+        else{const tab=container.querySelector('.cz-tab[aria-selected="true"]');for(let n=tab;n&&n!==container;n=n.parentElement)if(n.scrollTop)n.scrollTop=0;tab?.focus({preventScroll:true});}
         return;
       }
       if(candidate?.dataset.rdAction==='hidden-courses')customizeTab='courses';
+      if(!candidate&&pdfRail?.headingPress(event))return;
       if(arrange?.click(event))return;
       if(board?.click(event))return;
       // FIRST for pointer motion: a read-only snapshot of what is painted, taken
@@ -3572,7 +4681,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(action==='preview'){
         if(workspace==='home'){captureCourseView();switchCourse('all');workspace='work';}showPreview(button.dataset.id,event,snapshot);return;
       }
-      if(action==='close-preview'){closePreview();return;}
+      if(action==='close-preview'){if(!backToList())closePreview();return;}
       if(action==='schedule'){
         const id=button.dataset.id,day=button.dataset.day;if(!/^(?:\d+|quiz-\d+|local-[\w-]+)$/.test(id||''))return;
         if(day&&Model.cleanState({day}).day!==day)return;
@@ -3878,8 +4987,15 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         void saveLayoutPreset(action==='layout-reset'?'studio':button.dataset.value);return true;
       }
       if(action==='course-up'||action==='course-down'){
-        const order=normalizeData(settings()).allCourses.map(course=>course.id),from=order.indexOf(id),to=from+(action==='course-up'?-1:1);
-        if(from>=0&&to>=0&&to<order.length){[order[from],order[to]]=[order[to],order[from]];void savePersonal(data=>{data.settings.courseOrder=order;});}return true;
+        // (a shown course moves past the next shown one: a hidden course between the two would take the step, and
+        //  nothing would be seen to move)
+        const all=normalizeData(settings()),
+          order=all.allCourses.map(course=>course.id),
+          shown=new Set(all.courses.map(course=>course.id)),
+          from=order.indexOf(id),
+          step=action==='course-up'?-1:1;
+        let to=from+step;if(from>=0&&shown.has(id))while(to>=0&&to<order.length&&!shown.has(order[to]))to+=step;
+        if(from>=0&&to>=0&&to<order.length){order.splice(from,1);order.splice(to,0,id);void savePersonal(data=>{data.settings.courseOrder=order;});}return true;
       }
       return false;
     }
@@ -3888,6 +5004,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(root.ReserveMakeYourOwn?.activeLook)return root.ReserveMakeYourOwn.activeLook(makeOwn?.state,s);
       const own=s.makeYourOwn||{},id=!s.sceneTheme&&own.theme?.id,key=id?'pack:'+id:s.sceneTheme?'builtin:scene:'+s.sceneTheme:null;return {key,layer:own.adjustments?.[key]||{}};
     }
+    // (a build whose Make it yours keeps a look's own adjustments has activeLook; without it a choice made under a
+    //  scene or a pack is saved as a plain setting. One branch of saveAppearance still asks Make it yours to adjust the
+    //  look: Light or Dark asked for under a made theme with no colours for that mode, as the published version did. A
+    //  build without activeLook has a Make it yours that takes no 'adjust', so nothing is written to
+    //  makeYourOwn.adjustments there either, and that ask answers false.)
+    function keepsLooks(){return typeof root.ReserveMakeYourOwn?.activeLook==='function';}
     function saveAppearance(key,value){
       if(!fieldEnabled({dataset:{rdField:'setting',setting:key}}))return Promise.resolve(false);
       // (4.2) Soul Passage asked for while its files are not on this computer (Biscuit, a Home module): the download
@@ -3904,6 +5026,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         return makeWrites;
       }
       const look=lookSelection();
+      // (with no keeper of looks the look in use keeps its own accent: nothing is written, and the asker is told so)
+      if(key==='accent'&&look.key&&!keepsLooks())return Promise.resolve({ok:false,message:'The scene or theme in use keeps its own accent color.'});
       if(key==='accent'&&look.key){
         const mode=settings().theme==='dark'?'dark':'light',color=Object.hasOwn(ACCENTS,value)?(mode==='dark'?DARK_ACCENTS:ACCENTS)[value]:value;
         makeWrites=makeWrites.catch(()=>{}).then(()=>makeOwn?.action('adjust',look.key,{patch:{colors:{[mode]:{accent:color}}}}));
@@ -4006,14 +5130,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           return own.adjustments[key]??={};
         };
         // A pack can display a different name even when the personal name is unchanged.
-        if(petId&&data.settings.makeYourOwn?.pet?.id===petId)
+        if(petId&&keepsLooks()&&data.settings.makeYourOwn?.pet?.id===petId)
           for(const key of ['name','size','roam','nudges','enabled','skills','routines','coat','harness','gear'])
             if(JSON.stringify(previous[key])!==JSON.stringify(data.pet?.[key])||key==='name'&&petField==='name'&&shownName!==data.pet?.name){
               const custom=layer('pack:'+petId);
               custom.pet??={};
               custom.pet[key]=data.pet[key];
             }
-        if(look.key&&lookSelection(data.settings).key===look.key)
+        if(look.key&&keepsLooks()&&lookSelection(data.settings).key===look.key)
           for(const [key,part]of [['font','title'],['panelFrame','panel'],['courseCardStyle','card']])if(old[key]!==data.settings[key]){const custom=layer(look.key);custom.parts??={};custom.parts[part]=false;}
       });
       if(personal===personalBefore&&typeof store.subscribe==='function')scheduleRender();
@@ -4054,6 +5178,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       keyboardWait=idle(go);
     }
     function onKeydown(event){
+      if(event.isComposing)return;// the key belongs to the word being composed (Chinese, Japanese, Korean)
       if(destroyed||!container.getClientRects?.().length)return;
       const input=event.composedPath?.()[0]||event.target;pointerTurn++;
       if(roomTab(event))return;
@@ -4082,6 +5207,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       // Esc closes the phone drawer, then the phone reader sheet (focus returns to its row).
       if(courseDock.keydown(event))return;
       if(event.key==='Escape'&&drawerOpen()){event.preventDefault();setDrawer(false);return;}
+      if(event.key==='Escape'&&listPlace&&!event.defaultPrevented&&!input?.isContentEditable&&!/^(?:INPUT|TEXTAREA|SELECT)$/.test(input?.tagName||'')&&backToList()){event.preventDefault();return;}
       if(event.key==='Escape'&&phone()&&readerOpen&&workspace==='work'&&(event.composedPath?.()[0]||event.target)?.dataset?.rdField!=='query'){
         event.preventDefault();
         closePreview();
@@ -4116,15 +5242,15 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // does the same and refreshes the AI panel's status line instead; the refresh waits a microtask so every store
     // subscriber (the AI client clears its cached state in one) has run first.
     // A grade the reading room draws itself (it saves, then brings its own page up to date) needs no whole-page render.
-    const unsubscribe=typeof store.subscribe==='function'?store.subscribe(data=>{
+    const unsubscribe=typeof store.subscribe==='function'?store.subscribe((data,elsewhere)=>{
       const next=data||store.get()||{};
       if(prepareRevisionOnly(personal,next))return;
       if(mounted&&prepareStatusOnly(personal,next)){Promise.resolve().then(()=>{if(!destroyed)toolbox?.update();});return;}
+      if(normalizedCache&&(!normalizedKey||workKey(next)!==normalizedKey))normalizedCache=null;
       personal=next;
-      normalizedCache=null;
       const quietDeck=reviewDeck?.takeQuietSave?.(),quietImpact=gradeImpact?.takeQuietSave?.();
       if(quietDeck||quietImpact)return;
-      scheduleRender();
+      scheduleRender(null,elsewhere===true);
     }):()=>{};
     container.addEventListener('dragover',onPackDragover);
     container.addEventListener('dragleave',onPackDragleave);
@@ -4163,7 +5289,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         pointerLater();
       else{pointerTurn++;inputMode('pointer');}
     }
-    // INSTANT PRESS (owner, 2026-11-05: "do 1"). The tab, view or dock course a press lands on is drawn chosen at once
+    // INSTANT PRESS. The tab, view or dock course a press lands on is drawn chosen at once
     // (data-pressing, refresh.css), before the click that opens its page: a press lasts about a tenth of a second, so the
     // choice shows while the button is still held, and the page follows with the click as before. The render clears it,
     // or 0.9 s on when the press led nowhere (dragged away, let go elsewhere). What is chosen already is left alone.
@@ -4189,7 +5315,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         return;
       pressClear();pressed=el;el.dataset.pressing='true';if(el.parentElement?.dataset)el.parentElement.dataset.pressing='true';pressTimer=root.setTimeout(pressClear,900);
     }
-    const onPointerdown=event=>{pressMark(event);pointerUse(event);motion?.activity?.();arrange?.pointerdown(event);};
+    const onPointerdown=event=>{guard.down(event);pressMark(event);pointerUse(event);motion?.activity?.();arrange?.pointerdown(event);};
     // Scrolling is input too, but it never holds the drawings: they keep playing while the page scrolls.
     const onWheel=()=>{motion?.activity?.();};
     container.addEventListener('pointerdown',onPointerdown);container.addEventListener('wheel',onWheel,{passive:true});
@@ -4259,11 +5385,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         remember();
         flushDrafts();
         destroyed=true;
+        panelOverSplit(false);
         consumeSources();
         pendingRender=null;
         clearTimeout(note.foldTimer);
         clearTimeout(note.leaveTimer);
         root.chrome?.storage?.onChanged?.removeListener?.(navChanged);
+        darkOff?.();
+        root.chrome?.storage?.onChanged?.removeListener?.(firstRunChanged);
         root.chrome?.storage?.onChanged?.removeListener?.(studyChanged);
         root.clearTimeout(megaTimer);megaTimer=0;megaTurn++;root.chrome?.storage?.onChanged?.removeListener?.(megaChanged);
         if(sceneActive){root.ReserveSceneThemes?.remove(container);sceneActive=false;}
@@ -4272,10 +5401,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         scrollBoxes?.disconnect();
         railLayout?.disconnect();
         railAncestors?.disconnect();
+        barWatch?.disconnect();
+        barChanges?.disconnect();
         drawerWatch?.disconnect?.();
         root.clearTimeout(railTimer);
         if(railSelectionFrame)cancelPaint(railSelectionFrame);
-        root.removeEventListener?.('resize',queueRail);document.fonts?.removeEventListener?.('loadingdone',queueRail);
+        root.removeEventListener?.('resize',queueRail);document.fonts?.removeEventListener?.('loadingdone',queueRail);document.fonts?.removeEventListener?.('loadingdone',barFonts);
         frameEditor?.destroy();frameController?.destroy();mediaController?.destroy();courseDock.destroy();
         if(!customizeBusy)mediaStore?.close();
         for(const type of ROOM_PRESSES)roomScope?.removeEventListener?.(type,throughRoom,true);
@@ -4288,6 +5419,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         deadlineChanges?.destroy();
         quickUpload?.destroy();
         arrange?.destroy();
+        pdfRail?.destroy();
         board?.destroy();
         settingsDock?.destroy();
         materials?.destroy();
@@ -4342,6 +5474,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     helpers:{
       patchUI,
       createCourseDock,
+      dockFit,
       sameOriginLink,
       assignmentLink,
       gradePeriodLabel,

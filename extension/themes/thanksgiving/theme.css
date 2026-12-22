@@ -1,4 +1,4 @@
-/* Thanksgiving (Block Print), round 2: the dashboard as a hand-carved linocut of the harvest gathering, printed in a few
+/* Thanksgiving (Block Print): the dashboard as a hand-carved linocut of the harvest gathering, printed in a few
    inks on cream paper (key brown-black, cranberry, deep red, olive, sage, harvest gold, a little peach and rust). Across
    the top, evening on the farm: the long table set out between the barn (its doors rolled open, lit inside) and the
    farmhouse, lights strung over it, the family's truck in, geese going over, a crescent moon; the lights twinkle, the
@@ -102,3 +102,12 @@
 /* A Home module shorter than its row is drawn down to the row's foot like every other panel (the dashboard extends a
    panel's frame by --rd-panel-grow), so a row of modules reads as one row of panels */
 .rd[data-theme-kit] .rd-main.rd-desk > .rd-widget::before{bottom:calc(-18px - var(--rd-panel-grow,0px))!important}
+/* Course drawings off: the All courses name moved to the card's edge and its first letter stood on this frame's
+   left line. It stands in line with the course names: 24px in the side list, 26px in the top bar (as Walls and
+   Wisteria already did in the side list). Only where the frame is drawn: Rounded and Minimal have none. */
+.rd[data-theme-kit][data-course-navigation=sidebar][data-show-course-icons=false]:not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail > .rd-rail-all:has(> .rd-frame){padding-left:24px!important}
+.rd[data-theme-kit][data-course-navigation=topbar][data-show-course-icons=false]:not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail > .rd-rail-all:has(> .rd-frame){padding-left:26px!important}
+/* The course list: the line is drawn 8 to 12 px inside the frame's box, where a card's name, its count and what is due stand; the box stands outside the card, so the line lies on the card's edge and crosses no word. The cards stand apart for it, and none is shorter than its small picture. */
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-frame:not(.ch-custom-frame){inset:-9px!important}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]):not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail :is(.rd-rail-all,.rd-rail-course){margin-top:4px!important;margin-bottom:4px!important}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course:has(> .rd-frame){min-height:52px!important}

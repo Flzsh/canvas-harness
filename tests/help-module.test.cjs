@@ -1,6 +1,6 @@
 'use strict';
 require('../extension/site.js');
-// Roadmap item 3 (4.2): "Daily help becomes a widget". Help, the daily AI help band, is one of Home's modules: the
+// (4.2) Daily help becomes a widget. Help, the daily AI help band, is one of Home's modules: the
 // student places it, sizes it and takes it off like the others. Old saved layouts load as they were, with the band on top
 // across the whole width, until the student moves it. Taking it off is still Edit Home's Help switch (showHelp), so the
 // rule that nothing is sent on its own while Help is off keeps working unchanged.

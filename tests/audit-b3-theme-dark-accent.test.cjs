@@ -1,5 +1,5 @@
 'use strict';
-// Audit B3 (2026-11-14): with a theme or scene in use, a named accent (Clay, Forest, Iris...) is saved into that look's
+// Audit B3: with a theme or scene in use, a named accent (Clay, Forest, Iris...) is saved into that look's
 // own palette for the mode the student is in. In Dark it was saved as the LIGHT page's colour (ACCENTS), although Canvas Harness
 // itself uses the dark set (DARK_ACCENTS) in Dark: "Forest" on a dark theme became #367964, a dark green on a dark page.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -7,7 +7,7 @@ const js=fs.readFileSync(path.join(__dirname,'../extension/dashboard.js'),'utf8'
 const tables=js.match(/const ACCENTS=\{[^}]*\};\s*const DARK_ACCENTS=\{[^}]*\};/)[0];
 const definition=js.match(/    function saveAppearance\(key,value\)\{[\s\S]*?\n    \}\n(?=    function saveLayoutPreset)/)[0];
 function harness(mode){
- const calls=[],env={fieldEnabled:()=>true,makeWrites:Promise.resolve(),makeOwn:{state:{theme:{colors:{light:{},dark:{}}}},action:async(...args)=>{calls.push(args);}},lookSelection:()=>({key:'pack:garden',layer:{}}),settings:()=>({theme:mode}),root:{},savePersonal:async()=>true};
+ const calls=[],env={fieldEnabled:()=>true,makeWrites:Promise.resolve(),makeOwn:{state:{theme:{colors:{light:{},dark:{}}}},action:async(...args)=>{calls.push(args);}},lookSelection:()=>({key:'pack:garden',layer:{}}),keepsLooks:()=>true,settings:()=>({theme:mode}),root:{},savePersonal:async()=>true};
  vm.createContext(env);
  const save=vm.runInContext('(function(){'+tables+definition+'return {save:saveAppearance,ACCENTS,DARK_ACCENTS};})()',env);
  return {...save,calls,env};

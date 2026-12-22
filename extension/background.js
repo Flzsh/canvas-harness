@@ -1,6 +1,7 @@
 // Adapted from Gary Wu's pull request #47 to Canvas Harness.
 /* Canvas Harness — extension-only AI routing. No externally_connectable entry point. */
-importScripts('features.js','site.js','core.js','market-site.js','ai-providers.js','ai-inject.js','ai-web.js','page-preferences.js',
+// (an event page, Firefox's background, has no importScripts: its manifest lists the same files in the same order)
+if(typeof importScripts==='function')importScripts('features.js','site.js','core.js','market-site.js','ai-providers.js','ai-inject.js','ai-web.js','page-preferences.js',
  'custom-art.js','media-reference.js','media-store.js','workspace-arrange.js','customization-model.js','backup-media.js','custom-kits.js','quick-pack.js',
  'gpa-model.js','personal-work.js','storage.js','planner-model.js','pet-art.js','agent-clock.js','pony-ask.js',
  'pack-common.js','band-kit.js','theme-pack.js','pet-pack.js','preset-pack.js','account-writes.js','market-holds.js','packs.js','market.js','market-media.js',
@@ -12,16 +13,66 @@ importScripts('features.js','site.js','core.js','market-site.js','ai-providers.j
 globalThis.ReservePagePreferences?.serve();
 (function(){
  'use strict';
- const channels=new Map(),panels=new Set(),requests=new Map(),handoffs=new Map(),catalogWaits=new Map(),answerReads=new Map(),agentJobs=new Map(),agentWrites=new Map();
+ const channels=new Map(),
+   sides=new Map(),
+   sideWaits=new Map(),
+   panels=new Set(),
+   requests=new Map(),
+   handoffs=new Map(),
+   catalogWaits=new Map(),
+   answerReads=new Map(),
+   agentJobs=new Map(),
+   agentWrites=new Map();
  let offscreenPending;
  const featureLoads=new Map(),featureTabs=new Map(),featureCurrent=new Map(),tabFeatureKey=(id,documentId)=>'reserve:features:tab:'+id+':'+(documentId||'frame-0');
  const featureTarget=sender=>({tabId:sender.tab.id,...(sender.documentId?{documentIds:[sender.documentId]}:{frameIds:[sender.frameId??0]})});
- async function featurePrefs(){return (await chrome.storage.local.get(ReserveFeatures.KEY))[ReserveFeatures.KEY];}
+ // A Custom list saved before `seen` existed takes in the features added since, once (features.js upgrade). Once a worker
+ // life, in the feature writers' queue, and only over the value it was read from; the AI help record stays as it was.
+ let upgraded=null;
+ function upgradeSaved(){
+  return upgraded??=ReserveFeatures.run(async()=>{
+   const before=(await chrome.storage.local.get(ReserveFeatures.KEY))[ReserveFeatures.KEY],next=ReserveFeatures.upgrade(before);
+   if(next)await chrome.storage.local.set({[ReserveFeatures.KEY]:next});
+  }).catch(()=>{});
+ }
+ async function featurePrefs(){await upgradeSaved();return (await chrome.storage.local.get(ReserveFeatures.KEY))[ReserveFeatures.KEY];}
  // "On Canvas" off in the popup: a Canvas page gets the saved choice marked off, which selects nothing (features.js).
  const switchedOff=async()=>(await chrome.storage.local.get(ReserveFeatures.ON))?.[ReserveFeatures.ON]===false;
  async function canvasPrefs(){const prefs=await featurePrefs();return await switchedOff()?ReserveFeatures.forSwitch(prefs,false):prefs;}
+ // ---- a side of Split (Multitask): another Canvas document of the same tab, as whole as the tab's own page
+ // The one proof of a side is pane-worker.js's list (ReservePaneFrames.has: this tab, this very document), never a frame id
+ // or an origin. Its sender.url can stay "about:blank" for the frame's whole life, so the address is read from the document
+ // itself, on each request: one that cannot be read is refused, and so is every page a side must not stay on (a quiz, a
+ // sign-in, an outside tool, a hand-in page it was not opened on: pane-path.js stopFor) and a tab whose own page is taking a
+ // quiz. -> the sender with that address and `side` (and `slot`, the side's own name, which outlives its pages), or null.
+ async function sideDocument(sender){
+  const frames=globalThis.ReservePaneFrames,paths=globalThis.ReservePanePath,tab=sender?.tab?.id;
+  if(!frames||!paths||sender.id!==chrome.runtime.id||!Number.isInteger(tab)||!Number.isInteger(sender.frameId)||sender.frameId<=0)return null;
+  try{
+   await frames.ready;if(!frames.has(sender))return null;
+   const [[held],top]=await Promise.all([chrome.scripting.executeScript({target:{tabId:tab,documentIds:[sender.documentId]},world:'ISOLATED',injectImmediately:true,func:()=>{
+     const gate=globalThis.ReservePaneGate;
+     return {href:String(location.href),live:String(gate?.live||''),pane:String(gate?.pane||''),open:gate?.verified===true&&gate.stopped===false};
+   }}),chrome.tabs.get(tab)]);
+   const at=held?.result,url=new URL(at?.href);
+   if(held.documentId!==sender.documentId||
+     at.open!==true||
+     !ReserveSite.supported(url.href)||
+     paths.stopFor(url.pathname,at.live,url.search)||
+     agentQuiz(url.href)||
+     !ReserveSite.supported(top?.url)||
+     agentQuiz(top.url)||
+     !frames.has(sender))
+     return null;
+   return {...sender,url:url.href,origin:url.origin,side:true,...(/^[\w-]{1,40}$/.test(at.pane)?{slot:at.pane}:{})};
+  }catch{return null;}
+ }
+ // what ai-web.js takes as the Canvas page a message is sent for: the checked side stands in the tab as its own page does
+ const webSender=sender=>sender.side===true?{...sender,frameId:0}:sender;
  async function documentPrefs(sender){
-  const tab=sender?.tab?.id,documentId=sender?.frameId===0?sender.documentId:channels.get(tab)?.port.sender.documentId,key=tabFeatureKey(tab,documentId);
+  const tab=sender?.tab?.id,
+    documentId=sender?.frameId===0||sender?.side===true?sender.documentId:channels.get(tab)?.port.sender.documentId,
+    key=tabFeatureKey(tab,documentId);
   let prefs=featureTabs.get(key);
   if(!featureTabs.has(key)){
    const session=Number.isInteger(tab)?await chrome.storage.session?.get(key):null;
@@ -91,23 +142,33 @@ globalThis.ReservePagePreferences?.serve();
  }
  const fail=(port,id,error)=>post(port,{id,ok:false,error:String(error?.message||error||'The request could not finish.')});
  const validId=id=>typeof id==='string'&&/^[\w-]{1,100}$/.test(id);
- const sourceFor=port=>channels.get(port.sender?.tab?.id);
+ // A source and a panel inside a side name their line 'ch-ai-source/<name>' and 'ch-ai-panel/<name>' (ai-source.js makes the
+ // name, its panel alone is told it): that panel talks to that source and to no other. The tab's own page and its panels
+ // keep the plain names, and one line a tab.
+ const SIDE_PORT=/^ch-ai-(source|panel)\/([A-Za-z0-9_-]{22,64})$/;
+ const sideName=port=>SIDE_PORT.exec(String(port?.name||''))?.[2]||'',sideKey=port=>port.sender?.tab?.id+'/'+sideName(port);
+ const sourceFor=port=>sideName(port)?sides.get(sideKey(port)):channels.get(port.sender?.tab?.id);
+ // whose add-ons a panel goes by: its own page's, so a side's panel answers for its side
+ const panelOwner=panel=>{if(!sideName(panel))return panel.sender;const at=sourceFor(panel)?.at;if(!at)throw Error('Open Canvas Harness on a signed-in Canvas page first.');return at;};
+ const entryOrigin=entry=>entry.at?entry.at.origin:new URL(entry.port.sender.url).origin;
  function canvasSender(sender){return sender.id===chrome.runtime.id&&sender.frameId===0&&Number.isInteger(sender.tab?.id)&&ReserveSite.supported(sender.url);}
  // The panel frame may be served from the extension's per-session address (use_dynamic_url), so compare the page, not the host.
  function panelSender(sender){
    try{
      const u=new URL(sender.url);
-     return sender.id===chrome.runtime.id&&Number.isInteger(sender.tab?.id)&&u.protocol==='chrome-extension:'&&u.pathname==='/ai-panel.html'&&!u.search&&!u.hash;
+     return sender.id===chrome.runtime.id&&Number.isInteger(sender.tab?.id)&&/^(?:chrome|moz)-extension:$/.test(u.protocol)&&u.pathname==='/ai-panel.html'&&!u.search&&!u.hash;
    }catch{return false;}
  }
  async function liveSource(port){
   const entry=sourceFor(port);if(!entry?.catalog)throw Error('Open Canvas Harness on a signed-in Canvas page first.');
   const tab=await chrome.tabs.get(port.sender.tab.id);
-  if(!ReserveSite.supported(tab.url)||new URL(tab.url).origin!==new URL(entry.port.sender.url).origin)throw Error('This Canvas tab changed. Reopen the AI tools.');
+  if(!ReserveSite.supported(tab.url)||new URL(tab.url).origin!==entryOrigin(entry))throw Error('This Canvas tab changed. Reopen the AI tools.');
+  // (a side is looked at again for each request: it may have gone on to another page since)
+  if(entry.at&&(await sideDocument(entry.port.sender))?.origin!==entry.at.origin)throw Error('This side of Split changed. Reopen the AI tools.');
   return entry;
  }
  async function verifyAccount(entry){
-  const origin=new URL(entry.port.sender.url).origin,expected=entry.catalog.scopeKey.split('|')[1];
+  const origin=entryOrigin(entry),expected=entry.catalog.scopeKey.split('|')[1];
   const response=await fetch(origin+'/api/v1/users/self/profile',{credentials:'include',redirect:'error',headers:{Accept:'application/json+canvas-string-ids'},signal:AbortSignal.timeout(15000)});
   if(!response.ok||!response.headers.get('content-type')?.includes('json'))throw Error('Sign in to Canvas again before sharing context.');
   const profile=await response.json();
@@ -121,7 +182,8 @@ globalThis.ReservePagePreferences?.serve();
  }
  async function pdf(base64,pages){
   if(typeof base64!=='string'||base64.length>Math.ceil(2*1024*1024/3)*4||!/^[A-Za-z0-9+/]*={0,2}$/.test(base64))throw Error('Choose a PDF no larger than 2 MiB.');
-  if(!await chrome.offscreen.hasDocument()){
+  if(!chrome.offscreen)await ReservePackMedia.ensure();
+  else if(!await chrome.offscreen.hasDocument()){
    offscreenPending??=chrome.offscreen.createDocument({url:'ai-offscreen.html',reasons:['WORKERS'],justification:'Read text from explicitly selected small PDFs locally.'}).finally(()=>{
      offscreenPending=null;
    });
@@ -131,7 +193,7 @@ globalThis.ReservePagePreferences?.serve();
   const reply=await chrome.runtime.sendMessage({target:'ch-pdf',base64,...(pages?{pages}:{})});if(!reply?.ok)throw Error(reply?.error||'PDF text could not be extracted.');return reply.result;
  }
  function sourceRequest(panel,message,entry){
-  if(!['catalog','load-course','collect','close','preference','overnight','agent','study-tool'].includes(message.action))throw Error('Unsupported Canvas context request.');
+  if(!['catalog','load-course','collect','close','preference','overnight','agent','study-tool','help-access'].includes(message.action))throw Error('Unsupported Canvas context request.');
    if(message.action==='preference'&&
      (!['autoSend','bringAnswers','teacherFeedback','level'].some(key=>Object.hasOwn(message,key))||
        ['autoSend','bringAnswers','teacherFeedback'].some(key=>Object.hasOwn(message,key)&&typeof message[key]!=='boolean')))
@@ -211,7 +273,7 @@ globalThis.ReservePagePreferences?.serve();
   if(readsAnswer&&answerReads.get(panel)?.id!==message.id){stopAnswers(panel);answerReads.set(panel,{id:message.id,controller:new AbortController()});}
   const answerRead=readsAnswer?answerReads.get(panel):null;
   try{
-   await requireFeature('ai',panel.sender);
+   await requireFeature('ai',panelOwner(panel));
    if(!panels.has(panel))return;
    const source=sourceFor(panel);
    if(source&&!source.catalog){let waiting=catalogWaits.get(panel);if(!waiting)catalogWaits.set(panel,waiting=new Map());waiting.set(message.id,message);return;}
@@ -243,7 +305,7 @@ globalThis.ReservePagePreferences?.serve();
           message.op==='models'?await api.models(scope,options):await api[message.op](scope,{text:message.text,photos:message.photos||[]},options);
     if(current())post(panel,{id:message.id,ok:true,result});return;
    }
-   if(['catalog','load-course','collect','close','preference','agent','study-tool'].includes(message.action)){
+   if(['catalog','load-course','collect','close','preference','agent','study-tool','help-access'].includes(message.action)){
      if(message.action==='close'){handoffs.delete(panel);stopAnswers(panel,true);}
      sourceRequest(panel,message,entry);
      return;
@@ -274,7 +336,7 @@ globalThis.ReservePagePreferences?.serve();
           scopeKey:message.scopeKey,
           answerId:message.op==='inject'?message.id:message.answerId
         },
-        {...entry.port.sender,tab:entry.port.sender.tab},
+        entry.at?webSender(entry.at):{...entry.port.sender,tab:entry.port.sender.tab},
         {owner:panel,signal:answerRead?.controller.signal,onProgress:data=>{
         if(answerReads.get(panel)===answerRead&&!answerRead?.controller.signal.aborted)post(panel,{id:message.id,kind:'progress',data});
       },
@@ -293,7 +355,32 @@ globalThis.ReservePagePreferences?.serve();
   }
   finally{if(apiTask){const jobs=apiJobs.get(panel);if(jobs?.get(message.id)===apiTask)jobs.delete(message.id);if(!jobs?.size)apiJobs.delete(panel);}}
  }
+ // A side's source is taken when its document is a verified side. Its panel waits for that source (a worker that woke again
+ // can hear the panel first), never takes another, and is let go after twenty seconds (it asks again by itself).
+ function sideSource(port){
+  const key=sideKey(port),found=sides.get(key);if(found)return Promise.resolve(found);
+  return new Promise((resolve,reject)=>{
+   const waiting=sideWaits.get(key)||new Set(),done=entry=>{
+     clearTimeout(timer);
+     waiting.delete(done);
+     if(!waiting.size&&sideWaits.get(key)===waiting)sideWaits.delete(key);
+     if(entry)resolve(entry);else reject(Error('This side of Split is gone.'));
+   };
+   const timer=setTimeout(()=>done(null),20000);sideWaits.set(key,waiting);waiting.add(done);port.onDisconnect.addListener(()=>done(null));
+  });
+ }
+ function connectSide(port){
+  const held=[],hold=message=>held.push(message);port.onMessage.addListener(hold);
+  let closed=false;port.onDisconnect.addListener(()=>{closed=true;});
+  (async()=>{
+   const source=port.name.startsWith('ch-ai-source/'),at=source?await sideDocument(port.sender):null;
+   if(source?!at:!panelSender(port.sender)||!Number.isInteger(port.sender.frameId)||port.sender.frameId<=0)throw Error('Open a side of Split.');
+   await requireFeature('ai',at||(await sideSource(port)).at);
+   return at;
+  })().then(at=>{port.onMessage.removeListener?.(hold);if(!closed)connect(port,held,at);},()=>port.disconnect());
+ }
  chrome.runtime.onConnect.addListener(port=>{
+  if(sideName(port)){connectSide(port);return;}
   if(port.name==='ch-ai-panel'&&!panelSender(port.sender)){port.disconnect();return;}
   if(['ch-ai-source','ch-ai-panel'].includes(port.name)){
    const held=[],hold=message=>held.push(message);port.onMessage.addListener(hold);
@@ -302,19 +389,24 @@ globalThis.ReservePagePreferences?.serve();
   }
   connect(port,[]);
  });
- function connect(port,held){
-  if(port.name==='ch-ai-source'&&canvasSender(port.sender)){
-   const tabId=port.sender.tab.id,old=channels.get(tabId);if(old)old.port.disconnect();
-   const entry={port,catalog:null};channels.set(tabId,entry);
+ function connect(port,held,at=null){
+  const side=sideName(port);
+  if(side?!!at:port.name==='ch-ai-source'&&canvasSender(port.sender)){
+   // one line for the tab's own page, as ever; one for each source in a side, beside it
+   const tabId=port.sender.tab.id,lines=side?sides:channels,key=side?sideKey(port):tabId,old=lines.get(key);
+   if(side&&old&&old.port.sender.documentId!==port.sender.documentId){port.disconnect();return;}
+   if(old)old.port.disconnect();
+   const entry={port,catalog:null,...(side?{at}:{})};lines.set(key,entry);
+   const own=panel=>panel.sender.tab.id===tabId&&sideName(panel)===side;
    const onSource=message=>{
     if(message?.kind==='catalog'&&message.data&&typeof message.data.scopeKey==='string'){
      const owner=message.data.scopeKey.split('|').slice(0,2).join('|'),prior=entry.catalog?.scopeKey.split('|').slice(0,2).join('|');
      // An account switch destroys conversations rather than attaching a new account's sources.
-     if(prior&&owner!==prior){for(const panel of panels)if(panel.sender.tab.id===tabId)panel.disconnect();entry.catalog=null;return;}
-     if(entry.catalog?.scopeKey!==message.data.scopeKey)for(const panel of panels)if(panel.sender.tab.id===tabId)stopAPI(panel);
+     if(prior&&owner!==prior){for(const panel of panels)if(own(panel))panel.disconnect();entry.catalog=null;return;}
+     if(entry.catalog?.scopeKey!==message.data.scopeKey)for(const panel of panels)if(own(panel))stopAPI(panel);
      entry.catalog=message.data;
      for(const panel of panels)
-       if(panel.sender.tab.id===tabId){
+       if(own(panel)){
          void publishCatalog(panel,{kind:'catalog',data:message.data});
          const waiting=catalogWaits.get(panel);
          catalogWaits.delete(panel);
@@ -331,11 +423,14 @@ globalThis.ReservePagePreferences?.serve();
    };
    port.onMessage.addListener(onSource);held.forEach(onSource);
    port.onDisconnect.addListener(()=>{
-    if(channels.get(tabId)!==entry)return;channels.delete(tabId);
+    if(lines.get(key)!==entry)return;lines.delete(key);
     for(const [id,p] of requests)if(p.source===port){clearTimeout(p.timer);fail(p.panel,p.originalId,'The Canvas session closed. Reopen AI tools.');requests.delete(id);}
-    for(const panel of panels)if(panel.sender.tab.id===tabId)panel.disconnect();
+    for(const panel of panels)if(own(panel))panel.disconnect();
+    // (a side that is gone takes its own agent run with it, and no one else's)
+    if(side)for(const [scope,task]of agentJobs)if(task.tabId===tabId&&task.documentId===port.sender.documentId)stopAgent(scope);
    });
-  }else if(port.name==='ch-ai-panel'&&panelSender(port.sender)){
+   if(side)for(const done of [...(sideWaits.get(key)||[])])done(entry);
+  }else if((side?port.name.startsWith('ch-ai-panel/'):port.name==='ch-ai-panel')&&panelSender(port.sender)){
    panels.add(port);port.onMessage.addListener(message=>onPanel(port,message));
    held.forEach(message=>onPanel(port,message));
    const data=sourceFor(port)?.catalog;if(data)void publishCatalog(port,{kind:'catalog',data});
@@ -367,16 +462,21 @@ globalThis.ReservePagePreferences?.serve();
   const old=(await chrome.scripting.getRegisteredContentScripts()).map(s=>s.id).filter(id=>id.startsWith(PREFIX));
   if(old.length)await chrome.scripting.unregisterContentScripts({ids:old});
   if(sites.length){
-   const matches=sites.map(origin=>origin+'/*'),marked=js=>js.flatMap(file=>file==='site.js'?[file,'custom-site.js']:[file]);
+   // (Firefox answers its manifest's files with their whole addresses, and takes only their names here)
+   const base=chrome.runtime.getURL(''),names=list=>list.map(file=>file.startsWith(base)?file.slice(base.length):file);
+   const matches=sites.map(origin=>origin+'/*'),marked=js=>names(js).flatMap(file=>file==='site.js'?[file,'custom-site.js']:[file]);
    await chrome.scripting.registerContentScripts(chrome.runtime.getManifest().content_scripts.map((entry,i)=>({
-    id:PREFIX+i,matches,js:marked(entry.js),...(entry.css?{css:entry.css}:{}),runAt:entry.run_at||'document_idle',allFrames:false,persistAcrossSessions:true})));
+    id:PREFIX+i,matches,js:marked(entry.js),...(entry.css?{css:names(entry.css)}:{}),runAt:entry.run_at||'document_idle',allFrames:false,persistAcrossSessions:true})));
   }
+  // Multitask: the pane gate's registration (pane-worker.js), where this device has one, matches the same sites now
+  await globalThis.ReservePaneFrames?.sites?.(sites)?.catch?.(()=>{});
   return sites;
  }
  let ready=loadSites().catch(()=>[]);
  // Pack requests share the same registered-school trust list and account checks.
  globalThis.ReserveMarketReady=()=>ready;
- importScripts('megapack.js','market-worker.js');
+ // (Multitask: pane-path.js before pane-worker.js, the worker's side of the panes; the gate's sites follow registerSites)
+ if(typeof importScripts==='function')importScripts('megapack.js','market-worker.js','pane-path.js','pane-worker.js');
  // Serialize account writes across origins after the current school registration settles.
  globalThis.ReserveStorage?.serveAccountWrites({ready:()=>ready});
  globalThis.ReserveFeatures.serveWrites({ready:()=>ready});
@@ -387,6 +487,27 @@ globalThis.ReservePagePreferences?.serve();
  chrome.runtime.onInstalled?.addListener(sync);
  chrome.runtime.onStartup?.addListener(sync);
  chrome.permissions?.onRemoved?.addListener(sync);
+ // The first run goes on on the student's own Canvas page (first-run.js, first-run-studio.js). The welcome page leaves a
+ // note on this device; the dashboard finds it and asks here for the studio's drawing and code. Only a trusted Canvas top
+ // frame may ask, only while the note is there, and the three files are put into that one frame.
+ const FIRST_RUN='reserve:first-run';
+ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(message?.type!=='first-run')return;
+  (async()=>{
+   await ready;
+   if(!canvasSender(sender)||!['load','studio'].includes(message.op)||Object.keys(message).some(key=>!['type','op'].includes(key)))throw Error('Invalid first run request.');
+   const target={tabId:sender.tab.id,...(sender.documentId?{documentIds:[sender.documentId]}:{frameIds:[0]})};
+   // ("Make it yours" opens in the same studio, studio-desk.js: asked for when settings open on Home, first run or not)
+   if(message.op==='studio'){
+    await chrome.scripting.executeScript({target,files:['first-run-art.js','first-run-layout.js','studio-kit.js','studio-bench.js','studio-desk.js']});
+    return {ok:true};
+   }
+   if(!(await chrome.storage.local.get(FIRST_RUN))[FIRST_RUN])throw Error('No first run is under way.');
+   await chrome.scripting.executeScript({target,files:['first-run-art.js','first-run-layout.js','first-run-studio.js']});
+   return {ok:true};
+  })().then(reply,error=>reply({ok:false,error:String(error?.message||error)}));
+  return true;
+ });
  // A first install opens the welcome page, where the student sets their school's Canvas address before visiting it.
  chrome.runtime.onInstalled?.addListener(details=>{if(details?.reason==='install')chrome.tabs.create({url:chrome.runtime.getURL('welcome.html')}).catch?.(()=>{});});
  chrome.permissions?.onAdded?.addListener(async added=>{
@@ -395,7 +516,7 @@ globalThis.ReservePagePreferences?.serve();
   for(let i=0;i<5&&!pending;i++){pending=ReserveSite.customSite((await chrome.storage.local.get(PENDING))[PENDING]);if(!pending)await new Promise(r=>setTimeout(r,100));}
   if(!pending||!added?.origins?.includes(pending+'/*'))return;
   const saved=(await chrome.storage.local.get(SITES))[SITES];
-  await chrome.storage.local.set({[SITES]:[...new Set([...(Array.isArray(saved)?saved:[]),pending])]});
+  await chrome.storage.local.set({[SITES]:[...new Set([...(Array.isArray(saved)?saved:[]),pending])],'reserve:school':pending,'reserve:enabled':true});
   await chrome.storage.local.remove(PENDING);
   await resync();
   await chrome.tabs.create({url:pending+'/?reserve=open'});
@@ -418,7 +539,8 @@ globalThis.ReservePagePreferences?.serve();
    }
  });
  async function agentRequest(message,sender){
-  if(!canvasSender(sender)||typeof message.scopeKey!=='string')throw Error('Your AI needs a verified Canvas page outside a quiz.');
+  const asked=sender;if(!canvasSender(sender))sender=await sideDocument(sender);
+  if(!sender||typeof message.scopeKey!=='string')throw Error('Your AI needs a verified Canvas page outside a quiz.');
   const scope=message.scopeKey.split('|').slice(0,2).join('|');if(scope.split('|')[0]!==new URL(sender.url).origin||!/^\d+$/.test(scope.split('|')[1]))throw Error('Invalid Canvas account.');
   if(message.op==='stop'){const task=agentJobs.get(scope);if(task?.tabId===sender.tab.id&&(!message.runId||task.runId===message.runId))stopAgent(scope);return {};}
   if(message.op==='finish'){const task=agentJobs.get(scope);if(task?.runId===message.runId&&task.tabId===sender.tab.id)stopAgent(scope);return {};}
@@ -458,6 +580,7 @@ globalThis.ReservePagePreferences?.serve();
   }
   if(!validId(message.runId))throw Error('Invalid agent run.');
   if(message.op==='begin'){
+   if(message.automatic===true&&sender.side===true)return {skipped:'once-a-tab'};
    const existing=agentJobs.get(scope);if(existing)return {skipped:'running'};
    const consent=await agentConsent(scope),settings=consent.settings,way=settings.way,provider=settings.provider||'chatgpt';
    if(message.automatic===true&&settings.everyDay!==true)return {skipped:'not-chosen'};
@@ -511,7 +634,7 @@ globalThis.ReservePagePreferences?.serve();
   },live=async()=>{
     if(!current())throw Error('Agent run stopped.');
     const tab=await chrome.tabs.get(task.tabId);
-    if(!ReserveSite.supported(tab.url)||agentQuiz(tab.url)||new URL(tab.url).origin!==scope.split('|')[0])throw Error('Canvas page changed.');
+    if(!ReserveSite.supported(tab.url)||agentQuiz(tab.url)||new URL(tab.url).origin!==scope.split('|')[0]||sender.side===true&&!await sideDocument(asked))throw Error('Canvas page changed.');
     await verifyAccount({port:{sender},catalog:{scopeKey:scope}});
     await consent();
   };
@@ -546,11 +669,14 @@ globalThis.ReservePagePreferences?.serve();
        };
      result=await CanvasHarnessWeb.handle(
        {...base,action:'inject',text:message.text,autoSend:true,bringAnswers:true,continue:message.continue===true},
-       sender,
+       webSender(sender),
        {owner:task,signal:task.controller.signal,canShare:current,canRead:current,beforeSend:live});
      if(!['sent','send-uncertain'].includes(result?.status))throw Error(result?.message||'The AI website did not send the message.');
      await live();
-     result=await CanvasHarnessWeb.handle({...base,action:'watch'},sender,{owner:task,signal:task.controller.signal,canShare:current,canRead:current,onProgress:data=>{
+     result=await CanvasHarnessWeb.handle({
+       ...base,
+       action:'watch'
+     },webSender(sender),{owner:task,signal:task.controller.signal,canShare:current,canRead:current,onProgress:data=>{
        if(current())for(const panel of panels)if(sourceFor(panel)?.catalog?.scopeKey.split('|').slice(0,2).join('|')===scope)post(panel,{kind:'agent-progress',data});
      }});
    }
@@ -641,10 +767,12 @@ globalThis.ReservePagePreferences?.serve();
   }
   if(message?.target==='ch-overnight'){
    (async()=>{
-     if(!overnight||!canvasSender(sender)||typeof message.scopeKey!=='string'||message.scopeKey.split('|')[0]!==new URL(sender.url).origin||!/^\d+$/.test(message.scopeKey.split('|')[1]))
+     if(!canvasSender(sender))sender=await sideDocument(sender);
+     if(!overnight||!sender||typeof message.scopeKey!=='string'||message.scopeKey.split('|')[0]!==new URL(sender.url).origin||!/^\d+$/.test(message.scopeKey.split('|')[1]))
        throw Error('Open a verified Canvas page.');
      await requireFeature('ai',sender);
      if(!['visit','write','folder','pdf'].includes(message.op))throw Error('Unsupported prep folder action.');
+     if(sender.side===true&&message.op==='visit'&&message.force!==true)throw Error('The prep folder is looked at once a tab, by its own page.');
      if(message.op==='folder'){await chrome.tabs.create({url:chrome.runtime.getURL('overnight.html')+'#'+encodeURIComponent(message.scopeKey)});return {};}
      const settings=await overnight.status(message.scopeKey);
      if(!settings.enabled||!settings.folder)return {...settings,prepared:false,imported:false,allow:false,needPrepare:false};
@@ -671,9 +799,9 @@ globalThis.ReservePagePreferences?.serve();
   if(message?.target==='ch-play'){
    if(message.op!=='load'){reply({ok:false,error:'Unsupported play operation.'});return;}
    (async()=>{
-    await ready;if(!canvasSender(sender))throw Error('Play tools require a trusted Canvas top frame.');
-    await requireFeature('play',sender);
-    const target=featureTarget(sender);
+    await ready;const from=canvasSender(sender)?sender:await sideDocument(sender);if(!from)throw Error('Play tools require a trusted Canvas top frame.');
+    await requireFeature('play',from);
+    const target=featureTarget(from);
     await chrome.scripting.executeScript({target,world:'ISOLATED',files:['submit-scenes.js','play-art.js','play-space.js','play-physics.js','play-tools.js']});
     await chrome.scripting.insertCSS({target,files:['play-tools.css']});
    })().then(()=>reply({ok:true}),error=>reply({ok:false,error:String(error?.message||error||'The play tools could not load.')}));return true;
@@ -691,14 +819,19 @@ globalThis.ReservePagePreferences?.serve();
    return true;
   }
   if(message?.type!=='ch-ai-pdf')return;
-  ready.then(()=>requireFeature('ai',sender)).then(async()=>{
-   if(!canvasSender(sender)||agentQuiz(sender.url)||!channels.has(sender.tab.id)&&!message.agent){reply({ok:false,error:'An active Canvas context is required.'});return;}
+  const reader=from=>ready.then(()=>requireFeature('ai',from)).then(async()=>{
+   const sender=from,
+     open=sender.side===true?
+       [...sides.values()].some(entry=>entry.port.sender.tab.id===sender.tab.id&&entry.port.sender.documentId===sender.documentId):
+       channels.has(sender.tab?.id);
+   if(!canvasSender(sender)&&sender.side!==true||agentQuiz(sender.url)||!open&&!message.agent){reply({ok:false,error:'An active Canvas context is required.'});return;}
    if(message.agent){
      if(typeof message.scopeKey!=='string'||message.scopeKey.split('|')[0]!==new URL(sender.url).origin||!/^\d+$/.test(message.scopeKey.split('|')[1]))throw Error('Invalid Canvas account.');
      await verifyAccount({port:{sender},catalog:{scopeKey:message.scopeKey}});
    }
    return pdf(message.base64,message.pages).then(result=>reply({ok:true,result}),error=>reply({ok:false,error:error.message}));
-  }).catch(error=>reply({ok:false,error:error.message}));return true;
+  });
+  (canvasSender(sender)?reader(sender):sideDocument(sender).then(side=>reader(side||sender))).catch(error=>reply({ok:false,error:error.message}));return true;
  });
  chrome.tabs?.onRemoved?.addListener(tab=>{
   for(const [scope,task]of agentJobs)if(task.tabId===tab)stopAgent(scope);
@@ -711,5 +844,10 @@ globalThis.ReservePagePreferences?.serve();
     }catch{}
   })();
  });
- globalThis.CanvasHarnessPrepare?.serve({api,pdf,requireFeature,verifyAccount,canvasSender});
+ globalThis.CanvasHarnessPrepare?.serve({api,pdf,requireFeature,verifyAccount,canvasSender,sideDocument,
+  // (a side's panel writes for its side: its source in this tab, while that side still stands on a page AI may read)
+  sidePanel:async(sender,name)=>{
+    const entry=typeof name==='string'&&panelSender(sender)?sides.get(sender.tab.id+'/'+name):null;
+    return entry?sideDocument(entry.port.sender):null;
+  }});
 })();

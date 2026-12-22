@@ -90,7 +90,7 @@ test('This week in Help: the findings under the bar, each with its one action an
  const items=[canvas('801','Unit 4 Test','2026-11-27T17:00:00Z')],s=student(items),f=band({a:aid(ASK)},{planner:s.bridge});await f.view.loaded;
  const row=()=>f.by('ch-band-week')[0];assert.equal(row().hidden,false);
  assert.deepEqual(f.by('ch-band-week-item').map(n=>n.children[0].textContent),['Nothing planned for Unit 4 Test on Friday.']);
- const act=()=>f.all().find(n=>String(n.className).includes('ch-band-week-act'));assert.equal(act().textContent,'Add a session on Thu');
+ const act=()=>f.all().find(n=>String(n.className).includes('ch-band-week-act'));assert.equal(act().textContent,'Add a session on Thu');assert.deepEqual(f.by('ch-band-week-pair').map(n=>n.children.map(b=>b.textContent)),[['Add a session on Thu','Dismiss']],'the two buttons stay together');
  await act().fire('click');await tick();assert.deepEqual(s.data.customTasks.map(t=>t.name),['Study for Unit 4 Test']);assert.equal(s.data.tasks['local-u0'].plannedDate,'2026-11-26');
  f.view.setWeek(s.bridge.findings());assert.deepEqual(f.by('ch-band-week-item').map(n=>n.children[0].textContent),['Added a session on Thu.']);
  await act().fire('click');await tick();assert.deepEqual(s.data.customTasks,[],'Undo');f.view.setWeek(s.bridge.findings());assert.equal(f.by('ch-band-week-item').length,1);
@@ -113,7 +113,7 @@ function page({withHelp=true}={}){
  const ctx=()=>({now:NOW,s:{timeZone:ZONE},local:data.tasks,courses:[course],courseMap:new Map([['101',course]]),items:[test,...sandbox.ReservePersonalWork.normalize(data,[course])],personal:{toolbox:data.toolbox},__plan:null});
  return {UI:sandbox.ReservePlannerUI,h,data,ctx};
 }
-// (4.2.13: no advice stands on the page: the calendar's heading has one quiet button "Your week" with the count of its
+// (no advice stands on the page: the calendar's heading has one quiet button "Your week" with the count of its
 // findings; its card lists them, each with its one action and its Dismiss; the line that says it was done stands in the card)
 test('This week on the Planner: the findings behind one button with their count, each with its drawn action and Dismiss; without help-plan.js no button',()=>{
  const {UI,h,ctx}=page(),html=UI.render(ctx(),h,{});

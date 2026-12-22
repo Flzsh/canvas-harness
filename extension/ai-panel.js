@@ -10,6 +10,11 @@
   }
 })(globalThis, function () {
   'use strict';
+  // The Canvas page this panel stands in: each school has its own address, and the browser names it here. '' where it does not
+  // (Firefox): the ask then goes to whatever page holds the panel (it carries nothing), and the answer counts from that window only.
+  const pageOrigin = env => {
+    try { const at = String(env.location.ancestorOrigins?.[0] || ''); return at.startsWith('https://') ? at : ''; } catch { return ''; }
+  };
   const CONTEXT_LIMIT = 500000, PROMPT_LIMIT = 20000, PDF_LIMIT = 2 * 1024 * 1024;
   const STUDY_LEVEL = 'high school';
   const StudyKind = globalThis.CanvasHarnessStudyKind || (typeof module === 'object' && module.exports ? require('./study-kind.js') : null);
@@ -44,6 +49,18 @@
   const array = value => Array.isArray(value) ? value : [];
   const agentCatalog=catalog=>
     Boolean(catalog?.agent&&typeof catalog.agent==='object'&&!array(catalog.sources).some(source=>String(source?.id).startsWith('pdf-page:'))&&string(catalog.scopeKey).split('|')[2]!=='pdf-page');
+  // The colours of the theme the tool stands in (ai-source.js pageLook), when the tool sent readable ones; else the two looks
+  // of this page's own. A dark paper takes the dark look's drawings.
+  const LOOK=['paper','surface','soft','ink','muted','line','accent'];
+  const light=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+  const apart=(a,b)=>{const [x,y]=[light(a),light(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);};
+  function wearLook(page,catalog){
+    const look=catalog?.look,on=!!look&&LOOK.every(name=>/^#[0-9a-f]{6}$/i.test(look[name]))&&apart(look.ink,look.paper)>=4.5&&apart(look.ink,look.surface)>=4.5;
+    page.dataset.theme=(on?light(look.paper)<.2:catalog?.theme==='dark')?'dark':'light';
+    if(!page.style?.setProperty)return;
+    const worn=on?{...Object.fromEntries(LOOK.map(name=>['--'+name,look[name]])),'--accent-ink':apart(look.accent,'#FFFFFF')>=apart(look.accent,'#141413')?'#FFFFFF':'#141413','--hs-ink':look.ink}:{};
+    for(const name of [...LOOK.map(name=>'--'+name),'--accent-ink','--hs-ink'])if(worn[name])page.style.setProperty(name,worn[name]);else page.style.removeProperty(name);
+  }
   const agentSettings=catalog=>({on:true,way:'web',grades:false,everyDay:false,dailyCap:3,wishes:'',...catalog?.agent?.settings});
   const agentText=value=>
     value==null?'':typeof value==='string'?value:typeof value==='object'?string(value.status)||string(value.message)||string(value.text)||JSON.stringify(value):String(value);
@@ -58,6 +75,16 @@
     let port = null, portListeners = null, closed = false, available = false, failure = '', reconnectTimer = null, reconnectDelay = 250;
     const production = Boolean(env.chrome?.runtime?.id);
     let preview = false;
+    // In a side of Split this panel's page is that side, not the tab's own: the panel asks it for the name of its line to
+    // the worker (ai-source.js), and holds what it asks until the name is here rather than speak on the tab's line.
+    const inSide = (() => { try { return production && !!env.parent && !!env.top && env.parent !== env && env.parent !== env.top; } catch { return false; } })();
+    const page = inSide ? pageOrigin(env) : '';
+    const fromPage = event => event.source === env.parent && (page ? event.origin === page : String(event.origin).startsWith('https://'));
+    let side = '', early = [];
+    const onSide = event => {
+      if (closed || side || !fromPage(event) || event.data?.type !== 'ch-ai-side' || !/^[A-Za-z0-9_-]{22,64}$/.test(String(event.data.name || ''))) return;
+      side = env.CanvasHarnessSideName = event.data.name; connect();
+    };
     try { const url = new URL(env.location.origin); preview = !production && url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname); } catch {}
     function settle(id, error, value) {
       const item = pending.get(id); if (!item) return;
@@ -66,6 +93,7 @@
     }
     function cancel(id) {
       if (!pending.has(id) || closed || !available) return;
+      if (early.some(request => request.id === id)) { early = early.filter(request => request.id !== id); return; }
       const request = {id: env.crypto.randomUUID(), action: 'cancel', requestId: id};
       try {
         if (production) port?.postMessage(request);
@@ -104,13 +132,15 @@
     function connect() {
       if (closed || port) return;
       try {
-        const next = env.chrome.runtime.connect({name: 'ch-ai-panel'});
+        const next = env.chrome.runtime.connect({name: side ? 'ch-ai-panel/' + side : 'ch-ai-panel'});
         port = next; available = true; failure = '';
         const onMessage = message => { if (port === next && !closed) { reconnectDelay = 250; receive(message); } };
         const onDisconnect = () => { void env.chrome.runtime.lastError; if (port === next) disconnected(); };
         portListeners = {onMessage, onDisconnect};
         next.onMessage.addListener(onMessage); next.onDisconnect.addListener(onDisconnect);
-        callbacks.connect?.();
+        // (what was asked before the side gave its name goes now; the panel's own start is among it)
+        const held = early; early = []; for (const request of held) next.postMessage(request);
+        if (!held.length) callbacks.connect?.();
       } catch (error) {
         available = false; failure = errorText(error); callbacks.disconnect?.('Connection unavailable. Your draft is preserved. Reconnecting…'); scheduleReconnect();
       }
@@ -119,7 +149,9 @@
       if (event.source === env.parent && event.origin === env.location.origin && event.data?.type === 'ch-ai-reply') receive(event.data.reply);
     };
     try {
-      if (production) {
+      if (inSide) {
+        available = true; env.addEventListener('message', onSide); env.parent.postMessage({type: 'ch-ai-side-ask'}, page || '*');
+      } else if (production) {
         connect();
       } else if (preview) { env.addEventListener('message', onWindowMessage); available = true; }
       else failure = 'Open this panel from the Canvas Harness extension. Its connection is unavailable here.';
@@ -136,7 +168,8 @@
           const item = {resolve, reject, onDelta: options.onDelta, onProgress:options.onProgress, timeout}; pending.set(id, item); arm(id, item);
           const request = {...data, id, action};
           try {
-            if (production) port.postMessage(request);
+            if (inSide && !side) early.push(request);
+            else if (production) port.postMessage(request);
             else env.parent.postMessage({type: 'ch-ai-request', request}, env.location.origin);
           } catch (error) { settle(id, error); }
         });
@@ -153,6 +186,7 @@
           try { port.disconnect(); } catch {}
         }
         if (preview) env.removeEventListener('message', onWindowMessage);
+        if (inSide) env.removeEventListener('message', onSide);
       }
     };
   }
@@ -201,9 +235,7 @@
       if(['web','api','overnight'].includes(result.settings.way))state.way=result.settings.way;
     }
     async function agentRequest(op,data={}){
-      return unwrap(await transport.request('agent',{op,...data},op==='run'?{timeout:30*60*1000+5000,onProgress:progress=>{
-        if(alive()&&typeof progress?.message==='string'){state.notice=progress.message;changed();}
-      }}:{}));
+      return unwrap(await transport.request('agent',{op,...data},{}));
     }
     async function persistAgentWay(way,alive){
       if(!agentCatalog(state.catalog))return true;
@@ -238,6 +270,11 @@
           return true;
         }finally{if(agentRequestId===task.id)agentRequestId='';}
       });
+    }
+    async function helpAccess(){
+      if(dead||!state.engineHelpAction)return false;
+      try{await transport.request('help-access');return true;}
+      catch(error){if(!dead){state.error=errorText(error);changed();}return false;}
     }
     async function stopAgent(){
       if(dead||!agentCatalog(state.catalog)||state.busy==='Stopping your AI')return false;
@@ -904,6 +941,7 @@
         state.currentAidKey='';
       }
       else if(!catalog.engineHelp&&state.engineHelpStatus){state.engineHelpStatus='';}
+      state.engineHelpAction=catalog.engineHelp?.action==='Allow access'?'Allow access':'';
       const request=catalog.openAid,requestId=request&&typeof request.id==='string'&&typeof request.key==='string'?catalog.scopeKey+'|'+request.id:'';
       const openRequest=requestId&&requestId!==aidRequestId?request:null;if(openRequest)aidRequestId=requestId;
       if(newQuestion&&question.fromBand)bandQuestion={id:question.id,text:state.draft};else if(bandQuestion&&question?.id!==bandQuestion.id)bandQuestion=null;
@@ -1171,6 +1209,7 @@
       feedbackSources,
       notesAvailable,
       stopAgent,
+      helpAccess,
       setAgentSettings,
       undoAgent:(runId,actionId)=>agentCommand('undo',{runId,...(actionId===undefined?{}:{actionId})}),
       answerAgent:(runId,actionId,value)=>agentCommand('answer',{runId,actionId,value}),
@@ -1716,7 +1755,7 @@
         }));
       });
       for(const button of savedButtons)button.disabled=busy;
-      document.documentElement.dataset.theme=catalog?.theme==='dark'?'dark':'light';
+      wearLook(document.documentElement,catalog);
       document.documentElement.dataset.motion=['off','reduced','none','still'].includes(catalog?.motion)?'off':'standard';
       byId('close').hidden=!!env.parent&&env.parent!==env&&!!catalog&&string(catalog.scopeKey).split('|')[2]!=='pdf-page';
       byId('demo-label').hidden=!state.demo;
@@ -1816,7 +1855,7 @@
         }
       });
       byId('accept-issues').checked=Boolean(context&&state.reviewAccepted===context.fingerprint);byId('accept-issues').disabled=busy;
-      byId('notice').textContent=state.busy||state.notice;byId('notice').hidden=!(state.busy||state.notice);
+      byId('notice').textContent=state.busy||state.notice;byId('notice').hidden=!(state.busy||state.notice);byId('notice-action').hidden=!state.engineHelpAction||!!state.busy;
       byId('error').textContent=state.error;byId('error').hidden=!state.error;
       renderComposer(state);
       for(const id of ['preview','composer-attach','copy','copy-fallback'])byId(id).disabled=busy;
@@ -1827,7 +1866,7 @@
       if(document.hasFocus?.()!==false)byId('send').focus();
     },env});
     const click=(id,action)=>byId(id).addEventListener('click',action);
-    click('ch-agent-stop',()=>controller.stopAgent());
+    click('notice-action',()=>controller.helpAccess());click('ch-agent-stop',()=>controller.stopAgent());
     byId('ch-agent-on').addEventListener('change',e=>controller.setAgentSettings({on:e.target.checked===true}));
     byId('ch-agent-everyday').addEventListener('change',e=>controller.setAgentSettings({everyDay:e.target.checked===true}));
     byId('ch-agent-grades').addEventListener('change',e=>controller.setAgentSettings({grades:e.target.checked===true}));

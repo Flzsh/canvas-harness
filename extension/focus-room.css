@@ -127,7 +127,10 @@
 .fr-room .fr-task-text strong { font:650 calc(21px * var(--k))/1.16 var(--rd-display,Georgia,serif);color:var(--c-tagink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
 .fr-room .fr-task-text small { font:500 calc(13px * var(--k))/1.3 var(--rd-ui-font,"Segoe UI",system-ui);color:var(--c-tagmeta);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
 /* the course and the due time each stay whole: a line breaks between them, never inside "10:59 PM" */
-:where(.fr-room,.fr-mod) .fr-task-text small > span { white-space:nowrap; }
+:where(.fr-room,.fr-mod) .fr-task-text small > span { display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap; }
+/* the tag is the button that opens the list of work due (focus-room.js dueMarkup): a button that keeps the tag's look */
+.fr-room .fr-task,.fr-mod .fr-mod-tag { -webkit-appearance:none;appearance:none;border:0;padding:0;background:none;font:inherit;text-align:left;cursor:pointer; }
+.rd.rd.rd.rd.rd .fr-room .fr-task,.rd.rd.rd.rd.rd .fr-mod .fr-mod-tag { color:var(--c-tagink); }
 .fr-room .fr-notebook,.fr-mod .fr-notebook { --c-course:var(--fr-course,#9CCB8E); }
 /* below the tag's left half: clear of its drawn edge and of the sun's dotted arc, which passes under its right half */
 .fr-room .fr-paused { position:absolute;left:22%;right:auto;bottom:calc(-34px * var(--k));z-index:2;display:flex;align-items:center;gap:4px;opacity:0;rotate:-5deg;pointer-events:none; }

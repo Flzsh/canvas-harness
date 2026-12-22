@@ -1,5 +1,5 @@
 'use strict';
-// Job biscuit-42: print what Biscuit answers for lines given on the command line (one per argument), for label design
+// biscuit-42: print what Biscuit answers for lines given on the command line (one per argument), for label design
 // and finding causes. WORLD=tests/biscuit-42/world-c.cjs picks the other invented student; TREE= another build.
 const path = require('node:path');
 const E = require('../../scripts/biscuit-42-eval.cjs');

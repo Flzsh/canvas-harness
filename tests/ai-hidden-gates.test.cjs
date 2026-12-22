@@ -1,6 +1,6 @@
 'use strict';
 // AI help hidden (the default every store student gets): the worker routes the existing lock tests do not reach.
-// Stability check 2026-11-14: every operation of the AI engine, and the Send authorization a chat page asks for,
+// Stability check: every operation of the AI engine, and the Send authorization a chat page asks for,
 // answer "off" while AI help is locked, and none of them reaches the engine.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const F=require('../extension/features.js'),Unlocked=require('./ai-unlocked.cjs');

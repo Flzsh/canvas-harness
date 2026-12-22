@@ -132,8 +132,8 @@ test('Tools → AI keeps the choice changeable as Prepare every day',async t=>{
  assert.match(read('extension/ai-panel.html'),/<input id="ch-agent-everyday" class="ch-agent-input" type="checkbox">Prepare every day<\/label>/);
 });
 
-// 2026-11-22: "when I turn it off from widget it should not be enabled and should not send request, and I should have the
-// option for manual request instead of automatically requesting". The widget switch is Edit Home's Help card (showHelp).
+// Help switched off from its widget is not enabled and sends no request; the student can still ask by hand instead of
+// it asking on its own. The widget switch is Edit Home's Help card (showHelp).
 test('Help switched off in Edit Home: a Canvas visit sends nothing even after Every day; a press is still the student\'s own; on again it starts',async t=>{
  const store=await account(),{c,sent}=client(store);t.after(()=>{c.destroy();store.destroy();});
  await c.settings({everyDay:true});await c.visit();

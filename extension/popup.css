@@ -1,47 +1,188 @@
 /*! @preserve Canvas Harness original creator: Flzsh. Project: org.flzsh.canvas-harness. */
 @font-face{font-family:Literata;src:url("fonts/literata-latin.woff2") format("woff2");font-weight:200 900;font-display:swap}
-*{box-sizing:border-box}body{width:330px;margin:0;padding:18px 18px 14px;background:#FAF9F5;color:#141413;font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer;color:inherit}button:disabled,input:disabled,select:disabled{cursor:wait;opacity:.55}[hidden]{display:none!important}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #A9522F;outline-offset:4px}button{border:0}button,a,input,select{-webkit-tap-highlight-color:transparent}header{display:flex;align-items:center;gap:8px}header img{flex:none}h1{margin:0;font:560 16px/1.15 Literata,Georgia,serif;letter-spacing:-.025em}.brand{flex:1}.version{font-size:10px;color:#73726C;margin-top:3px}.switch{display:flex;align-items:center;gap:6px;position:relative;font-size:11px;white-space:nowrap}.switch input{position:absolute;right:0;width:32px;height:20px;margin:0;opacity:0;cursor:pointer}.switch-track{width:32px;height:20px;border-radius:12px;background:#D3D0C6;box-shadow:inset 0 0 0 1.2px #A8A59C;pointer-events:none;transition:background .16s}.switch-track:after{content:"";position:absolute;right:15px;top:3px;width:14px;height:14px;border-radius:50%;background:#FFFDF6;transition:transform .16s}.switch input:checked+.switch-track{background:#A9522F;box-shadow:inset 0 0 0 1.2px #7E3B20}.switch input:checked+.switch-track:after{transform:translateX(12px)}.switch input:focus-visible+.switch-track{outline:2px solid #A9522F;outline-offset:4px}
-.drawn{position:relative}.drawn:after{content:"";position:absolute;inset:-3px;border:14px solid transparent;pointer-events:none;background:var(--line,#2B2A27);-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' d='M17 6.2C30 5.4 46 6.8 60 5.8C66 5.4 71 6.2 74.6 6C81.4 5.8 84.6 9.6 84.4 16.4C84.8 30 84 46 84.6 60C84.9 66 84.4 71 84.6 74C84.6 80.8 80.6 84.6 74 84.4C60 84.9 44 83.9 30 84.6C24 84.9 19 84.4 16 84.6C9.4 84.6 5.6 80.6 5.8 74C5.3 60 6.3 44 5.5 30C5.3 24 5.9 19 5.6 16.4C5.8 9.8 10 6.4 17 6.2Z'/%3E%3C/svg%3E") 28 28 28 28 stretch}
-.open{width:100%;margin:17px 0 15px;display:flex;align-items:center;gap:10px;padding:13px 12px;background:#A9522F;color:#FFFDF6;border-radius:12px;text-align:left;--line:#6E3119}.open:hover{background:#984727}.open svg{width:36px;height:36px;flex:none}.open b{font:600 14px Literata,Georgia,serif}.open small{display:block;opacity:.85;font-size:11px;margin-top:2px}.rows{border-radius:12px;background:#FFFDF8;--line:#C9C5BA;padding:2px 0}.setting-row{display:flex;width:100%;align-items:center;gap:11px;padding:11px 14px;background:transparent;text-align:left;border-top:1px dashed #E2DED3}.setting-row:first-child{border-top:0}.setting-row:hover{background:#F2EFE6}.setting-row svg{width:30px;height:24px;flex:none}.setting-row>span{flex:1}.setting-row b{display:block;font-size:13px;font-weight:600}.setting-row small{display:block;font-size:12px;color:#73726C}.setting-row i{font-style:normal;font-size:18px;color:#A8A59C}footer{margin-top:14px;font-size:10.5px;color:#73726C}footer>div{display:flex;justify-content:space-between;margin-top:7px}a,.text-button{color:#A9522F;text-decoration:underline;text-underline-offset:3px}.text-button{display:inline;padding:0;background:none;font-size:inherit}footer .text-button{color:#73726C}.school{margin-top:14px;padding:8px 10px;display:flex;gap:5px;align-items:center;background:#F2EFE6;border-radius:10px;font-size:10.5px;--line:#C9C5BA}.school b{font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}.school .text-button{flex:none}.school-url{display:block;margin-top:12px;font-size:11px}.address-field{display:flex;gap:6px;margin-top:5px}.address-field input{width:0;flex:1;border:1px solid #C9C5BA;border-radius:7px;background:#FFFDF8;padding:7px;font-size:11px}.address-field button{padding:6px 10px;background:#A9522F;color:#FFFDF6;border-radius:7px}.hint{font-size:10.5px;color:#73726C;margin:6px 0}.sites{list-style:none;margin:6px 0;padding:0}.sites li{display:flex;gap:8px;justify-content:space-between;align-items:center;font-size:11px;padding:5px 0;border-top:1px dashed #E2DED3}.sites li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sites button{font-size:10px;color:#A9522F;background:none;padding:4px}
-.detail-header{display:flex;gap:8px;align-items:center;margin-bottom:22px}.detail-header button{font:26px/1 system-ui;background:none;color:#73726C;padding:0 7px 4px 0}.detail-header h2{margin:0;font:560 18px Literata,Georgia,serif;outline:none}#detail-view{min-height:362px}fieldset{border:0;padding:0;margin:0 0 24px}legend{padding:0;margin-bottom:10px;font-weight:600}.segments{display:flex;gap:8px}.segments label{position:relative;flex:1}.segments input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.segments span{display:block;padding:12px 8px;text-align:center;background:#FFFDF8;border:1px solid #C9C5BA;border-radius:10px}.segments input:checked+span{border-color:#A9522F;background:#F7EADF;color:#A9522F}.segments input:focus-visible+span{outline:2px solid #A9522F;outline-offset:4px}.range-control{display:flex;flex-wrap:wrap;justify-content:space-between;margin:0 0 25px;font-size:12px}.range-control output{color:#73726C}.range-control input{width:100%;margin:12px 0 0;accent-color:#A9522F}.choice{display:flex;width:100%;gap:14px;align-items:center;padding:9px 12px;background:#FFFDF8;margin-bottom:12px;border-radius:12px;text-align:left;--line:#C9C5BA}.choice[aria-pressed=true]{background:#F7EADF;--line:#A9522F}.choice svg{width:70px;height:46px;flex:none}.choice b{font-size:12px;font-weight:600}.choice .outline{fill:none;stroke:#5E5D59;stroke-width:1.4}.choice .wash{fill:#E7C9B6;stroke:#A9522F;stroke-width:1.4}.current{display:none;position:absolute;right:10px;top:6px;font-size:9px;color:#A9522F}.choice[aria-pressed=true] .current{display:block}.pony-panel{text-align:center;padding:24px 0}.pony-panel .pet{--pet-size:110px;margin:0 auto;display:block}.pony-panel h3{font:560 22px Literata,Georgia,serif;margin:18px 0}.pony-panel .switch{justify-content:center;font-size:13px;margin:0 auto;width:max-content}.native-appearance label{display:flex;justify-content:space-between;align-items:center;margin:0 0 18px;font-size:12px}.native-appearance select{width:155px;padding:9px;border:1px solid #C9C5BA;border-radius:8px;background:#FFFDF8;color:#141413;font-size:12px}#status{position:fixed;z-index:5;bottom:10px;left:12px;right:12px;padding:10px 12px;margin:0;background:#FFFDF8;color:#3D3D3A;box-shadow:0 2px 14px #14141320;border:1px solid #C9C5BA;border-radius:10px;font-size:11px}#status.error{border-color:#A9522F;color:#8C4226}
+/* The toolbar popup as a page of the sketchbook, in the dashboard's own hand: its cards wear the Home card frame (the
+   pen line masked over the accent mixed with ink), its buttons the dashboard's drawn button, its focus the house ring.
+   Flat washes only: no shadows; the dashboard ticket alone keeps a wash set off its outline. The house declarations are
+   copied here (the popup does not load refresh.css or widgets.css) and tests/popup-house-hand.test.cjs holds them equal.
+   Colours are tokens so the chosen Dark (html[data-theme=dark]) is one block. */
+:root{--paper:#FAF9F5;--sheet:#FFFDF8;--ink:#141413;--pen:#2B2A27;--muted:#5E5D59;--rule:#C9C5BA;--clay:#A9522F;--clay-ink:#8C4226;--on:#C96442;--mark:#C96442;
+ --wash:color-mix(in srgb,#A9522F 13%,#FFFDF8);--kraft:color-mix(in srgb,#D4A27F 38%,#FFFDF8);--kraft-ink:color-mix(in srgb,#6B4A2E 72%,#141413);--gold:#E2B65A;
+ --accent:#A9522F;--rd-ink:#141413;--surface:#FFFFFF;--soft:color-mix(in srgb,var(--accent) 8%,var(--surface));
+ --frame-ink:color-mix(in srgb,var(--accent) 70%,var(--rd-ink));
+ --frame-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E");
+ --rd-pen-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%232B2A27' stroke-width='3.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E");
+ --r:9px 8px 10px 8px/8px 10px 8px 9px;
+ --pencil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.2C20 1.2 38 2.9 56 2S86 1.4 99 2.3' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+ --arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='M1.4 6.3c3.6-.4 7.6-.3 11.6-.1M9.2 2.2c1.6 1.4 3 2.7 4.1 4-1.2 1.3-2.6 2.6-4.2 3.8' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='M14.6 6.1c-3.6.4-7.6.3-11.6.1M6.8 2.2C5.2 3.6 3.8 4.9 2.7 6.2c1.2 1.3 2.6 2.6 4.2 3.8' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --i-reset:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.9 8.7c-.3 2.6-2.4 4.5-5 4.5-2.8 0-5-2.3-5-5.1s2.3-5 5.1-5c1.6 0 3 .7 3.9 1.9M12.1 1.9l-.3 3.3-3.2-.4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --i-bin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.9 4.5c3.4-.2 6.8-.2 10.2 0M6.1 4.3c0-1.2.8-1.9 1.9-1.9s1.9.7 1.9 1.9M4.2 4.8l.8 8c.1.7.6 1.1 1.3 1.1h3.4c.7 0 1.2-.4 1.3-1.1l.8-8M6.8 7.2l.2 4.2M9.3 7.2l-.2 4.2' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --i-stall:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.3 6.4l1.5-3.7c2.8-.1 5.7-.1 8.5 0l1.4 3.7c0 1-.8 1.7-1.8 1.7-.9 0-1.7-.7-1.7-1.7 0 1-.8 1.7-1.7 1.7S6.7 7.4 6.7 6.4c0 1-.8 1.7-1.7 1.7-1 0-1.8-.7-1.8-1.7zM3.6 8.4c0 1.6 0 3.3.1 4.9 2.9.1 5.8.1 8.7 0 0-1.6.1-3.3 0-4.9M6.6 13.2c0-1 0-2 .1-3h2.7c0 1 .1 2 0 3' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --i-brush:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10.5 2.7c.8-.8 2-.9 2.7-.2.7.7.6 1.9-.2 2.7L8.3 9.9 6.1 7.8zM5.7 8.5c-1.5-.1-2.6.9-2.7 2.4-.1 1-.6 1.8-1.5 2.4 2.1.6 4.6.2 5.6-1.4.6-.9.6-1.9.4-2.5' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --i-star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2.3l1.3 3.2 3.4.3-2.6 2.2.8 3.4L8 9.6l-2.9 1.8.8-3.4-2.6-2.2 3.4-.3zM2.1 2.6l.9.9M13.5 12.9l.9.9M2.4 13.6l1-.6' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-theme=dark]{color-scheme:dark;--paper:#222320;--sheet:#2C2E29;--ink:#E4DCC8;--pen:#D2C8B2;--muted:#B1AD9F;--rule:#54564C;--clay:#E2A785;--clay-ink:#EDB898;--on:#C96442;--mark:#D97757;
+ --wash:#3A2E27;--kraft:color-mix(in srgb,#D4A27F 22%,#2C2E29);--kraft-ink:color-mix(in srgb,#E8C9A6 80%,#D2C8B2);--gold:#B98C3A;--pa-ink:#D2C8B2;--pet-ink:#D2C8B2;
+ --accent:#E08A6A;--rd-ink:#F5F4EE;--surface:#262624;--soft:color-mix(in srgb,var(--accent) 14%,var(--surface));
+ --rd-pen-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23D2C8B2' stroke-width='3.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E")}
+*{box-sizing:border-box}
+body{width:330px;margin:0;padding:14px 18px 9px;background:var(--paper);color:var(--ink);font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;color:inherit;border:0}button:disabled,input:disabled,select:disabled{cursor:wait;opacity:.55}[hidden]{display:none!important}
+button,a,input,select{-webkit-tap-highlight-color:transparent}
+/* the house focus ring: brand clay, immediate (refresh.css's .rd button:focus-visible) */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mark);outline-offset:2px;transition-property:none}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
-/* drawn row icons, the little Biscuit, the menu-bar layout pictures */
-.setting-row>svg{width:30px;height:30px}.setting-row>span.row-pet{flex:0 0 30px;display:block;width:30px;height:30px;margin:0;position:relative;overflow:visible}.row-pet>svg{position:absolute;left:-4px;top:-3px;width:38px!important;height:36px!important}.row-pet.is-off{opacity:.45;filter:grayscale(.6)}
+/* the Home card frame: the pen line as a mask over the accent mixed with ink (widgets.css, data-panel-frame=pen) */
+.drawn{position:relative}
+/* the pen line runs 3.5px inside its box, so a card's paper and a chosen card's wash end there: no colour outside the line */
+.rows.drawn,.choice.drawn{border:4px solid transparent;border-radius:17px;background-clip:padding-box}.rows.drawn::after,.choice.drawn::after{inset:-4px}
+.drawn::after,#status::after{content:"";position:absolute;inset:0;border:18px solid transparent;border-radius:0;pointer-events:none;background:var(--frame-ink);-webkit-mask-box-image:var(--frame-mask) 30 30 30 30 stretch}
+
+/* the dashboard's drawn button (refresh.css, .rd .rd-workspace .rd-button): the pen line round a plain fill */
+#addons-retry,#back,.segments span,.ap-market-open{border:2px solid transparent;border-image:var(--rd-pen-line) 30 / 11px / 0 stretch;border-radius:9px;background-clip:padding-box;box-shadow:none}
+#addons-retry,#back,.segments span{background-color:var(--surface);transition:scale 260ms cubic-bezier(.2,.65,.3,1),background-color 140ms cubic-bezier(.25,.1,.25,1)}
+#addons-retry:hover,#back:hover,.segments label:hover span{background-color:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+#addons-retry:active,#back:active,.segments label:active span,.ap-market-open:active{scale:.97;transition-duration:90ms,140ms}
+
+/* header: the mark, the name in the display serif, the build on a kraft tag, the house switch */
+header{display:flex;align-items:center;gap:8px;min-height:34px}header img{flex:none;width:30px;height:30px}
+.brand{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+h1{margin:0;font:620 18px/1.1 Literata,Georgia,serif;letter-spacing:-.02em}
+.version{position:relative;flex:none;padding:1px 7px 1px 13px;border-radius:3px 6px 4px 7px;background:var(--kraft);color:var(--kraft-ink);font:650 10px/16px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;white-space:nowrap;transform:rotate(-1.6deg)}
+.version::before{content:"";position:absolute;left:5px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 1px var(--kraft-ink)}
+.switch{display:flex;align-items:center;gap:6px;position:relative;font-size:11px;font-weight:600;white-space:nowrap}
+.switch input{position:absolute;right:0;top:50%;width:38px;height:22px;margin:-11px 0 0;opacity:0;cursor:pointer;z-index:1}
+.switch-track{display:block;flex:none;width:38px;height:22px;pointer-events:none}.switch-track svg{display:block;width:38px;height:22px;overflow:visible}
+.sw-wash{fill:color-mix(in srgb,var(--ink) 12%,var(--sheet));transition:fill .18s}.sw-line{fill:none;stroke:var(--pen);stroke-width:1.3}
+.sw-knob{transition:transform .22s cubic-bezier(.3,1.3,.5,1)}.sw-knob path{fill:var(--sheet);stroke:var(--pen);stroke-width:1.3}.sw-knob .sw-glint{fill:none;stroke-width:.8;opacity:.6}
+.switch input:checked+.switch-track .sw-wash{fill:var(--on)}.switch input:checked+.switch-track .sw-knob{transform:translateX(17px)}
+.switch input:focus-visible+.switch-track{outline:2px solid var(--mark);outline-offset:2px;border-radius:12px}
+
+/* the band: the look in use (a scene's own picture, a theme's banner) or the house drawing, on the paper as Home's
+   banner is, with a pencil line under it; the house drawing starts and ends in a gap between its things */
+.band{position:relative;height:60px;margin:12px 0 0}
+.band::after{content:"";position:absolute;left:2px;right:2px;bottom:-8px;height:3px;background:var(--rule);-webkit-mask:var(--pencil) center/100% 100% no-repeat;mask:var(--pencil) center/100% 100% no-repeat}
+.band-art{position:absolute;inset:0;overflow:hidden;border-radius:var(--r)}
+.band-art>svg,.band-art>img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.band-art>img{object-fit:cover;object-position:78% 58%;opacity:0;transition:opacity .16s}.band-art>img[data-in]{opacity:1}
+.band:not([data-look=house]) .band-house{visibility:hidden}
+html[data-theme=dark] .band-house [stroke="#141413"]{stroke:#D2C8B2}html[data-theme=dark] .band-house [fill="#141413"]{fill:#D2C8B2}
+html[data-theme=dark] .band-house [fill="#FFFFFF" i],html[data-theme=dark] .band-house .art-head{fill:#2C2B28}html[data-theme=dark] .band-house .art-wash{opacity:.7}
+
+/* the dashboard ticket: the one call to action, so the one wash set off its frame; the gauge as the stub, a
+   perforation, a drawn arrow */
+.open{isolation:isolate;width:100%;margin:18px 0 12px;display:flex;align-items:center;gap:0;min-height:52px;padding:7px 14px 7px 11px;background:transparent;color:var(--ink);border-radius:var(--r);text-align:left;transition:transform .16s}
+.open::before{content:"";position:absolute;inset:3px;z-index:-1;border-radius:var(--r);background:var(--kraft);transform:translate(3px,3px);transition:transform .16s,background .16s}
+.open:hover{transform:translateY(-1px)}.open:hover::before{transform:translate(4px,4px)}.open:active::before{background:color-mix(in srgb,var(--kraft) 82%,var(--clay))}
+.open svg{flex:none;width:36px;height:36px}.open svg path[stroke]{stroke:var(--pen)}
+.open span{position:relative;flex:1;min-width:0;margin-left:11px;padding:4px 28px 4px 13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 40'%3E%3Cpath d='M1.4 1.5v4.2M1.6 9.6v4.2M1.4 17.7v4.2M1.6 25.8v4.2M1.4 33.9v4.2' fill='none' stroke='%232B2A27' stroke-opacity='.55' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") left center/3px 36px no-repeat}
+html[data-theme=dark] .open span{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 40'%3E%3Cpath d='M1.4 1.5v4.2M1.6 9.6v4.2M1.4 17.7v4.2M1.6 25.8v4.2M1.4 33.9v4.2' fill='none' stroke='%23D2C8B2' stroke-opacity='.6' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E")}
+.open span::after{content:"";position:absolute;right:0;top:50%;width:18px;height:14px;margin-top:-7px;background:var(--pen);-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat;transition:transform .16s}.open:hover span::after{transform:translateX(2px)}
+.open b{display:block;font:620 15px/1.25 Literata,Georgia,serif;letter-spacing:-.01em}.open small{display:none}
+
+/* the settings sheet: one card in the Home frame, pencil lines between rows, a clay wash under the row in hand */
+.rows{position:relative;padding:0;background-color:var(--sheet)}
+.setting-row{position:relative;isolation:isolate;display:flex;width:100%;min-height:45px;align-items:center;gap:11px;padding:5px 10px 5px 9px;background:transparent;text-align:left}
+.setting-row+.setting-row::before{content:"";position:absolute;left:9px;right:9px;top:-1.5px;height:3px;background:var(--rule);-webkit-mask:var(--pencil) center/100% 100% no-repeat;mask:var(--pencil) center/100% 100% no-repeat}
+.setting-row::after{content:"";position:absolute;inset:4px 4px 4px 3px;z-index:-1;border-radius:5px 7px 6px 8px/7px 5px 8px 6px;background:var(--wash);opacity:0;transform:translate(2px,2px);transition:opacity .14s,transform .16s}
+.setting-row:hover::after,.setting-row:focus-visible::after{opacity:1;transform:translate(1px,1px)}
+.setting-row:focus-visible{outline-offset:-4px;border-radius:10px}
+.setting-row>svg{flex:none;width:30px;height:30px}.setting-row>span{flex:1;min-width:0}
+.setting-row b{display:block;font:620 14px/1.25 Literata,Georgia,serif;letter-spacing:-.005em;color:var(--ink)}
+.setting-row small{display:block;margin-top:1px;font-size:11.5px;line-height:1.35;color:var(--muted);overflow-wrap:break-word}
+.setting-row.pi-i>i{flex:none;width:16px;height:12px;font-size:0;color:transparent;background:var(--muted);-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat;transition:transform .16s,background .16s}
+.setting-row.pi-i:hover>i,.setting-row.pi-i:focus-visible>i{transform:translateX(2px);background:var(--pen)}
+.setting-row>span.row-pet{flex:0 0 30px;display:block;width:30px;height:30px;margin:0;position:relative;overflow:visible}.row-pet>svg{position:absolute;left:-4px;top:-3px;width:38px!important;height:36px!important}.row-pet.is-off{opacity:.45;filter:grayscale(.6)}
+#canvas-access{margin-top:15px}
+
+footer{position:relative;display:flex;justify-content:space-between;align-items:center;margin-top:11px;padding-top:7px;font-size:11px;color:var(--muted)}
+footer::before{content:"";position:absolute;left:2px;right:2px;top:0;height:3px;background:var(--rule);-webkit-mask:var(--pencil) center/100% 100% no-repeat;mask:var(--pencil) center/100% 100% no-repeat}
+a,.text-button{color:var(--clay);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.text-button{display:inline;padding:0;background:none;font-size:inherit}footer a,footer .text-button{display:inline-flex;align-items:center;min-height:24px;padding:0 2px;font-weight:600}footer a,footer .text-button{color:var(--muted)}
+
+/* the drawn button a page offers: a small drawing before its name */
+#addons-retry{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 15px 6px 12px;color:var(--ink);font:600 13px/1.2 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;text-decoration:none}
+#addons-retry::before{content:"";flex:none;width:15px;height:15px;background:var(--clay);-webkit-mask:var(--i-brush) center/contain no-repeat;mask:var(--i-brush) center/contain no-repeat}
+#addons-retry::before{-webkit-mask-image:var(--i-reset);mask-image:var(--i-reset)}
+
+/* a page behind a row: the drawn back button, the title in the serif over a pencil line */
+.detail-header{position:relative;display:flex;gap:10px;align-items:center;margin:0 0 18px;padding-bottom:10px}
+.detail-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--rule);-webkit-mask:var(--pencil) center/100% 100% no-repeat;mask:var(--pencil) center/100% 100% no-repeat}
+#back{position:relative;flex:none;width:36px;height:32px;padding:0;font-size:0;color:transparent}
+#back::before{content:"";position:absolute;left:6px;top:7px;width:20px;height:14px;background:var(--pen);-webkit-mask:var(--back) center/contain no-repeat;mask:var(--back) center/contain no-repeat;transition:transform .16s}
+#back:hover::before{transform:translateX(-2px)}
+.detail-header h2{margin:0;font:620 20px/1.2 Literata,Georgia,serif;letter-spacing:-.015em;outline:none}
+#detail-view{min-height:362px}
+fieldset{border:0;padding:0;margin:0 0 22px}legend{padding:0;margin-bottom:9px;font:620 14px/1.3 Literata,Georgia,serif}
+
+/* the look page */
+
+
+.segments{display:flex;gap:10px}.segments label{position:relative;flex:1;min-width:0}
+.segments input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.segments span{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px;color:var(--ink);font-weight:600;text-align:center}
+.segments span svg{flex:none;width:18px;height:18px;overflow:visible}
+.segments input:checked+span{background-color:var(--soft);color:var(--clay-ink)}
+.segments input:focus-visible+span{outline:2px solid var(--mark);outline-offset:2px}
+.segments input:disabled+span{opacity:.5}
+.range-control{display:flex;flex-wrap:wrap;justify-content:space-between;margin:0 0 24px;font:620 14px/1.3 Literata,Georgia,serif}.range-control output{font:600 12px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--muted)}
+.range-control input{width:100%;height:22px;margin:10px 0 0;-webkit-appearance:none;appearance:none;background:transparent}.range-control input:focus-visible{outline-offset:2px;border-radius:8px}
+.range-control input::-webkit-slider-runnable-track{height:7px;border-radius:5px 4px 5px 3px;background:color-mix(in srgb,var(--ink) 10%,var(--sheet));box-shadow:inset 0 0 0 1.3px var(--pen)}
+.range-control input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-5.5px;border-radius:50% 46% 52% 48%;background:var(--on);border:1.4px solid var(--pen)}
+
+/* the menu-bar page: four cards in the Home frame, the one in use washed in clay with a kraft "Now" slip */
+.choice{isolation:isolate;display:flex;width:100%;gap:14px;align-items:center;min-height:66px;padding:6px 10px;margin-bottom:10px;background-color:var(--sheet);text-align:left;transition:background-color 140ms cubic-bezier(.25,.1,.25,1)}
+.choice:hover{background-color:color-mix(in srgb,var(--accent) 5%,var(--sheet))}.choice[aria-pressed=true]{background-color:var(--wash)}
+.choice svg{width:70px;height:46px;flex:none}.choice b{font:620 13.5px/1.3 Literata,Georgia,serif}
+.choice .outline{fill:none;stroke:var(--muted);stroke-width:1.4}.choice .wash{fill:#E7C9B6;stroke:#A9522F;stroke-width:1.4}
 .choice .wr-layout,.choice>svg.wr-layout{width:96px;height:auto;flex:none;overflow:visible}.choice .wr-sel{display:none}
-/* dark: the popup follows the chosen theme (never automatic); chalk ink, dark paper, the clay accent stays */
-html[data-theme=dark]{color-scheme:dark}
-html[data-theme=dark] body{background:#222320;color:#D2C8B2;--pa-ink:#D2C8B2;--pet-ink:#D2C8B2}
-html[data-theme=dark] .version,html[data-theme=dark] .setting-row small,html[data-theme=dark] footer,html[data-theme=dark] footer .text-button,html[data-theme=dark] .hint,html[data-theme=dark] .range-control output{color:#B1AD9F}
-html[data-theme=dark] .rows{background:#2C2E29;--line:#54564C}html[data-theme=dark] .setting-row{border-top-color:#3E4039}html[data-theme=dark] .setting-row:hover{background:#34362F}html[data-theme=dark] .setting-row i{color:#77786E}
-html[data-theme=dark] .school{background:#2C2E29;--line:#54564C}html[data-theme=dark] .address-field input{background:#2C2E29;border-color:#54564C;color:#D2C8B2}
-html[data-theme=dark] .switch-track{background:#3E4039;box-shadow:inset 0 0 0 1.2px #54564C}html[data-theme=dark] .switch-track:after{background:#D2C8B2}
-html[data-theme=dark] .segments span,html[data-theme=dark] .choice{background:#2C2E29;border-color:#54564C;--line:#54564C}html[data-theme=dark] .segments input:checked+span,html[data-theme=dark] .choice[aria-pressed=true]{background:#3A2E27;color:#E2A785;border-color:#E2A785;--line:#E2A785}
-html[data-theme=dark] .detail-header button{color:#B1AD9F}html[data-theme=dark] a,html[data-theme=dark] .text-button{color:#E2A785}html[data-theme=dark] select{background:#2C2E29;color:#D2C8B2;border-color:#54564C}
-/* focus rings sit inside the card and around a real Back target; the night slider is drawn like the switches */
-.detail-header button{padding:5px 9px 7px;margin-left:-9px;border-radius:9px}.detail-header button:focus-visible{outline-offset:1px}
-.setting-row:focus-visible{outline-offset:-3px;border-radius:10px}
-.range-control input{-webkit-appearance:none;appearance:none;height:20px;background:transparent}.range-control input:focus-visible{outline-offset:2px;border-radius:8px}
-.range-control input::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:#E2DED3;box-shadow:inset 0 0 0 1px #C9C5BA}
-.range-control input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:#A9522F;border:2px solid #FFFDF6;box-shadow:0 0 0 1.2px #7E3B20}
-html[data-theme=dark] .range-control input::-webkit-slider-runnable-track{background:#2C2E29;box-shadow:inset 0 0 0 1px #54564C}html[data-theme=dark] .range-control input::-webkit-slider-thumb{border-color:#2C2E29}
-/* Features uses the same drawn frames, segments and switches as quick settings. */
-#features-panel>fieldset{margin-bottom:17px}
-#feature-groups{max-height:340px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:3px 4px 5px;margin:0 -4px 12px}
-.feature-group{margin-bottom:18px}.feature-group:last-child{margin-bottom:0}.feature-group legend{font-size:12px;margin-bottom:9px}
-.feature-switch{min-height:44px;white-space:normal;cursor:pointer}.feature-switch>span:first-child{min-width:0}
-.feature-switch input{right:14px;top:50%;transform:translateY(-50%)}.feature-switch .switch-track{position:relative;flex:0 0 32px}
-#features-error{margin:8px 0;font-size:11px;color:#8C4226}html[data-theme=dark] #features-error{color:#E2A785}
-/* Installed Market packs use the public popup's existing typography and controls. */
-.installed-addons{list-style:none;padding:0;margin:16px 0}
-.installed-addons li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line,#d9d6ca)}
-.installed-addons li>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
-.installed-addons small{font-size:12px;color:var(--muted,#5e5d59)}
-.installed-addons button{flex:none;min-height:32px}
-#addons-error{color:var(--danger,#a33424);font-size:13px;overflow-wrap:anywhere}
-.ap-market-open{min-height:38px;margin-top:8px}
-.ap-market-open{padding:8px 11px;border-radius:7px;background:#f2efe6}
-html[data-theme="dark"] .installed-addons li{border-color:#45443f}
-html[data-theme="dark"] .installed-addons small{color:#aaa79e}
-html[data-theme="dark"] #addons-error{color:#f1aa98}
-html[data-theme="dark"] .ap-market-open{background:#30302c}
+.current{display:none;position:absolute;z-index:1;right:9px;top:-10px;padding:0 8px;border-radius:3px 6px 4px 7px;background:var(--kraft);color:var(--kraft-ink);font:700 10px/17px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;transform:rotate(2deg)}
+.choice[aria-pressed=true] .current{display:block}
+
+/* the companion page */
+.pony-panel{text-align:center;padding:20px 0}.pony-panel .pet{--pet-size:110px;margin:0 auto;display:block}
+.pony-panel h3{font:620 22px Literata,Georgia,serif;margin:16px 0}
+.pony-panel .switch{justify-content:center;font-size:13px;margin:0 auto;width:max-content}
+
+/* selects (Canvas pages): the dashboard's drawn field (refresh.css, .rd-search) and a drawn chevron */
+select{-webkit-appearance:none;appearance:none;min-height:34px;padding:6px 30px 6px 10px;border:2px solid transparent;border-image:var(--rd-pen-line) 30 / 12px / 0 stretch;border-radius:10px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.4 1.8c1.5 1.3 3 2.6 4.6 4 1.6-1.4 3.1-2.7 4.6-4.1' fill='none' stroke='%232B2A27' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 11px center/11px 8px no-repeat padding-box;background-clip:padding-box;box-shadow:none;color:var(--ink);font-size:12.5px;cursor:pointer}
+html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.4 1.8c1.5 1.3 3 2.6 4.6 4 1.6-1.4 3.1-2.7 4.6-4.1' fill='none' stroke='%23D2C8B2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+select:hover{background-color:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.native-appearance label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 15px;font:620 14px/1.3 Literata,Georgia,serif}.native-appearance select{flex:none;width:160px;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+
+/* the note that says a choice was saved: a paper slip in the Home frame */
+#status{position:fixed;z-index:5;bottom:10px;left:14px;right:14px;padding:10px 14px;margin:0;border-radius:var(--r);background:var(--sheet);color:var(--ink);font-size:11.5px;font-weight:600}#status.error{color:var(--clay-ink)}
+
+/* your Canvas address: a kraft slip with the school's name, the change opens a drawn field */
+#school-section{margin:17px 0 -6px}
+.school{display:flex;align-items:baseline;gap:5px;min-height:34px;padding:7px 14px;border:4px solid transparent;border-radius:17px;background-color:var(--sheet);background-clip:padding-box;font-size:11.5px;color:var(--muted)}.school::after{inset:-4px}
+.school b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font:620 12.5px/1.3 Literata,Georgia,serif}.school>span:not(:first-child){display:none}
+#school-editor{margin:12px 2px 0}.school-url{display:block;margin-bottom:7px;font:620 14px/1.3 Literata,Georgia,serif}
+.address-field{display:flex;gap:8px}
+.address-field input{flex:1;min-width:0;min-height:34px;padding:6px 10px;border:2px solid transparent;border-image:var(--rd-pen-line) 30 / 12px / 0 stretch;border-radius:10px;background:var(--surface) padding-box;color:var(--ink)}
+.address-field input::placeholder{color:var(--muted)}
+.address-field button,.installed-addons button,.sites button,#features-retry{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:32px;padding:5px 13px;border:2px solid transparent;border-image:var(--rd-pen-line) 30 / 11px / 0 stretch;border-radius:9px;background-color:var(--surface);background-clip:padding-box;color:var(--ink);font:600 12px/1.2 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;text-decoration:none;transition:scale 260ms cubic-bezier(.2,.65,.3,1),background-color 140ms cubic-bezier(.25,.1,.25,1)}
+.address-field button:hover,.installed-addons button:hover,.sites button:hover,#features-retry:hover{background-color:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.address-field button:active,.installed-addons button:active,.sites button:active,#features-retry:active{scale:.97;transition-duration:90ms,140ms}
+.hint{margin:8px 0 0;font-size:11.5px;line-height:1.45;color:var(--muted);overflow-wrap:break-word}
+.sites{list-style:none;margin:12px 0 0;padding:0}.sites li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}.sites li>span{min-width:0;overflow-wrap:anywhere}
+
+/* Features: a card for each group, a drawn switch on each row; the list scrolls by itself with a thin ink bar */
+#features-panel>fieldset{margin-bottom:16px}
+#feature-groups{max-height:340px;margin:0 -10px 10px 0;padding:0 10px 4px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 38%,transparent) transparent}
+.feature-group{margin:0 0 18px}.feature-group:last-child{margin-bottom:0}
+.feature-switch{min-height:42px;font-size:inherit;white-space:normal;cursor:pointer}.feature-switch>.switch-track{flex:none}.feature-switch>.addon-art,.feature-switch>.addon-art svg{width:26px;height:26px}.feature-switch b{font-size:13.5px}
+.feature-switch input{right:10px}
+
+/* Installed add-ons: one card, each pack's name in the serif with its kind under it and its own Remove */
+.installed-addons{position:relative;list-style:none;margin:16px 0 0;padding:0;border:4px solid transparent;border-radius:17px;background-color:var(--sheet);background-clip:padding-box}.installed-addons:empty{display:none}
+.installed-addons::after{content:"";position:absolute;inset:-4px;border:18px solid transparent;pointer-events:none;background:var(--frame-ink);-webkit-mask-box-image:var(--frame-mask) 30 30 30 30 stretch}
+.installed-addons li{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 10px 8px 12px}
+.installed-addons li+li::before{content:"";position:absolute;left:12px;right:12px;top:-1.5px;height:3px;background:var(--rule);-webkit-mask:var(--pencil) center/100% 100% no-repeat;mask:var(--pencil) center/100% 100% no-repeat}
+.addon-art{flex:none;width:30px;height:30px}.addon-art svg{display:block;width:30px;height:30px;overflow:visible}
+.installed-addons li>span{display:grid;flex:1;gap:1px;min-width:0;overflow-wrap:break-word}.installed-addons b{font:620 14px/1.3 Literata,Georgia,serif}.installed-addons small{font-size:11.5px;color:var(--muted)}
+.installed-addons button{z-index:1;color:var(--clay-ink)}.installed-addons button::before{content:"";flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:var(--i-bin) center/contain no-repeat;mask:var(--i-bin) center/contain no-repeat}
+.ap-market-open{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:16px 0 0;padding:10px 12px;min-height:42px;background-color:var(--kraft);color:var(--ink);font:620 14px/1.2 Literata,Georgia,serif;transition:scale 260ms cubic-bezier(.2,.65,.3,1),background-color 140ms cubic-bezier(.25,.1,.25,1)}
+.ap-market-open::before{content:"";flex:none;width:17px;height:17px;background:var(--pen);-webkit-mask:var(--i-stall) center/contain no-repeat;mask:var(--i-stall) center/contain no-repeat}
+.ap-market-open:hover{background-color:color-mix(in srgb,var(--kraft) 85%,var(--clay))}
+#features-error,#addons-error{margin:10px 0 0;font-size:11.5px;font-weight:600;color:var(--clay-ink);overflow-wrap:break-word}#features-retry,#addons-retry{margin-top:10px}

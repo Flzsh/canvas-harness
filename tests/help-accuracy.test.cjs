@@ -1,5 +1,5 @@
 'use strict';
-// Owner, 2026-10-26: weaker models (medium effort, Instant, the free model) must be held back from wrong facts,
+// Weaker models (medium effort, Instant, the free model) must be held back from wrong facts,
 // invented content and filler. The instructions put accuracy first; a reading's quotes are checked against the
 // materials, and a reply that fails gets one fresh try told exactly what was wrong.
 const {test}=require('node:test'),assert=require('node:assert/strict');

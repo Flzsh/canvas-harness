@@ -21,7 +21,7 @@ function cacheStorage(){
  }};
 }
 // a small megapack with names from every download rule; webp files carry the RIFF/WEBP header, json files parse (land-abyss-*: a name
-// megapack version 2 carries; still valid in 4.2.2, which shows the deep sea nowhere)
+// megapack version 2 carries; still valid now that the deep sea shows nowhere)
 const NAMES=['cabin-dusk.webp','flow-sea-0.webp','land-abyss-dusk-0.webp','live-clouds.json','live-sea.json','page-grove-noon-1.webp','page-grove-noon.webp','pieces-night.webp','sprites-metro-night.webp','sprites-metro.webp','sun-sea.json','under.webp'];
 function bytesFor(name,salt=''){if(name.endsWith('.json'))return Buffer.from(JSON.stringify({name,salt,n:[1,2,3]}));const body=Buffer.from(('art '+name+salt+' ').repeat(40+name.length*7));const head=Buffer.alloc(12);head.write('RIFF',0,'ascii');head.writeUInt32LE(body.length+4,4);head.write('WEBP',8,'ascii');return Buffer.concat([head,body]);}
 function pack({version=1,engine=1,salt={},names=NAMES,patch={},rowPatch={}}={}){
@@ -119,7 +119,7 @@ test('the manifest: its size and hash, each file limit, names outside the patter
 test('the names the code accepts are the engine\'s lands and stages (and the deep sea\'s, for version 2), and the package keeps everything else',()=>{
  const scene=read('scene-themes.js'),lands=[...new Set([...scene.matchAll(/"([a-z]+)":\{"stages":/g)].map(m=>m[1]))].sort(),stages=JSON.parse(/LIVE_STAGES=(\[[^\]]+\])/.exec(scene)[1].replace(/'/g,'"'));
  assert.deepEqual(lands,['citadel','clouds','grove','mesa','metro','peaks','sea']);
- // (4.2.2) the deep sea left the engine, but megapack version 2 (published) carries its files: its name stays one the code accepts, so
+ // The deep sea left the engine, but megapack version 2 (published) carries its files: its name stays one the code accepts, so
  // a version 2 stays whole and valid whether it is installed already or comes now; nothing shows those files
  const src=read('megapack.js');assert.deepEqual(/const L='\(\?:([a-z|]+)\)'/.exec(src)[1].split('|').sort(),[...lands,'abyss'].sort());assert.deepEqual(/S='\(\?:([a-z|]+)\)'/.exec(src)[1].split('|'),stages);
  const {M}=life(shared()),dir=path.join(__dirname,'../extension/themes/train'),files=fs.readdirSync(dir);

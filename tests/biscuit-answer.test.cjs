@@ -85,7 +85,7 @@ test('a change shows what it will change before it changes',()=>{
 test('timer, feature help, AI handoff, nothing found, not understood, small talk',()=>{
  const t=ask('focus on the kinetics test for 30 min').a;assert.equal(t.kind,'timer');assert.equal(t.title,'Focus 30 min');assert.match(t.summary,/^Until 5:00 PM$/);assert.equal(t.rows[0].name,'Kinetics Test');
  const f=ask('how do i change the theme').a;assert.equal(f.kind,'feature');assert.deepEqual(f.path,['Make it yours','Look','Theme'],'the public catalogue names the theme setting Theme');assert.equal(f.acts[0].intent,'point');
- // ("where is the focus room" with the room off: the off card comes from the development build's featureControl, not in the public build)
+ // ("where is the focus room" with the room off: the off card comes from a featureControl this build does not have)
  const ai=ask('explain equilibrium').a;assert.equal(ai.kind,'ai');assert.equal(ai.rows[0].name,'Equilibrium notes.pdf');
  const u=ask('asdfgh').a;assert.equal(u.kind,'unknown');assert.ok(u.follow.length>=2);
  const chat=ask('what can you do').a;assert.equal(chat.title,'Things to try');assert.ok(chat.follow.includes('plan tonight'));

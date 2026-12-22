@@ -3,7 +3,7 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..','extension',f),'utf8');
 // scripts/readable-lines.cjs spreads dense code over several lines (whitespace only); match the code without them.
 const compact=text=>text.replace(/\n[ \t]*/g,'');
 
-// The user (2026-10-15) runs a laptop on battery at school: smooth, and as little work as possible while nothing moves.
+// A student runs a laptop on battery at school: smooth, and as little work as possible while nothing moves.
 test('the film clock reads every loop state before it writes any frame (one restyle a tick, not one a loop)',()=>{
  const js=read('motion.js'),loop=js.slice(js.indexOf('function frameLoops('),js.indexOf('function freeLoops('));
  const filter=loop.indexOf("const live=[...loops].filter(([a])=>{if(a.playState!=='idle')"),write=loop.indexOf('frame(a,r,t);');
@@ -41,7 +41,7 @@ test('courses across the top: the strip stands above the heading, so the heading
  assert.match(read('customize.css'),/\.rd\[data-course-navigation=topbar\]\[data-courses=true\] \.rd-course-rail \{ z-index: 1; \}/);
 });
 
-// The user (2026-10-15 screenshot): the pony stood on an assignment's title. It now only stands where nothing the student
+// Seen: the pony stood on an assignment's title. It now only stands where nothing the student
 // reads or uses is under it, steps off when the page changes under it, and walks far less.
 test('the pony stands only on free spots, steps off when something appears under it, and is calmer',()=>{
  const js=read('pets.js');

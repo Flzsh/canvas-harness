@@ -52,3 +52,5 @@ test('widget inbox uses the announcements callback independently of AI and respe
  let opened=0;const disabled=['ai'],f=widgetsFixture({disabled,announcements:()=>{opened++;return true;}});assert.equal(f.options.info().unreadAnnouncements,2);assert.equal(opened,0);assert.equal(f.options.actions.inbox({count:2}),true);assert.equal(opened,1);disabled.push('course-hub');assert.equal(f.options.actions.inbox({count:2}),false);assert.equal(opened,1);f.controller.destroy();
 });
 test('widget snapshot retains explicit study item kinds',()=>{const f=widgetsFixture();f.items[0].kind='lab';assert.equal(f.options.info().assignments[0].kind,'lab');f.controller.destroy();});
+// (moved from the old welcome tour's suite in 4.3.0: the drawing itself is still every page's Biscuit)
+test('pony SVG keeps rigged legs, tail and blinking eyes',()=>{const art=fs.readFileSync('extension/pet-art.js','utf8'),svg=require('../extension/pet-art.js').svg();for(const part of ['pet-leg','pet-tail','pet-eye','pet-lid'])assert.match(svg,new RegExp('class="[^"]*\\b'+part+'\\b'));assert.match(art,/transform-origin/);});

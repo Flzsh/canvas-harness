@@ -73,7 +73,7 @@ function fixture({courseId='10',assignments=[],initialState={},setup=()=>{}}={})
  let personal={settings:{motion:'gentle',livingArt:'on',theme:'light',timeZone:'UTC',coursePrefs:{}}};const subscriptions=new Set();
  const store={get:()=>personal,subscribe:fn=>{subscriptions.add(fn);return()=>subscriptions.delete(fn);},update:async fn=>{fn(personal);for(const callback of subscriptions)callback(personal);}};
  const snapshot={user:{id:'1',short_name:'Student'},courses:[{id:'10',name:'Chemistry'},{id:'20',name:'History'}],assignments};
- setup({env,store,snapshot});
+ setup({env,document,store,snapshot});
  const dashboard=env.ReserveDashboard.mount(document.body,{snapshot,store,demo:true,initialState:{courseId,workspace:'work',...initialState}}),container=document.body.querySelector('.rd');
  const tick=ms=>{clock+=ms;for(const [id,t]of [...timers])if(t.at<=clock){if(t.repeat)t.at=clock+t.delay;else timers.delete(id);t.fn();}};
  const click=(action,data={},{pointer=true}={})=>{const target=container.querySelector(`[data-rd-action="${action}"]${data.tab?`[data-tab="${data.tab}"]`:''}${data.id?`[data-id="${data.id}"]`:''}`);if(!target)throw Error('No action '+action+JSON.stringify(data));if(pointer)container.events.get('pointerdown')?.({target});target.focus({preventScroll:true});container.events.get('click')({detail:pointer?1:0,target,preventDefault(){}});return target;};

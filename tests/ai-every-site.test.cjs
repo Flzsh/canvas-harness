@@ -1,7 +1,7 @@
 'use strict';
-// AI help on every AI website it offers, not only ChatGPT (owner 2026-11-16: "Not only Gemini, other AI too"; earlier:
-// "I can not stop it from working", "it does not work if gpt is not logged in", "I triggered too much gpt and it
-// constantly make me log out", a laptop asleep mid-run). Job S's fixes were written around ChatGPT; these tests hold
+// AI help on every AI website it offers, not only ChatGPT (not only Gemini but every AI it offers; earlier:
+// it could not be stopped, it did not work signed out of ChatGPT, and so many requests went to ChatGPT that it
+// kept signing the student out, a laptop asleep mid-run). The earlier fixes were written around ChatGPT; these tests hold
 // them for ChatGPT, Claude, Gemini, Grok, DeepSeek, Kimi, Qwen and Z.ai, on hand-written pages (ai-sites-fixture.cjs):
 // a signed-out site is noticed before anything is typed and named, with a way back to it and to another AI; a usage
 // limit is said as that, not left as a hang; the caps apply per site and in total; Stop closes what it opened; a
@@ -162,7 +162,7 @@ test('the caps apply per site and in total; a sign-out is remembered per site; a
  assert.equal((await g.takeSend('deepseek')).ok,true,'another site still may');assert.equal((await g.takeSend('zai')).ok,true);
  const total=await g.takeSend('kimi');assert.deepEqual([total.ok,total.reason],[false,'sends-hour'],'all sites together are capped too');
  clock+=3601e3;assert.equal((await g.takeSend('gemini')).ok,true);const day=await g.takeSend('gemini');assert.equal(day.reason,'site-day');assert.match(day.message,/Gemini as many messages as it may today/);
- // By default each site may use the whole total (the owner may lower the per-site numbers in LIMITS).
+ // By default each site may use the whole total (the per-site numbers in LIMITS may be set lower).
  assert.ok(Guard.LIMITS.sendsPerSitePerHour<=Guard.LIMITS.sendsPerHour&&Guard.LIMITS.sendsPerSitePerDay<=Guard.LIMITS.sendsPerDay);
  const h=Guard.create({storage:memory(),now:()=>clock});await h.signedOut('gemini');await h.signedOut('kimi');
  assert.equal((await h.takeAutoRun('gemini',{dry:true})).reason,'signed-out');assert.equal((await h.takeAutoRun('kimi',{dry:true})).reason,'signed-out');

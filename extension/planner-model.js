@@ -381,7 +381,20 @@
     if(en<=st&&!m[4]&&st+720>en)st=st-720>=0&&st-720<en?st-720:st;
     if(en<=st)return false;
     time={at:st,ambiguous:false};length=en-st;if(m[1]==='by')due=true;eat(m,'time');})||
-   find(rx(String.raw`(?:\<(at|by|before|around|from|due)\s+|@\s*)?\<(\d{1,2}):(\d{2})\s*${AMPM}?(?![\p{L}\p{N}])`),m=>{
+   find(rx(String.raw`(?:\<(at|by|from|due)\s+|@\s*)?\<(\d{1,2})(?::(\d{2}))?\s*${AMPM}?\s*(?:-|–|to|till|until)\s*(\d{1,2})(?::(\d{2}))?(?![\p{L}\p{N}:])(?!\s*[-–\/]\s*\d)`),m=>{
+    // (no am/pm at the end: "3:30-4:15", "10:30-11", "10am-11"; at least one end has its minutes, and with neither am nor pm the two are no more than six hours apart)
+    const h1=+m[2],m1=+(m[3]||0),h2=+m[5],m2=+(m[6]||0),a=ap(m[4]);if(m[3]===undefined&&m[6]===undefined&&!a||m1>59||m2>59)return false;
+    if(!a&&(h1>12||h2>12||/^0/.test(m[2]))){if(m[3]===undefined||m[6]===undefined||h1>23||h2>23||h2*60+m2<=h1*60+m1)return false;time={at:h1*60+m1,ambiguous:false};length=h2*60+m2-h1*60-m1;}
+    else{
+      if(h1<1||h2<1||h1>12||h2>12)return false;
+      const n=((h2%12)*60+m2-(h1%12)*60-m1+720)%720;
+      if(!n||n>(a?720:360))return false;
+      time=a?{at:clock(h1,m1,a),ambiguous:false}:{at:h1*60+m1,ambiguous:true};
+      length=n;
+    }
+    if(m[1]==='by'||m[1]==='due')due=true;eat(m,'time');
+   })||
+   find(rx(String.raw`(?:\<(at|by|before|around|from|due)\s+|@\s*)?\<(\d{1,2}):(\d{2})\s*${AMPM}?(?![\p{L}\p{N}])(?!\s*[-–]\s*\d|:\d)`),m=>{
      const a=ap(m[4]),v=clock(m[2],m[3],a);
      if(v===null)return false;
      time={at:v,ambiguous:!a&&+m[2]>=1&&+m[2]<=12&&!/^0/.test(m[2])};
@@ -462,7 +475,7 @@
       m=>take(m,{five:5,ten:10,fifteen:15,twenty:20,thirty:30,forty:40,'forty-five':45,'forty five':45,sixty:60,ninety:90}[m[1].replace(/\s+/,' ')]))));
   }
   // 11. a deadline: "due", "deadline" anywhere once there is a day or a time to be due at
-  if((date||time)&&!skip.has('date'))find(rx(String.raw`\<(?:due|deadline)\>(?:\s+(?:on|by|at)\>)?`),m=>{due=true;eat(m,'due');});
+  if((date||time||repeat)&&!skip.has('date'))find(rx(String.raw`\<(?:due|deadline)\>(?:\s+(?:on|by|at)\>)?`),m=>{due=true;eat(m,'due');});
   // what the pieces add up to
   if(date)out.day=date.day;
   if(repeat){out.repeat=repeat;if(!out.day&&T)out.day=nextOn(repeat,today);}
@@ -609,7 +622,7 @@
   const someday=list.filter(e=>!e.done&&!e.planned&&!e.dueDay&&e.personal).sort((a,b)=>(b.priority==='high')-(a.priority==='high')||a.title.localeCompare(b.title));
   return {days,start,last,today,overdue:shown?[]:overdue,carried:overdue,waiting,someday};
  }
- // (4.2.13) The calendar's days: `count` days from `start`, and nothing carried: work past its day stays on its own day and
+ // The calendar's days: `count` days from `start`, and nothing carried: work past its day stays on its own day and
  // is listed once more in `overdue` (it is never poured into today). A day holds what was planned for it and what is due
  // that day with no day chosen; a repeat's coming days are echoes; the days a repeat was done on stay ticked; work planned
  // for another day leaves a "due" mark on its due day. A day reads in time order: timed work by its time, then the rest,
@@ -624,9 +637,15 @@
      []:
      list.filter(e=>e.repeat&&e.planned&&e.planned<key&&onRepeat(e.repeat,e.from&&e.from<=e.planned?e.from:e.planned,key)).map(e=>
        ({...e,echo:true,planned:key,done:false}));
+   // (missed on an earlier day, and its series falls on today too: it stands on today as well, to tick; the missed day stays in Overdue)
+   const again=key===today?
+     list.filter(e=>
+       e.repeat&&!e.done&&e.planned&&e.planned<today&&!e.log?.some(x=>x.day===today)&&onRepeat(e.repeat,e.from&&e.from<=e.planned?e.from:e.planned,today)).map(e=>
+       ({...e,again:true,planned:today})):
+     [];
    const logged=list.filter(e=>e.repeat&&e.planned!==key&&e.log.some(x=>x.day===key&&!x.skip)).map(e=>({...e,echo:true,logged:true,planned:key,done:true}));
    const marks=list.filter(e=>e.planned&&e.dueDay===key&&e.planned!==key&&!e.done&&!e.repeat).sort(byDue);
-   const all=[...d.all,...echoes,...logged].sort(byDay),open=all.filter(e=>!e.done);
+   const all=[...d.all,...again,...echoes,...logged].sort(byDay),open=all.filter(e=>!e.done);
    return {key,planned:d.planned,due:d.due,echoes,logged,marks,all,open:open.length,done:all.length-open.length,minutes:open.reduce((n,e)=>n+e.estimate,0)};
   });
   const overdue=list.filter(e=>isOverdue(e,today)).sort((a,b)=>since(a).localeCompare(since(b))||byDue(a,b));
@@ -663,14 +682,16 @@
    rec.checkedOff=false;
    if(rec.progress==='done')rec.progress='not-started';
  }
- function complete(id,today,{skip=false}={}){return data=>{
+ function complete(id,today,{skip=false,day=''}={}){return data=>{
   const task=(data.customTasks||[]).find(t=>t.id===id),r=cleanRepeat(task?.repeat);
   if(!r)return;
   const rec=record(data.tasks,id);
   settle(r,rec,today);
-  const at=DAY.test(rec.plannedDate||'')?rec.plannedDate:today,from=anchorOf(r,rec,at);
+  const set=DAY.test(rec.plannedDate||'')?rec.plannedDate:today,at=validDay(day)&&day>set&&day<=today?day:set,from=anchorOf(r,rec,set);
   rec.repeatLog=[...(Array.isArray(rec.repeatLog)?rec.repeatLog:[]),{day:at,...(skip?{skip:true}:{})}].slice(-LOG);
-  rec.plannedDate=nextOn(r,addDays(at,1)>today?addDays(at,1):today,from)||'';rec.repeatFrom=from;rec.checkedOff=false;if(rec.progress==='done')rec.progress='not-started';};}
+  rec.plannedDate=nextOn(r,addDays(at,1)>today?addDays(at,1):today,from)||'';rec.repeatFrom=from;rec.checkedOff=false;if(rec.progress==='done')rec.progress='not-started';
+  // (a deadline it had before it repeated was for the occurrence just done: not carried past the next one)
+  if(task.dueAt&&(!rec.plannedDate||Date.parse(task.dueAt)<Date.parse(rec.plannedDate+'T12:00:00Z')))task.dueAt=null;};}
  const uncomplete=id=>data=>{
    const rec=data.tasks?.[id];
    if(!rec||!Array.isArray(rec.repeatLog)||!rec.repeatLog.length)return;
@@ -690,7 +711,20 @@
   if(!planned)delete rec.repeatFrom;else rec.repeatFrom=repeatKey(before)===repeatKey(r)?anchorOf(r,rec,planned):planned;
  };
  const remove=id=>data=>{if(!/^local-[\w-]+$/.test(id||''))return;data.customTasks=(data.customTasks||[]).filter(task=>task.id!==id);delete data.tasks[id];};
- // ---- a task's sheet (4.2.12). Every change goes to a field the saved data already had, so a build from before reads it
+ // what a delete takes away, and the change that puts it back where it stood in the list (nothing when it is there again)
+ const keep=(data,id)=>{
+   const list=data?.customTasks||[],at=list.findIndex(t=>t?.id===id),copy=v=>JSON.parse(JSON.stringify(v));
+   return at<0?null:{id,at,task:copy(list[at]),record:data.tasks?.[id]?copy(data.tasks[id]):null};
+ };
+ const restore=kept=>data=>{
+   if(!kept?.task||!/^local-[\w-]+$/.test(kept.id||''))return;
+   data.customTasks||=[];
+   data.tasks||={};
+   if(data.customTasks.some(t=>t?.id===kept.id))return;
+   data.customTasks.splice(Math.min(Math.max(0,kept.at|0),data.customTasks.length),0,kept.task);
+   if(kept.record)data.tasks[kept.id]=kept.record;
+ };
+ // ---- a task's sheet. Every change goes to a field the saved data already had, so a build from before reads it
  // unchanged: an own task's name, due time and course (customTasks), a note and steps (tasks[id].notes / .checklist, the
  // same list the reader's "Make a plan" keeps). Canvas work is never renamed, re-dated or moved to another course.
  const own=(data,id)=>/^local-[\w-]+$/.test(id||'')?(data.customTasks||[]).find(t=>t&&t.id===id)||null:null;
@@ -792,6 +826,8 @@
    uncomplete,
    setRepeat,
    remove,
+   keep,
+   restore,
    addTask,
    migrate,
    validDay,

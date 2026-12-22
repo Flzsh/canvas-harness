@@ -2,7 +2,12 @@
 /* Counts on a chosen tab or filter take the chip's own text colour, so they stay readable on every scene's chip. */
 .rd[data-theme-kit] :is(.rd-workspace-tab[aria-selected=true],.rd-filter[aria-pressed=true],.rd-day-filter[aria-pressed=true],.rd-reader-tab[aria-pressed=true],.rd-reader-tab[aria-selected=true]) .rd-n,
 .rd[data-theme-kit] .rd-rail-all[aria-pressed=true] .rd-rail-count { color:inherit;opacity:.82; }
+/* (a scene's type for "All courses" is for the name: the count beside it is set as every other count in the list) */
+.rd[data-theme-kit][data-theme-kit]:not([data-course-navigation=topbar]) .rd-rail-all > .rd-rail-count { font-family:var(--rd-ui-font)!important;font-size:12px!important;font-weight:var(--rd-bold)!important; }
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-rail-all > .rd-rail-art + span { white-space:nowrap; }
 .rd[data-theme-kit] > .tk-sky { pointer-events:none; }
+/* The ground's fade from one hour to the next is for a scene that has stood a moment (data-ground-live, scene-themes.js). */
+.rd[data-theme-kit]:not([data-ground-live]) { transition:none; }
 /* Until the scene's own stylesheet has loaded (data-theme-kit-ready, scene-themes.js) its sky, star frames and pictures
    stay out of the page: unstyled, the sky's poster showed at full size and pushed the page down for a moment. */
 .rd[data-theme-kit]:not([data-theme-kit-ready]) > .tk-sky,.rd[data-theme-kit]:not([data-theme-kit-ready]) > .tk-starframes,.rd[data-theme-kit]:not([data-theme-kit-ready]) .tk-icon { display:none!important; }
@@ -10,6 +15,10 @@
    Keyed on data-kit-rest, which only an applied scene writes (mirroring data-art-rest): a rule on data-art-rest itself
    would restyle the whole dashboard each time the rest starts or ends, with or without a scene. */
 .rd[data-theme-kit][data-kit-rest] *,.rd[data-theme-kit][data-kit-rest] *::before,.rd[data-theme-kit][data-kit-rest] *::after { animation-play-state:paused!important; }
+/* ...but not the course bar's own one-time entrances: each starts invisible (rd-dock-pop holds its first frame until it
+   plays), so a bar drawn during a rest (the studio's "At the bottom" after a still minute, a new course list) stood empty
+   until something woke the page. They are short and end on their own; the drawings stay at rest. */
+.rd[data-theme-kit][data-kit-rest] .rd-dock .rd-dock-it,.rd[data-theme-kit][data-kit-rest] .rd-dock .rd-dock-name,.rd[data-theme-kit][data-kit-rest] .rd-dock .rd-dock-seal,.rd[data-theme-kit][data-kit-rest] .rd-dock-menu { animation-play-state:running!important; }
 .rd[data-theme-kit][data-scene-paused] *,.rd[data-theme-kit][data-scene-paused] *::before,.rd[data-theme-kit][data-scene-paused] *::after { animation-play-state:paused!important; }
 /* The rail's footer sits on the scene like the rail itself (its paper colour is not part of any scene). */
 .rd[data-theme-kit] .rd-rail-foot { background:transparent!important; }
@@ -33,6 +42,10 @@
 /* the dashboard's small drawings give way to the theme's pictures (scene-themes.js sync: .tk-mini) */
 .rd[data-theme-kit] svg.rd-mini:not(.rd-rail-art svg) { position:absolute; opacity:0; pointer-events:none; }
 .rd[data-theme-kit] .tk-icon.tk-mini { display:inline-block; margin:0; object-fit:contain; vertical-align:middle; flex:none; }
+/* In a row (a course's name before its work, the reader, a deck, a message, the grades) the picture is the row drawing's
+   size even when the drawing had none to give it (hidden by Course icons off when the theme came: a
+   sunflower drawn at its full size over Up next). The size the drawing gave it, when it had one, stays. */
+.rd[data-theme-kit] :is(.rd-assignment-course,.rd-reader-course,.rd-deck-header h2,.rd-message-line,.rd-grade-table) .tk-icon.tk-mini { width:var(--rd-art-row,22px); height:var(--rd-art-row,22px); }
 /* Course navigation keeps the student's subject drawing or uploaded icon. */
 .rd[data-theme-kit][data-course-navigation=dock] .rd-dock svg.rd-mini { position:static; opacity:1; }
 .rd[data-theme-kit][data-course-navigation=topbar] .rd-course-rail .rd-rail-art > svg { display:block!important; }
@@ -56,3 +69,30 @@
 .rd[data-theme-kit] > .rd-toolbar, .rd[data-theme-kit] > .rd-warning, .rd[data-theme-kit] > .rd-shell, .rd[data-theme-kit] > .rd-status { margin-left:var(--chn-push,0px); transition:margin-left 260ms cubic-bezier(.25,.8,.3,1); }
 .rd[data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) > .rd-toolbar, .rd[data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) > .rd-warning, .rd[data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) > .rd-shell, .rd[data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) > .rd-status { transition:none; }
 @media (prefers-reduced-motion: reduce) { .rd[data-theme-kit] > .rd-toolbar, .rd[data-theme-kit] > .rd-warning, .rd[data-theme-kit] > .rd-shell, .rd[data-theme-kit] > .rd-status { transition:none; } }
+/* A scene's big title is the greeting's, over its picture. A page's own title stands on the page's sheet beside its buttons, so it
+   is the size every page has (Messages and Grades were half as big again as Materials and Course hub), with no light behind it. */
+.rd.rd[data-theme-kit] :is(.rd-page-heading,.gi-head) h1{font-size:clamp(25px,calc(1.1vw + 12px),30px)!important;text-shadow:none!important}
+/* A scene's frame is drawn 18px outside its panel, and the days stand 9px above the panels: the battlements, the pixel snow and the
+   wisteria beam ran over the foot of the week and hid the lines under busy days. The panels begin lower. (Train has its own room.) */
+.rd.rd[data-theme-kit]:is(:not([data-theme-kit=train]),[data-theme=dark]) .rd-main.rd-desk{margin-top:15px}
+/* Late stays red on a dock card: a scene's small print is all one quiet ink. */
+.rd.rd[data-theme-kit] .rd-dock .rd-dock-words small[data-late]{color:var(--rd-dock-label-late,var(--rd-danger))!important}
+/* A count's seal is the same wax in every scene: white figures on red or on grey. A scene's own ink wrote dark figures on the red
+   (Soul Passage) and pale ones on a pale seal (Starry). */
+.rd.rd[data-theme-kit] .rd-dock .rd-dock-seal{color:#FFFDF8!important}
+.rd.rd[data-theme-kit] .rd-dock{--rd-dock-neutral:#5E5D59}
+
+/* Where the keyboard stands in the course list. A scene's own sheet clears every line of the plain frame from these buttons, and the
+   keyboard's ring went with it. The ring is the scene's accent: its mark colour is too pale on the paper of Christmas, Thanksgiving
+   and Soul Passage, for the ring of a Materials row too. */
+.rd[data-theme-kit][data-theme-kit] .rd-rail-all:focus-visible, .rd[data-theme-kit][data-theme-kit] .rd-course-name:focus-visible{outline:2px solid var(--rd-accent)!important;outline-offset:1px;border-radius:7px}
+.rd[data-theme-kit][data-theme-kit] .rd-teacher-row:has(.rd-row-open:focus-visible){box-shadow:inset 0 0 0 2px var(--rd-accent)}
+@media (forced-colors:none){.rd[data-theme-kit][data-theme-kit] .rd-teacher-row .rd-row-open:focus-visible{outline:none!important}}
+
+/* Standing still. Some scenes mark a loop !important on a longer selector than the rules above: a turning picture (Starry), the drift
+   inside a panel (Sea, Starfield, Blueprint). It ran on with Motion off and with the computer's own "reduce motion". Only those two are
+   named here: Review's cards and the notes fade in "still" on purpose, and must go on fading. */
+.rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .tk-icon.tk-icon, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-course-information::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-work-column::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-information::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-widget::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+ .rd[data-theme-kit][data-theme-kit][data-theme-kit] .tk-icon.tk-icon, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-course-information::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-work-column::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-information::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-widget::after{animation:none!important}
+}

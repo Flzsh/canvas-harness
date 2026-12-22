@@ -45,7 +45,7 @@ small { display: block; color: var(--muted); font-size: 12px; line-height: 1.45;
 .icon-button { flex: 0 0 30px; width: 30px; padding: 2px; border-color: transparent; background: transparent; font-size: 21px; line-height: 1; }
 .scope-label { margin-top: 4px; color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .demo-label { margin-top: 7px; color: var(--warn); font-size: 12px; }
-.providers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(62px,.9fr); gap: 3px; margin-top: 12px; }
+.providers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(80px,auto); gap: 3px; margin-top: 12px; }
 .providers > button { padding-inline: 4px; border-color: transparent; background: transparent; }
 .providers > button[aria-pressed="true"] { background: var(--soft); border-color: var(--line); }
 .more-provider { min-width: 0; }
@@ -146,7 +146,7 @@ pre { margin: 8px 0 0; padding: 10px; border: 1px solid var(--line); border-radi
 .composer > textarea { font-size: 16px; }
 @media (max-width: 380px) { .prompt-count { order: 5; flex-basis: 100%; text-align: left; padding-left: 7px; } .composer-help { display:none; } }
 
-/* ---- 2026-10 layout: three clear steps (who, what, ask), each in its own card ---- */
+/* ---- Layout: three clear steps (who, what, ask), each in its own card ---- */
 .panel-header {padding-bottom:12px;}
 .heading-row h1 {font:500 23px/1.2 var(--display);}
 .providers {gap:4px;padding:4px;border-radius:13px;background:var(--soft);}
@@ -229,7 +229,7 @@ pre { margin: 8px 0 0; padding: 10px; border: 1px solid var(--line); border-radi
 .ai-simple #selection-summary{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ai-simple .context-details:not([open]){display:none}
 /* the pad fills the rest of the panel */
-.ai-simple .composer-footer{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.ai-simple .composer-footer{flex:1 1 auto;display:flex;flex-direction:column;min-height:min-content}
 .ai-simple .composer{flex:1 1 auto;display:flex;flex-direction:column;min-height:190px}
 .ai-simple .composer>textarea{flex:1 1 auto;resize:none}
 .ai-simple .clips{display:flex;flex-direction:column;gap:6px;padding:12px 12px 0}
@@ -256,7 +256,10 @@ pre { margin: 8px 0 0; padding: 10px; border: 1px solid var(--line); border-radi
 .ai-simple .composer>textarea{height:auto!important;min-height:110px;flex:1 1 auto!important}
 .ai-simple .composer-toolbar{margin-top:auto;padding:6px 10px 10px}
 .ai-simple .more-pop #sharing-note{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-/* Study aid structure; artwork belongs to the owner's styling pass. */
+/* A low window: the drawing at the top gives its room to the question and its buttons, which ran out under the panel's foot. */
+@media (max-height:560px){.ai-simple .ai-scene{display:none}}
+@media (max-height:420px){.ai-simple .composer{min-height:0}.ai-simple .composer>textarea{min-height:58px}}
+/* Study aid structure; the artwork is added separately. */
 .ai-simple[data-study="true"] .panel-body {flex:1 1 auto;max-height:none;}
 .ai-simple[data-study="true"] .composer-footer {flex:0 1 auto;}
 .ai-simple[data-study="true"] .composer {min-height:0;}
@@ -404,7 +407,7 @@ pre { margin: 8px 0 0; padding: 10px; border: 1px solid var(--line); border-radi
 :is(.ch-study-paste,#ch-study-wishes) textarea:focus-visible{outline:none;border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M9 1.7 C15 1.3 22 2.1 27.4 1.6 Q34.2 1.9 34.4 8.6 C34.7 15 33.9 21 34.3 27.2 Q34.1 34.3 27 34.4 C21 34.8 14.6 33.9 8.8 34.3 Q1.8 34.2 1.6 27.4 C1.3 21 2.1 14.8 1.7 8.9 Q1.8 1.9 9 1.7 Z' fill='none' stroke='%23C96442' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #ch-study-wishes-clear{grid-row:1;grid-column:2;justify-self:end;padding:2px 0!important;border:0!important;background:none!important;color:var(--muted);font:600 12.5px var(--display);text-decoration:underline wavy rgb(20 20 19 / .3);text-underline-offset:3px}
 
-/* API controls are plain layout for the owner's artwork. */
+/* API controls are plain layout, ready for artwork. */
 .ch-api-settings{display:grid;gap:6px;max-width:100%;padding:6px 0}
 .ch-api-field,.ch-api-way{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ch-api-input,.ch-api-select{min-width:0;max-width:100%;width:180px}
@@ -443,6 +446,19 @@ pre { margin: 8px 0 0; padding: 10px; border: 1px solid var(--line); border-radi
 .ch-agent-input[type="number"]{width:80px}
 .ch-agent-questions{display:grid;gap:8px}
 .ch-agent-button{min-height:30px;padding:3px 8px}
+#ch-agent-stop,.drawn-button{position:relative;flex:none;min-height:32px;padding:3px 14px;border:0;border-radius:9px;font-weight:600;align-self:center}
+.drawn-button[hidden],.ch-agent-status-row:has(>.ch-agent-status:empty){display:none}
+.notice-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.notice-row:has(>.drawn-button:not([hidden])){padding:2px 4px 8px}
+.notice-row:has(>.drawn-button:not([hidden]))>.notice{padding:0;color:var(--ink)}
+#ch-agent-stop::after,.drawn-button::after{content:"";position:absolute;inset:-1px;border:11px solid transparent;pointer-events:none;background:var(--hs-ink);-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12 84.8 5.4 78 5.8 66C5 54 6.4 36 5.6 24C5.4 12 12 5.6 24 6.2Z'/%3E%3C/svg%3E") 30 30 30 30 stretch}
+/* nothing remembered or saved yet: no heading over an empty place */
+.ch-agent-memory:has(>.ch-agent-memory-list:empty),.ch-agent-history:has(>.ch-agent-runs:empty),.ch-study-saved:has(>.ch-study-saved-list:empty){display:none}
+/* the fold-outs' arrow is drawn, as everywhere else */
+:is(.ch-study-saved,.ch-agent-snapshot)>summary{display:flex;align-items:center;gap:7px;min-height:32px;list-style:none;cursor:pointer;font-weight:600}
+:is(.ch-study-saved,.ch-agent-snapshot)>summary::-webkit-details-marker{display:none}
+:is(.ch-study-saved,.ch-agent-snapshot)>summary::before{content:"";flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7 3.8C9.4 6 11.6 8 13.6 10.2C11.6 12.2 9.2 14.4 6.8 16.4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7 3.8C9.4 6 11.6 8 13.6 10.2C11.6 12.2 9.2 14.4 6.8 16.4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:rotate var(--duration) var(--ease)}
+:is(.ch-study-saved,.ch-agent-snapshot)[open]>summary::before{rotate:90deg}
 /* the newer answers: steps, a draft message (a letter sheet), flashcards (an index card) */
 .ch-study-step .ch-study-points{display:inline-block;margin:3px 0 0 8px;padding:1px 7px;background:var(--hs-tag);color:#141413;font:700 11px var(--ui);rotate:-1deg}
 .ch-study-message{position:relative;margin:10px 0;padding:12px 16px 14px;background:var(--surface);box-shadow:2px 3px 0 rgb(20 20 19 / .07);rotate:.2deg}

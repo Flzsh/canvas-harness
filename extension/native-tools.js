@@ -85,7 +85,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
      void doc.body.offsetWidth;
    }
    const w=Number.isFinite(width)&&width>=240?width+'px':'clamp(360px,29vw,460px)',h=Number.isFinite(height)&&height>=160?height+'px':'46dvh';
-   sheet.textContent=transition+`@media(min-width:901px){body{box-sizing:border-box!important;padding-right:calc(${padding} + ${w} + 36px)!important}}@media(max-width:900px){body{padding-bottom:calc(${h} + 30px)!important}}`;
+   // (Multitask: in a desk cell too narrow for the dock beside the page, desk-shell.js marks html chd-desk-tight and the
+   //  dock lies over the page, which keeps its layout; the window's width says nothing about the cell's)
+   sheet.textContent=transition+`@media(min-width:901px){html:not(.chd-desk-tight) body{box-sizing:border-box!important;padding-right:calc(${padding} + ${w} + 36px)!important}}@media(max-width:900px){html:not(.chd-desk-tight) body{padding-bottom:calc(${h} + 30px)!important}}`;
   },destroy(){if(leaving)clearTimer(leaving);remove();}};
  }
  // While the Tools dock is open, a focus session that has ended (or ends) is recorded once through ReserveCore.settleFocus,

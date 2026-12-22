@@ -236,7 +236,7 @@
   for(const [key,name] of Object.entries(NAMES))if(safe(palette?.[key]))style.setProperty(name,palette[key]);
   root.document.documentElement.dataset.chnMotion=root.ReserveFeatures?.enabled('motion')===false||palette?.motion==='off'||palette?.motion==='still'?'off':'on';
   // Beside the dashboard (rd given) the bar's column takes the workspace's own page, its colour and its gradient, so no
-  // white strip runs down the left of a themed dashboard (owner, 2026-11-06: "fix the sidebar"). Other Canvas pages keep
+  // white strip runs down the left of a themed dashboard. Other Canvas pages keep
   // their own background; a dark workspace lends none (the bar stays light).
   if(rd){const page=palette?.page,ok=safe(page)&&!/rgba\(0, 0, 0, 0\)|transparent/.test(page),html=root.document.documentElement;
    if(ok)style.setProperty('--chn-dash',page);else style.removeProperty('--chn-dash');
@@ -256,7 +256,11 @@
 
  function start(){
   // (a page switched off here never gets the menu, not even its first-frame layout, in either order Edge runs the groups)
-  if(root.top!==root||root.ReserveCanvasNav||!root.ReserveSite?.supported?.(root.location?.href)||root.ReserveSite?.pageOff?.(root.location)===true)return;
+  if(root.top!==(root.window||root)||
+    root.ReserveCanvasNav||
+    !root.ReserveSite?.supported?.(root.location?.href)||
+    root.ReserveSite?.pageOff?.(root.location)===true)
+    return;
   const html=root.document.documentElement;
   let saved={},
     header=null,
@@ -284,10 +288,10 @@
    root.clearInterval?.(workspaceTimer);root.clearTimeout?.(workspaceQueued);
    for(const remove of listeners)remove();
    for(const name of Object.keys(html.dataset))if(name.startsWith('chn'))delete html.dataset[name];
-   for(const name of [...Object.values(NAMES),'--chn-top','--chn-bottom','--chn-push','--chn-bar-x','--chn-bar-y'])html.style.removeProperty(name);
+   for(const name of [...Object.values(NAMES),'--chn-push','--chn-bar-x','--chn-bar-y'])html.style.removeProperty(name);
    if(header)for(const name of Object.keys(header.dataset))if(name.startsWith('chn'))delete header.dataset[name];
    if(header){
-    for(const name of ['--chn-page','--chn-school','--chn-school-logo','--chn-logo-aspect'])header.style.removeProperty?.(name);
+    for(const name of ['--chn-page','--chn-school','--chn-school-logo','--chn-logo-aspect','--chn-top','--chn-bottom'])header.style.removeProperty?.(name);
     if(positioned)header.style.removeProperty?.('position');
    }
    for(const link of titled)link.removeAttribute?.('title');
@@ -364,7 +368,7 @@
    observer.observe(header,{childList:true,subtree:true});
    moreKeys(header,listen);setLogo();followWorkspace();drawer();topBar();rail();
   }
-  // THE DRAWER (the default; the user, 2026-10-15): the bar is used now and then, so it waits off the left edge and
+  // THE DRAWER (the default): the bar is used now and then, so it waits off the left edge and
   // Canvas's page takes the whole width. Reaching the window's left edge with the pointer, or tabbing into it, brings it
   // out, a card in the middle of the edge as tall as its items, and moves the page aside by its width so it covers
   // nothing. It goes when the pointer and focus have left it, but never while one of Canvas's trays is open.
@@ -378,7 +382,7 @@
    const trayOpen=()=>trays.some(t=>t.childElementCount>0);
    let timer=0,pushed=0;
    // The page makes room beside the bar: it eases narrower as the bar comes out and wider as it goes, together with the
-   // bar, so nothing of it is out of reach while the bar is out (the user, 2026-10-16) and nothing jumps (a width taken
+   // bar, so nothing of it is out of reach while the bar is out and nothing jumps (a width taken
    // all at once had the whole dashboard shrink and grow back in one step). The ease is canvas-nav.css's transition on
    // the page's margin; with reduced motion, or Motion off, it changes at once.
    function push(on){
@@ -396,6 +400,9 @@
      },ms);
    };
    edge.addEventListener('pointerenter',open,{signal});
+   // A pointer that touched the edge above or below the card and went back to the page never entered the bar, so no
+   // leaving of the bar ever put it away. (A finger leaves the edge as it lifts: for it the bar stays.)
+   edge.addEventListener('pointerleave',ev=>{if(ev.pointerType!=='touch')close();},{signal});
    header.addEventListener('pointerenter',open,{signal});header.addEventListener('pointerleave',()=>close(),{signal});
    header.addEventListener('focusin',open,{signal});header.addEventListener('focusout',()=>close(120),{signal});
    for(const t of trays){const o=new MutationObserver(()=>{if(!trayOpen())close();});o.observe(t,{childList:true});watching.push(o);}
@@ -404,7 +411,7 @@
     html.style.removeProperty('--chn-push');delete html.dataset.chnDrawer;delete html.dataset.chnMoving;delete header.dataset.chnDrawer;
    });
   }
-  // ACROSS THE TOP (the user, 2026-10-15): on the dashboard the bar sits, centred, in the free stretch of the workspace's
+  // ACROSS THE TOP: on the dashboard the bar sits, centred, in the free stretch of the workspace's
   // toolbar between the search field and Tools; with names while they fit, as drawings alone (names on hover) when they
   // do not, and without the school's logo when even that is too wide. Where there is no such stretch (another Canvas page, Canvas's own dashboard, a narrow window) it is a strip
   // across the top of the page, which moves the page down. Its own outline and motion: nothing of the column's slide.
@@ -513,8 +520,9 @@
      // ...and its foot with the course sidebar's foot.
      const rail=rd.querySelector('.rd-course-rail');
      const gap=rail&&root.scrollY===0&&rail.getClientRects().length?Math.round(root.innerHeight-rail.getBoundingClientRect().bottom):NaN;
-     if(top>=8&&top<=140)html.style.setProperty('--chn-top',top+'px');
-     if(gap>=4&&gap<=80)html.style.setProperty('--chn-bottom',gap+'px');
+     // (on the menu itself, which alone reads them: an inherited value on <html> styles every element of the page anew)
+     if(header&&top>=8&&top<=140&&header.style.getPropertyValue('--chn-top')!==top+'px')header.style.setProperty('--chn-top',top+'px');
+     if(header&&gap>=4&&gap<=80&&header.style.getPropertyValue('--chn-bottom')!==gap+'px')header.style.setProperty('--chn-bottom',gap+'px');
      // With a theme kit the scene runs on under the drawer, and only the dashboard's own content moves aside
      // (canvas-nav.css data-chn-scene, scene-themes.css); written only when it changes.
      const scene=!!rd.dataset?.themeKit;if(scene!==('chnScene' in html.dataset)){if(scene)html.dataset.chnScene='';else delete html.dataset.chnScene;}

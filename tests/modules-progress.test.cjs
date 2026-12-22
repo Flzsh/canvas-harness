@@ -131,7 +131,7 @@ test('every module and item page loads through the GET client, including truncat
   }else if(url.pathname==='/api/v1/courses/7/modules/2/items')rows=[{id:20,type:'Page'}];
   else if(url.pathname==='/api/v1/courses/7/assignments'){rows=[{id:page}];if(page===1)next=ORIGIN+url.pathname+'?page=2';}
   else assert.fail('Unexpected Canvas read: '+href);
-  return {ok:true,status:200,headers:{get:key=>key==='content-type'?'application/json':key==='link'&&next?`<${next}>; rel="next"`:''},json:async()=>rows};
+  return {ok:true,status:200,headers:{get:key=>key==='content-type'?'application/json':key==='link'&&next?`<${next}>; rel="next"`:''},text:async()=>JSON.stringify(rows)};
  }});
  const loaded=await M.loadCourse(client,'7');assert.deepEqual(loaded.modules[0].items.map(item=>item.id),Array.from({length:12},(_,i)=>i+1));
  assert.deepEqual(loaded.modules[1].items.map(item=>item.id),[20]);assert.equal(loaded.assignments.length,2);
@@ -152,7 +152,7 @@ test('item endpoint failure and a count mismatch fail closed instead of publishi
 test('pagination failure does not report the pages loaded so far as a complete module',async()=>{
  const client=createClient({fetchImpl:async href=>{
   const url=new URL(href),rows=url.pathname.endsWith('/modules')?[{id:1}]:[{id:1,type:'File'}],next=url.pathname.endsWith('/items')?ORIGIN+url.pathname:'';
-  return {ok:true,status:200,headers:{get:key=>key==='content-type'?'application/json':key==='link'&&next?`<${next}>; rel="next"`:''},json:async()=>rows};
+  return {ok:true,status:200,headers:{get:key=>key==='content-type'?'application/json':key==='link'&&next?`<${next}>; rel="next"`:''},text:async()=>JSON.stringify(rows)};
  }});
  await assert.rejects(M.loadCourse(client,'7'),/incomplete set of pages/);
 });

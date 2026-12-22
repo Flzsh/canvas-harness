@@ -26,7 +26,8 @@ const ordinaryRoutes=[
 // (off: Canvas Harness switched off on this assignment's pages, as the page switch leaves it)
 // (4.2, Multitask: multitask.js reads its saved place, reserve:beside, and waits for the page to draw its two chips; with
 // nothing open there it does nothing else; switched off on the page it does not even that)
-const SITE_KEYS=['reserve:features-hint','reserve:off','reserve:page-off','reserve:beside'],FEATURE_READ=JSON.stringify(['reserve:features','reserve:dev30','reserve:features:registered','reserve:enabled']);
+// (Canvas's pages in the dark: dark-pages.js reads its first-frame hint, reserve:dark-pages; until the student chose Dark it does nothing else)
+const SITE_KEYS=['reserve:features-hint','reserve:off','reserve:page-off','reserve:beside','reserve:dark-pages'],FEATURE_READ=JSON.stringify(['reserve:features','reserve:dev30','reserve:features:registered','reserve:enabled']);
 function context(route,{off=false}={}){
  const attempts=[],allowedClicks=[],switchWaits=[],besideWaits=[],forbidden=label=>(...args)=>{attempts.push([label,...args]);throw Error('Unexpected page effect: '+label);};
  const site=new Map(off?[['reserve:page-off',JSON.stringify({[decodeURIComponent(new URL(route,'https://school.instructure.com').pathname).match(/\d+/g).slice(0,2).join('/')]:1})]]:[]);

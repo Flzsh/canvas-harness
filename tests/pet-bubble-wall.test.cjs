@@ -2,7 +2,7 @@
 // Biscuit's bubble stays by the pony. Its left limit is where the page's column starts (a side rail stands over the pet
 // layer); that used to be guessed from the ledges in view alone. With a module carried to the right, Up next made Wide and
 // the page scrolled, the only ledge in view was far right, and the bubble jumped to the window's right edge while the pony
-// stood in the middle (seen on the joined 4.2 copy, 2026-11-23; the same rule was in 4.0.199).
+// stood in the middle (seen on the joined 4.2 copy; the same rule was in the build before).
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture}=require('./pony-fixture.cjs');
 function page({main=true}={}){

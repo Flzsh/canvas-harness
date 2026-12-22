@@ -1,5 +1,5 @@
 'use strict';
-// A small accessibility lint for markup the app draws (a11y-42, 2026-11-22). It parses an HTML string into a tree and
+// A small accessibility lint for markup the app draws (a11y-42). It parses an HTML string into a tree and
 // reports what would lock a keyboard or screen-reader user out: a control with no name, a role in the wrong place, a
 // positive tabindex, a reference to an id that is not there, a control inside a control, headings that skip a level.
 // It is not a browser: names follow the browser's rules for the cases this app uses (aria-labelledby, aria-label,

@@ -1,5 +1,5 @@
 'use strict';
-// Speed (2026-11-05): a :has() that reads the style attribute ([style...] inside it) makes Chrome re-check :has() on every
+// Speed: a :has() that reads the style attribute ([style...] inside it) makes Chrome re-check :has() on every
 // inline style change anywhere on the page; with the dashboard's broad :has() rules that restyled all of Home on each frame
 // of the moving drawings (about 2,100 elements a frame). No stylesheet may read [style] inside :has().
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -20,7 +20,7 @@ test('the choices grids carry their column count as data-cols',()=>{
  assert.match(fs.readFileSync(path.join(dir,'customize-ui.js'),'utf8'),/data-cols="\$\{cols\}" style="--cz-cols:\$\{cols\}"/);
  assert.match(fs.readFileSync(path.join(dir,'settings-dock.css'),'utf8'),/\.cz-scenes\[data-cols="2"\]\+\.ch-make-list/);
 });
-// Speed (2026-11-05): a :has() asked of the root .rd made Chrome re-check the root, and restyle the whole page, for every
+// Speed: a :has() asked of the root .rd made Chrome re-check the root, and restyle the whole page, for every
 // node an animation inserted (each frame after a click). The root carries such states as attributes instead.
 test('no dashboard rule asks :has() of the root .rd',()=>{
  const bad=[];

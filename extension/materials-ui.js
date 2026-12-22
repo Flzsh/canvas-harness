@@ -9,16 +9,16 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // kind's place as a secondary link. The original file name stays in the title's tooltip (and so
   // its accessible description). `open` is the title control; the whole row answers to it.
   const tip=entry=>entry.original&&entry.original!==entry.title?` title="${root.ReserveUI.escapeHTML(entry.original)}"`:'';
-  // (pages-42) Materials' shelf rows pass `lead` (the kraft tag that names the format, first in the row) and `meta`
+  // Materials' shelf rows pass `lead` (the kraft tag that names the format, first in the row) and `meta`
   // (where the item lives and when it last changed); the format then stands only in the tag. The Course hub and the
   // deck pass neither, and their rows are exactly what they were.
   function teacherRow(entry,{open,actions='',tag='li',rowClass='',key='',newTab=()=>true,pdfAttrs=()=>'',lead='',meta='',after=''}={}){
     const E=root.ReserveUI.escapeHTML,item=entry.item,href=value=>root.ReserveMaterials.safeURL(value);
     const answer=entry.key?(url=>`<a class="rd-row-key" href="${E(url)}"${newTab(url)?' target="_blank" rel="noopener noreferrer"':''}${tip(entry.key)||` title="${E(entry.key.title)}"`}${pdfAttrs(entry.key.item)} aria-label="Answer key for ${E(entry.title)}">Answer key${newTab(url)?' <span aria-hidden="true">↗</span>':''}</a>`)(href(entry.key.item.url)):'';
     const kind=[entry.kind,item.locked?'Locked in Canvas':''].filter(Boolean).join(' · ');
-    return `<${tag} class="rd-teacher-row${rowClass?' '+rowClass:''}"${key?` data-rd-key="${E(key)}"`:''} data-rd-row="${E(item.id)}">${lead}${open}${actions}<span class="rd-row-kind">${E(kind)}${kind&&answer?'<span aria-hidden="true"> · </span>':''}${answer}${after&&(kind||answer)?'<span aria-hidden="true"> · </span>':''}${after}</span>${lead?meta:`<span class="rd-row-format">${entry.format?`<span>${E(entry.format)}</span>`:''}</span>`}</${tag}>`;
+    return `<${tag} class="rd-teacher-row${rowClass?' '+rowClass:''}"${key?` data-rd-key="${E(key)}"`:''}${lead&&!kind&&!answer&&!after?' data-bare':''} data-rd-row="${E(item.id)}">${lead}${open}${actions}<span class="rd-row-kind">${E(kind)}${kind&&answer?'<span aria-hidden="true"> · </span>':''}${answer}${after&&(kind||answer)?'<span aria-hidden="true"> · </span>':''}${after}</span>${lead?meta:`<span class="rd-row-format">${entry.format?`<span>${E(entry.format)}</span>`:''}</span>`}</${tag}>`;
   }
-  // THE SHELF (pages-42). Materials is the course's shelf: its drawing and colour at the head, the kind of each item as a
+  // THE SHELF. Materials is the course's shelf: its drawing and colour at the head, the kind of each item as a
   // kraft paper tag, and one row of shelves: Recent (newest first, by age), Modules (the teacher's chapters in Canvas
   // order), Files, Pages, Links (newest first), Saved (your bookmarks and own links).
   const SHELVES=[['recent','Recent'],['modules','Modules'],['files','Files'],['pages','Pages'],['links','Links'],['saved','Saved']];
@@ -96,6 +96,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // (a section the teacher does not use is told to the AI, not shown to the student as a fault)
     const faults=raw=>(raw?.errors||[]).filter(e=>!e.hidden);
     const safe=value=>{try{const u=new URL(value,(globalThis.ReserveSite.origin()));return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}};
+    // An address as people write it: "khanacademy.org/math" is a site, never a page of this school's Canvas ("/courses/7" is).
+    const webAddress=value=>{
+      const text=String(value||'').trim();if(!text||/\s/.test(text))return '';
+      if(/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(text)||text.startsWith('/'))return safe(text);
+      return /^[^/?#]+\.[^/?#]+/.test(text)?safe('https://'+text):'';
+    };
     const pinURL=item=>{
       const match=String(item.id).match(/^module:\d+:(\d+)$/);
       return match&&store.owner.origin===(globalThis.ReserveSite.origin())?(globalThis.ReserveSite.origin()+"/courses/")+item.courseId+'/modules/items/'+match[1]:safe(item.url);
@@ -122,7 +128,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       versions.set(String(id),(versions.get(String(id))||0)+1);
       for(const key of pages.keys())if(key.startsWith(String(id)+':'))pages.delete(key);
       const current=view(id),items=normalize(raw);current.selected=null;current.pageScroll=0;
-      if(!['all','saved'].includes(current.category)&&!items.some(item=>item.category===current.category))current.category='all';
+      if(!['all','saved'].includes(current.category)&&!items.some(item=>item.kind!=='Assignment'&&item.category===current.category))current.category='all';
       courses.set(String(id),{raw,items,loading:false,error:''});
     }
     async function load(id,{force=false}={}){
@@ -236,7 +242,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const {query,category}=view(id),kind=shelfOfView(id),entry=courses.get(id),saved=pins(id),items=entry?.items||[],q=String(query||'').trim().toLowerCase();
       const all=kind==='saved'?saved:items.filter(x=>x.kind!=='Assignment');
       const shelf=['files','pages','links'].includes(kind)?all.filter(x=>M.shelfOf(x)===kind):all;
-      const pool=shelf.filter(x=>category==='all'||kind==='saved'||x.category===category);
+      const pool=shelf.filter(x=>category==='all'||x.category===category);
       const matches=pool.filter(x=>M.searchText(x).toLowerCase().includes(q));
       const visible=!q?pool:matches.length?matches:pool.filter(x=>(x.moduleName||'').toLowerCase().includes(q));
       const book=kind==='modules'||kind==='saved',now=Date.now(),shown=visible.slice(0,400);
@@ -277,10 +283,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       return diff<60000?'Saved just now':diff<3600000?`Saved ${Math.floor(diff/60000)} min ago`:`Saved ${inZone(zone(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(ms)}`;
     }
     // The empty shelf: the course's small drawing, one serif sentence, one plain one.
-    function emptyShelf(course,{loading,query,kind}){
+    function emptyShelf(course,{loading,query,kind,category='all'}){
       if(loading)return '<div class="rd-ghost-rows" aria-hidden="true"><i></i><i></i><i></i></div>';
       const name={recent:'materials',modules:'materials',files:'files',pages:'pages',links:'links',saved:'saved materials'}[kind]||'materials';
-      return `<div class="rd-empty rd-shelf-empty"><span class="rd-empty-art" aria-hidden="true">${root.ReserveCourseArt?.mini?.(course,{place:'empty'})||''}</span><div><h3>${query?`No ${E(name)} match “${E(query)}”`:kind==='saved'?'Nothing saved yet':`No ${E(name)} in this course`}</h3><p>${kind==='saved'?'Bookmark an item, or add your own link above.':'Assignments and external class schedules can hold more.'}</p></div></div>`;
+      return `<div class="rd-empty rd-shelf-empty"><span class="rd-empty-art" aria-hidden="true">${root.ReserveCourseArt?.mini?.(course,{place:'empty'})||''}</span><div><h3>${query?`No ${E(name)} match “${E(query)}”`:category!=='all'?`No ${E(name)} of the type “${E(category)}”`:kind==='saved'?'Nothing saved yet':`No ${E(name)} in this course`}</h3>${query||category!=='all'?button('all','Show all materials','',String(course.id)):`<p>${kind==='saved'?'Bookmark an item, or add your own link above.':'Assignments and external class schedules can hold more.'}</p>`}</div></div>`;
     }
     function renderLibrary(course,{sharedHeading=false}={}){
       if(dead)return '';
@@ -288,7 +294,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const id=String(course.id);
       activate(id);
       const {query,category,selected,message,custom,open}=view(id),kind=shelfOfView(id),entry=courses.get(id),items=entry?.items||[];
-      const categories=[...new Set(items.map(x=>x.category).filter(Boolean))].sort();
+      // (only the types this page lists: assignments stand on their own page)
+      const categories=[...new Set(items.filter(x=>x.kind!=='Assignment').map(x=>x.category).filter(Boolean))].sort();
       const {q,visible,book,chapters,blocks}=listing(id),numbered=chapters.some(ch=>ch.number),counts=shelfCounts(id);
       const rows=blocks.map(block=>
         book?chapterBlock(block,id,{collapse:q?null:!open.has(block.key)}):ageBlock(block,id,{collapse:q?null:!open.has(block.key)})).join('');
@@ -306,7 +313,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const shelves=`<div class="rd-filter-group rd-shelf-tabs" role="group" aria-label="Which materials">${SHELVES.map(([value,label])=>`<button type="button" class="rd-filter" data-rd-action="material-kind" data-value="${value}" data-course="${E(id)}" aria-pressed="${kind===value}">${label}${counts[value]!=null?` <span class="rd-n">${counts[value]}</span>`:''}</button>`).join('')}</div>`;
       return `<section class="rd-materials rd-shelf" aria-label="Course materials" data-shelf="${E(kind)}"${tone}><header class="rd-materials-header${sharedHeading?' rd-shelf-head':' rd-course-banner'}"${named?' data-titled="true"':''}${look}>${sharedHeading?`<span class="rd-shelf-art" aria-hidden="true">${root.ReserveCourseArt?.mini?.(course,{place:'shelf'})||''}</span>`:`<div class="rd-banner-art" aria-hidden="true">${enabled('course-art')&&root.ReserveCourseArt?.scene?.(course,{crop:'wide'})||''}</div>`}<div><h2 title="${E(course.originalName&&course.originalName!==course.name?`${course.name} · ${course.originalName}`:course.name)}">${sharedHeading?'Materials':E(course.shortName||course.name)}</h2><p class="rd-shelf-facts">${detail}${facts}</p></div><div class="rd-heading-actions"><a class="rd-button rd-button--outline" href="${globalThis.ReserveSite.origin()}/courses/${id}">Course home <span aria-hidden="true">↗</span></a><button type="button" class="rd-icon-button" data-rd-action="material-refresh" data-resource="" data-course="${E(id)}" aria-label="Refresh materials" title="Refresh materials" ${entry?.loading?'aria-disabled="true" aria-busy="true"':''}>${root.ReserveIcon?.('refresh','rd-icon')||''}${ring}</button></div>${named}</header><div class="rd-material-search"><div class="rd-composer-field"><label class="rd-search">${root.ReserveIcon?.('search','rd-icon')||''}<span class="rd-sr-only">Search course materials</span><input type="search" data-rd-field="material-query" placeholder="Find a worksheet, lesson or schedule" value="${E(query)}"></label><span class="rd-select-text"><select data-rd-field="material-category" aria-label="Material type"><option value="all">All materials</option>${categories.map(cat=>`<option ${category===cat?'selected':''}>${E(cat)}</option>`).join('')}</select></span></div><div class="rd-composer-tray">${shelves}<details class="rd-add-shortcut" data-rd-section="shortcut-${E(id)}" ${custom.title||custom.url?'open':''}><summary>${root.ReserveIcon?.('plus','rd-icon')||''}${
       custom.title||custom.url?'Finish your shortcut':'Add your own shortcut'}</summary><div><input data-rd-field="material-title" maxlength="300" aria-label="Shortcut name" placeholder="Name" value="${E(custom.title)}"><input data-rd-field="material-url" type="url" maxlength="2000" aria-label="Shortcut URL" placeholder="https://…" value="${E(custom.url)}">${button('add','Save shortcut','',id)}</div></details></div>${jump}</div>${message?`<p role="alert" class="rd-material-notice">${E(message)}</p>`:''}${entry?.loading?`<p class="rd-material-notice" role="status" data-loading="true">${ring}Loading course materials… You can keep using your saved links.</p>`:''}${entry?.error?`<p class="rd-material-notice" role="alert">${E(entry.error)} ${button('refresh','Try again','',id)}</p>`:''}${
-      faults(raw).length?`<details class="rd-material-notice"><summary>Some sources could not load (${faults(raw).length})</summary>${faults(raw).map(e=>`<p>${E(e.source)}: ${E(e.message)}</p>`).join('')}</details>`:''}${!entry?button('refresh','Load course materials','',id):''}<div class="rd-material-columns${selected?.courseId===id?' rd-material-columns--reading':''}"><div class="rd-material-list rd-shelf-sheet${numbered?' rd-chapters--numbered':''}">${rows?`<div class="rd-chapter-flow">${rows}</div>`:entry?emptyShelf(course,{loading:entry.loading,query:q?query:'',kind}):''}${visible.length>400?'<p class="rd-material-notice">Showing the first 400 matches. Use search to narrow the list.</p>':''}</div>${pagePanel(id)}</div></section>`;
+      faults(raw).length?`<details class="rd-material-notice"><summary>Some sources could not load (${faults(raw).length})</summary>${faults(raw).map(e=>`<p>${E(e.source)}: ${E(e.message)}</p>`).join('')}</details>`:''}${!entry?button('refresh','Load course materials','',id):''}<div class="rd-material-columns${selected?.courseId===id?' rd-material-columns--reading':''}"><div class="rd-material-list rd-shelf-sheet${numbered?' rd-chapters--numbered':''}">${rows?`<div class="rd-chapter-flow">${rows}</div>`:entry?emptyShelf(course,{loading:entry.loading,query:q?query:'',kind,category}):''}${visible.length>400?'<p class="rd-material-notice">Showing the first 400 matches. Use search to narrow the list.</p>':''}</div>${pagePanel(id)}</div></section>`;
     }
     function renderRelated(item,directLinks=[]){
       if(dead)return '';
@@ -344,6 +351,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         change();
         return;
       }
+      // Nothing matched: one press takes the search and the type away (the shelf stays the chosen one).
+      if(action==='material-all'&&/^\d+$/.test(courseId||'')){const current=view(courseId);current.query='';current.category='all';change();return;}
       // A chapter link moves focus to its chapter's head (dashboard.js scrolls it into view).
       if(action==='material-jump'&&/^\d+$/.test(courseId||'')){focusRequest={type:'chapter',courseId:String(courseId),id:String(id||'')};change();return;}
       if(action==='material-read'){openPage(item);return;}
@@ -359,7 +368,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         return;
       }
       if(action==='material-add'&&/^\d+$/.test(courseId||'')){
-        const current=view(courseId),draft={...current.custom},url=safe(draft.url.trim()),title=draft.title.trim();if(!url||!title){current.message='Enter a name and a valid web link.';change();return;}
+        const current=view(courseId),draft={...current.custom},url=webAddress(draft.url),title=draft.title.trim();if(!url||!title){current.message='Enter a name and a valid web link.';change();return;}
         save(d=>{
           const list=d.resourcePins||(d.resourcePins=[]);
           if(!list.some(p=>p.courseId===courseId&&p.url===url))list.push({id:'custom-'+(root.crypto?.randomUUID?.()||Date.now()),courseId,title,url,category:'My shortcut',moduleName:''});

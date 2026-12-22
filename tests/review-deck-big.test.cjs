@@ -1,5 +1,5 @@
 'use strict';
-// Big card (owner, 2026-10-29): one press brings the card to the middle of the room, large, for a small screen or for
+// Big card: one press brings the card to the middle of the room, large, for a small screen or for
 // reading closely. The choice is kept with the deck; Escape puts the card back down before it folds the room.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const M=require('../extension/review-deck-model.js');require('../extension/review-deck-art.js');const UI=require('../extension/review-deck.js');

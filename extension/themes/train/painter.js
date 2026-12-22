@@ -123,7 +123,7 @@ uniform float uTime,uSpeed,uFlowMax,uFlowOn,uSwayAmp,uSwayHz,uShimKind,uShimAmt,
    col=mix(c1,c0,w0);
   }else if(uBlurPx>1.){
    // a true motion blur along the way it moves: taps over the distance passed in a sixtieth of a second, from columns averaged x-wise
-   // (16 taps with a small jitter: one soft streak, its edges smooth; 4.0.170)
+   // (16 taps with a small jitter: one soft streak, its edges smooth)
    float n=16.,L=uBlurPx/uK,jit=hash(vPx+fract(t))-.5;col=vec4(0);
    for(float i=0.;i<16.;i++){col+=pic(a0+vec2(((i+.5+jit*.35)/n-.5)*L,0.),min(uLod+uXLod,6.));}col/=n;
   }else{col=pic(a0,uLod);if(uLampOn>.5)col=lamps(col,a0,uLod,t);}
@@ -666,7 +666,7 @@ uniform float uTime,uSpeed,uFlowMax,uFlowOn,uSwayAmp,uSwayHz,uShimKind,uShimAmt,
    gl.uniform4f(u.uRings,o.full&&L.rings?L.rings.amount:0,L.rings?.from||0,L.rings?.size||30,L.rings?.rate||.5);
    {const f=o.hit||0;if(f!==hitSet){gl.uniform1f(u.uHit,f);hitSet=f;}}
    // the blur: as far as the layer moves on the canvas in a sixtieth of a second, faded in between 1 and 3 screen px a frame of
-   // its real motion (the engine's blurOf), then as much of it as the layer takes (4.0.173: a layer that takes half still shows it)
+   // its real motion (the engine's blurOf), then as much of it as the layer takes (a layer that takes half still shows it)
    const mv=o.speedPx*(o.dpr||1)/60,
      bx=o.blur*(T.blur?T.blur(mv,o.dpr||1):(mv>2*(o.dpr||1)?mv:0)),
      xl=p.x?.length?Math.min(p.x.length,Math.max(0,Math.floor(Math.log2(Math.max(1,bx/o.k*(p.w/4096)/8))))):0;

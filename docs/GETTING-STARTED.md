@@ -1,6 +1,6 @@
 # Get started with Canvas Harness
 
-Canvas Harness 4.2.0: use Features in the popup for Full, Lite or Custom. The optional Market asks for its own site access on first use; Make it yours → Settings → Add from a file imports artwork, kits, themes, pets and presets. Modules progress and To hand in are included; Focus room, Review deck and Grade impact are on in Full. AI help is in the package but off, and nothing of it shows, until you add it from the Market and agree to its notice; see [Study with AI](../AI.md). Your school's own Canvas address is still added through the popup.
+Canvas Harness 4.5.0: use Features in the popup for Full, Lite or Custom. The optional Market asks for its own site access on first use; Make it yours → Settings → Add from a file imports artwork, kits, themes, pets and presets. Modules progress and To hand in are included; Focus room, Review deck and Grade impact are on in Full. AI help is in the package but off, and nothing of it shows, until you add it from the Market and agree to its notice; see [Study with AI](../AI.md). Your school's own Canvas address is still added through the popup.
 
 Use this guide after [installing in Chrome or Edge](../INSTALL.md). Canvas Harness uses your signed-in school Canvas account, so there is no separate Canvas Harness login or Canvas API token to enter.
 
@@ -13,7 +13,7 @@ Use this guide after [installing in Chrome or Edge](../INSTALL.md). Canvas Harne
 
 Canvas remains the source of truth for deadlines, submissions, and official grades. A local cache can show older information while a refresh is pending or has failed.
 
-To return to Canvas's own interface, choose **Canvas dashboard** in the toolbar, or open the extension popup and choose **Open original Canvas**. You can also disable **Enable Canvas Harness on Canvas** in the popup and reload the page.
+To return to Canvas's own interface, choose **Canvas dashboard** in the window's bottom right corner (on a phone it is in the menu, under the list of pages; with the courses at the bottom it stays in the corner as a small button), or open the extension popup and choose **Open original Canvas**. You can also disable **Enable Canvas Harness on Canvas** in the popup and reload the page.
 
 ## Find the work and the teacher's information
 
@@ -59,6 +59,24 @@ For keyboard moving, focus a panel's move grip and press **Space**. Use **Tab** 
 Open **Appearance settings** for layout presets and smaller adjustments. Studio puts course information first; Study puts assignments first; Focus starts with a stacked layout. You can keep using the main page while the settings dock is open. See [Themes and artwork](THEMES.md) for surface, type, and motion choices.
 
 On a slower computer, choose a lower **Graphics** level in **Make it yours → Look**: Low, Medium, High or Extra high. Each step down leaves out the detail that is seen least; **Advanced** under it tunes one kind of detail at a time.
+
+## Two pages side by side
+
+Press **Split** on Home's bar. A second Canvas Harness opens beside the page, in a pane with its own tabs and courses: plan in one and read in the other. What you press in a pane opens in that pane (an assignment opens its own Canvas page there), and **Back** on its tag returns. With Split off, every click does what it always did.
+
+- **Add page** puts a Canvas page, an assignment or a PDF in another pane.
+- **Layout** sets the panes side by side, stacked or in a grid. Drag the divider to change their sizes.
+- **Leave** ends the desk on the page of the pane you leave from.
+
+In a narrow window the panes stand as tabs, one at a time. A pane shows only pages of the school whose Canvas is open in that tab.
+
+## Your plan in your calendar
+
+Open **Make it yours → Settings**. **Export calendar** saves a calendar file with your deadlines and your Planner's planned days and sessions; the file is made on your computer. **Calendar feed** beside it works with the calendar link Canvas already gives you: **Copy link** copies it, and **Google** or **Outlook** copies it and opens that calendar's own page for adding it. The link is read from your own Canvas when the group is shown and is never saved.
+
+## Canvas's pages in the dark
+
+In the popup, **Theme** has a third choice, **Dark**; Make it yours → Look has the same switch as **Canvas's pages**. Assignments and their submissions, discussions, announcements, content pages, the syllabus and a course's front page turn dark. Quizzes, editors and pages that run another tool stay as Canvas draws them. It is a choice of this device and is off until you pick it.
 
 ## Focus room, Review deck and Grade impact
 

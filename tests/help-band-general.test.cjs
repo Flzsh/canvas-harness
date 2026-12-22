@@ -1,5 +1,5 @@
 'use strict';
-// Help band cards for every student on any school's Canvas (owner, 2026-10-28): scansion when the materials ask for it,
+// Help band cards for every student on any school's Canvas: scansion when the materials ask for it,
 // in any metre or script; grammar labels that match the dictionary entry, or "gaps" instead of a guess; a parser that
 // drops a bad optional field and never the card; and layout that holds for long words, any script (Greek, Cyrillic,
 // CJK, Arabic, Hebrew), long maths and narrow widths. No prompt wording tuned to one subject or case.

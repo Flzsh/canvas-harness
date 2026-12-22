@@ -8,7 +8,7 @@
  border:18px solid transparent;border-radius:0;
  border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%233D3D3A' stroke-opacity='.8' stroke-width='2.5' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E") 30 / 18px stretch;}
 .rd[data-workspace=work][data-panel-frame=stitch] :is(:is(.rd-main.rd-desk,.rd-lift-ghost) > [data-arrange-key],.ch-band-host)::after {border:2px dashed #B07A54;box-shadow:inset 0 0 0 4px color-mix(in srgb,#B07A54 9%,transparent);}
-.rd[data-workspace=work][data-panel-frame=card] :is(:is(.rd-main.rd-desk,.rd-lift-ghost) > [data-arrange-key],.ch-band-host)::after {background:var(--rd-surface);border:1px solid var(--rd-line);box-shadow:0 1px 2px #3028190a,0 6px 22px #30281912;}
+.rd[data-workspace=work][data-panel-frame=card] :is(:is(.rd-main.rd-desk,.rd-lift-ghost) > [data-arrange-key],.ch-band-host)::after {background:var(--rd-surface);border:1px solid var(--rd-line);box-shadow:0 1px 2px #3028190a,3px 4px 0 #30281914;}
 .rd[data-workspace=work][data-panel-frame=line] :is(:is(.rd-main.rd-desk,.rd-lift-ghost) > [data-arrange-key],.ch-band-host)::after {border:1px solid var(--rd-line-strong);}
 /* The reader keeps its content; its own card gives way to the chosen outline. */
 .rd[data-workspace=work]:not([data-panel-frame=none]) .rd-main.rd-desk > .rd-information > .rd-reader, .rd[data-workspace=work]:not([data-panel-frame=none]) .rd-main.rd-desk > .rd-information > .rd-assignment-empty {border:0;box-shadow:none;background:none;padding:0;}
@@ -17,7 +17,7 @@
 .rd[data-workspace=work] .rd-main.rd-desk[data-rows=measured] {grid-auto-rows:2px;row-gap:0!important;}
 .rd[data-workspace=work] .rd-main.rd-desk > [data-arrange-key] {box-sizing:border-box;}
 /* A lifted module keeps the outline it has on the page. */
-.rd:not([data-panel-frame=none]) .rd-lift-ghost:not(.rd-lift-course) {border-radius:16px;box-shadow:0 8px 16px #30281914,0 28px 65px #3028192e;}
+.rd:not([data-panel-frame=none]) .rd-lift-ghost:not(.rd-lift-course) {border-radius:16px;box-shadow:6px 9px 0 #3028191f;}
 .rd:not([data-panel-frame=none]) .rd-lift-ghost:not(.rd-lift-course) > [data-arrange-key] {height:100%!important;overflow:hidden;}
 
 /* ---- a module ---- */
@@ -35,7 +35,7 @@
 .rd .rd-arrange-more:is(:hover,:focus-visible,[aria-expanded=true]) {background:var(--rd-tint);color:var(--rd-ink);outline:none;}
 @media (hover:none){.rd .rd-arrange-more {opacity:1;}}
 /* size and place: the small menu behind a module's three dots */
-.rd .rd-module-menu {position:fixed;z-index:1650;width:252px;padding:13px 14px 12px;color:var(--rd-ink);background:var(--rd-surface);border:1.6px solid var(--rd-ink);border-radius:15px 13px 16px 12px/13px 16px 12px 15px;box-shadow:3px 4px 0 color-mix(in srgb,var(--rd-ink) 12%,transparent),0 18px 40px #30281922;font:500 13px/1.4 var(--rd-ui-font,system-ui);animation:rd-menu-in .14s ease-out;}
+.rd .rd-module-menu {position:fixed;z-index:1650;width:252px;padding:13px 14px 12px;color:var(--rd-ink);background:var(--rd-surface);border:1.6px solid var(--rd-ink);border-radius:15px 13px 16px 12px/13px 16px 12px 15px;box-shadow:3px 4px 0 color-mix(in srgb,var(--rd-ink) 12%,transparent);font:500 13px/1.4 var(--rd-ui-font,system-ui);animation:rd-menu-in .14s ease-out;}
 @keyframes rd-menu-in{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
 .rd .rd-module-menu h3 {margin:0 0 9px;font:600 16px/1.2 var(--rd-display,Georgia,serif);}
 .rd .rd-module-menu p {margin:11px 0 6px;color:var(--rd-muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
@@ -52,7 +52,7 @@
 /* (4.2) Pin and "Reset this widget": one plain row each, in ink, above Remove */
 .rd .rd-module-menu .ch-agent-pin, .rd .rd-mm-reset {display:block;width:100%;margin-top:6px;padding:7px 9px;border:0;border-radius:9px;background:none;color:var(--rd-ink-2);font:inherit;text-align:left;cursor:pointer;}
 .rd .rd-module-menu .ch-agent-pin + .rd-mm-reset {margin-top:0;}
-/* (2026-11-23) each row of the menu is a drawing and its name: a pin, a module going back to its place, a module taken
+/* each row of the menu is a drawing and its name: a pin, a module going back to its place, a module taken
    off. Pen lines in the row's own colour (a mask), so they hold in every theme. */
 .rd .rd-module-menu .ch-agent-pin::before, .rd .rd-mm-reset::before, .rd .rd-mm-remove::before {content:"";display:inline-block;width:20px;height:20px;margin-right:9px;vertical-align:-5px;background:currentColor;-webkit-mask:var(--rd-mm-art) center/contain no-repeat;mask:var(--rd-mm-art) center/contain no-repeat;}
 .rd .rd-module-menu .ch-agent-pin {--rd-mm-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.1 3.5c2.2 2 4.3 4.2 6.4 6.4M15.7 5.1c-1.2 1.4-2.5 2.7-3.9 3.9M18.9 8.3c-1.2 1.4-2.5 2.7-3.9 3.9M9.9 7.1c1.6 3 4 5.4 7 7M12.6 11.4c-2.4 2.5-4.9 5-7.4 7.4'/%3E%3C/svg%3E");}
@@ -113,6 +113,8 @@
 .rd .rd-chip:disabled {opacity:.5;cursor:default;}
 .rd .rd-button-primary {background:var(--rd-accent);border-color:transparent;color:#fff;}
 .rd .rd-button-primary:is(:hover,:focus-visible) {background:var(--rd-accent-deep,var(--rd-accent));color:#fff;}
+/* white on the dark theme's lighter accent was 2.6 to 1: the dark ink the other filled button already has there */
+.rd[data-theme=dark] .rd-button-primary, .rd[data-theme=dark] .rd-button-primary:is(:hover,:focus-visible) {color:#1F1E1D;}
 
 /* the clock */
 .rd .rd-clock {display:grid;gap:2px;}
@@ -195,7 +197,7 @@
 .rd .rd-frame-choice i {width:30px;height:22px;border-radius:6px;}
 .rd .rd-frame-choice i[data-frame=pen] {border:1.7px solid var(--rd-ink-2);border-radius:7px 5px 8px 4px/5px 8px 4px 7px;}
 .rd .rd-frame-choice i[data-frame=stitch] {border:1.7px dashed #B07A54;}
-.rd .rd-frame-choice i[data-frame=card] {background:var(--rd-surface);box-shadow:0 1px 5px #30281938;}
+.rd .rd-frame-choice i[data-frame=card] {background:var(--rd-surface);box-shadow:1px 2px 0 #30281938;}
 .rd .rd-frame-choice i[data-frame=line] {border:1px solid var(--rd-line-strong);}
 .rd .rd-frame-choice i[data-frame=none] {background:repeating-linear-gradient(135deg,transparent 0 4px,var(--rd-line) 4px 5px);}
 .rd .rd-frame-choice:is(:hover,:focus-visible) {border-color:var(--rd-accent);outline:none;}
@@ -203,7 +205,7 @@
 @media (max-width:600px){.rd .rd-gallery {padding:14px}.rd .rd-gallery > header {flex-direction:column}.rd .rd-quick-add {flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){.rd .rd-timer-arc,.rd .rd-gswitch i,.rd .rd-gallery {transition:none;animation:none}}
 
-/* ---- the Planner (4.2.13): the chosen day's page at the left, the calendar at the right, one card for a task ----------
+/* ---- the Planner: the chosen day's page at the left, the calendar at the right, one card for a task ----------
    The calm form of the house look: the paper ground; the day's page has no frame and its rows are divided by hairlines;
    the calendar is one pen-framed sheet with hairline cells; a task in it is a flat wash of its course's colour; buttons
    are the house's small pen-framed buttons. No stamps, no shadow under a row or a chip. The colours are the page's own
@@ -253,7 +255,7 @@
 .rd .rd-plan-page-head,.rd .rd-plan-cal-head {display:flex;align-items:center;gap:10px;flex:none;min-height:52px;margin:0 0 8px;min-width:0;}
 .rd.rd .rd-plan-page-head h2 {min-width:0;margin:0;font:600 28px/1.15 var(--rd-display,Georgia,serif);letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;}
 .rd .rd-plan-page-head > .rd-plan-arrow:last-child {margin-left:auto;}
-.rd .rd-plan-today {flex:none;padding:2px 8px 3px;border-radius:5px 6px 5px 7px;background:var(--rd-accent);color:var(--rd-surface);font:700 12px/1.3 var(--rd-ui-font);font-style:normal;}
+.rd .rd-plan-today {flex:none;padding:2px 8px 3px;border-radius:5px 6px 5px 7px;background:var(--rd-accent);color:var(--rd-on-accent,var(--rd-surface));font:700 12px/1.3 var(--rd-ui-font);font-style:normal;}
 .rd .rd-plan-arrow {display:grid;place-items:center;flex:none;width:34px;height:34px;min-height:34px;padding:0;color:var(--rd-ink);}
 .rd .rd-plan-count {flex:none;min-width:22px;padding:0 7px;border-radius:5px;background:var(--rd-tint);color:var(--rd-ink-2,var(--rd-ink));font:700 13px/24px var(--rd-ui-font);text-align:center;}
 /* a row: the tick, the time when it has one (a column only when the day has a timed row), the title, and at the right one
@@ -280,7 +282,7 @@
 .rd .rd-plan-rep .rd-plan-ic,.rd .rd-plan-stepsbit .rd-plan-ic {width:15px;height:15px;vertical-align:-3px;}
 .rd .rd-plan-stepsbit {display:inline-flex;align-items:center;gap:2px;}
 .rd .rd-plan-late {color:var(--rd-danger);}
-.rd .rd-plan-bang {display:inline-grid;place-items:center;flex:none;width:15px;height:16px;margin-right:5px;border-radius:3px 4px 3px 5px;background:var(--rd-accent);color:var(--rd-surface);font:800 11px/1 var(--rd-ui-font);}
+.rd .rd-plan-bang {display:inline-grid;place-items:center;flex:none;width:15px;height:16px;margin-right:5px;border-radius:3px 4px 3px 5px;background:var(--rd-accent);color:var(--rd-on-accent,var(--rd-surface));font:800 11px/1 var(--rd-ui-font);}
 .rd .rd-plan-item[data-done=true] .rd-plan-title {color:var(--rd-muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--rd-muted) 60%,transparent);}
 .rd .rd-plan-item[data-echo=true] {cursor:default;opacity:.6;}
 .rd .rd-plan-item[data-dragging=true],.rd .rd-plan-entry[data-dragging=true] {opacity:.3;}
@@ -335,17 +337,79 @@
 .rd .rd-plan-advice[data-done=true] {display:flex;align-items:center;gap:8px;flex:none;margin:0 0 8px;color:var(--rd-muted);font-size:13px;}
 .rd .rd-plan-advice[data-done=true] .rd-text-button {min-height:0;padding:0 2px;font-size:13px;}
 /* the day button: one small pill on every piece of work anywhere: the calendar drawing and the short day, or "Plan" */
-.rd .rd-plan-daybtn {display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 10px 0 6px;border:1px solid var(--rd-control-line,var(--rd-plan-hair-2,#CFCBBE));border-radius:999px;background:var(--rd-surface);color:var(--rd-ink);font:600 12.5px/1 var(--rd-ui-font);white-space:nowrap;cursor:pointer;}
+.rd .rd-plan-daybtn:where(:not(.rd-button)) {display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 10px 0 6px;border:1px solid var(--rd-control-line,var(--rd-plan-hair-2,#CFCBBE));border-radius:999px;background:var(--rd-surface);color:var(--rd-ink);font:600 12.5px/1 var(--rd-ui-font);white-space:nowrap;cursor:pointer;}
 .rd .rd-plan-daybtn .rd-plan-ic {width:17px;height:17px;}
-.rd .rd-plan-daybtn[data-planned=false] {border-style:dashed;color:var(--rd-muted);}
-.rd .rd-plan-daybtn:hover {background:var(--rd-tint);}
+.rd .rd-plan-daybtn[data-planned=false]:where(:not(.rd-button)) {border-style:dashed;color:var(--rd-muted);}
+.rd .rd-plan-daybtn:hover:where(:not(.rd-button)) {background:var(--rd-tint);}
 .rd .rd-plan-daybtn[aria-expanded=true] {border-color:var(--rd-accent);box-shadow:inset 0 0 0 1px var(--rd-accent);}
 .rd .rd-plan-daybtn:focus-visible {outline:2px solid var(--rd-accent);outline-offset:2px;}
 .rd .rd-row-actions .rd-plan-daybtn {align-self:center;}
 /* ---- floating cards: the day picker and the top bar's "Add a task" (each one card over the page, beside its button) */
-.rd .rd-plan-picker,.rd .rd-plan-addpop {position:fixed;z-index:1660;box-sizing:border-box;max-width:calc(100vw - 16px);padding:11px 12px 12px;border:1.5px solid var(--rd-ink);border-radius:13px 11px 14px 12px/12px 14px 11px 13px;background:var(--rd-surface);color:var(--rd-ink);box-shadow:0 12px 30px rgb(0 0 0 / .14);font:400 14px/1.4 var(--rd-ui-font);}
-.rd .rd-plan-addpop {width:min(460px,calc(100vw - 16px));padding:4px 12px 8px;}
-.rd .rd-plan-addpop .rd-plan-add.rd-quick-add {border-bottom:0;}
+/* Their shell is the house's drawn sheet, as Home's own panels (refresh.css .rd-utility-dialog) and the update slip
+   (content.js .s): a pen edge (--rd-pen-line) with the paper wash stopping at it, and a drawn offset shadow, never a
+   blurred one. The 1.5px ink border stays under the pen: the same size, and it is the edge wherever the pen
+   is taken off. Under a scene kit or a downloaded theme the pen is off (its ink is the house's, fixed, and a kit's paper
+   can be dark: starry's is navy under a cream ink), so there the edge is the kit's own ink, as before. */
+/* (Split: the desk keeps the tab's page in a room of the window, --desk-l and --desk-r on html (desk-shell.js); a floating
+   card is as wide as that side at most, as it is the window's without the desk. planner-ui.js and focus-room.js place it.) */
+.rd .rd-plan-picker,.rd .rd-plan-addpop {position:fixed;z-index:1660;box-sizing:border-box;max-width:calc(100vw - 16px - var(--desk-l,0px) - var(--desk-r,0px));padding:11px 12px 12px;border:1.5px solid var(--rd-ink);border-image:var(--rd-pen-line) 30 / 14px / 0 stretch;border-radius:13px 11px 14px 12px/12px 14px 11px 13px;background:var(--rd-surface) padding-box;color:var(--rd-ink);box-shadow:3px 4px 0 rgb(20 20 19 / .12);font:400 14px/1.4 var(--rd-ui-font);}
+.rd[data-theme=dark] .rd-plan-pop,.rd[data-theme=dark] .rd-plan-sheet,.rd[data-theme=dark] .rd-plan-picker,.rd[data-theme=dark] .rd-plan-addpop {box-shadow:3px 4px 0 rgb(0 0 0 / .35);}
+.rd[data-theme-kit] .rd-plan-pop,.rd[data-rd-data-theme] .rd-plan-pop,.rd[data-theme-kit] .rd-plan-sheet,.rd[data-rd-data-theme] .rd-plan-sheet,.rd[data-theme-kit] .rd-plan-picker,.rd[data-theme-kit] .rd-plan-addpop,.rd[data-rd-data-theme] .rd-plan-picker,.rd[data-rd-data-theme] .rd-plan-addpop {border-image:none;}
+/* Add a task's card (the top bar's "+"), kept small: 300px wide at
+   most, one line of words. 6px from the card's inner edge to the field row above and below, 8px at the sides; one 30px
+   field row; the "+" ring drawn 20px across with 2px either side, 6px before the words; the typed words 14px; the Add
+   button (only while there is text) 28px high in that row. The read line's slips start where the typed words start (30px
+   in: the ring, its 2px each side and the 6px), 6px apart, and wrap inside the card; a slip longer than the line is cut
+   short with its words in full in its name. The slips are the Planner's kraft slips: their colours were only set inside
+   the Planner page, so here they showed as bare tilted words a little off the line. */
+.rd .rd-plan-addpop {--rd-plan-kraft:color-mix(in srgb,#D4A27F 34%,var(--rd-surface));--rd-plan-kraft-ink:color-mix(in srgb,#6B4A2E 72%,var(--rd-ink));--rd-plan-shadow:rgb(43 42 39 / .12);width:min(300px,calc(100vw - 16px - var(--desk-l,0px) - var(--desk-r,0px)));padding:6px 8px;}
+.rd[data-theme=dark] .rd-plan-addpop {--rd-plan-kraft:color-mix(in srgb,#D4A27F 22%,var(--rd-surface));--rd-plan-kraft-ink:color-mix(in srgb,#E8C9A6 80%,var(--rd-ink));--rd-plan-shadow:rgb(0 0 0 / .32);}
+.rd .rd-plan-addpop .rd-plan-add.rd-quick-add {gap:6px;min-height:30px;height:30px;padding:0;border-bottom:0;}
+.rd .rd-plan-addpop .rd-plan-add .rd-plan-plus-art {width:20px;height:20px;margin:0 2px;}
+.rd.rd.rd .rd-plan-addpop .rd-plan-add.rd-quick-add input {height:30px;padding:0;font-size:14px;}
+.rd .rd-plan-addpop .rd-plan-add input:not(:placeholder-shown) ~ .rd-plan-add-go {min-height:28px;height:28px;padding:0 10px;font-size:12.5px;}
+.rd .rd-plan-addpop > .rd-plan-read {gap:6px;padding:6px 0 2px 30px;}
+.rd .rd-plan-addpop > .rd-plan-read > .rd-plan-chip {max-width:100%;box-sizing:border-box;}
+.rd .rd-plan-addpop > .rd-plan-read > .rd-plan-chip > span {min-width:0;overflow:hidden;text-overflow:ellipsis;}
+/* The list the Focus room's tag opens (focus-room.js dueMarkup): the Add a task card's shell above, Up next's
+   rows inside (their type, course line and due colours, refresh.css 17xx, which only reach the Home tab), unfolded in place. */
+.rd .rd-plan-addpop.rd-worklist {width:min(400px,calc(100vw - 16px - var(--desk-l,0px) - var(--desk-r,0px)));padding:5px;overflow:auto;overscroll-behavior:contain;pointer-events:auto;text-align:left;}
+.rd .rd-worklist-rows {display:grid;margin:0;padding:0;list-style:none;}
+/* the rows parted by a pencil hairline, not a ruled one: the Hand-in list's own row line (.ch-handin-row below, the same
+   drawing), in this list's hair colour, over the 1px the old rule took; as there and on Up next, no line touches the row
+   under the pointer or the open row */
+.rd .rd-worklist-row {position:relative;}
+.rd .rd-worklist-row + .rd-worklist-row {border-top:1px solid transparent;}
+.rd .rd-worklist-row + .rd-worklist-row::before {content:"";position:absolute;left:11px;right:11px;top:-2px;height:3px;background:var(--rd-plan-hair);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%204'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M1%202.2C20%201.2%2038%202.9%2056%202S86%201.4%2099%202.3'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.1'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%204'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M1%202.2C20%201.2%2038%202.9%2056%202S86%201.4%2099%202.3'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.1'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;pointer-events:none;}
+.rd .rd-worklist-row:hover::before, .rd .rd-worklist-row:hover + .rd-worklist-row::before, .rd .rd-worklist-row[data-open=true]::before, .rd .rd-worklist-row[data-open=true] + .rd-worklist-row::before {opacity:0;}
+.rd .rd-worklist-open {display:block;width:100%;margin:0;padding:8px 11px 9px;border:0;border-radius:8px;background:none;color:var(--rd-ink);font:inherit;text-align:left;cursor:pointer;}
+.rd .rd-worklist-open:hover, .rd .rd-worklist-row[data-open=true] {background:var(--rd-row-hover);}
+.rd .rd-worklist-row[data-open=true] {border-radius:8px;}
+.rd .rd-worklist .rd-worklist-open:focus-visible {outline-offset:-2px;}
+.rd .rd-worklist .rd-assignment-title {flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14.5px;font-weight:var(--rd-strong);line-height:1.35;letter-spacing:-.01em;color:var(--rd-ink);}
+.rd .rd-worklist .rd-assignment-meta {display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;margin-top:3px;font-size:12.5px;line-height:18px;color:var(--rd-muted);}
+.rd .rd-worklist .rd-assignment-course {display:inline-flex;flex-wrap:nowrap;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:450;line-height:18px;color:var(--rd-muted);}
+.rd .rd-worklist .rd-assignment-course > .rd-mini {margin-block:-3px;}
+.rd .rd-worklist-more {display:grid;gap:7px;padding:0 11px 11px;}
+.rd .rd-worklist-more[hidden] {display:none;}
+.rd .rd-worklist .rd-worklist-more > .rd-assignment-meta {margin-top:0;}
+.rd .rd-worklist .rd-assignment-excerpt {margin:0;font-size:12.5px;line-height:1.5;color:var(--rd-muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
+.rd .rd-worklist-acts {display:flex;flex-wrap:wrap;gap:8px;}
+.rd .rd-worklist-acts > a.rd-button {text-decoration:none;}
+.rd .rd-worklist-empty {margin:0;padding:9px 11px;color:var(--rd-muted);font-size:13.5px;line-height:1.4;}
+/* under a scene kit everything whose class holds "due" takes the kit's ONE due colour (themes/<kit>/theme.css, and the
+   kits a student downloads), so in this list late work read like work due next week. Here the due text keeps its tone,
+   in the kit's own late / soon / later colours (the kit sets --tone for each); the id outranks the kit's rule.
+   A kit picks its tones for marks and chips, not for 13px words: one part in six of the kit's ink is mixed in, which
+   takes the tone toward the ink on a light paper and on a dark one alike (maple's soon read 3.9:1, train's 4.2:1). */
+.rd[data-theme-kit] #rd-worklist .rd-worklist-row .rd-due[data-tone] {color:color-mix(in srgb,var(--tone,var(--rd-ink-2)) 82%,var(--rd-ink)) !important;}
+/* Home beside the PDF reader (responsive-layout.css .rd-rail-*): the rail layer stands beside .rd in the shadow root, out
+   of reach of .rd's --rd-pen-line, and that sheet only places and sizes; its pens are drawn here. The house pen frame
+   (refresh.css --rd-pen-line, desk-shell.js PEN) with its stroke set for a 20px tab (1.4px at 9px corners), in the
+   rail's inks (dashboard.js RAIL_INK: ink, clay for the Share press), and the rail's own pencil hairline (edgeSVG's
+   track, a Q every 24 units bowing by sin(n*12.9898)*.7, laid flat) for the tray's top. */
+.rd-rail-layer {--rd-rail-pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%232B2A27' stroke-width='4.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E");--rd-rail-pen-clay:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23A9522F' stroke-width='4.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E");--rd-rail-hair:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2Q12 2.3 24 1.9Q36 2.5 48 1.7Q60 2.7 72 1.6Q84 2.7 96 1.6Q108 2.6 120 1.6Q132 2.4 144 1.7Q156 2.1 168 1.9Q180 1.8 192 2Q204 1.6 216 2.2Q228 1.4 240 2.3Q252 1.3 264 2.4Q276 1.3 288 2.4Q300 1.5 312 2.3Q324 1.8 336 2.2T359 2' fill='none' stroke='%23C9C5BA' stroke-width='1.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+.rd-rail-layer[data-theme=dark] {--rd-rail-pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23D2C8B2' stroke-width='4.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E");--rd-rail-pen-clay:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23D38B64' stroke-width='4.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E");--rd-rail-hair:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2Q12 2.3 24 1.9Q36 2.5 48 1.7Q60 2.7 72 1.6Q84 2.7 96 1.6Q108 2.6 120 1.6Q132 2.4 144 1.7Q156 2.1 168 1.9Q180 1.8 192 2Q204 1.6 216 2.2Q228 1.4 240 2.3Q252 1.3 264 2.4Q276 1.3 288 2.4Q300 1.5 312 2.3Q324 1.8 336 2.2T359 2' fill='none' stroke='%235D5A50' stroke-width='1.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
 .rd .rd-plan-picker-title {max-width:262px;margin:0 0 8px;color:var(--rd-muted);font:600 12.5px/1.3 var(--rd-ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .rd .rd-plan-quickdays {display:flex;flex-wrap:wrap;gap:5px;max-width:262px;margin:0 0 10px;}
 .rd .rd-plan-pick {position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:0 10px;border:1px solid var(--rd-control-line,var(--rd-plan-hair-2));border-radius:7px;background:var(--rd-surface);color:var(--rd-ink);font:600 13px/1 var(--rd-ui-font);white-space:nowrap;cursor:pointer;}
@@ -363,8 +427,8 @@
 .rd .rd-plan-mday {position:relative;width:34px;height:30px;padding:0;border:0;border-radius:8px;background:none;color:var(--rd-ink);font:500 13px/1 var(--rd-ui-font);font-variant-numeric:lining-nums tabular-nums;cursor:pointer;}
 .rd .rd-plan-mday:hover {background:var(--rd-tint);}
 .rd .rd-plan-mday[data-past=true] {color:var(--rd-muted);}
-.rd .rd-plan-mday[data-out=true] {color:var(--rd-faint);opacity:.55;}
-.rd .rd-plan-mday[data-today=true] {background:var(--rd-accent);color:var(--rd-surface);font-weight:700;}
+.rd .rd-plan-mday[data-out=true] {color:var(--rd-faint);font-weight:400;}
+.rd .rd-plan-mday[data-today=true] {background:var(--rd-accent);color:var(--rd-on-accent,var(--rd-surface));font-weight:700;}
 .rd .rd-plan-mday[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--rd-ink);}
 .rd .rd-plan-mday[data-today=true][aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--rd-ink),inset 0 0 0 4px var(--rd-surface);}
 /* ---- the calendar: its heading (the months shown; back, Today, forward; Your week, Show, Week | Month) and one sheet */
@@ -384,11 +448,32 @@
 .rd .rd-plan-modes[data-mode=month]::before {translate:100% 0;}
 .rd .rd-plan-mode {position:relative;z-index:1;min-width:62px;height:30px;padding:0 12px;border:0;background:none;color:var(--rd-muted);font:600 13.5px/1 var(--rd-ui-font);cursor:pointer;transition:color .2s;}
 .rd .rd-plan-mode[aria-checked=true] {color:var(--rd-ink);}
+/* Under a scene: each scene's theme.css resets the ink of every button, em and b ("color:inherit", a class, an attribute
+   and a tag: more than a two-class rule here). So Week and Month were one ink, and Today and the ! mark took the page's
+   ink on the accent. The Planner's marks whose colour says something hold it one step higher. */
+.rd .rd-plan-modes .rd-plan-mode {color:var(--rd-muted);}
+.rd .rd-plan-modes .rd-plan-mode[aria-checked=true] {color:var(--rd-ink);}
+.rd .rd-plan-page-head .rd-plan-today,.rd .rd-plan-bang.rd-plan-bang {color:var(--rd-on-accent,var(--rd-surface));}
+/* --rd-on-accent: the ink that stands on the accent. A scene's page colour does (5.1:1 or more), except Soul Passage
+   by day: its paper on its teal is 4.46:1, so it names white (4.67:1). Where a student can change a scene's accent,
+   the scene code names the ink for it. */
+.rd[data-theme-kit=train]:not([data-theme=dark]) {--rd-on-accent:#FFFFFF;}
+/* The other parts that stand on the accent, or on kraft, and whose own rule a scene outweighs: the companion's main button, the
+   timer's Start, GPA's and Quick Upload's main buttons; and the tags shown while a card is moved or sized. */
+.rd[data-theme-kit][data-theme-kit] .ba-btn--primary, .rd[data-theme-kit][data-theme-kit] .rd-button-primary, .rd[data-theme-kit][data-theme-kit] .ch-pack-apply, .rd[data-theme-kit][data-theme-kit] .ch-gpa__button--primary {color:var(--rd-on-accent,var(--rd-surface));}
+.rd[data-theme-kit][data-theme-kit] .rd-snap-tag, .rd[data-theme-kit][data-theme-kit] .rd-size-tag {color:#141413;}
+/* A scene's panel is its own colour and the pen line is drawn in dark ink, so the paper thumb sank into it. Under a
+   scene the chosen side takes the scene's accent, as its Today mark does. Not Soul Passage by day, which draws its
+   own switch, and not the plain card style, whose thumb is an underline. */
+.rd[data-theme-kit]:not([data-theme-kit=train]):not([data-course-card-style=minimal]) .rd-plan-modes::before,
+.rd[data-theme-kit=train][data-theme=dark]:not([data-course-card-style=minimal]) .rd-plan-modes::before {background:var(--rd-accent) padding-box;}
+.rd[data-theme-kit]:not([data-theme-kit=train]):not([data-course-card-style=minimal]) .rd-plan-modes .rd-plan-mode[aria-checked=true],
+.rd[data-theme-kit=train][data-theme=dark]:not([data-course-card-style=minimal]) .rd-plan-modes .rd-plan-mode[aria-checked=true] {color:var(--rd-on-accent,var(--rd-surface));}
 .rd .rd-plan-mode:focus-visible {outline:2px solid var(--rd-accent);outline-offset:1px;border-radius:7px;}
 /* Show and Your week: a small paper card under their button */
-.rd .rd-plan-pop {position:absolute;right:0;top:calc(100% + 6px);z-index:70;display:grid;gap:2px;width:max-content;min-width:210px;max-width:300px;max-height:min(70vh,var(--rd-plan-h,70vh));box-sizing:border-box;padding:7px;border:1.5px solid var(--rd-ink);border-radius:12px 10px 13px 11px/11px 13px 10px 12px;background:var(--rd-surface);box-shadow:0 12px 28px rgb(0 0 0 / .13);overflow:auto;animation:rd-plan-open .16s var(--rd-settle,ease-out) both;}
+.rd .rd-plan-pop {position:absolute;right:0;top:calc(100% + 6px);z-index:70;display:grid;gap:2px;width:max-content;min-width:210px;max-width:300px;max-height:min(70vh,var(--rd-plan-h,70vh));box-sizing:border-box;padding:7px;border:1.5px solid var(--rd-ink);border-image:var(--rd-pen-line) 30 / 14px / 0 stretch;border-radius:12px 10px 13px 11px/11px 13px 10px 12px;background:var(--rd-surface) padding-box;box-shadow:3px 4px 0 rgb(20 20 19 / .12);overflow:auto;animation:rd-plan-open .16s var(--rd-settle,ease-out) both;}
 .rd .rd-plan-show-pick,.rd .rd-plan-show-every {display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 8px;border:0;border-radius:7px;background:none;color:var(--rd-ink);font:500 13.5px/1.2 var(--rd-ui-font);text-align:left;cursor:pointer;}
-.rd .rd-plan-show-pick > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rd .rd-plan-show-pick > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.45;}
 .rd .rd-plan-show-pick .rd-mini,.rd .rd-plan-show-pick .rd-plan-blob {width:auto;height:20px;flex:none;}
 .rd .rd-plan-show-pick .rd-plan-blob {width:18px;}
 .rd .rd-plan-show-pick:hover,.rd .rd-plan-show-every:hover {background:var(--rd-tint);}
@@ -420,8 +505,10 @@
 .rd .rd-plan-cell {position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0;padding:5px 5px 4px;overflow:hidden;outline:none;cursor:pointer;}
 .rd .rd-plan-cell + .rd-plan-cell {border-left:1px solid var(--rd-plan-hair);}
 .rd .rd-plan-cell:focus-visible {box-shadow:inset 0 0 0 2px var(--rd-mark,var(--rd-accent));}
+/* (the chosen day keeps its clay frame; the line inside it says the keys are here) */
+.rd .rd-plan-cell:focus-visible {outline:2px solid var(--rd-ink);outline-offset:-5px;}
 .rd .rd-plan-num {align-self:flex-start;flex:none;min-width:26px;height:26px;padding:0 5px;box-sizing:border-box;border-radius:13px;color:var(--rd-ink);font:600 15px/26px var(--rd-display,Georgia,serif);font-variant-numeric:lining-nums;text-align:center;white-space:nowrap;}
-.rd .rd-plan-cell[data-today=true] > .rd-plan-num {background:var(--rd-accent);color:var(--rd-surface);}
+.rd .rd-plan-cell[data-today=true] > .rd-plan-num {background:var(--rd-accent);color:var(--rd-on-accent,var(--rd-surface));}
 .rd .rd-plan-cell[data-chosen=true] {background:color-mix(in srgb,var(--rd-accent) 7%,var(--rd-surface));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rd-accent) 78%,transparent);}
 .rd .rd-plan-cell[data-past=true]:not([data-chosen=true]) {background:color-mix(in srgb,var(--rd-ink) 2.5%,transparent);}
 .rd .rd-plan-cell[data-past=true] > .rd-plan-num {color:var(--rd-faint);}
@@ -455,7 +542,8 @@
 /* Week: one row of seven tall days; a task may take two lines and shows its time */
 .rd .rd-plan[data-mode=week] .rd-plan-cell {gap:4px;padding:6px 6px 5px;}
 .rd .rd-plan[data-mode=week] .rd-plan-entry {align-items:flex-start;height:auto;min-height:24px;padding:3px 7px 3px 2px;}
-.rd .rd-plan[data-mode=week] .rd-plan-eopen {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;height:auto;overflow:hidden;line-height:1.3;white-space:normal;overflow-wrap:anywhere;}
+.rd .rd-plan[data-mode=week] .rd-plan-eopen {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--rd-plan-lines,2);height:auto;overflow:hidden;line-height:1.3;white-space:normal;overflow-wrap:anywhere;}
+/* (a day says how many lines of a title its room holds, 2 to 6: planner-ui.js) */
 .rd .rd-plan[data-mode=week] .rd-plan-etitle {display:inline;white-space:normal;}
 .rd .rd-plan[data-mode=week] .rd-plan-etime {display:inline;margin-right:4px;color:var(--rd-muted);font-size:11.5px;font-weight:650;font-variant-numeric:lining-nums tabular-nums;}
 .rd .rd-plan[data-mode=week] .rd-plan-etick {height:18px;}
@@ -464,10 +552,10 @@
 .rd .rd-plan :is(.rd-plan-cell,.rd-plan-day-rows,.rd-plan-nodate,.rd-plan-sday)[data-over=true] {background:color-mix(in srgb,var(--rd-accent) 10%,var(--rd-surface));box-shadow:inset 0 0 0 2px var(--rd-accent);}
 .rd[data-plan-dragging=true] .rd-plan .rd-plan-item, .rd[data-plan-dragging=true] .rd-plan .rd-plan-entry, .rd[data-plan-dragging=true] .rd-plan .rd-plan-cell-add {pointer-events:none;}
 .rd[data-plan-dragging=true] .rd-plan {cursor:grabbing;}
-.rd .rd-plan-ghost {position:fixed;left:0;top:0;z-index:1700;margin:0;border-radius:6px;background:var(--rd-surface);box-shadow:0 8px 22px rgb(0 0 0 / .18);pointer-events:none;cursor:grabbing;will-change:transform;}
+.rd .rd-plan-ghost {position:fixed;left:0;top:0;z-index:1700;margin:0;border-radius:6px;background:var(--rd-surface);box-shadow:2px 3px 0 rgb(20 20 19 / .18);pointer-events:none;cursor:grabbing;will-change:transform;}
 .rd .rd-plan-ghost.rd-plan-entry {background:color-mix(in srgb,var(--rd-course,var(--rd-accent)) 22%,var(--rd-surface));}
 /* ---- the sheet: everything a task can have, one card over the page beside what was pressed, its own scroll when short */
-.rd .rd-plan-sheet {position:absolute;z-index:80;display:grid;gap:8px;width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:12px 15px 14px;border:1.5px solid var(--rd-ink);border-radius:14px 12px 15px 13px/13px 15px 12px 14px;background:var(--rd-surface);box-shadow:0 16px 38px rgb(0 0 0 / .17);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none;}
+.rd .rd-plan-sheet {position:absolute;z-index:80;display:grid;gap:8px;width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:12px 15px 14px;border:1.5px solid var(--rd-ink);border-image:var(--rd-pen-line) 30 / 14px / 0 stretch;border-radius:14px 12px 15px 13px/13px 15px 12px 14px;background:var(--rd-surface) padding-box;box-shadow:3px 4px 0 rgb(20 20 19 / .12);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none;}
 .rd .rd-plan-sheet[data-placing=true] {left:0;top:0;visibility:hidden;}
 .rd .rd-plan-sheet-top {display:flex;align-items:center;gap:6px;}
 .rd .rd-plan-sheet-top > .rd-plan-sheet-open {margin:0 auto 0 0;}
@@ -486,7 +574,7 @@
 .rd .rd-plan-picks {display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0;}
 .rd .rd-plan .rd-plan-picks .rd-plan-pick {min-height:28px;padding:0 10px;font-size:13px;}
 .rd.rd .rd-plan-sheet .rd-plan-pick[aria-pressed=true] {border-color:var(--rd-accent);background:color-mix(in srgb,var(--rd-accent) 16%,var(--rd-surface));color:var(--rd-ink);}
-.rd .rd-plan .rd-plan-pick .rd-plan-bang {margin-right:2px;}
+.rd .rd-plan .rd-plan-pick .rd-plan-bang {margin-right:6px;}
 .rd .rd-plan .rd-plan-field {height:30px;padding:0 8px;border:1px solid var(--rd-control-line,var(--rd-plan-hair-2));border-radius:7px;background:var(--rd-surface);color:var(--rd-ink);font:500 13px/1.2 var(--rd-ui-font);color-scheme:light;}
 .rd[data-theme=dark] .rd-plan .rd-plan-field {color-scheme:dark;}
 .rd .rd-plan .rd-plan-field:focus-visible {border-color:var(--rd-accent);outline:1px solid var(--rd-accent);outline-offset:0;}
@@ -519,7 +607,17 @@
 .rd .rd-plan-home {display:flex;flex-direction:column;min-width:0;padding:2px 16px 12px;}
 .rd .rd-plan-home > .rd-plan-day-rows {overflow:visible;}
 /* the top bar's "Add a task" (a plus) */
-.rd .rd-toolbar .rd-plan-add-pop[aria-expanded=true] {background:var(--rd-tint);}
+/* (while its card is open the "+" says so by its ring alone, drawn whole as on hover, the pointer on it or not: no square
+   of another colour in the bar's pill, in a scene's bar either) */
+.rd.rd.rd.rd.rd.rd .rd-toolbar .rd-tools .rd-plan-add-pop[aria-expanded=true] {background:none!important;}
+/* the bar's Due tool while its list is open: the wash the bar's tools take under the pointer */
+/* (the Due tool is .rd-tb-worklist, never a class with "due" in it: every scene kit gives whatever is named due or time
+   its due colour, themes/<kit>/theme.css, and the word would stand in that colour beside ink neighbours) */
+.rd .rd-toolbar .rd-tools .rd-tb-worklist[aria-expanded=true] {background:color-mix(in srgb,#F6DE9A 38%,transparent);}
+.rd[data-theme=dark] .rd-toolbar .rd-tools .rd-tb-worklist[aria-expanded=true] {background:color-mix(in srgb,#F6DE9A 14%,transparent);}
+/* the bar's buttons keep their focus ring inside the bar's pill (its own colour, the page's ring token): at the pill's ends
+   the ring stood half over the pill's edge */
+.rd .rd-toolbar .rd-tools > button:focus-visible {outline-offset:-2px;}
 .rd .rd-toolbar .rd-plan-add-pop .rd-plan-plus-art {width:24px;height:24px;margin:0;}
 .rd .rd-toolbar .rd-plan-add-pop .rd-plan-plus-art .o, .rd .rd-toolbar .rd-plan-add-pop .rd-plan-plus-art .p {stroke:var(--rd-ink);stroke-width:1.6;}
 .rd .rd-toolbar .rd-plan-add-pop:is(:hover,[aria-expanded=true]) .rd-plan-plus-art .o {stroke-dasharray:none;}
@@ -574,10 +672,10 @@
 .rd[data-course-card-style=minimal] .rd-plan-grid {border:0;border-image:none;border-top:2px solid var(--rd-line-strong);background:none;}
 .rd[data-course-card-style=minimal] .rd-plan-entry {border-radius:0;background:linear-gradient(90deg,var(--rd-course,var(--rd-accent)) 0 3px,color-mix(in srgb,var(--rd-course,var(--rd-accent)) 9%,transparent) 3px);}
 .rd[data-course-card-style=minimal] .rd-plan-entry[data-kind=due] {background:linear-gradient(90deg,transparent 0 3px,transparent 3px);}
-.rd[data-course-card-style=minimal] .rd-plan-sheet, .rd[data-course-card-style=minimal] .rd-plan-pop, .rd[data-course-card-style=minimal] .rd-plan-picker, .rd[data-course-card-style=minimal] .rd-plan-addpop {border:1px solid var(--rd-line-strong);border-radius:2px;box-shadow:0 8px 22px rgb(0 0 0 / .12);}
+.rd[data-course-card-style=minimal] .rd-plan-sheet, .rd[data-course-card-style=minimal] .rd-plan-pop, .rd[data-course-card-style=minimal] .rd-plan-picker, .rd[data-course-card-style=minimal] .rd-plan-addpop {border:1px solid var(--rd-line-strong);border-radius:2px;box-shadow:2px 3px 0 rgb(20 20 19 / .1);}
 .rd[data-course-card-style=minimal] .rd-plan-overdue {border:0;border-top:1px solid var(--rd-line-strong);border-radius:0;background:none;}
 .rd[data-course-card-style=minimal] .rd-plan-modes::before {border:0;border-image:none;border-bottom:2px solid var(--rd-accent);border-radius:0;background:none;}
-.rd[data-course-card-style=minimal] .rd-plan-daybtn {border-radius:3px;}
+.rd[data-course-card-style=minimal] .rd-plan-daybtn:where(:not(.rd-button)) {border-radius:3px;}
 /* motion: Off, Still and reduced motion keep every state and drop the travel */
 .rd:is([data-motion-style=off],[data-motion-style=still]) :is(.rd-plan,.rd-plan-picker,.rd-plan-addpop) :is(*,*::before,*::after) {animation:none!important;transition:none!important;}
 @media (prefers-reduced-motion:reduce){.rd :is(.rd-plan,.rd-plan-picker,.rd-plan-addpop) :is(*,*::before,*::after) {animation:none!important;transition:none!important;}}
@@ -719,6 +817,10 @@
  .rd .rd-course-rail .rd-rail-course:has(> .rd-grade) .rd-rail-text > small.rd-rail-next:has(+ .rd-rail-then) {padding-right:calc(var(--rd-rail-grade-w) - 11px);}
  .rd .rd-course-rail .rd-rail-course:has(> .rd-grade):not(:has(.rd-rail-count)) .rd-rail-text > small.rd-rail-next:has(+ .rd-rail-then) {padding-right:calc(var(--rd-rail-grade-w) + 6px);}
 }
+/* Across the top the "then" line is hidden at every height (customize.css), so there the "next" line is the last one the
+   grade can meet on tall windows too (a two-line name over a subject line brings it down beside the grade). */
+.rd[data-course-navigation=topbar] .rd-course-rail .rd-rail-course:has(> .rd-grade) .rd-rail-text > small.rd-rail-next:has(+ .rd-rail-then) {padding-right:calc(var(--rd-rail-grade-w) - 11px);}
+.rd[data-course-navigation=topbar] .rd-course-rail .rd-rail-course:has(> .rd-grade):not(:has(.rd-rail-count)) .rd-rail-text > small.rd-rail-next:has(+ .rd-rail-then) {padding-right:calc(var(--rd-rail-grade-w) + 6px);}
 /* Only the assignment's own words are the link to Canvas; the empty space to their right selects the row like the rest of it. */
 .rd[data-workspace=work] .rd-assignment-top > .rd-assignment-title {flex:0 1 auto;width:fit-content;max-width:100%;margin-right:auto;}
 
@@ -780,6 +882,9 @@
 @media (max-height: 820px), (max-width: 900px) {
  .rd .rd-course-rail .rd-rail-course > .rd-grade {bottom:max(0px, calc(var(--rd-rail-pad) - 8px));}
  .rd .rd-course-rail .rd-rail-course:has(> .rd-frame) > .rd-grade {bottom:max(2px, calc(var(--rd-rail-pad) - 4px));}
+ /* a subject's own frame has a drawing in that corner (Latin's key, a turned page, a wheel): the grade stands above it */
+ .rd[data-show-grades=true]:not([data-theme-kit], [data-course-navigation=topbar]) .rd-course-rail > .rd-rail-course:has(> .rd-frame):has(> .rd-grade) {padding-bottom:calc(var(--rd-rail-pad) + 4px);min-height:max(var(--rd-rail-row-h, 0px), 53px);}
+ .rd[data-show-grades=true]:not([data-theme-kit], [data-course-navigation=topbar]) .rd-course-rail > .rd-rail-course:has(> .rd-frame) > .rd-grade {bottom:6px;}
 }
 
 .biscuit-rows,.biscuit-plan-list{display:grid;gap:.4rem;min-width:0}
@@ -797,7 +902,7 @@
 .rd .rd-plan-day .biscuit-plan-row[data-kind=break]{opacity:.72}
 .rd .rd-plan-day .biscuit-plan-row[data-kind=break]>div>span{font-style:italic}
 
-/* <x:generated> To hand in: written by handin/gen-handin-css.cjs (owner, 2026-10-27: "the UI and aesthetic is so bad now").
+/* <x:generated> To hand in: a generated block.
    Small clay labels; rows read like Up next rows (the course drawing in its colour, the name, course · due time, a
    late / today chip in the glance chips' tones) divided by a pen line; "Done another way" is a small word with a clay
    hand underline that opens a row of paper tags, each a little drawing and its name; nothing to hand in is an empty
@@ -891,14 +996,20 @@
    its bar is the module's heading and carries the grip, the size-and-place menu and the remove button at its end. */
 .rd .rd-main.rd-desk > .ch-band-host{margin-block-end:0}
 .rd .ch-band-toolbar > .rd-arrange-tools{order:99;margin-inline-start:6px}
+/* Where the bar takes more than one row, the handles stand at the end of the title's row: last in the bar they took a row of
+   their own, an empty strip under the buttons, since they show only while the card is pointed at. */
+@container (max-width: 960px) {
+  .rd.rd .ch-band-toolbar > .rd-arrange-tools { order: 3; height: 30px; margin-inline-start: auto; }
+  .rd.rd .ch-band-toolbar:has(> .rd-arrange-tools) > .ch-band-tab { margin-inline-start: 6px; }
+}
 .rd .ch-band-toolbar[data-arrange-head]{cursor:grab}.rd .ch-band-toolbar[data-arrange-head] button,.rd .ch-band-toolbar[data-arrange-head] select{cursor:pointer}
-/* ("This week" on the Planner: no standing block since 4.2.12; each finding sits in its place, see the Planner section) */
-/* (a11y-42) Keyboard focus rings these controls lost to their hover look (a tint or a border colour the mouse also sees,
+/* ("This week" on the Planner: no standing block any more; each finding sits in its place, see the Planner section) */
+/* Keyboard focus rings these controls lost to their hover look (a tint or a border colour the mouse also sees,
    too faint to find and gone in Windows high contrast). :focus-visible only, so a click looks as before. */
 .rd .rd-arrange-more:focus-visible,.rd .rd-arrange-remove:focus-visible,.rd .rd-clock-next:focus-visible,.rd .rd-plan-more:focus-visible{outline:2px solid var(--rd-mark);outline-offset:1px}
 .rd .rd-chip:focus-visible:not(:disabled),.rd .rd-frame-choice:focus-visible,.rd .rd-mm-remove:focus-visible{outline:2px solid var(--rd-mark);outline-offset:2px}
 .rd .rd-mm-pick:focus-visible,.rd .rd-wk-day:focus-visible,.rd .rd-link-row:focus-visible,.rd .rd-plan-menu-item:focus-visible,.rd .rd-module-menu .ch-agent-pin:focus-visible,.rd .rd-mm-reset:focus-visible{outline:2px solid var(--rd-mark);outline-offset:-2px}
-/* (a11y-42) Windows high contrast (forced colours) drops box-shadow rings and tints: every focused control in the
+/* Windows high contrast (forced colours) drops box-shadow rings and tints: every focused control in the
    companion shows the system's highlight outline instead. Only while forced colours are on; nothing changes otherwise. */
 @media (forced-colors: active){
 .rd :focus-visible{outline:2px solid Highlight !important}
@@ -910,7 +1021,7 @@
 .rd .cz-toggle input:checked+i,.rd .rd-gswitch[aria-checked=true]{background:Highlight!important;outline-color:Highlight;box-shadow:none!important}
 .rd .cz-toggle input:checked+i::after,.rd .rd-gswitch[aria-checked=true] i{background:HighlightText!important}
 }
-/* (a11y-42) 1280 px at 200 % zoom (a 640 px page) with the course rail: the command bar was narrower than the 560 px where
+/* 1280 px at 200 % zoom (a 640 px page) with the course rail: the command bar was narrower than the 560 px where
    its words start to go, kept every word, and ran off the right edge (Tools, Make it yours, Refresh, the Canvas switch out
    of sight, the page scrolling sideways). Below 560 px, and never in the phone layout, it gives up the same words as the
    next step up, and the tab strip (already a scroller) gives way before the tools do. Wider bars are unchanged. */
@@ -919,21 +1030,20 @@
 .rd .rd-toolbar > .rd-tools{flex:none}
 .rd .rd-toolbar .rd-workspace-tab > span:not(.rd-n):not(.rd-sr-only),.rd .rd-tools .rd-tb-tool > span,.rd .rd-tools .rd-toolbox-trigger > span,.rd .rd-grade-switch > span:not(.rd-switch-track){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .rd .rd-toolbar .rd-workspace-tabs .t-tab{padding:0 6px}
-.rd .rd-toolbox-trigger kbd,.rd .rd-tools .rd-native-switch > span{display:none}
-.rd .rd-tools .rd-button.rd-native-switch{width:32px;min-width:32px;padding:0;justify-content:center;border-radius:999px}
+.rd .rd-toolbox-trigger kbd{display:none}
 }}
-/* (4.2.12) the main chat's pass on the redesigned Planner: the suggestion's own pen arrow; in Week a slip's title takes two lines
+/* finishing touches on the redesigned Planner: the suggestion's own pen arrow; in Week a slip's title takes two lines
    (one line showed about eleven letters in a 125 px column); the sheet's Due day and time on one line; the Too much mark. */
 .rd .rd-plan-suggest svg.rd-plan-ic {width:17px;height:17px;}
 .rd .rd-plan-week .rd-plan-card[data-slip=true] .rd-plan-open strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.25;}
 .rd .rd-plan .rd-plan-field[data-rd-field="plan-sheet-due-day"] {width:124px;height:28px;min-height:0;box-sizing:border-box;}
 .rd .rd-plan .rd-plan-field[data-rd-field="plan-sheet-due-time"] {width:98px;height:28px;min-height:0;box-sizing:border-box;}
 .rd .rd-plan-advice-tag .rd-plan-ic {width:16px;height:16px;margin-right:3px;vertical-align:-3px;}
-/* (4.2.13) the main chat's pass on the revamped Planner: the months' title is never cut short; the small status line gives way
+/* finishing touches on the revamped Planner: the months' title is never cut short; the small status line gives way
    first and shows whole words only (no "3 of 54 done · 17 h 25 min plann..."). */
 .rd.rd .rd-plan-months {flex:0 0 auto;overflow:visible;text-overflow:clip;}
 .rd .rd-plan-sub {flex:1 1 0;min-width:0;height:1.3em;white-space:normal;overflow:hidden;text-overflow:clip;}
-/* (4.2.14) other window sizes (checked from 480 x 800 to 3440 x 1305, work/planner-45-tools): what a smaller or shorter
+/* Other window sizes (checked from 480 x 800 to 3440 x 1305): what a smaller or shorter
    window could not read or reach.
    - the calendar's heading is never cut: under 1420 px the two months are short ("Nov – Dec"), under 1240 the two tools
      are their drawings, under 950 the switch is slimmer, and whatever still does not fit goes onto a second line
@@ -974,11 +1084,16 @@
  .rd .rd-plan-page[data-view=overdue] .rd-plan-meta {flex:none;max-width:none;}
  .rd .rd-plan-page[data-view=overdue] .rd-plan-meta .rd-plan-cname {display:none;}
  .rd .rd-plan-page[data-view=overdue] .rd-plan-meta .rd-plan-course {gap:0;min-width:7px;}
+ .rd .rd-plan-page[data-view=overdue] .rd-plan-meta > * + .rd-plan-course::before {content:none;}
 }
 @container rd-plan (min-width: 760px) and (max-width: 1419.98px) {
  .rd .rd-plan-meta .rd-plan-cname {display:none;}
  .rd .rd-plan-meta .rd-plan-course {gap:0;min-width:0;}
- .rd .rd-plan-meta > .rd-plan-course {min-width:7px;}
+ /* (the course is its colour alone here: no dot of type before it, which took the colour's place at the row's end) */
+ .rd .rd-plan-meta > .rd-plan-course {flex:none;min-width:7px;}
+ .rd .rd-plan-meta > * + .rd-plan-course::before {content:none;}
+ /* (a long title gives way, never the line beside it: both shrank, and the course's colour at the row's end was cut off) */
+ .rd .rd-plan-meta {flex:none;max-width:52%;}
 }
 @container rd-plan (max-width: 1269.98px) {
  .rd .rd-plan-cal .rd-plan-entry > .rd-plan-etick {display:none;}
@@ -999,6 +1114,9 @@
 @container rd-plan (max-width: 559.98px) {
  .rd .rd-plan-meta .rd-plan-cname {display:none;}
  .rd .rd-plan-meta .rd-plan-course {gap:0;min-width:7px;}
+ .rd .rd-plan-meta > .rd-plan-course {flex:none;}
+ .rd .rd-plan-meta > * + .rd-plan-course::before {content:none;}
+ .rd .rd-plan-meta {flex:none;max-width:60%;}
  .rd .rd-plan-cal .rd-plan-entry,.rd .rd-plan[data-mode=week] .rd-plan-cal .rd-plan-entry {height:8px;min-height:0;padding:0;border-radius:3px;}
  .rd .rd-plan-cal .rd-plan-eopen,.rd .rd-plan[data-mode=week] .rd-plan-cal .rd-plan-eopen {display:block;height:100%;width:100%;overflow:hidden;}
  .rd .rd-plan-cal .rd-plan-eopen > *,.rd .rd-plan-cal .rd-plan-entry.rd-plan-mark > * {visibility:hidden;}

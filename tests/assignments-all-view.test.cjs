@@ -1,4 +1,4 @@
-// The Assignments page shows every assignment (the "All" view), owner 2026-11-05: what needs you first - late work,
+// The Assignments page shows every assignment (the "All" view): what needs you first - late work,
 // then by deadline, new work leading its group - then work without a date, work waiting for a grade, and the done work
 // kept as history, newest first. Home keeps Up next.
 'use strict';

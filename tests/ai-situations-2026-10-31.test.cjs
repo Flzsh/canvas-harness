@@ -45,7 +45,7 @@ const SITUATIONS=[
  ['No courses at all','','no course at all asks no AI; a question still goes'],
  ['Fifteen courses','','fifteen heavy courses fit: every item and every announcement survive, within the request ceiling'],
  ['Future course not open yet (access_restricted_by_date)','','a course that is not open yet is left out without one request'],
- ['Drop rules','old:drop rules, unknown rules, grade overrides, invalid weights and extra credit refuse every calculation',''],
+ ['Drop rules','old:drop rules, unknown rules, grade overrides and invalid weights refuse every calculation',''],
  ['Pass/fail','','no score reaches a prompt with grades off, hidden totals, muted scores or pass/fail'],
  ['Letter grades only','old:restrict_quantitative_data',''],
  ['Observer or TA with no student enrollment','','no course at all asks no AI; a question still goes'],
@@ -279,7 +279,7 @@ test('every Canvas call in a whole run is a GET on the read list',async()=>{
  const h=harness({assignments:{1:[task({description:'<a href="/courses/1/files/55">Guide.txt</a>'})]},files:{1:[guide()]},bodies:{55:'Bring the form.'}});await h.prepare();await h.help('21');assert.ok(h.calls.length>20);assert.ok(h.calls.every(c=>/^\/(?:api\/v1\/|files\/\d+\/download)/.test(c)));
 });
 
-// From the live stress test of 2026-11-01: each of these went wrong in front of a real AI.
+// From a live stress test: each of these went wrong in front of a real AI.
 test('a paragraph of requirements stays whole when a long syllabus is shortened',async()=>{
  const body='<p>'+'Attendance, grading, and classroom expectations are described in the student handbook. '.repeat(900)+'</p><p>Project 2: implement a hash map in C. Handle collisions by chaining. Resize when the load factor passes 0.75. The autograder runs valgrind, and any leak loses 15 points. Late work loses 10 percent per day.</p>';
  const {prompt}=await harness({assignments:{1:[task({name:'Project 2',description:''})]},syllabus:{1:body}}).help('21');assert.match(prompt,/Handle collisions by chaining/);assert.ok((prompt.match(/\[Excerpts; source shortened\]/g)||[]).length<=1);assert.doesNotMatch(prompt,/\[Excerpts;\n/);

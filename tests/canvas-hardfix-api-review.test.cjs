@@ -20,7 +20,7 @@ function fixture(){
   else if(p==='/api/v1/courses/7')data={id:'7',syllabus_body:f.syllabus};
   else if(p.includes('/pages/')){const slug=p.split('/').at(-1);data={page_id:slug==='required'?'31':slug==='second'?'32':'33',course_id:'7',url:slug,title:slug,body:'Version '+revision+' '+(slug==='required'?link('second'):slug==='second'?link('third'):slug==='third'?link('fourth'):'End')};}
   else throw Error('Unexpected offline GET '+url);
-  return {ok:true,status:200,headers:{get:k=>k==='content-type'?'application/json':null},json:async()=>structuredClone(data)};
+  return {ok:true,status:200,headers:{get:k=>k==='content-type'?'application/json':null},text:async()=>JSON.stringify(data)};
  };
  f.client=API.createClient({fetchImpl:f.fetch});f.count=suffix=>f.calls.filter(p=>p.endsWith(suffix)).length;return f;
 }

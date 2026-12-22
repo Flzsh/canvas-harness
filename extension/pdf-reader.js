@@ -369,6 +369,7 @@
    download.innerHTML=env.ReservePdfArt.icons.download;
    $('heading-actions').append(download);
    buttons.download=download;
+   buttons.place=placeButton();
    buttons.fullscreen=makeButton('fullscreen','Fill the window',()=>send('reserve-pdf-fullscreen'),$('heading-actions'));
    buttons.close=makeButton('close','Close PDF reader (Escape)',close,$('heading-actions'));
    makeButton('prev','Previous search match',()=>findNext(-1),$('find-actions'));makeButton('next','Next search match',()=>findNext(1),$('find-actions'));
@@ -406,6 +407,135 @@
     menu.append(b);
    }
    for(const [name,b]of Object.entries(buttons))if(name!=='close')b.disabled=true;
+  }
+  // Place: where the reader stands beside the page (pdf-host.js lays the page out in the room it leaves). A drawing and
+  // a name, and a small sheet of four: Right (the default), Left, Bottom (on a window tall enough), Float (a window
+  // moved by its strap). The one in use is drawn in clay.
+  let placeState={place:'right',used:'right',bottomAllowed:true},placeMenu=null;
+  const PLACES=[['right','Right'],['left','Left'],['bottom','Bottom'],['float','Float']];
+  function placeBox(X,Y,w,h){const a=Math.min(1.4,Math.max(.35,Math.min(w,h)/22)),f=n=>n.toFixed(2);
+   return 'M'+
+     f(X+1.2*a)+
+     ' '+
+     f(Y+.8*a)+
+     'C'+
+     f(X+w*.36)+
+     ' '+
+     f(Y-a*.6)+
+     ' '+
+     f(X+w*.68)+
+     ' '+
+     f(Y+a*.7)+
+     ' '+
+     f(X+w-.7*a)+
+     ' '+
+     f(Y+.3*a)+
+     'C'+
+     f(X+w+a*.6)+
+     ' '+
+     f(Y+h*.38)+
+     ' '+
+     f(X+w-.6*a)+
+     ' '+
+     f(Y+h*.7)+
+     ' '+
+     f(X+w-.2*a)+
+     ' '+
+     f(Y+h-.6*a)+
+     'C'+
+     f(X+w*.62)+
+     ' '+
+     f(Y+h+a*.6)+
+     ' '+
+     f(X+w*.3)+
+     ' '+
+     f(Y+h-.6*a)+
+     ' '+
+     f(X+.5*a)+
+     ' '+
+     f(Y+h-.2*a)+
+     'C'+
+     f(X-a*.6)+
+     ' '+
+     f(Y+h*.62)+
+     ' '+
+     f(X+.6*a)+
+     ' '+
+     f(Y+h*.3)+
+     ' '+
+     f(X+1.2*a)+
+     ' '+
+     f(Y+.8*a)+
+     'l'+
+     f(1.6*a)+
+     ' '+
+     f(-.4*a);}
+  // a window, the reader's part washed in kraft (offset, as a brush would leave it) and inked, the page's lines beside it
+  function placePicture(where){
+   const p={right:[17,4,11,16],left:[4,4,11,16],bottom:[4,13,24,7],float:[14.5,6.5,12,11]}[where]||[17,4,11,16];
+   const lines={right:'M7 8.4h7M7 11.6h5M7 14.8h7',left:'M18 8.4h7M18 11.6h5M18 14.8h7',bottom:'M7 7.4h18M7 10.2h12',float:'M6.5 8.4h6M6.5 11.6h4.5M6.5 14.8h6'}[where];
+   const shadow=where==='float'?'<path d="'+placeBox(p[0]+1.6,p[1]+1.9,p[2],p[3])+'" fill="var(--ink)" opacity=".16"/>':'';
+   return '<svg class="place-pic" viewBox="0 0 32 24" aria-hidden="true" focusable="false">'+
+     shadow+
+     '<path d="'+
+     placeBox(p[0]+1.1,p[1]+1.3,p[2],p[3])+
+     '" fill="#E4C79F"/><path d="'+
+     placeBox(2,2,28,20)+
+     '" fill="none" stroke="var(--pa-ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="'+
+     placeBox(p[0],p[1],p[2],p[3])+
+     '" fill="'+
+     (where==='float'?'var(--strip)':'none')+
+     '" stroke="var(--pa-ink)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/><path d="'+
+     lines+
+     '" fill="none" stroke="var(--pa-ink)" stroke-width=".95" stroke-linecap="round" opacity=".8"/></svg>';
+  }
+  function placeButton(){
+   const button=doc.createElement('button');button.type='button';button.className='pa-place';button.setAttribute('aria-haspopup','menu');button.setAttribute('aria-expanded','false');
+   button.innerHTML=placePicture(placeState.used)+'<span>Place</span>';button.setAttribute('aria-label','Place the reader');
+   listen(button,'click',()=>togglePlaceMenu());$('heading-actions').append(button);return button;
+  }
+  function togglePlaceMenu(force){
+   const open=force??(!placeMenu||placeMenu.hidden);
+   if(!open){if(placeMenu&&!placeMenu.hidden){placeMenu.hidden=true;buttons.place?.setAttribute('aria-expanded','false');}return;}
+   if(!placeMenu){
+     placeMenu=doc.createElement('div');
+     placeMenu.id='place-menu';
+     placeMenu.className='paper-popover';
+     placeMenu.setAttribute('role','menu');
+     placeMenu.setAttribute('aria-label','Place the reader');
+     doc.body.append(placeMenu);
+   }
+   placeMenu.replaceChildren();
+   for(const [where,label] of PLACES){
+    const b=doc.createElement('button');b.type='button';b.className='place-choice';b.dataset.place=where;b.setAttribute('role','menuitemradio');
+    b.setAttribute('aria-checked',String(placeState.place===where&&(where!=='bottom'||placeState.bottomAllowed)));b.innerHTML=placePicture(where)+'<span>'+label+'</span>';
+    if(where==='bottom'&&!placeState.bottomAllowed)b.disabled=true;
+    listen(b,'click',()=>{
+      togglePlaceMenu(false);
+      buttons.place?.focus?.();
+      if(placeState.place===where&&placeState.used===where)return;
+      placeState={...placeState,place:where,used:where};
+      syncPlace();
+      send('reserve-pdf-place',{place:where});
+    });
+    placeMenu.append(b);
+   }
+   const r=buttons.place.getBoundingClientRect();placeMenu.hidden=false;const w=placeMenu.getBoundingClientRect().width;popupAt(placeMenu,r.right-w,r.bottom+6);
+   // (Bottom kept on a window too short for it checks none: the place in use takes focus)
+   const choices=[...placeMenu.querySelectorAll('.place-choice')].filter(b=>!b.disabled);
+   buttons.place.setAttribute('aria-expanded','true');(placeMenu.querySelector('[aria-checked="true"]')||choices.find(b=>b.dataset.place===placeState.used)||choices[0])?.focus?.();
+  }
+  function syncPlace(){
+   if(buttons.place){
+     const label=PLACES.find(([where])=>where===placeState.used)?.[1]||'Right';
+     buttons.place.innerHTML=placePicture(placeState.used)+'<span>Place</span>';
+     buttons.place.setAttribute('aria-label','Place the reader: '+label);
+   }
+   if(placeMenu&&!placeMenu.hidden)togglePlaceMenu(true);
+  }
+  function setPlaceState(value){
+   if(!value||typeof value!=='object')return;const known=where=>PLACES.some(([name])=>name===where);
+   placeState={place:known(value.place)?value.place:'right',used:known(value.used)?value.used:'right',bottomAllowed:value.bottomAllowed!==false};syncPlace();
   }
   function pageViewport(slot){return slot.viewport;}
   function resizeSlot(slot){
@@ -449,7 +579,9 @@
    visible=new Set([index]);schedule();
   }
   // Fit: one page to the width, or two (side by side, with the gap between them) in the two-page view.
-  function fitZoom(slot){return Math.min(3,spread?(scroll.clientWidth-34-16)/(2*slot.base.width):(scroll.clientWidth-34)/slot.base.width);}
+  // A wide reader (beside Home's card column, full screen) does not blow the page up past about 1020 px a page: text
+  // stays at reading size and the page stands in the middle (split-view notes: cap fit width near 125 percent).
+  function fitZoom(slot){return Math.min(3,1020/slot.base.width,spread?(scroll.clientWidth-34-16)/(2*slot.base.width):(scroll.clientWidth-34)/slot.base.width);}
   function fitWidth(){if(!slots.length)return;const slot=slots[currentPage];setZoom(fitZoom(slot),true);}
   function toggleSpread(){
    spread=!spread;doc.documentElement.classList.toggle('spread',spread);
@@ -476,7 +608,7 @@
    queue.cancel();zoom=value;slots.forEach(s=>{s.failed=false;s.rendered=false;resizeSlot(s);stretch(s);});
    $('zoom-label').textContent=Math.round(zoom*100)+'%';
    if(slot)scroll.scrollTop=slot.node.offsetTop+fraction*slot.node.offsetHeight;
-   visible=new Set([currentPage]);schedule();
+   visible=new Set([currentPage]);schedule();rememberPlace();
   }
   function zoomAt(value,clientX,clientY){
    if(!slots.length)return;const before=zoom,r=scroll.getBoundingClientRect(),ox=clientX-r.left,oy=clientY-r.top,cx=scroll.scrollLeft+ox,cy=scroll.scrollTop+oy;
@@ -1032,7 +1164,7 @@
   const placeKey=()=>session&&session.key+':place';
   async function savePlace(){
    env.clearTimeout(placeTimer);placeTimer=0;if(!placeReady||!storageWritable||!session)return;
-   try{await env.chrome.storage.local.set({[placeKey()]:{page:currentPage}});}catch{}
+   try{await env.chrome.storage.local.set({[placeKey()]:{page:currentPage,...(fit?{}:{zoom:Math.round(zoom*1000)/1000})}});}catch{}
   }
   function rememberPlace(){if(!placeReady||!storageWritable||doc.hidden)return;env.clearTimeout(placeTimer);placeTimer=env.setTimeout(()=>void savePlace(),900);}
   function suspendAnnotations(){
@@ -1486,6 +1618,7 @@
     event.preventDefault();
     if(editing){commitText();return;}
     if($('note-editor').open){$('note-editor').close('cancel');return;}
+    if(placeMenu&&!placeMenu.hidden){togglePlaceMenu(false);buttons.place?.focus?.();return;}
     if(rangeMenu&&!rangeMenu.hidden){closeAskRange();return;}
     if(markMenu&&!markMenu.hidden){closeMarkMenu();return;}
     if(!$('selection-menu').hidden){$('selection-menu').hidden=true;return;}
@@ -1493,6 +1626,18 @@
     if(tool){setTool(tool);return;}
     if(maximised){send('reserve-pdf-fullscreen');return;}
     void close();return;
+   }
+   // (the Place sheet is a menu: the arrows, Home and End move through its places, and the page stays where it is)
+   if(placeMenu&&
+     !placeMenu.hidden&&
+     !event.ctrlKey&&
+     !event.metaKey&&
+     !event.altKey&&
+     event.target.closest?.('#place-menu')&&
+     ['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
+    event.preventDefault();const list=[...placeMenu.querySelectorAll('.place-choice')].filter(b=>!b.disabled),at=list.indexOf(event.target.closest('.place-choice'));
+    const to=event.key==='Home'?0:event.key==='End'?list.length-1:(at+(event.key==='ArrowDown'||event.key==='ArrowRight'?1:-1)+list.length)%list.length;
+    list[to]?.focus?.();return;
    }
    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='f'){event.preventDefault();toggleSearch(true);return;}
    const typing=event.target.closest('input,select,textarea,[contenteditable="true"]');
@@ -1532,7 +1677,9 @@
      message.origin!==parentOrigin||
      !(local?/^cf-[\w-]{4,60}$/.test(String(message.fileId))&&/^\d+$/.test(String(message.accountId)):remote?/^remote-[a-f0-9]{64}$/.test(String(message.fileId)):/^\d+$/.test(String(message.fileId))))
      return;
-   aiEnabled=!local&&!remote&&message.aiEnabled!==false&&featureEnabled('ai');syncAI();
+   aiEnabled=!local&&!remote&&message.aiEnabled!==false&&featureEnabled('ai');syncAI();setPlaceState(message.place);
+   // (a pane of Multitask (the desk) has its place from the desk: no Place control there)
+   if(message.desk===true&&buttons.place)buttons.place.style.display='none';
    initialised=true;
    meta={
      origin:message.origin,
@@ -1605,7 +1752,16 @@
    send('reserve-pdf-opened');
    // a link to a page (#page=N) opens there; otherwise the page last read
    const start=Number.isSafeInteger(message.page)&&message.page>=0&&message.page<slots.length?message.page:place?.page;
-   placeReady=true;if(Number.isSafeInteger(start)&&start>0&&start<slots.length)placeFrame=env.requestAnimationFrame(()=>{placeFrame=0;if(alive)go(start);});
+   // (and at the zoom it was read at, when that was not "fit")
+   const zoomed=Number.isFinite(place?.zoom)&&place.zoom>=.2&&place.zoom<=5?place.zoom:null;
+   placeReady=true;
+   if(Number.isSafeInteger(start)&&start>0&&start<slots.length||zoomed)
+     placeFrame=env.requestAnimationFrame(()=>{
+       placeFrame=0;
+       if(!alive)return;
+       if(zoomed)setZoom(zoomed);
+       if(Number.isSafeInteger(start)&&start>0&&start<slots.length)go(start);
+     });
   }
   async function remoteAccess(value){
    const site=new URL(value),access={origins:[site.origin+'/*']},key='reserve:pdf-site-access:'+site.origin;
@@ -1756,7 +1912,9 @@
      env.clearTimeout(wait.timer);
      if(/^\d+$/.test(String(event.data.accountId)))wait.resolve(String(event.data.accountId));else wait.reject(Error(event.data.error||'Canvas sign-in could not be verified.'));
    }
-   else if(event.data.type==='reserve-pdf-request-close')void close(event.data.requestId);
+   // (a close that fails part way is answered all the same: no while the reader is whole, yes once it was taken down)
+   else if(event.data.type==='reserve-pdf-request-close'){const id=event.data.requestId;close(id).catch(()=>{if(Number.isSafeInteger(id))send('reserve-pdf-close-result',{requestId:id,ok:!alive});});}
+   else if(event.data.type==='reserve-pdf-place-state')setPlaceState(event.data);
    else if(event.data.type==='reserve-pdf-fullscreen-state'&&buttons.fullscreen){
      const on=event.data.on===true;
      maximised=on;
@@ -1774,7 +1932,7 @@
   listen($('pages'),'lostpointercapture',event=>endPen(event,true));
   listen(doc,'pointerup',event=>{if(!event.target.closest('.paper-popover,#toolbar,#tool-dock,.annotation-layer,.text-editor,dialog'))selectedText();});
   listen(doc,'keyup',event=>{if(event.shiftKey&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))selectedText();});
-  listen(doc,'pointerdown',event=>{if(!event.target.closest('#mark-menu'))closeMarkMenu();});
+  listen(doc,'pointerdown',event=>{if(!event.target.closest('#mark-menu'))closeMarkMenu();if(!event.target.closest('#place-menu,.pa-place'))togglePlaceMenu(false);});
   listen($('pages'),'click',onMarkClick);
   listen(doc,'selectionchange',selectionMoved);
   listen(scroll,'scroll',closeMarkMenu,{passive:true});
@@ -1836,7 +1994,7 @@
   listen($('note-editor'),'close',()=>{
    if($('note-editor').returnValue!=='save'||!noteDraft||!annotationAccess())return;
    try{
-     const text=$('note-text').value;
+     const text=$('note-text').value;if(!noteDraft.id&&!text.trim()){noteDraft=null;return;}
      if(noteDraft.id){if(annotations.update)annotations.update(noteDraft.id,{text});else{annotations.erase(noteDraft.id);annotations.add({...noteDraft,text});}}
      else annotations.add({...noteDraft,text});
      changed();

@@ -3,7 +3,7 @@
    - Requests to the Market carry no cookies, no referrer and nothing of the student; the address is the file's own.
    - Each file is checked (size, SHA-256, kind) before it is stored; one already stored with the right hash is skipped.
    - The complete record (chrome.storage.local "megapack:<id>") is written only when every file is stored and checked.
-   - A download cut by the worker's sleep, a restart or an update goes on: the job's own record
+   - A download cut by the worker's sleep, a restart or an update goes on: the download's own record
      (chrome.storage.local "megapack-job:<id>") stays until the download ends, an alarm wakes the worker every 30 s
      while it runs, and every start of the worker (any event), onStartup and onInstalled pick it up again. */
 (function(root){
@@ -11,8 +11,8 @@
  const chrome=root.chrome;
  const ORIGIN='https://flzsh.github.io',BASE=ORIGIN+'/canvas-harness-packs/',ENGINE=1,ALARM='megapack-resume',AT_ONCE=4,TRIES=6,FILE_TIME=60000;
  const LIMIT=Object.freeze({catalog:1000000,manifest:200000,bytes:80000000,file:6000000});
- // The names the train engine reads in its frames (the exporter's DOWNLOAD_RULES): lands L, stages S. (abyss stays in L though
- // 4.2.2 shows it nowhere: megapack version 2 carries the deep sea's files, and a version 2 must stay whole and valid)
+ // The names the train engine reads in its frames (the exporter's DOWNLOAD_RULES): lands L, stages S. (abyss stays in L though no
+ // land shows it now: megapack version 2 carries the deep sea's files, and a version 2 must stay whole and valid)
  const L='(?:abyss|citadel|clouds|grove|mesa|metro|peaks|sea)',S='(?:morning|noon|sunset|dusk|night)';
  const TRAIN=new RegExp(`^(?:page-${L}-${S}(?:-[0-9])?\\.webp|land-${L}-${S}-[0-9]\\.webp|(?:cabin|pieces)-(?:${L}-)?${S}\\.webp|flow-${L}-[0-9]\\.webp|sprites-${L}(?:-${S})?\\.webp|glow-${L}-${S}-[0-9]\\.webp|(?:alt|ids)-${L}-${S}-[0-9]\\.webp|clear-${L}-${S}\\.webp|under(?:-${L})?\\.webp|(?:live|sun)-${L}\\.json)$`);
  // id -> the scene whose code reads it, its names, and one downloaded file that tells whether the package still holds them
@@ -356,16 +356,15 @@
   if(object((await readLocal(RECORD(id)))[RECORD(id)]))return {state:'here',...extra};
   return extra.bundled?{state:'here',bundled:true}:{state:'none'};
  }
- // bundled(id): the package still holds the downloaded kind of file (decided once per worker life)
+ // bundled(id): the package still holds the downloaded kind of file (decided once per worker life). Read to be sure: Firefox
+ // answers 200 for a file the package does not hold, and only reading it fails.
  function bundled(id){
   if(!known(id))return Promise.resolve(false);
   if(!bundles.has(id))
     bundles.set(id,(async()=>{
       try{
         const r=await root.fetch(chrome.runtime.getURL('themes/'+PACKS[id].scene+'/'+PACKS[id].probe));
-        const ok=!!r?.ok;
-        try{await r.body?.cancel?.();}catch{}
-        return ok;
+        return !!r?.ok&&(await r.text()).length>0;
       }catch{return false;}
     })());
   return bundles.get(id);

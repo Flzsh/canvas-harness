@@ -4,7 +4,7 @@
    come before the due date, the lengths are sensible, and a day that is already full gets nothing more.
    "This week": the planner's own data, read by rules: too much on one day, a test with nothing planned for it, big work
    due soon with no day. Each finding has one action (move, add a session) and can be dismissed.
-   The integrity line (owner): Help explains, plans, quizzes and checks; it never writes graded work. Here that means: a
+   The integrity line: Help explains, plans, quizzes and checks; it never writes graded work. Here that means: a
    task is a short name, a day and a length. Its name is CH's own words around a few words of the card's plan (a topic, a
    step's action, a part's name), cleaned so that no answer, no worked solution, no quoted or drafted sentence and no maths
    can pass into it. Nothing here writes or submits work, fills in an answer, or sends anything anywhere: no DOM, no
@@ -352,7 +352,7 @@
    for(const k of keys){const l=load.get(k);if(k<from||k>to||!l)continue;const s=l.minutes+l.open*20+(prefer?Math.abs(between(k,prefer))*5:0);if(s<score){best=k;score=s;}}
    return best;
  }
- // The day the Planner would choose for each piece of work with no day (4.2.12, To plan): the least loaded of the coming
+ // The day the Planner would choose for each piece of work with no day (To plan): the least loaded of the coming
  // seven days before its deadline (today when the deadline is today or gone), nearest today on a tie. Asked for several
  // (in the order given), each choice counts in the next one's load, so they spread instead of all landing on one day.
  // Returns {id: day}; work done, unknown or with no day possible has none.
@@ -380,7 +380,7 @@
     dismissed=object(hp.dismissed),
     cards=object(hp.cards),
     load=new Map();
-  /* (4.2.13) overdue work is no longer poured into today (the Planner keeps it in its own folded list), so it is not today's load either */
+  /* overdue work is no longer poured into today (the Planner keeps it in its own folded list), so it is not today's load either */
   for(const d of view.days){
     const late=new Set(array(d.carried).map(e=>e.id)),open=d.all.filter(e=>!e.done&&!late.has(e.id));
     load.set(d.key,{open:open.length,minutes:open.reduce((n,e)=>n+(e.estimate>0?e.estimate:LIMITS.unknown),0),entries:open});
@@ -397,7 +397,7 @@
     }
     return best;
   };
-  // No day with room before a test or a due date: the least loaded day there all the same, marked full (owner, 2026-11-23: a
+  // No day with room before a test or a due date: the least loaded day there all the same, marked full (a
   // finding that offers only Dismiss helps nobody). If the day is then too much, "Too much ..." says so and offers what can
   // move off it. "Put it in my planner" is unchanged: a plan still puts nothing on a full day.
   const least=(from,to,prefer)=>leastDay(load,keys,from,to,prefer);

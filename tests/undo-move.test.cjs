@@ -1,5 +1,5 @@
 'use strict';
-// Roadmap item 6 (owner, 2026-11): "Check that Undo move actually works". Undo move takes Home back to the arrangement
+// Undo move must really work. Undo move takes Home back to the arrangement
 // before the last move: every module's place AND its width (Narrow / Normal / Wide), after a reload too.
 const test=require('node:test'),assert=require('node:assert/strict');
 const M=require('../extension/workspace-arrange.js'),G=require('../extension/workspace-gestures.js'),{fixture}=require('./gesture-fixture.cjs');
@@ -35,7 +35,7 @@ test('Undo move works after a reload, widths included',async()=>{
  await again.update(record=>{assert.equal(M.change(record.settings,{type:'undo'}),true);});
  assert.deepEqual(home(again.get().settings),before);first.destroy();again.destroy();
 });
-test('backups: an undo record without widths (made before 4.0.165) still loads and undoes the places only',()=>{
+test('backups: an undo record without widths (made by an older build) still loads and undoes the places only',()=>{
  const s={};M.change(s,{type:'swap',key:'context',target:'work'});const old={...s,workspaceUndo:{...s.workspaceUndo}};delete old.workspaceUndo.moduleSize;old.moduleSize={work:'l'};
  const clean=customization.cleanSettings(old);assert.equal(M.change(clean,{type:'undo'}),true);assert.deepEqual(M.snapshot(clean).layout,M.DEFAULT.layout);assert.deepEqual(clean.moduleSize,{work:'l'});
  assert.throws(()=>customization.cleanSettings({...s,workspaceUndo:{...s.workspaceUndo,moduleSize:{work:'huge'}}}),/Invalid moduleSize/);

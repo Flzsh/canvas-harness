@@ -18,14 +18,14 @@
     try{
       const next=M.clean(await store.readDeadlineChanges());
       if(dead||revision!==turn)return;
-      data={...next,history:next.history.filter(h=>Date.parse(h.observedAt)>=Date.now()-M.RETENTION)};
+      data={...next,history:M.current(next.history)};
       error='';
     }catch{if(dead||revision!==turn)return;data=M.empty();error='Saved deadline changes could not be loaded. Try refreshing this list.';}
     loaded=true;
     onChange();
   }
   const unsubscribe=store.subscribeDeadlineChanges?.(()=>void reload())||(()=>{});
-  const summary=()=>({loaded,error,count:data.history.filter(h=>!h.read).length,total:data.history.length});
+  const summary=()=>{const history=M.current(data.history);return {loaded,error,count:history.filter(h=>!h.read).length,total:history.length};};
   const when=value=>{
     if(value===null)return 'No due date';
     const d=new Date(value),year=d.getFullYear()!==new Date().getFullYear();
@@ -39,7 +39,7 @@
   const seen=value=>{try{return 'Seen '+new Intl.DateTimeFormat(undefined,{timeZone:getTimeZone(),month:'short',day:'numeric'}).format(new Date(value));}catch{return '';}};
   const courseName=name=>{const c=root.ReserveCore?.courseLabel?.(name);return c?[c.title,c.teacher].filter(Boolean).join(' · '):String(name||'');};
   function fill(){
-   dialog.replaceChildren();
+   dialog.replaceChildren();data={...data,history:M.current(data.history)};
    const head=node('div',undefined,'rd-deadline-head'),heading=node('h2','Deadline changes');
    heading.setAttribute('id','rd-deadline-title');
    head.append(heading);

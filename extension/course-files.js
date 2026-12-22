@@ -96,7 +96,8 @@
    refOf=(course,id)=>course+':'+id,
    entries=courses=>Object.entries(courses).flatMap(([course,list])=>list.filter(x=>x.kind==='file').map(item=>({course,item})));
  function lock(scope,fn){
-  if(root.navigator?.locks)return root.navigator.locks.request('reserve-course-files:'+scope,fn);
+  const locks=root.ReserveSite?.locks?.(root.navigator)??root.navigator?.locks;
+  if(locks)return locks.request('reserve-course-files:'+scope,fn);
   const task=(queues.get(scope)||Promise.resolve()).catch(()=>{}).then(fn);
   queues.set(scope,task);
   task.finally(()=>{if(queues.get(scope)===task)queues.delete(scope);}).catch(()=>{});
@@ -277,8 +278,10 @@
  }
  const create=options=>controller(options).api;
  const notice=count=>count?`${count} uploaded file${count===1?' was':'s were'} not included because the backup size limit was reached or the local file was unavailable. Links and file names are included.`:'';
+ // (bytes to cut into pieces: ours in Firefox too, site.js)
+ const ours=value=>root.ReserveSite?.ours?root.ReserveSite.ours(value):value;
  async function encode(blob){
-   const input=new Uint8Array(await blob.arrayBuffer()),parts=[];
+   const input=new Uint8Array(ours(await blob.arrayBuffer())),parts=[];
    for(let at=0;at<input.length;at+=32768)parts.push(String.fromCharCode(...input.subarray(at,at+32768)));
    return root.btoa(parts.join(''));
  }

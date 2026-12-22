@@ -36,8 +36,8 @@
    label=key=>LABELS[key]||(dynamic(key)?'Your AI':'');
  const removable=key=>isExtra(key)||key==='context';
  const ROOT='*',SIZES={s:.68,m:1,l:1.5},STEPS=['s','m','l'];
- // The owner's open question (4.0.165): is picking a width a step of its own for Undo move? NOT decided; this one line is the
- // switch. false (as since 4.0.165): a width is not a step; Undo move takes back the last move, with the widths Home had then.
+ // An open question: is picking a width a step of its own for Undo move? NOT decided; this one line is the
+ // switch. false (the current choice): a width is not a step; Undo move takes back the last move, with the widths Home had then.
  // true: every width picked (menu, edge, corner, keyboard) is a step, and Undo move first takes back that width.
  const WIDTH_IS_UNDO_STEP=false;
  function controls(key){
@@ -97,7 +97,7 @@
    typeof node==='string'?
      (WEIGHT[node]||1)*(SIZES[sizes[node]]||1):
      node.axis==='x'?node.children.reduce((n,child)=>n+weightOf(child,sizes),0):Math.max(...node.children.map(child=>weightOf(child,sizes)));
- // The narrowest a subtree can be: side by side its modules' narrowest widths and the gaps between them (until 4.0.194 the gaps
+ // The narrowest a subtree can be: side by side its modules' narrowest widths and the gaps between them (earlier the gaps
  // were left out, so a row "fitted" that was up to three gaps too wide and its modules were squeezed below their width).
  const minOf=(node,gap=0)=>
    typeof node==='string'?
@@ -114,7 +114,7 @@
    if(changed)left=Math.max(0,room-gap*(children.length-1)-out.reduce((n,v)=>n+(v||0),0));else for(const i of open)out[i]=left*weights[i]/total;}
   return out;
  }
- // A row too narrow for all its modules is broken into the fewest rows that fit, as even as they can be (until 4.0.194 it kept as
+ // A row too narrow for all its modules is broken into the fewest rows that fit, as even as they can be (earlier it kept as
  // many as fitted on the first row and left the last module alone on a row of its own, stretched across the page).
  function wrapRows(children,pixels,gap=0){
   const need=children.map(child=>minOf(child,gap)),n=children.length,cost=(a,b)=>need.slice(a,b).reduce((x,y)=>x+y,0)+gap*(b-a-1);
@@ -141,7 +141,7 @@
   return {axis:'x',children:node.children.map((child,i)=>resolve(child,widths[i],sizes,gap))};
  }
  // The desk is one CSS grid. Every module's box is worked out in pixels, gaps included, then the grid's columns are cut
- // where the boxes' edges fall. (until 4.0.194 the boxes were fractions of the desk and every edge of every row became a column with a
+ // where the boxes' edges fall. (earlier the boxes were fractions of the desk and every edge of every row became a column with a
  // gap of its own, so a module's width depended on how many edges of OTHER rows fell inside it: picking Wide for a module
  // in one row, or moving one, changed the widths of the modules in the rows below, by 30 px and more.) Edges of different
  // rows that fall closer than a gap are cut once, where they meet, and each module is set to its own box inside its columns by
@@ -469,10 +469,10 @@
   }
   // A move that names Help while it has no place yet starts from where it is drawn (on top across the width), so a drop
   // beside it or onto it lands where the student saw it. Taking it off needs no place. So does a whole row or column of the
-  // desk (until 4.0.194 "A row across the top" went in BELOW Help, and a column on the left or right began under Help, while the
+  // desk (earlier "A row across the top" went in BELOW Help, and a column on the left or right began under Help, while the
   // preview, which is drawn with Help, showed them beside or above it).
-  // (The module menu's Top / Bottom / Left / Right do the same as the drag: owner, 2026-11-23. In the join they had kept
-  // their meaning before 4.2, the row or column going in under Help.)
+  // (The module menu's Top / Bottom / Left / Right do the same as the drag. Before, they had kept
+  // their meaning from before 4.2, the row or column going in under Help.)
   let from=before;
   if(before.showHelp&&
     !before.order.includes(HELP)&&
@@ -485,6 +485,95 @@
   // The undo copy holds the widths as they are now, so Undo move gives back the whole earlier arrangement.
   const widths=apart(sizes(settings));writeSnapshot(settings,after);settings.workspaceUndo={...stored(before),...widths};
   return true;
+ }
+ // Home beside the PDF reader (dashboard.js createPdfRail): its modules as cards in one column the window holds. The open
+ // cards share the column's height, each at least `min` tall unless all of it is shorter (then it is just as tall as it
+ // is, and gives the rest away); the others fold to their headings. Which stay open: the ones opened last first (open,
+ // newest first), then the column's own order, leaving out the ones the student folded (shut). One card may have the
+ // whole column (full). A card cut short ends on a row: cuts are the clean places to end its visible part, measured
+ // from its body's top, and the lowest one its share reaches is used (never under 60 percent of the share).
+ // card: {key, head (folded height), natural (open height with all of it), chrome (its frame beyond head and body), cuts}
+ // A window too short for every heading and an open card's least: with a tray (its height), the folded cards last in the column wait in it as
+ // names (tucked) until the rest fits, so the column itself still never scrolls; without one the column runs on (fits false).
+ function railHeights({height,cards=[],open=[],shut=[],full='',gap=10,min=180,tray=0}={}){
+  const all=cards.filter(card=>card&&typeof card.key==='string');
+  let plan=railShare({height,cards:all,open,shut,full,gap,min}),tucked=[];
+  // (an open card short of its least counts as not fitting here: a heading goes to the tray first)
+  const least=key=>railLeast(all.find(c=>c.key===key),min);
+  const short=p=>!p.fits||p.open.some(key=>(p.share?.[key]??p.sizes[key])+1<least(key));
+  if(tray>0)while(short(plan)&&plan.folded.length){
+   tucked=[plan.folded[plan.folded.length-1],...tucked];
+   plan=railShare({height:height-tray-gap,cards:all.filter(card=>!tucked.includes(card.key)),open,shut,full,gap,min});
+  }
+  // (every heading in the tray and the card still short: it takes the room above the tray, its own part scrolling, and
+  // never reaches under the names)
+  if(tray>0&&tucked.length&&!plan.fits&&plan.open.length){
+   const keys=Object.keys(plan.sizes),room=height-tray-gap-gap*Math.max(0,keys.length-1),over=keys.reduce((sum,key)=>sum+plan.sizes[key],0)-room,key=plan.open[0];
+   if(over>0)plan={...plan,sizes:{...plan.sizes,[key]:Math.max(0,plan.sizes[key]-over)},fits:true};
+  }
+  return {...plan,tucked,tray:tucked.length?tray:0};
+ }
+ // A card's least while open: its heading, what stands round its scrolling part (a composer: chrome), a toolbar at the top
+ // of that part (tools) and 160 pixels more of it (two of Up next's rows, four lines of text); never under the column's least, never
+ // more than the card has.
+ function railLeast(card,min=180){
+  const n=v=>Math.max(0,Number(v)||0),head=n(card?.head),natural=Math.max(head,n(card?.natural));
+  return Math.min(natural,Math.max(min,head+n(card?.chrome)+n(card?.tools)+160));
+ }
+ function railShare({height,cards=[],open=[],shut=[],full='',gap=10,min=180}={}){
+  const list=cards.filter(card=>card&&typeof card.key==='string'),byKey=new Map(list.map(card=>[card.key,card]));
+  const head=card=>Math.max(0,Number(card.head)||0),natural=card=>Math.max(head(card),Number(card.natural)||0);
+  const avail=Math.max(0,(Number(height)||0)-gap*Math.max(0,list.length-1)),need=card=>railLeast(card,min);
+  let chosen=[];
+  if(full&&byKey.has(full))chosen=[full];
+  else{
+   const order=[...open.filter(key=>byKey.has(key)),...list.map(card=>card.key).filter(key=>!shut.includes(key))].filter((key,i,all)=>all.indexOf(key)===i);
+   // (the first in line always opens, with what is left if that is less than its least; the others only if they fit)
+   for(const key of order){
+     const next=[...chosen,key];
+     if(!chosen.length||list.reduce((sum,card)=>sum+(next.includes(card.key)?need(card):head(card)),0)<=avail)chosen=next;
+   }
+  }
+  const sizes={},folded=list.filter(card=>!chosen.includes(card.key));
+  for(const card of folded)sizes[card.key]=head(card);
+  let room=avail-folded.reduce((sum,card)=>sum+head(card),0);
+  const pending=list.filter(card=>chosen.includes(card.key)).sort((a,b)=>natural(a)-natural(b));
+  while(pending.length){
+   const share=room/pending.length,card=pending[0];
+   if(natural(card)<=share){sizes[card.key]=natural(card);room-=natural(card);pending.shift();continue;}
+   // (a window too short for even one card beside the headings: that one card keeps its least, and the column runs on)
+   for(const rest of pending)sizes[rest.key]=Math.max(head(rest),Math.floor(share),pending.length===1?Math.min(need(rest),head(rest)+72):0);
+   break;
+  }
+  // (the shares before a card is cut to end on a row: what railHeights weighs against a card's least)
+  const share={...sizes};
+  for(const key of chosen){
+   const card=byKey.get(key),body=sizes[key]-head(card)-(Number(card.chrome)||0);
+   if(natural(card)<=sizes[key]||!Array.isArray(card.cuts)||body<=0)continue;
+   const cut=card.cuts.filter(n=>Number.isFinite(n)&&n<=body&&n>=body*.6).reduce((a,b)=>Math.max(a,b),-1);
+   if(cut>0)sizes[key]=Math.round(sizes[key]-(body-cut));
+  }
+  return {
+    sizes,
+    share,
+    open:list.filter(card=>chosen.includes(card.key)).map(card=>card.key),
+    folded:folded.map(card=>card.key),
+    fits:list.reduce((sum,card)=>sum+sizes[card.key],0)<=avail+1
+  };
+ }
+ // The open cards after a press on a card's heading: a folded one opens (and becomes the newest), an open one folds.
+ function railPress({open=[],shut=[],full=''}={},key,isOpen){
+  if(isOpen)return {open:open.filter(k=>k!==key),shut:[...shut.filter(k=>k!==key),key],full:full===key?'':full};
+  return {open:[key,...open.filter(k=>k!==key)],shut:shut.filter(k=>k!==key),full:full&&full!==key?'':full};
+ }
+ // Which layout Home takes beside the PDF reader (dashboard.js createPdfRail): none with the reader closed, its own grid in
+ // the band above it along the bottom, one column of cards beside it on Home, and a page that scrolls in the room on
+ // Home's other pages and while Edit Home's sheet of switches is open (it stands above the cards, taller than the
+ // window). hold: the column gives way to Edit Home ('out') and comes back on Done ('back'); any other change lets go.
+ function railMode({open=false,place='right',home=false,editing=false,mode='',held=false}={}){
+  const next=!open?'':place==='bottom'?'band':home&&!editing?'column':'page';
+  const hold=next===mode?'':mode==='column'&&next==='page'&&editing?'out':mode==='page'&&next==='column'&&held?'back':'';
+  return {next,hold};
  }
  function createController(options){
   const gestures=root.ReserveWorkspaceGestures||(typeof module==='object'&&module.exports?require('./workspace-gestures.js'):null);
@@ -535,6 +624,7 @@
    snapshot,
    relocate,
    change,
+   railHeights,railPress,railMode,
    createController
  };
  root.ReserveWorkspaceArrange=api;if(typeof module==='object'&&module.exports)module.exports=api;

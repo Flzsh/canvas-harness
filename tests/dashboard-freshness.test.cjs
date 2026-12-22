@@ -59,7 +59,7 @@ test('work 14 days past due leaves the list on the next minute',t=>{
 });
 
 test('the greeting changes on the hour, not ten minutes later',t=>{
- // (4.2, roadmap item 6: the greeting is a variant of home-bits.js GREETINGS; this Saturday greets as the weekend until
+ // (4.2: the greeting is a variant of home-bits.js GREETINGS; this Saturday greets as the weekend until
  // 22:00, then as late night: that hour is the one that must turn it)
  const h=home();t.after(()=>h.f.dashboard.destroy());
  const greet=()=>h.f.container.querySelector('.rd-workspace-heading h1')?.getAttribute('data-greet');

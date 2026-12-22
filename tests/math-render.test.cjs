@@ -1,5 +1,5 @@
 'use strict';
-// Help cards show the AI's TeX as MathML (owner, 2026-10-28: equations "not displayed clearly, and not in LaTeX form").
+// Help cards show the AI's TeX as MathML (equations were not clear and not in LaTeX form).
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const M=require('../extension/math-render.js');
 const ml=(tex,display)=>{const r=M.convert(tex,display);return r?M.toMathML(r.tree):null;};
@@ -84,7 +84,7 @@ test('nothing from the TeX reaches the page as markup: HTML, links and attribute
  const inline=M.node(doc,{tex:String.raw`\frac{1}{2}`,display:true},{inline:true});assert.equal(inline.tag,'math');assert.equal(inline.attrs.display,undefined,'a row head keeps display maths in its line');
 });
 
-// Review 2026-10-28: a minus that is a sign sits on its number, the solidus is tight, and "<" ">" are always relations.
+// A minus that is a sign sits on its number, the solidus is tight, and "<" ">" are always relations.
 test('a sign is tight to its number; subtraction keeps its spaces; a solidus has none',()=>{
  const tight='<mo lspace="0" rspace="0">−</mo>';
  assert.ok(ml('(-4)').includes(tight+'<mn>4</mn>'),'(−4), not ( − 4)');assert.ok(ml('x = -3').includes('<mo>=</mo>'+tight+'<mn>3</mn>'),'= −3, not = − 3');

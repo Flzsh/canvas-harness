@@ -68,13 +68,18 @@
   }
   s.modules=array(s.modules).filter(m=>m.until>=today);
  }
- function create({container,store,save,rerender=()=>{},getContext,studyStore,studyScope,env=root}){
-  const c=()=>getContext(),mutate=(id,fn)=>save(data=>{const m=array(data.toolbox?.agent?.modules).find(m=>m.id===id);if(m&&!m.removed)fn(m);});
+ function create({container,store,save,rerender=()=>{},getContext,getPlace=null,studyStore,studyScope,env=root}){
+  const c=()=>getContext(),place=()=>getPlace?getPlace():c(),mutate=(id,fn)=>save(data=>{
+   const m=array(data.toolbox?.agent?.modules).find(m=>m.id===id);
+   if(m&&!m.removed)fn(m);
+  });
   function fold(host){return mutate(host.dataset.moduleId,m=>{m.open=false;});}
   function sync(){
-   if(blocked(c()))return;
+   if(blocked(place()))return;
+   let aids=null;
    for(const host of container.querySelectorAll('[data-agent-viewer]')){
-    const aid=c().studyAids?.[host.dataset.aidKey];
+    aids??=c().studyAids||{};
+    const aid=aids[host.dataset.aidKey];
     if(!aid)continue;
     const signature=JSON.stringify(aid);
     if(host._agentSignature===signature&&(host.childNodes?.length||host.children?.length))continue;
@@ -89,13 +94,13 @@
    }
   }
   function click(event){
-   if(blocked(c()))return false;
+   if(blocked(place()))return false;
    const b=event.target.closest?.('[data-rd-action]');
    if(b?.dataset.rdAction==='agent-module-open'){void mutate(b.dataset.moduleId,m=>{m.open=m.open===false;});return true;}
    return false;
   }
   function change(event){
-   if(blocked(c()))return false;
+   if(blocked(place()))return false;
    const t=event.target;
    if(t?.dataset?.rdField!=='agent-module-tick')return false;
    const i=Number(t.dataset.index);

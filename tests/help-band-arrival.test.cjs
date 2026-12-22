@@ -1,5 +1,5 @@
 'use strict';
-// AI plan step 5 (owner, 2026-11-02: the band flips at the first finished card): Help cards arrive one at a time. The
+// AI plan step 5 (the band flips at the first finished card): Help cards arrive one at a time. The
 // band turns to the first page once, when the run's first card is made; later cards and Ready leave the student where
 // they are, an open card stays in view (the same element) when a new card ranks ahead of it, and nothing flips twice.
 const {test}=require('node:test'),assert=require('node:assert/strict');

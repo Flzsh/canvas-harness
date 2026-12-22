@@ -2,7 +2,7 @@
 if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./site.js');
 (function(root,factory){const api=factory(root);root.ReserveDashboardView=api;if(typeof module==='object'&&module.exports)module.exports=api;})(globalThis,function(root){
  const Grades=root.ReserveGradesView||(typeof module==='object'&&module.exports?require('./grades-view.js'):null);
- // Home's small bits (4.2, roadmap item 6): the greeting table, the one chip component, the drawn controls' art slots.
+ // Home's small bits (4.2): the greeting table, the one chip component, the drawn controls' art slots.
  const Bits=()=>root.ReserveHomeBits||(typeof module==='object'&&module.exports?require('./home-bits.js'):null);
  if(typeof module==='object'&&module.exports){require('./customization-model.js');require('./customize-ui.js');}
  'use strict';
@@ -37,6 +37,32 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   return [...assignments,...resources];
  }
  function deadlineTone(item,now,done=false){const due=Date.parse(item.dueAt||'');return done?'done':!Number.isFinite(due)?'none':due<now?'overdue':due-now<=864e5?'soon':'later';}
+ // A row's excerpt is plain text: mathematics in it reads in a plain form (a·b = ‖a‖ ‖b‖ cos θ), never as raw TeX
+ // (math.js; an equation image gives its TeX first, before the tags go). Up next's rows and the Focus room's list of work
+ // due (focus-room.js) both give an assignment's first lines this way.
+ function plainExcerpt(html,max=170){
+   const M=enabled('math')&&root.ReserveMath,
+     text=String(M?M.equationTeX(html||''):html||'').replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(
+       /&amp;/g,
+       '&').replace(
+       /\s+/g,
+       ' ').trim();
+   return (M?M.plain(text).replace(/\s+/g,' '):text).slice(0,max);
+ }
+ // The due time in Up next's words: "2 days late", "11:59 PM", "Thu · 10:00 AM", "Oct 5 · 11:59 PM", "Overdue · Sep 30, 2024".
+ // o: {now, today (its day key), timeZone, dayKey, formatDate, done, sayDay ("Today" / "Tomorrow" before the time, where no
+ // Due today / Due tomorrow head stands over the row), sayLateDay ("Today · " before the time of work late since earlier today)}.
+ function dueWords(item,o){
+   const due=Date.parse(item.dueAt||'');
+   if(!Number.isFinite(due))return '';
+   const key=o.dayKey(item.dueAt,o.timeZone),
+     days=Math.round((Date.parse(key+'T12:00:00Z')-Date.parse(o.today+'T12:00:00Z'))/864e5),
+     time=o.formatDate(item.dueAt,o.timeZone,{hour:'numeric',minute:'2-digit'}),
+     date=o.formatDate(item.dueAt,o.timeZone,{month:'short',day:'numeric',...(key.slice(0,4)!==o.today.slice(0,4)?{year:'numeric'}:{})});
+   if(!o.done&&due<o.now)return days<-7?`Overdue · ${date}`:days<0?`${-days} day${days<-1?'s':''} late`:o.sayLateDay?`Today · ${time}`:time;
+   if(days===0||days===1)return !o.sayDay?time:`${days===0?'Today':'Tomorrow'} · ${time}`;
+   return `${days>1&&days<7?o.formatDate(item.dueAt,o.timeZone,{weekday:'short'}):date} · ${time}`;
+ }
  // A frame for every subject (2.17; art/BORDERS.md): each rail row's pen-drawn frame, in its course's theme
  // (course-art.js frame(): 'home' for All courses, otherwise the kind the course's drawings have; a kind
  // without a frame takes the general one). The course id picks one of three pen lines, so two courses of a
@@ -57,7 +83,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
    c=viewContext(c);
    return root.ReserveSettingsDock?.render(c)||(enabled('customization')?root.ReserveCustomizeUI?.render(c)||'':'');
  }
- // The drawn top bar's pictures (owner, 2026-10-27, direction A), one per tab and tool. Hoisted out of toolbar() (pages-42)
+ // The drawn top bar's pictures, one per tab and tool. Hoisted out of toolbar()
  // so a page may stand its own tab's drawing at its head: drawing(key) is the same svg the tab wears.
  const TB={
   work:'<path d="M7.6 27.4a12.8 12.8 0 0 1 6-10.9l3 5.2a6.8 6.8 0 0 0-3 5.7z" fill="#B7CBA5"/><path d="M14.4 16.1a12.8 12.8 0 0 1 12.2 0l-3 5.2a6.8 6.8 0 0 0-6.2 0z" fill="#E6C478"/><path d="M27.4 16.5a12.8 12.8 0 0 1 6 10.9h-6a6.8 6.8 0 0 0-3-5.7z" fill="#DE9A7C"/><path class="k" d="M6.2 27.2c-.1-7.9 6.2-14 13.8-14.1 7.8-.1 14 6.1 14 14"/><path class="k" d="M12.6 27.2c0-4.2 3.2-7.4 7.4-7.4 4.3 0 7.4 3.3 7.4 7.4"/><path class="h" d="M8.4 20.6l2 1.2M13.2 15.4l1.2 2M20 13.6v2.2M26.8 15.4l-1.2 2M31.6 20.6l-2 1.2"/><path class="k" d="M4.6 27.6c10.2-.4 20.6-.4 30.8 0"/><path class="k" d="M8 27.8v4.4c8 .4 16 .4 24 0v-4.4"/><path class="h" d="M12 30.2h16"/><g class="x-needle"><path class="k" d="M20 27l7-8.6" style="stroke:#A9522F;stroke-width:2"/></g><circle cx="20" cy="27" r="2" fill="#2B2A27"/>',
@@ -68,6 +94,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   materials:'<path d="M12.6 11.4l17.4-2.6 3 21-17.4 2.6z" fill="#B9CCDB" class="w"/><path class="k" d="M11.2 11.2c5.8-1 11.6-1.8 17.4-2.6 1 7 2 14 3 21-5.8.9-11.6 1.8-17.4 2.6-1-7-2-14-3-21z"/><path d="M8.6 14.6h17.6v21H8.6z" fill="#FFFDF6"/><path class="k" d="M7.6 13.8c5.9-.2 11.8-.2 17.6 0 .2 7.1.2 14.1 0 21.2-5.9.2-11.8.2-17.6 0-.2-7.1-.2-14.1 0-21.2z"/><path d="M11 19.2h11M11 22.6h11M11 26h8M11 29.4h10" fill="none" stroke="#2B2A27" stroke-width=".8" stroke-linecap="round" opacity=".7"/><path d="M19.6 13.8v7.4l2.4-1.6 2.4 1.6v-7.4z" fill="#C96442" stroke="#2B2A27" stroke-width=".9" stroke-linejoin="round"/>',
   grades:'<path d="M9.8 8.8h18.4v26.6H9.8z" fill="#FFFDF6"/><path class="k" d="M8.8 8c6.8-.3 13.6-.3 20.4 0 .3 9.2.3 18.4 0 27.6-6.8.3-13.6.3-20.4 0-.3-9.2-.3-18.4 0-27.6z"/><path d="M12 13h9M12 16.6h12M12 20.2h7" fill="none" stroke="#2B2A27" stroke-width=".8" stroke-linecap="round" opacity=".7"/><path d="M24.6 22.4l-2.6 11.2 3.6-2.2 2.6 3 1-11.4z" fill="#C96442" stroke="#2B2A27" stroke-width=".9" stroke-linejoin="round"/><circle cx="27" cy="22.6" r="5.6" fill="#E6C478"/><path d="M27.2 16.8c3.2 0 5.6 2.6 5.4 5.8-.2 3.2-2.8 5.6-5.8 5.4-3.2-.2-5.4-2.8-5.2-5.8.2-3 2.6-5.4 5.8-5.4z" fill="none" stroke="#2B2A27" stroke-width="1.3"/><path d="M25.2 24.4l1.8-4.6 1.8 4.6M25.8 23h2.4" fill="none" stroke="#2B2A27" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>',
   review:'<g transform="rotate(-9 20 20)"><path d="M8.6 12.4h22.4v14.8H8.6z" fill="#FFFDF6"/><path class="k" d="M7.6 11.6c7.6-.3 15.2-.3 22.8 0 .3 5.2.3 10.4 0 15.6-7.6.3-15.2.3-22.8 0-.3-5.2-.3-10.4 0-15.6z"/></g><path d="M11.6 17.2h22.6v15H11.6z" fill="#FFFDF6"/><path class="k" d="M10.6 16.4c7.7-.3 15.4-.3 23 0 .3 5.2.3 10.4 0 15.6-7.6.3-15.3.3-23 0-.3-5.2-.3-10.4 0-15.6z"/><path d="M11.4 20.6c7.4-.2 14.8-.2 22.2 0" fill="none" stroke="#DE9A7C" stroke-width="1"/><path d="M14 24.6h14M14 28h9" fill="none" stroke="#9DB4C8" stroke-width=".9" stroke-linecap="round"/>',
+  due:'<path d="M9 20.6l6.2-7.4c5.6-.5 11.2-.4 16.8.2.4 4.9.3 9.8-.2 14.6-5.6.5-11.2.4-16.8-.2z" fill="#ECC5A0"/><circle cx="15.4" cy="20.6" r="1.9" fill="#FFFDF6"/><path class="k" d="M9 20.6l6.2-7.4c5.6-.5 11.2-.4 16.8.2.4 4.9.3 9.8-.2 14.6-5.6.5-11.2.4-16.8-.2zM17.3 20.6a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 0 1 3.8 0"/><path class="h" d="M14 19.4C11.2 17 9 13.8 7.6 10.2M20.6 18.2h8M20.6 22.8h5.4"/>',
   focus:'<path d="M14 11.4h12c0 4.2-2.6 6.6-6 8.4-3.4-1.8-6-4.2-6-8.4z" fill="#FFFDF6"/><path d="M15.6 30.8c.8-3 2.4-4.8 4.4-5.6 2 .8 3.6 2.6 4.4 5.6z" fill="#E6C478"/><path class="k" d="M11 8.6c6-.3 12-.3 18 0M11 32.6c6 .3 12 .3 18 0M13.4 9c-.2 5.4 2.6 8.4 6.6 11-4 2.6-6.8 5.6-6.6 11.4M26.6 9c.2 5.4-2.6 8.4-6.6 11 4 2.6 6.8 5.6 6.6 11.4"/><path class="h" d="M20 20v4.4"/>',
   tools:'<path d="M17.6 9.6a8 8 0 1 1-.1 16 8 8 0 0 1 .1-16z" fill="#B9CCDB" class="w"/><path class="k" d="M17 8.4c4.8-.2 8.8 3.6 8.8 8.4 0 4.8-3.8 8.8-8.6 8.8-4.8.2-8.8-3.6-8.8-8.4-.2-4.8 3.8-8.8 8.6-8.8z"/><path d="M12.6 13.6c1-2 2.8-3 4.8-3" fill="none" stroke="#FFFDF6" stroke-width="1.6" stroke-linecap="round"/><path d="M24 24l7.4 7.6" fill="none" style="stroke:var(--rd-ink)" stroke-width="3.6" stroke-linecap="round"/><path d="M24.4 24.4l6.6 6.8" fill="none" stroke="#ECC5A0" stroke-width="1.6" stroke-linecap="round"/>',
   sliders:'<path class="k" d="M8 12.4h24M8 20h24M8 27.6h24"/><path d="M13.6 9.6h4.6v5.6h-4.6zM23 17.2h4.6v5.6H23zM16.4 24.8H21v5.6h-4.6z" fill="#E6C478" stroke="#2B2A27" stroke-width="1.2" stroke-linejoin="round"/>',
@@ -75,6 +102,36 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   canvas:'<path d="M9.4 9.4h9v9h-9zM21.6 9.4h9v9h-9zM9.4 21.6h9v9h-9zM21.6 21.6h9v9h-9z" fill="#DE9A7C" class="w"/><path class="k" d="M8.4 8.6c3-.2 6-.2 9 0 .2 3 .2 6 0 9-3 .2-6 .2-9 0-.2-3-.2-6 0-9zM20.8 8.6c3-.2 6-.2 9 0 .2 3 .2 6 0 9-3 .2-6 .2-9 0-.2-3-.2-6 0-9zM8.4 21c3-.2 6-.2 9 0 .2 3 .2 6 0 9-3 .2-6 .2-9 0-.2-3-.2-6 0-9zM20.8 21c3-.2 6-.2 9 0 .2 3 .2 6 0 9-3 .2-6 .2-9 0-.2-3-.2-6 0-9z"/>'
  };
  function drawing(key){return TB[key]?`<svg class="rd-tb-ic" viewBox="0 0 40 40" aria-hidden="true" focusable="false">${TB[key]}</svg>`:'';}
+ // The course bar's card names: words wrap whole, two lines at most. A word too long for its card
+ // breaks only where a soft hyphen offers it and shows the hyphen there: hyphens:auto broke nothing in Edge (no
+ // dictionary), and a long word ran out of the card cut with no mark. Offered in words of 8+ letters: a camelCase seam
+ // (Name-Guide), two consonants between vowels (Mul-tivariable; Pro-gramming before a blend) and a common ending
+ // (Engineer-ing, Technol-ogy; never inside a doubled letter: Program-ming).
+ function dockWords(text){
+  return String(text??'').replace(/[A-Za-z]{8,}/g,word=>{
+   const vowel=ch=>/[aeiouy]/i.test(ch||''),cuts=new Set(),n=word.length;
+   for(let i=3;i<=n-3;i++){
+     const a=word[i-1],b=word[i];
+     if(/[a-z]/.test(a)&&/[A-Z]/.test(b)){cuts.add(i);continue;}
+     if(!vowel(a)&&!vowel(b)&&vowel(word[i-2])&&vowel(word[i+1])&&!/^(?:ch|ck|gh|ph|qu|sh|th|wh)$/i.test(a+b))cuts.add(/^(?:bl|br|cl|cr|dr|fl|fr|gl|gr|pl|pr|tr)$/i.test(a+b)?i-1:i);
+   }
+   const end=/(?:able|ible|tion|sion|ment|ness|ture|ogy|ing)$/i.exec(word),at=end?n-end[0].length:0;if(end&&at>=3&&word[at-1].toLowerCase()!==word[at-2].toLowerCase())cuts.add(at);
+   // (no piece of one letter: of two offers side by side the ending's stays, Comfort-able)
+   const kept=[];
+   for(const cut of [...cuts].sort((x,y)=>x-y)){
+     const last=kept[kept.length-1];
+     if(last!==undefined&&cut-last<2){if(cut===at)kept[kept.length-1]=cut;continue;}
+     kept.push(cut);
+   }
+   let out='',from=0;for(const cut of kept){out+=word.slice(from,cut)+'\u00ad';from=cut;}return out+word.slice(from);
+  });
+ }
+ // The bar's arrows when its courses do not all fit: how many courses wait on that side (dashboard.js writes the same).
+ function dockMore(side,count){const n=Math.max(0,count|0);return `${n} more course${n===1?'':'s'} to the ${side==='start'?'left':'right'}`;}
+ // Their drawing: a paper tab in the shelf's inks (stretched to the bar's height, its line keeping its weight) and a
+ // hand-drawn chevron; the count stands above the chevron.
+ const DOCK_TAB='<svg class="rd-dock-more-tab" viewBox="0 0 26 60" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="shade" d="M7 2.4C11 1.8 16 2.6 19.4 2.1C23 2.4 24.3 4.6 24 8.2C24.4 22 23.6 38 24.2 51.8C24.3 55.8 22.5 57.9 19 58C15 58.4 10.8 57.6 7.2 58.1C3.6 58 1.9 56.2 2.1 52.4C1.6 38 2.4 22 1.9 8.4C2.1 4.6 3.7 2.6 7 2.4Z" transform="translate(1.4 1.8)"/><path class="wash" d="M7 2.4C11 1.8 16 2.6 19.4 2.1C23 2.4 24.3 4.6 24 8.2C24.4 22 23.6 38 24.2 51.8C24.3 55.8 22.5 57.9 19 58C15 58.4 10.8 57.6 7.2 58.1C3.6 58 1.9 56.2 2.1 52.4C1.6 38 2.4 22 1.9 8.4C2.1 4.6 3.7 2.6 7 2.4Z"/><path class="line" vector-effect="non-scaling-stroke" d="M7 2.4C11 1.8 16 2.6 19.4 2.1C23 2.4 24.3 4.6 24 8.2C24.4 22 23.6 38 24.2 51.8C24.3 55.8 22.5 57.9 19 58C15 58.4 10.8 57.6 7.2 58.1C3.6 58 1.9 56.2 2.1 52.4C1.6 38 2.4 22 1.9 8.4C2.1 4.6 3.7 2.6 7 2.4Z"/></svg>';
+ const DOCK_CHEVRON={start:'<svg class="rd-dock-more-art" viewBox="0 0 14 16" aria-hidden="true" focusable="false"><path d="M9.8 2.4C8 4.3 6.2 6.1 4.2 8.1c1.9 1.8 3.8 3.7 5.7 5.5"/></svg>',end:'<svg class="rd-dock-more-art" viewBox="0 0 14 16" aria-hidden="true" focusable="false"><path d="M4.2 2.4c1.8 1.9 3.6 3.7 5.6 5.7-1.9 1.8-3.8 3.7-5.7 5.5"/></svg>'};
  function render(c,h,{headingCache=null,reuseHeading=false}={}){
   if(!enabled('dashboard'))return '';
   const workspace=resolveWorkspace(c.workspace||'work');
@@ -122,7 +179,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
      return '';
    return `<button type="button" class="${cls}" data-rd-action="${name}" ${extra}>${label}</button>`;};
   const checked=item=>local[item.id]?.checkedOff===true;
-  // (4.2.13) the Planner's day button: the same pill on every piece of work, a day planned or "Plan"; it opens the one shared
+  // the Planner's day button: the same pill on every piece of work, a day planned or "Plan"; it opens the one shared
   // picker (planner-ui.js). Without the Planner the reader keeps its "Plan for today".
   const planUI=enabled('planner')&&root.ReservePlannerUI?.dayButton?root.ReservePlannerUI:null;
   const dayButton=item=>planUI?planUI.dayButton({id:String(item.id),planned:local[item.id]?.plannedDate||'',title:item.name},{E,today,formatDate}):'';
@@ -145,7 +202,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     const saved=!!local[item.id]?.pinned;
     return action('pin',icon('bookmark')+(label?`<span>${saved?'Bookmarked':'Bookmark'}</span>`:''),`data-id="${E(item.id)}" aria-label="${saved?'Remove bookmark:':'Bookmark'} ${E(item.name)}" title="${saved?'Remove bookmark':'Bookmark in All courses and this course'}" aria-pressed="${saved}"`,label?'rd-button rd-bookmark-button':'rd-pin-button');
   }
-  // The Bookmarks bar (4.2, roadmap item 6) keeps what it is and does; its look is refresh.css "Home bits": each bookmark a
+  // The Bookmarks bar (4.2) keeps what it is and does; its look is refresh.css "Home bits": each bookmark a
   // paper slip with a soft pen edge (or the bookmark-slip art slot, once drawn), the count a kraft tag, a pen-line divider.
   function bookmarks(){
     const items=bookmarkItems(c),slip=Bits()?.frame('bookmark-slip')||'';
@@ -169,7 +226,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // Assignments is the Home workspace with only the list and the reader; it has its own tab.
   const tabHere=(c.workspace||'work')==='work'&&c.workPage==='assignments'?'assignments':(c.workspace||'work');
   function toolbar(baseIcon=icon){const unread=c.unread||0;
-   // The drawn top bar (owner, 2026-10-27, direction A): every control is a drawing. A tab is a small drawing in the
+   // The drawn top bar: every control is a drawing. A tab is a small drawing in the
    // drawn Canvas menu bar's hand beside its word; the open tab is bold with the clay hand underline; Show grades is a
    // drawn switch; the keys are drawn caps (refresh.css "Drawn top bar"). The labels stay word for word because Biscuit
    // names each control by its label (scripts/biscuit-control-inventory.cjs); the drawings are added around them.
@@ -182,7 +239,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
      /<\/label>$/,
      pen+'</label>');
    return `<header class="rd-toolbar">${action('drawer','<span class="rd-drawer-glyph" aria-hidden="true"></span>','aria-label="Menu: workspaces and courses" aria-expanded="false" aria-controls="rd-course-rail"','rd-icon-button rd-drawer-button')}<div class="rd-workspace-tabs t-tabs" role="tablist" aria-label="Workspace"><span class="t-tabs-pill" aria-hidden="true">`+
-   `</span>${[['work','Home'],['assignments','Assignments'],['plan','Planner'],['hub','Course hub'],['materials','Materials'],['inbox','Messages'],['grades','Grades'],['review','Review']].filter(([key])=>workspaceEnabled(key)).map(([key,label])=>action('workspace',`<span>${label}</span>${key==='inbox'?`<span class="rd-n" data-rd-unread aria-hidden="true"${unread?'':' hidden'}>${unread||''}</span><span class="rd-sr-only" data-rd-unread-sr>${unread?`, ${unread} unread`:''}</span>`:''}`,`data-tab="${key}" title="${label}" role="tab" id="rd-tab-${key}" aria-controls="rd-workspace-panel" aria-selected="${tabHere===key}" tabindex="${tabHere===key?0:-1}"`,'rd-workspace-tab t-tab').replace(/>(<span>)/,'>'+draw(key)+'$1')).join('')}</div>${search}<div class="rd-tools">${enabled('planner')&&root.ReservePlannerUI?.create?action('plan-add-pop',root.ReservePlannerUI.plus||icon('plus'),'aria-label="Add a task" title="Add a task · N" aria-keyshortcuts="n" aria-haspopup="dialog" aria-expanded="false"','rd-icon-button rd-plan-add-pop'):''}${c.deadlineChanges?.total||c.deadlineChanges?.error?action('deadline-changes',icon('calendar')+`<span>Changes${c.deadlineChanges.count?`<span class="rd-n" aria-hidden="true">${c.deadlineChanges.count}</span>`:''}</span>`,`data-rd-key="deadline-changes" aria-label="Deadline changes${c.deadlineChanges.count?`, ${c.deadlineChanges.count} unread`:''}" aria-haspopup="dialog" ${!c.deadlineChanges.loaded?'aria-disabled="true" aria-busy="true"':''}`,'rd-button rd-deadline-trigger'):''}${root.ReserveFeatures?.enabled('focus-room')===true&&root.ReserveFocusRoom?.create?action('room-open','Focus room','','rd-text-button rd-tb-tool').replace('>Focus room</button>','>'+draw('focus')+'<span>Focus room</span></button>'):''}${action('toolbox',icon('search')+`<span>Tools</span><kbd aria-hidden="true">${mod} K</kbd>`,`aria-label="Tools" title="Tools · ${mod} K" aria-keyshortcuts="Control+K Meta+K"`,'rd-button rd-toolbox-trigger').replace('<kbd aria-hidden="true">','<kbd aria-hidden="true">'+cap)}${c.demo?'<span class="rd-demo">Sample data</span>':''}${enabled('planner')?`<span class="rd-focus-indicator" aria-label="${c.focusClock?'Planner, focus session running':'Planner'}"><span class="rd-focus-clock" data-rd-focus-clock ${c.focusClock?'':'hidden'}>${E(c.focusClock||'')}</span></span>`:''}${enabled('grades')?`<label class="rd-grade-switch"><input type="checkbox" role="switch" data-rd-field="setting" data-setting="showGrades" aria-label="Show grades" ${c.s.showGrades===true?'checked':''}><span class="rd-switch-track rd-tb-switch" aria-hidden="true">${knob}</span><span>Show grades</span></label>`:''}${action('settings',icon('sliders'),`aria-label="Make it yours" title="Make it yours" aria-expanded="${!!c.customizeOpen}" aria-controls="rd-appearance-panel"`,'rd-icon-button')}${(()=>{const sync=syncState();return action('refresh',icon('refresh')+syncRing,`aria-label="Refresh Canvas data" title="${E(sync.text)}"${sync.failed&&!c.refreshing?' data-tone="danger"':''} ${c.refreshing?'aria-disabled="true" aria-busy="true"':''}`,'rd-icon-button rd-refresh-button');})()}${c.nativeSwitch?action('native',`${icon('grid')}<span>Canvas<span class="rd-native-word"> dashboard</span></span>`,'aria-label="Canvas dashboard" title="Show Canvas’s own dashboard"','rd-button rd-native-switch'):''}</div></header>`;}
+   `</span>${[['work','Home'],['assignments','Assignments'],['plan','Planner'],['hub','Course hub'],['materials','Materials'],['inbox','Messages'],['grades','Grades'],['review','Review']].filter(([key])=>workspaceEnabled(key)).map(([key,label])=>action('workspace',`<span>${label}</span>${key==='inbox'?`<span class="rd-n" data-rd-unread aria-hidden="true"${unread?'':' hidden'}>${unread||''}</span><span class="rd-sr-only" data-rd-unread-sr>${unread?`, ${unread} unread`:''}</span>`:''}`,`data-tab="${key}" title="${label}" role="tab" id="rd-tab-${key}" aria-controls="rd-workspace-panel" aria-selected="${tabHere===key}" tabindex="${tabHere===key?0:-1}"`,'rd-workspace-tab t-tab').replace(/>(<span>)/,'>'+draw(key)+'$1')).join('')}</div>${search}<div class="rd-tools">${enabled('planner')&&root.ReservePlannerUI?.create?action('plan-add-pop',root.ReservePlannerUI.plus||icon('plus'),'aria-label="Add a task" title="Add a task · N" aria-keyshortcuts="n" aria-haspopup="dialog" aria-expanded="false"','rd-icon-button rd-plan-add-pop'):''}${c.deadlineChanges?.total||c.deadlineChanges?.error?action('deadline-changes',icon('calendar')+`<span>Changes${c.deadlineChanges.count?`<span class="rd-n" aria-hidden="true">${c.deadlineChanges.count}</span>`:''}</span>`,`data-rd-key="deadline-changes" aria-label="Deadline changes${c.deadlineChanges.count?`, ${c.deadlineChanges.count} unread`:''}" aria-haspopup="dialog" ${!c.deadlineChanges.loaded?'aria-disabled="true" aria-busy="true"':''}`,'rd-button rd-deadline-trigger'):''}${root.ReserveFeatures?.enabled('focus-room')===true&&root.ReserveFocusRoom?.create?action('room-open','Focus room','','rd-text-button rd-tb-tool').replace('>Focus room</button>','>'+draw('focus')+'<span>Focus room</span></button>')+`<button type="button" class="rd-text-button rd-tb-tool rd-tb-worklist" data-fr-act="due" data-rd-key="focus-due" aria-haspopup="dialog" aria-expanded="false" aria-label="Work due" title="Work due">${draw('due')}<span>Due</span></button>`:''}${root.ReserveMultitaskDesk?.toolbarHTML?.()||''}${action('toolbox',icon('search')+`<span>Tools</span><kbd aria-hidden="true">${mod} K</kbd>`,`aria-label="Tools" title="Tools · ${mod} K" aria-keyshortcuts="Control+K Meta+K"`,'rd-button rd-toolbox-trigger').replace('<kbd aria-hidden="true">','<kbd aria-hidden="true">'+cap)}${c.demo?'<span class="rd-demo">Sample data</span>':''}${enabled('planner')?`<span class="rd-focus-indicator" aria-label="${c.focusClock?'Planner, focus session running':'Planner'}"><span class="rd-focus-clock" data-rd-focus-clock ${c.focusClock?'':'hidden'}>${E(c.focusClock||'')}</span></span>`:''}${enabled('grades')?`<label class="rd-grade-switch"><input type="checkbox" role="switch" data-rd-field="setting" data-setting="showGrades" aria-label="Show grades" ${c.s.showGrades===true?'checked':''}><span class="rd-switch-track rd-tb-switch" aria-hidden="true">${knob}</span><span>Show grades</span></label>`:''}${action('settings',icon('sliders'),`aria-label="Make it yours" title="Make it yours" aria-expanded="${!!c.customizeOpen}" aria-controls="rd-appearance-panel"`,'rd-icon-button')}${(()=>{const sync=syncState();return action('refresh',icon('refresh')+syncRing,`aria-label="Refresh Canvas data" title="${E(sync.text)}"${sync.failed&&!c.refreshing?' data-tone="danger"':''} ${c.refreshing?'aria-disabled="true" aria-busy="true"':''}`,'rd-icon-button rd-refresh-button');})()}</div></header>`;}
   // Open-work counts; red when something is overdue. The visible number is
   // decorative, the screen-reader text carries the meaning.
   function railCount(load,place='rail'){return load?.open?`<span class="${place==='dock'?'rd-dock-seal':'rd-rail-count'}" data-tone="${load.overdue?'danger':'neutral'}" aria-hidden="true">${load.open}</span><span class="rd-sr-only">, ${load.open} open${load.overdue?`, ${load.overdue} overdue`:''}</span>`:'';}
@@ -190,12 +247,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   function dockMenu(){
     if(!c.dockMenu)return '';
     const s=c.s,sw=(key,label)=>`<label class="rd-dock-switch"><span>${label}</span><input type="checkbox" role="switch" data-rd-field="setting" data-setting="${key}"${s[key]===true?' checked':''}><i aria-hidden="true"></i></label>`,pick=(key,value,label)=>`<label class="rd-dock-pick" data-value="${value}"><input type="radio" name="rd-dock-${key}" data-rd-field="setting" data-setting="${key}" value="${value}"${(s[key]||(key==='dockShelf'?'kraft':'tiles'))===value?' checked':''}><span class="rd-dock-pick-art" aria-hidden="true"></span><span>${label}</span></label>`;
-   return `<section class="rd-dock-menu" role="dialog" aria-label="Course dock"><h3>Course dock</h3><label class="rd-dock-size"><span>Size</span><span class="rd-dock-slider"><input type="range" min="0.7" max="1.5" step="0.05" value="${E(String(Number(s.dockScale)||1))}" style="--v:${((Number(s.dockScale)||1)-.7)/.8}" data-rd-field="setting" data-setting="dockScale"></span></label><div class="rd-dock-picks" role="radiogroup" aria-label="Shelf">${pick('dockShelf','kraft','Kraft')}${pick('dockShelf','paper','Paper')}${pick('dockShelf','none','None')}</div><div class="rd-dock-picks" role="radiogroup" aria-label="Look">${pick('dockStyle','tiles','Icons')}${pick('dockStyle','cards','Cards')}</div>${sw('dockNamesAlways','Names always')}${sw('dockCounts','Counts')}${sw('dockLively','Lively')}${sw('dockHide','Hide until near')}</section>`;}
-  // A card's second line: what is due next for the course, short enough for the card.
+   return `<section class="rd-dock-menu" role="dialog" aria-label="Course dock"><h3>Course dock</h3><label class="rd-dock-size"><span>Size</span><span class="rd-dock-slider"><input type="range" min="0.7" max="1.5" step="0.05" value="${E(String(Number(s.dockScale)||1))}" style="--v:${((Number(s.dockScale)||1)-.7)/.8}" data-rd-field="setting" data-setting="dockScale"></span></label><div class="rd-dock-picks" role="radiogroup" aria-label="Shelf">${pick('dockShelf','kraft','Kraft')}${pick('dockShelf','paper','Paper')}${pick('dockShelf','none','None')}</div><div class="rd-dock-picks" role="radiogroup" aria-label="Look">${pick('dockStyle','tiles','Icons')}${pick('dockStyle','cards','Cards')}</div>${(s.dockStyle||'tiles')==='tiles'?sw('dockNamesAlways','Names always'):''}${sw('dockCounts','Counts')}${sw('dockLively','Lively')}${sw('dockHide','Hide until near')}</section>`;}
+  // A card's second line: what is due next for the course, short enough for the card. It is the course list's own next
+  // item, so it agrees with the count on the card: work long past its date has left both.
   function dockNext(course){
-    const open=c.items.filter(x=>String(x.courseId)===String(course.id)&&!finished(x)&&Number.isFinite(Date.parse(x.dueAt||''))).sort((a,b)=>
-      Date.parse(a.dueAt)-Date.parse(b.dueAt))[0];
-    if(!open)return {text:'Nothing due',late:false};
+    const open=c.courseLoad?.get(String(course.id))?.next;
+    if(!open||!Number.isFinite(Date.parse(open.dueAt||'')))return {text:'None due',late:false};
     const days=daysFrom(dayKey(open.dueAt,c.s.timeZone)),
       late=Date.parse(open.dueAt)<c.now,
       when=late?'late':days===0?'today':days===1?'tmrw':days<7?formatDate(open.dueAt,c.s.timeZone,{weekday:'short'}):formatDate(open.dueAt,c.s.timeZone,{month:'short',day:'numeric'});
@@ -205,23 +262,39 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
      '$1').trim()||
      String(open.name||'').trim();
    if(name.length>24){const cut=name.slice(0,24).replace(/[\s·:,-]+\S*$/,'');name=(cut.length>=8?cut:name.slice(0,22))+'…';}
-   return {text:name+' · '+when,late};
+   return {text:name+' · '+when,what:name,when,late};
   }
   function dock(total){
-    const cards=c.s.dockStyle==='cards'&&c.s.graphicsPlan?.cards!=='off',item=(course,load)=>{
+    const cards=c.s.dockStyle==='cards'&&c.s.graphicsPlan?.cards!=='off'&&c.dockState?.narrow!==true,
+      grades=c.s.showGrades===true,
+      dockGrade=course=>grades&&course?`<span class="rd-dock-gm" aria-hidden="true">${gradeMark(course)}</span>`:'',
+      item=(course,load)=>{
       const id=course?.id||'all',
         selected=state.courseId===id,
         name=course?full(course):'All courses',
         label=course?short(course):name,
+        said=grades&&course&&scoreText(course)!=='—'?`, grade ${E(scoreText(course))}`:'',
         artwork=course?mini(course,'dock'):'<svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true"><g fill="#F6DE9A" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="4.5" y="5" width="8.5" height="8.5" rx="2"/><rect x="15" y="5.4" width="8.5" height="8.5" rx="2" fill="#BFDDEA"/><rect x="4.8" y="15.3" width="8.5" height="8.5" rx="2" fill="#F7D6CF"/><rect x="15.2" y="15" width="8.5" height="8.5" rx="2" fill="#CFE5C4"/></g></svg>';
       if(cards){
         const next=course?dockNext(course):{text:(total?.open||0)+' open',late:false};
-        return action('course',`<span class="rd-dock-card" aria-hidden="true">${courseOutline(course)}<span class="rd-dock-tile${course?'':' rd-dock-all'}">${artwork}</span><span class="rd-dock-words"><b${/\S{12,}/.test(label)?' data-long="true"':''}>${E(label)}</b><small${next.late?' data-late="true"':''}>${E(next.text)}</small></span>${railCount(load,'dock')}</span>`,`data-rd-key="dock-${E(id)}" data-id="${E(id)}" aria-pressed="${selected}" tabindex="${selected?0:-1}" aria-label="${E(name)}, ${load?.open||0} open${load?.overdue?`, ${load.overdue} overdue`:''}" style="${tone(course?.color||'#9A8F7A')}"`,'rd-dock-it'+(selected?' on':''));
+        return action('course',`<span class="rd-dock-card" aria-hidden="true">${courseOutline(course)}<span class="rd-dock-tile${course?'':' rd-dock-all'}">${artwork}</span><span class="rd-dock-words"><b>${E(dockWords(unbreak(label)))}</b><small${next.late?' data-late="true"':''}>${next.when?`<i class="rd-dock-what">${E(next.what)}</i><i class="rd-dock-when">${E(next.when)}</i>`:E(next.text)}</small></span>${railCount(load,'dock')}${dockGrade(course)}</span>`,`data-rd-key="dock-${E(id)}" data-id="${E(id)}"${outs.has(String(id))?' data-out=""':''} aria-pressed="${selected}" tabindex="${selected?0:-1}" aria-label="${E(name)}, ${load?.open||0} open${load?.overdue?`, ${load.overdue} overdue`:''}${said}" style="${tone(course?.color||'#9A8F7A')}"`,'rd-dock-it'+(selected?' on':''));
       }
-      return action('course',`<span class="rd-dock-tile${course?'':' rd-dock-all'}" aria-hidden="true">${artwork}</span>${railCount(load,'dock')}<span class="rd-dock-name" aria-hidden="true">${E(label)}</span>`,`data-rd-key="dock-${E(id)}" data-id="${E(id)}" aria-pressed="${selected}" tabindex="${selected?0:-1}" aria-label="${E(name)}, ${load?.open||0} open${load?.overdue?`, ${load.overdue} overdue`:''}" style="${tone(course?.color||'#9A8F7A')}"`,'rd-dock-it'+(selected?' on':''));
+      return action('course',`<span class="rd-dock-tile${course?'':' rd-dock-all'}" aria-hidden="true">${artwork}</span>${railCount(load,'dock')}<span class="rd-dock-name" aria-hidden="true">${E(label)}</span>${dockGrade(course)}`,`data-rd-key="dock-${E(id)}" data-id="${E(id)}"${outs.has(String(id))?' data-out=""':''} aria-pressed="${selected}" tabindex="${selected?0:-1}" aria-label="${E(name)}, ${load?.open||0} open${load?.overdue?`, ${load.overdue} overdue`:''}${said}" style="${tone(course?.color||'#9A8F7A')}"`,'rd-dock-it'+(selected?' on':''));
     };
-    return `${dockMenu()}<nav class="rd-dock" aria-label="Courses" data-look="${cards?'cards':'tiles'}" style="--rd-dock-n:${c.courses.length+1}"><span class="rd-dock-ink" aria-hidden="true"></span>${item(null,total)}<span class="rd-dock-sep" aria-hidden="true"></span>${c.courses.map(course=>item(course,c.courseLoad?.get(course.id))).join('')}</nav>`;
-  }
+   // Show grades: each course's grade is drawn in its own button, under its drawing (mark() above), so it lifts, tilts and
+   // pops with it. A link cannot sit inside a button, so the link to the course's Canvas grades, the same one the course
+   // panel gives, lies over that drawing from just before the button (customize.css). It is always there, empty and hidden
+   // while grades are hidden: switching grades on or off then only changes attributes, and no course button is moved.
+   const link=course=>`<a class="${grades?'rd-grade ':''}rd-dock-grade" data-rd-key="dock-grade-${E(course.id)}"${outs.has(String(course.id))?' data-out=""':''}${grades?` href="${E(globalThis.ReserveSite.origin())}/courses/${E(course.id)}/grades" title="${E(gradePeriodLabel(course))}" aria-label="${E(course.name)} grades: ${E(scoreText(course))}" tabindex="-1"`:' hidden'}></a>`;
+   // The courses stand in a row of their own that scrolls sideways inside the shelf when they cannot all show;
+   // the shelf stays whole. Its arrows say how many wait on each side, and a course wholly out of view is clipped
+   // (data-out): what dashboard.js measured last (c.dockState),
+   // so a render draws them as they already are.
+   const st=c.dockState||{},
+     over=st.over===true,
+     outs=new Set(over?st.out||[]:[]),
+     more=(side,count)=>`<button type="button" class="rd-dock-more" data-side="${side}" data-rd-key="dock-more-${side}" aria-label="${dockMore(side,count)}"${over&&count>0?'':' hidden'}>${DOCK_TAB}<span class="rd-dock-more-n" aria-hidden="true">${count>0?count:''}</span>${DOCK_CHEVRON[side]}</button>`;
+   return `${dockMenu()}<nav class="rd-dock" aria-label="Courses" data-look="${cards?'cards':'tiles'}"${grades?' data-grades="true"':''}${over?' data-over="true"':''} style="--rd-dock-n:${c.courses.length+1}"><span class="rd-dock-ink" aria-hidden="true"></span>${more('start',st.start|0)}<div class="rd-dock-row" data-rd-key="dock-row">${item(null,total)}<span class="rd-dock-sep" aria-hidden="true"${outs.has('all')?' data-out=""':''}></span>${c.courses.map(course=>link(course)+item(course,c.courseLoad?.get(course.id))).join('')}</div>${more('end',st.end|0)}</nav>`;}
   // The day word for a rail due item, in the list's terms.
   function railDay(item){
     const tone=urgency(item),key=item.dueAt?dayKey(item.dueAt,c.s.timeZone):'',ahead=key?Math.round((Date.parse(key+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5):0;
@@ -254,8 +327,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     return {failed,text:c.refreshing?'Syncing with Canvas…':synced?`Synced with Canvas · ${synced[1]}`:failed?`${c.status} · click to try again`:(c.status||'Refresh Canvas data')};
   }
   function railFoot(){return hiddenCount?`<div class="rd-rail-foot" data-rd-key="rail-foot">${action('hidden-courses',`${hiddenCount} hidden<span class="rd-sr-only"> course${hiddenCount===1?'':'s'}: choose which courses show</span>`,'','rd-text-button rd-rail-hidden')}</div>`:'';}
+  // Canvas's own dashboard (in the bottom right corner, in step with the Canvas Harness button): the button stands
+  // where the Canvas Harness button stands on Canvas's own pages (content.js #reserve-companion-dock: right 16, bottom 16, its height,
+  // shape, pen frame and type), so going there and back never moves it from under the pointer. It follows the top bar in
+  // the page's order (Tab reaches it right after the bar's last tool); the dock and Biscuit keep clear of it.
+  function cornerButton(){return c.nativeSwitch?action('native',`${drawing('canvas')}<span>Canvas dashboard</span>`,'title="Show Canvas’s own dashboard"','rd-corner-button'):'';}
   // Phones: the rail is also the drawer; its head and the workspaces show only there (refresh.css section 16).
-  // The switch to Canvas's own dashboard ends the list there (the command bar's copy is hidden on phones).
+  // The switch to Canvas's own dashboard ends the list there (the corner's copy is hidden on phones, refresh.css).
   function drawerNav(total){const here=tabHere,unread=c.unread||0;return `<div class="rd-drawer-head"><strong>Canvas Harness</strong>${action('drawer',icon('close'),'aria-label="Close menu" data-close="true"','rd-icon-button rd-drawer-close')}</div><div class="rd-drawer-nav" role="group" aria-label="Workspaces">${[['work','Home',total.open?String(total.open):''],['assignments','Assignments',''],['hub','Course hub',''],['materials','Materials',''],['inbox','Messages',unread?`${unread} new`:''],['grades','Grades',''],['review','Review','']].filter(([key])=>workspaceEnabled(key)).map(([key,label,count])=>action('workspace',`<span>${label}</span>${count?`<small>${count}</small>`:''}`,`data-tab="${key}"${here===key?' aria-current="page"':''}`,'rd-drawer-row')).join('')}${action('planner','<span>Planner</span>','','rd-drawer-row')}${c.nativeSwitch?action('native','<span>Canvas dashboard</span>','','rd-drawer-row rd-drawer-native'):''}</div>`;}
   // The grade in the course panel: the number, and under it a pencil line inked in as far as the grade goes.
   function gradeMark(course){
@@ -310,7 +388,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   function workCourseFilter(){return `<label class="rd-course-select"><span class="rd-sr-only">Course filter</span><select aria-label="Course filter" data-rd-field="course"><option value="all">All courses</option>${c.courses.map(x=>`<option value="${x.id}" ${state.courseId===x.id?'selected':''}>${E(state.courseId===x.id?short(x):option(x))}</option>`).join('')}</select></label>`;}
   // One segmented control; each view shows how many items it holds (the same list rules, dashboard.js
   // modeCounts). "More views" is a quiet native select beside it, never squeezed inside the track.
-  // (4.2.13) Home's "My plan" is the Planner's own day page for today: what it counts is what that page shows open
+  // Home's "My plan" is the Planner's own day page for today: what it counts is what that page shows open
   const homePlan=()=>enabled('planner')&&root.ReservePlannerUI?.dayPage&&root.ReserveWidgets?.plan&&root.ReservePlanner?.span&&!state.query&&!state.day;
   const planOpen=()=>{
     try{
@@ -354,19 +432,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   const waitingGrade=item=>!item.personal&&item.state==='submitted'&&!item.missing&&!item.redoRequested&&(item.score===null||item.score===undefined)&&!checked(item);
   // A row's excerpt is plain text: mathematics in it reads in a plain form (a·b = ‖a‖ ‖b‖ cos θ), never as raw TeX
   // (math.js; an equation image gives its TeX first, before the tags go).
-  const excerpt=item=>{
-    const M=enabled('math')&&root.ReserveMath,
-      text=String(M?M.equationTeX(item.description||''):item.description||'').replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/g,' ').replace(
-        /&lt;/g,
-        '<').replace(
-        /&gt;/g,
-        '>').replace(
-        /&amp;/g,
-        '&').replace(
-        /\s+/g,
-        ' ').trim();
-    return (M?M.plain(text).replace(/\s+/g,' '):text).slice(0,170);
-  };
+  const excerpt=item=>plainExcerpt(item.description,170);
   // The due time, relative to the row's group: "2 days late", "11:59 PM", "Thu · 10:00 AM", "Oct 5 · 11:59 PM", "Overdue · Sep 30, 2024".
   // The full due text stays for assistive technology.
   const daysFrom=key=>Math.round((Date.parse(key+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5);
@@ -374,21 +440,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // and otherwise the day (this week) or the date, always with its time, so a 10 AM deadline never reads as a night one.
   // Where no Due today / Due tomorrow head stands over the row (My plan, Completed work) it says "Today" or "Tomorrow" too.
   function dueShort(item){
-    const due=Date.parse(item.dueAt||'');
-    if(!Number.isFinite(due))return '';
-    const key=dayKey(item.dueAt,c.s.timeZone),
-      days=daysFrom(key),
-      time=formatDate(item.dueAt,c.s.timeZone,{hour:'numeric',minute:'2-digit'}),
-      date=formatDate(item.dueAt,c.s.timeZone,{month:'short',day:'numeric',...(key.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{})});
-    if(!finished(item)&&due<c.now)return days<-7?`Overdue · ${date}`:days<0?`${-days} day${days<-1?'s':''} late`:state.mode==='all'?`Today · ${time}`:time;
-    if(days===0||days===1)return state.mode!=='planned'&&!finished(item)?time:`${days===0?'Today':'Tomorrow'} · ${time}`;
-    return `${days>1&&days<7?formatDate(item.dueAt,c.s.timeZone,{weekday:'short'}):date} · ${time}`;
+    const done=finished(item);
+    return dueWords(item,{now:c.now,today,timeZone:c.s.timeZone,dayKey,formatDate,done,sayDay:state.mode==='planned'||done,sayLateDay:state.mode==='all'});
   }
   // Row: check | title … due › / course · points · estimate · state · plan · progress / excerpt | quiet actions.
   // Help with this on the row: the reader's control, drawn as an empty tag; its drawing goes in after the label, so the
   // companion knows the two as one control.
   const helpTag=item=>
-    enabled('ai')&&enabled('tools')&&!item.personal?'<span class="rd-help-slot">'+action('help-this','Help with this',`data-id="${E(item.id)}" aria-label="Help with this: ${E(item.name)}"`,'rd-help-tag').replace('>Help with this<','><span class="rd-study-glyph" aria-hidden="true"></span>Help with this<')+'</span>':'';
+    enabled('ai')&&enabled('tools')&&!item.personal?'<span class="rd-help-slot">'+action('help-this','Help with this',`data-id="${E(item.id)}" aria-label="Help with this: ${E(item.name)}"`,'rd-help-tag').replace('>Help with this<','><span class="rd-study-glyph" aria-hidden="true"></span><span class="rd-help-words">Help with this</span><')+'</span>':'';
   const studySlot=item=>enabled('ai')&&enabled('tools')?`<span class="rd-study-tags" data-study-item="${E(item.id)}" data-study-course="${E(item.courseId)}" hidden></span>`:'';
   function row(item){
     const course=c.courseMap.get(String(item.courseId))||{};
@@ -399,7 +458,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       item.state==='excused'?'Excused':item.redoRequested?'Redo requested':item.missing?'Missing':complete(item)?item.state==='graded'?'Graded':'Submitted':'';
     const progress=checked(item)?'Done in Canvas Harness':plan.progress==='in-progress'?'In progress':plan.progress==='done'?doneLabel(item):'';
     const urgent=!finished(item)&&item.dueAt&&Number(new Date(item.dueAt))<c.now;
-   return `<article data-rd-key="assignment-${E(item.id)}" data-preview-id="${E(item.id)}" data-urgency="${urgency(item)}" class="rd-assignment${chosen?' rd-assignment--selected':''}${urgent?' rd-assignment--overdue':''}" style="${tone(course.color||'#69758b')}">${checkButton(item)}<div class="rd-assignment-main"><div class="rd-assignment-top">${item.personal?action('preview',E(item.name),`data-id="${E(item.id)}"`,'rd-assignment-title rd-personal-title'):`<a class="rd-assignment-title" href="${E(assignmentLink(item))}">${E(item.name)}</a>`}<time class="rd-due" data-tone="${dueTone(item)}"${item.dueAt?` datetime="${E(item.dueAt)}"`:''}><span aria-hidden="true">${E(dueShort(item))}</span><span class="rd-sr-only">${E(dueText(item,c))}</span></time><span class="rd-pick-mark" aria-hidden="true">›</span></div><div class="rd-assignment-meta"><span class="rd-assignment-course" title="${E(full(course)||item.courseName)}">${mini(course,'row')}${unbreak(E(short(course)||item.courseName))}</span>${Number.isFinite(item.points)?`<span>${item.points} pts</span>`:''}${plan.estimate?`<span>${E(plan.estimate)} min</span>`:''}${canvasState?`<span class="rd-state-tag" data-tone="${stateTone(canvasState)}">${E(canvasState)}</span>`:''}${plan.plannedDate&&!planUI?`<span class="rd-plan-date">Planned ${plan.plannedDate===today?'today':plan.plannedDate===tomorrow?'tomorrow':E(formatDate(plan.plannedDate+'T12:00:00Z','UTC',{month:'short',day:'numeric'}))}</span>`:''}${studySlot(item)}${helpTag(item)}${progress&&!complete(item)?`<span class="rd-progress">${E(progress)}</span>`:''}</div>${excerpt(item)?`<p class="rd-assignment-excerpt">${E(excerpt(item))}</p>`:''}</div><div class="rd-row-actions">${finished(item)?'':dayButton(item)}${bookmarkButton(item)}${action('preview',icon('book')+'<span>Preview</span>',`data-id="${E(item.id)}" aria-label="Preview ${E(item.name)}" aria-pressed="${chosen}"`,'rd-preview-button')}</div>${item.personal?'':root.ReserveGradeImpact?.door?.(c,item,{E})||''}</article>`;
+   return `<article data-rd-key="assignment-${E(item.id)}" data-preview-id="${E(item.id)}" data-urgency="${urgency(item)}" class="rd-assignment${chosen?' rd-assignment--selected':''}${urgent?' rd-assignment--overdue':''}" style="${tone(course.color||'#69758b')}">${checkButton(item)}<div class="rd-assignment-main"><div class="rd-assignment-top">${item.personal?action('preview',E(item.name),`data-id="${E(item.id)}"`,'rd-assignment-title rd-personal-title'):`<a class="rd-assignment-title" href="${E(assignmentLink(item))}">${E(item.name)}</a>`}<time class="rd-due" data-tone="${dueTone(item)}"${item.dueAt?` datetime="${E(item.dueAt)}"`:''}><span aria-hidden="true">${E(dueShort(item))}</span><span class="rd-sr-only">${E(dueText(item,c))}</span><span class="rd-pick-mark" aria-hidden="true">›</span></time></div><div class="rd-assignment-meta"><span class="rd-assignment-course" title="${E(full(course)||item.courseName)}">${mini(course,'row')}${unbreak(E(short(course)||item.courseName))}</span>${Number.isFinite(item.points)?`<span>${item.points} pts</span>`:''}${plan.estimate?`<span>${E(plan.estimate)} min</span>`:''}${canvasState?`<span class="rd-state-tag" data-tone="${stateTone(canvasState)}">${E(canvasState)}</span>`:''}${plan.plannedDate&&!planUI?`<span class="rd-plan-date">Planned ${plan.plannedDate===today?'today':plan.plannedDate===tomorrow?'tomorrow':E(formatDate(plan.plannedDate+'T12:00:00Z','UTC',{month:'short',day:'numeric'}))}</span>`:''}${studySlot(item)}${helpTag(item)}${progress&&!complete(item)?`<span class="rd-progress">${E(progress)}</span>`:''}</div>${excerpt(item)?`<p class="rd-assignment-excerpt">${E(excerpt(item))}</p>`:''}</div><div class="rd-row-actions">${bookmarkButton(item)}${finished(item)?'':dayButton(item)}${action('preview',icon('book')+'<span>Preview</span>',`data-id="${E(item.id)}" aria-label="Preview ${E(item.name)}" aria-pressed="${chosen}"`,'rd-preview-button')}</div>${item.personal?'':root.ReserveGradeImpact?.door?.(c,item,{E})||''}</article>`;
   }
   // An empty view: the course's small drawing, one serif sentence, one plain one, at most two quiet actions.
   // The frame is keyed per course (a mini itself never is): another course's empty state gets a new drawing,
@@ -448,7 +507,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       group=key;
       return title+row(item);
     }).join('');
-    return `<section class="rd-work" data-rd-key="work" aria-labelledby="rd-work-title"><div class="rd-work-heading" data-rd-key="work-heading" data-arrange-head="work"><div><h2 id="rd-work-title" tabindex="-1">${E(heading)}</h2><span>${shownN} ${asPlan||selected.some(x=>x.personal)?'item':'assignment'}${shownN===1?'':'s'}</span></div><div class="rd-work-heading-actions"><small>${c.refreshing?`${syncRing}Checking Canvas for new work…`:c.filtered.searching?'All dates & submission states':''}</small>${layoutTools('work')}${action('capture',icon('plus')+'Add reminder','','rd-text-button')}</div></div><div class="rd-assignment-list" data-rd-key="list">${rows||emptyList()}</div>${!asPlan&&selected.length>visible.length?action('more','Show more assignments','','rd-load-more'):''}${state.mode==='actionable'&&!state.query&&c.filtered.olderCount?action('show-dated',`${c.filtered.olderCount} older dated item${c.filtered.olderCount===1?'':'s'} · Browse archive`,'','rd-older'):''}<div class="rd-toast-dock" data-rd-key="toast-dock">${completionNotice()}</div>${action('capture',`${icon('plus')}<span>Add a reminder…</span>`,'aria-label="Add a reminder"','rd-phone-composer')}</section>`;
+    return `<section class="rd-work" data-rd-key="work" aria-labelledby="rd-work-title"><div class="rd-work-heading" data-rd-key="work-heading" data-arrange-head="work"><div><h2 id="rd-work-title" tabindex="-1">${E(heading)}</h2><span>${shownN} ${asPlan||selected.some(x=>x.personal)?'item':'assignment'}${shownN===1?'':'s'}</span></div><div class="rd-work-heading-actions"><small>${c.refreshing?`${syncRing}<span class="rd-sync-words">Checking Canvas for new work…</span>`:c.filtered.searching?'All dates & submission states':''}</small>${layoutTools('work')}${action('capture',icon('plus')+'Add reminder','','rd-text-button')}</div></div><div class="rd-assignment-list" data-rd-key="list">${rows||emptyList()}</div>${!asPlan&&selected.length>visible.length?action('more','Show more assignments','','rd-load-more'):''}${state.mode==='actionable'&&!state.query&&c.filtered.olderCount?action('show-dated',`${c.filtered.olderCount} older dated item${c.filtered.olderCount===1?'':'s'} · Browse archive`,'','rd-older'):''}<div class="rd-toast-dock" data-rd-key="toast-dock">${completionNotice()}</div>${action('capture',`${icon('plus')}<span>Add a reminder…</span>`,'aria-label="Add a reminder"','rd-phone-composer')}</section>`;
   }
   function plan(item){const l=local[item.id]||{},checklist=l.checklist||[];return `<section class="rd-inline-plan"><div class="rd-section-heading"><h3>Make a plan</h3><span>Saved on this device</span></div><div class="rd-field"><span>Work on this</span><div class="rd-plan-days">${action('schedule','Today',`data-id="${item.id}" data-day="${today}" aria-pressed="${l.plannedDate===today}"`)}${action('schedule','Tomorrow',`data-id="${item.id}" data-day="${tomorrow}" aria-pressed="${l.plannedDate===tomorrow}"`)}<input type="date" data-rd-field="planned-date" data-id="${item.id}" aria-label="Plan a work date" value="${E(l.plannedDate||'')}">${l.plannedDate?action('schedule',icon('close'),`data-id="${item.id}" data-day="" aria-label="Clear planned date"`,'rd-icon-button'):''}</div></div><div class="rd-plan-fields"><label class="rd-field"><span>My progress</span><select data-rd-field="progress" data-id="${item.id}" aria-label="My progress">${[['not-started','Not started'],['in-progress','In progress'],['done',checked(item)?'Done in Canvas Harness':doneLabel(item)]].map(([v,label])=>`<option value="${v}" ${(checked(item)?'done':l.progress||'not-started')===v?'selected':''}>${label}</option>`).join('')}</select></label><label class="rd-field"><span>My estimate · min</span><input type="number" min="0" max="1440" step="5" data-rd-field="estimate" data-id="${item.id}" aria-label="Estimated minutes" value="${l.estimate||''}" placeholder="e.g. 30"></label></div>${l.progress==='done'&&!complete(item)?`<p class="rd-submit-reminder">${online(item)?'Your work is marked ready. Open Canvas to submit it.':'Done in your plan. Check the teacher’s instructions for how to hand it in or confirm completion.'}</p>`:''}<div class="rd-checklist"><h4>Steps <span>${checklist.filter(x=>x.done).length}/${checklist.length}</span></h4>${checklist.map(step=>`<div class="rd-checklist-row"><label><input type="checkbox" data-rd-field="check-step" data-id="${item.id}" data-step="${E(step.id)}" ${step.done?'checked':''}><span>${E(step.text)}</span></label>${action('remove-step',icon('close'),`data-id="${item.id}" data-step="${E(step.id)}" aria-label="Remove step: ${E(step.text)}"`,'rd-icon-button')}</div>`).join('')}<div class="rd-add-step"><input type="text" maxlength="300" data-rd-field="new-step" data-id="${item.id}" aria-label="New checklist step" placeholder="Break this into a small step…">${action('add-step',icon('plus'),`data-id="${item.id}" aria-label="Add checklist step"`,'rd-icon-button')}</div></div><label class="rd-field rd-note-field"><span>My note</span><textarea data-rd-field="notes" data-id="${item.id}" aria-label="My assignment note" maxlength="20000" rows="3" placeholder="An idea, a reminder, a question for class…">${E(l.notes||'')}</textarea><small data-rd-note-status role="status">${E(c.noteStatus)}</small></label></section>`;}
   function personalReader(item){
@@ -498,7 +557,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       changed=updated(item.updatedAt),
       points=(item.rubric||[]).reduce((sum,r)=>sum+(Number(r.points)||0),0),
       planned=l.plannedDate===today;
-    return `<aside data-rd-key="reader" class="rd-reader" data-id="${item.id}" aria-labelledby="rd-reader-title" style="${tone(course.color||'#69758b')}">${readerTop(course,item,detail(course)?`<small> · ${E(detail(course))}</small>`:'',link)}<div class="rd-reader-content" data-rd-key="reader-content"><h2 id="rd-reader-title" tabindex="-1">${E(item.name)}</h2>${studySlot(item)}<p class="rd-reader-facts"><span data-tone="${dueTone(item)}">${E(dueLong(item))}</span>${Number.isFinite(item.points)?`<span>${c.s.showGrades===true&&item.score!==null&&Number.isFinite(item.score)?E(item.score)+' / ':''}${E(item.points)} points</span>`:''}${lateLine(item)}${(status=>`<span data-tone="${stateTone(status)}">${E(status)}</span>`)(item.state==='excused'?'Excused':item.redoRequested?'Resubmission requested':item.missing?'Marked missing in Canvas':complete(item)?item.state==='graded'?'Graded':'Submitted':item.state==='unknown'?'Check submission in Canvas':'Not submitted')}</p><div class="rd-reader-actions"><a class="rd-button rd-button--primary" href="${E(link)}">${l.progress==='done'&&!complete(item)?online(item)?'Open Canvas to submit':'Check completion in Canvas':'Open in Canvas'} ${icon('external')}</a>${enabled('ai')&&enabled('tools')?action('help-this','Help with this',`data-id="${E(item.id)}"`,'rd-button'):''}${checkButton(item,true)}${bookmarkButton(item,true)}${planUI?dayButton(item):action('schedule',icon(planned?'check':'plus')+(planned?'In today’s plan':'Plan for today'),`data-id="${item.id}" data-day="${today}" aria-pressed="${planned}"`,'rd-button rd-plan-today')}</div><div class="rd-reader-sections"><div class="rd-reader-tabs" data-rd-key="reader-tabs" role="group" aria-label="Assignment preview sections">${action('reader-tab','Instructions',`data-tab="details" aria-pressed="${c.readerTab==='details'}"`,'rd-reader-tab')}${action('reader-tab',`My plan${steps?` <span class="rd-n">${steps} step${steps===1?'':'s'}</span>`:''}`,`data-tab="plan" aria-pressed="${c.readerTab==='plan'}"`,'rd-reader-tab')}</div>${changed?`<small>${E(changed)}</small>`:''}</div><div class="rd-reader-body" data-rd-key="reader-body">${c.readerTab==='plan'?plan(item):`${content.links.length?`<section class="rd-resources"><h3>Linked materials <span>${content.links.length}</span></h3>${content.links.map(link=>`<a href="${E(link.url)}" target="_blank" rel="noopener noreferrer"${linkedPDF(link)}>${icon('folder')}<span>${E(link.label)}</span>${icon('external')}</a>`).join('')}</section>`:''}<section class="rd-instructions" aria-label="Teacher instructions"><div class="rd-rich-text">${content.html.trim()||(content.links.length?'<p>Open the linked material to continue.</p>':'<p>No instructions were included. Check the teacher’s course information or open the original.</p>')}</div></section>${item.rubric?.length?`<details class="rd-rubric" data-rd-section="rubric"><summary>${icon('chevron')}<span>Grading rubric</span><small> · ${item.rubric.length} criteri${item.rubric.length===1?'on':'a'}${points?` · ${E(points)} points`:''}</small></summary>${item.rubric.map(r=>`<div><strong>${E(r.description)}</strong><span>${E(r.points??'—')} pts</span><p>${E(r.long_description||'')}</p></div>`).join('')}</details>`:''}`}</div></div></aside>`;
+    return `<aside data-rd-key="reader" class="rd-reader" data-id="${item.id}" aria-labelledby="rd-reader-title" style="${tone(course.color||'#69758b')}">${readerTop(course,item,detail(course)?`<small> · ${E(detail(course))}</small>`:'',link)}<div class="rd-reader-content" data-rd-key="reader-content"><h2 id="rd-reader-title" tabindex="-1">${E(item.name)}</h2>${studySlot(item)}<p class="rd-reader-facts"><span data-tone="${dueTone(item)}">${E(dueLong(item))}</span>${Number.isFinite(item.points)?`<span>${c.s.showGrades===true&&item.score!==null&&Number.isFinite(item.score)?E(item.score)+' / ':''}${E(item.points)} points</span>`:''}${lateLine(item)}${(status=>`<span data-tone="${stateTone(status)}">${E(status)}</span>`)(item.state==='excused'?'Excused':item.redoRequested?'Resubmission requested':item.missing?'Marked missing in Canvas':complete(item)?item.state==='graded'?'Graded':'Submitted':item.state==='unknown'?'Check submission in Canvas':'Not submitted')}</p><div class="rd-reader-actions"><a class="rd-button rd-button--primary" href="${E(link)}">${l.progress==='done'&&!complete(item)?online(item)?'Open Canvas to submit':'Check completion in Canvas':'Open in Canvas'} ${icon('external')}</a>${enabled('ai')&&enabled('tools')?action('help-this','Help with this',`data-id="${E(item.id)}"`,'rd-button'):''}${checkButton(item,true)}${bookmarkButton(item,true)}${planUI?dayButton(item).replace('class="rd-plan-daybtn"','class="rd-button rd-plan-daybtn"'):action('schedule',icon(planned?'check':'plus')+(planned?'In today’s plan':'Plan for today'),`data-id="${item.id}" data-day="${today}" aria-pressed="${planned}"`,'rd-button rd-plan-today')}</div><div class="rd-reader-sections"><div class="rd-reader-tabs" data-rd-key="reader-tabs" role="group" aria-label="Assignment preview sections">${action('reader-tab','Instructions',`data-tab="details" aria-pressed="${c.readerTab==='details'}"`,'rd-reader-tab')}${action('reader-tab',`My plan${steps?` <span class="rd-n">${steps} step${steps===1?'':'s'}</span>`:''}`,`data-tab="plan" aria-pressed="${c.readerTab==='plan'}"`,'rd-reader-tab')}</div>${changed?`<small>${E(changed)}</small>`:''}</div><div class="rd-reader-body" data-rd-key="reader-body">${c.readerTab==='plan'?plan(item):`${content.links.length?`<section class="rd-resources"><h3>Linked materials <span>${content.links.length}</span></h3>${content.links.map(link=>`<a href="${E(link.url)}" target="_blank" rel="noopener noreferrer"${linkedPDF(link)}>${icon('folder')}<span>${E(link.label)}</span>${icon('external')}</a>`).join('')}</section>`:''}<section class="rd-instructions" aria-label="Teacher instructions"><div class="rd-rich-text">${content.html.trim()||(content.links.length?'<p>Open the linked material to continue.</p>':'<p>No instructions were included. Check the teacher’s course information or open the original.</p>')}</div></section>${item.rubric?.length?`<details class="rd-rubric" data-rd-section="rubric"><summary>${icon('chevron')}<span>Grading rubric</span><small> · ${item.rubric.length} criteri${item.rubric.length===1?'on':'a'}${points?` · ${E(points)} points`:''}</small></summary>${item.rubric.map(r=>`<div><strong>${E(r.description)}</strong><span>${E(r.points??'—')} pts</span><p>${E(r.long_description||'')}</p></div>`).join('')}</details>`:''}`}</div></div></aside>`;
   }
   function grades(){return `<section class="rd-grades" data-rd-key="recent-grades" aria-label="Recent scored work"><div class="rd-section-heading"><h2>Recent scored work</h2>${action('grades','All grades '+icon('arrow'),'','rd-text-button')}</div><div class="rd-grade-results">${insights.recentGrades.map(item=>`<a href="${E(assignmentLink(item))}" class="rd-grade-result"><span>${unbreak(E(short(c.courseMap.get(String(item.courseId)))||item.courseName))}</span><strong>${E(item.name)}</strong><b>${E(item.score)}${Number.isFinite(item.points)?` <small>/ ${E(item.points)}</small>`:''}</b></a>`).join('')||'<p class="rd-muted">Scored assignments will appear when Canvas returns them.</p>'}</div></section>`;}
   const alerts=insights.ready.length?`<div class="rd-ready-note" data-rd-key="ready">${icon('upload')}<span>${insights.ready.length} assignment${insights.ready.length===1?' is':'s are'} done in your plan; completion still needs to be checked.</span>${action('view','Review',`data-mode="ready"`,'rd-text-button')}</div>`:'';
@@ -509,7 +568,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     if(v.clean)return '<span>Earlier late work here had no automatic penalty</span>';
     return `<span data-tone="warn">Late cost now: about ${E(v.percent)}% off, best ${E(v.best)} / ${E(v.points)}${v.nextAt?`, ${E(v.nextPercent)}% off after ${E(formatDate(v.nextAt,c.s.timeZone,{weekday:'short',hour:'numeric',minute:'2-digit'}))}`:''}</span>`;
   }
-  // (4.2, roadmap item 6: each chip is the one chip component of home-bits.js, a kraft punched tag with its kind's art slot)
+  // (4.2: each chip is the one chip component of home-bits.js, a kraft punched tag with its kind's art slot)
   function glance(){
     const g=c.glance||{},
       chips=[['new','success',c.newCount,'New'],['overdue','danger',g.overdue,'Overdue'],['today','warn',g.today,'Due today'],['tomorrow','info',g.tomorrow,'Tomorrow']].filter(chip=>chip[2]>0);
@@ -517,7 +576,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   }
   // All courses opens with a greeting by the time of day in the student's time zone
   // (Make it yours: Greeting off keeps "Your work"). The first name comes from Canvas.
-  // 4.2 (roadmap item 6): a table of variants by the time of day and the day's situation (home-bits.js GREETINGS), one
+  // 4.2: a table of variants by the time of day and the day's situation (home-bits.js GREETINGS), one
   // line per visit (the heading cache keeps it), each variant naming its art slot. The situation is the chips' own counts.
   function greetingPick(memo){
     if(c.s.greeting==='off')return null;
@@ -539,7 +598,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // the title and the course's banner; the heading's on tablets, phones and beside the open dock. Either way
   // it comes where it stands in the reading order, and "/" focuses the one on screen (dashboard.js).
   const mod=/Mac|iPhone|iPad/.test(root.navigator?.platform||'')?'⌘':'Ctrl';
-  function searchField(bar){const hint=bar?'rd-bar-search-hint':'rd-search-hint';return `<label class="rd-search rd-work-search${bar?' rd-bar-search':''}"${bar&&(c.workspace||'work')!=='work'?' hidden':''}>${icon('search')}<span class="rd-sr-only">Search courses and assignments</span><input type="search" data-rd-field="query" placeholder="${bar?'Find work':'Find an assignment or course'}" value="${E(state.query)}" autocomplete="off" aria-keyshortcuts="/" aria-describedby="${hint}"><kbd aria-hidden="true">/</kbd><small class="rd-search-hint" id="${hint}" aria-hidden="true">${enabled('tools')?`<kbd>${mod} K</kbd> searches everything`:'Search this assignment list'}</small></label>`;}
+  function searchField(bar){const hint=bar?'rd-bar-search-hint':'rd-search-hint';return `<label class="rd-search rd-work-search${bar?' rd-bar-search':''}"${bar&&(c.workspace||'work')!=='work'?' hidden':''}>${icon('search')}<span class="rd-sr-only">Search courses and assignments</span><input type="search" data-rd-field="query" placeholder="Find work" value="${E(state.query)}" autocomplete="off" aria-keyshortcuts="/" aria-describedby="${hint}"><kbd aria-hidden="true">/</kbd><small class="rd-search-hint${enabled('tools')?'':' rd-sr-only'}" id="${hint}" aria-hidden="true">${enabled('tools')?`<kbd>${mod} K</kbd> searches everything`:'Search this assignment list'}</small></label>`;}
   const search=searchField(false);
   // A selected course tints the heading (--rd-course) and adds its teacher or cohort line.
   // The heading-art frame is always the first child (empty for All courses), so sibling positions never shift for patchUI.
@@ -576,7 +635,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
    const overviewTitle=overviewArt.artPrefs?.titleArt||(overviewArt.artPrefs?.bannerArt&&overviewArt.artPrefs?.titlePlacement==='banner'),
      nameArt=course||(overviewTitle?overviewArt:null),
      named=nameArt&&art?.titleFrame?art.titleFrame(nameArt,{place:'heading'}):'';
-   // "Use your own banner" on the banner itself (4.2, roadmap item 5): a picture, GIF or short video for this banner (this
+   // "Use your own banner" on the banner itself (4.2): a picture, GIF or short video for this banner (this
    // course's, or All courses'), the same upload as Make it yours > Courses > Course artwork > Banner, where its framing is.
    // It is not part of the course heading (that holds the course's name and its pieces, the title piece last): it follows the
    // heading in the row and customize.css sets it on the banner's corner.
@@ -587,7 +646,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   }
   // These controls belong to pane headers. Teacher links and selected text remain untouched.
   function layoutTools(key){return enabled('arrange')?root.ReserveWorkspaceArrange?.controls(key)||'':'';}
-  // Edit Home, Undo move and Show course information (4.2, roadmap item 6): not text links any more but drawn controls, a
+  // Edit Home, Undo move and Show course information (4.2): not text links any more but drawn controls, a
   // drawing and a name like the top bar's Focus room and Tools, each drawing an art slot of home-bits.js (empty: an existing
   // drawing). Undo move is an arrow, the top bar's refresh drawing's upper arrow turned back, and is there only while a move
   // can be undone. The words stay word for word (Biscuit names each control by its label).
@@ -620,11 +679,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     return `${c.boardEditing&&modules?modules.gallery(c,h):''}<div class="rd-main rd-desk" data-rd-key="main">${order.filter(key=>blocks[key]&&(key!=="context"||enabled('course-hub')&&(visible||c.arrangeOpen))).map(key=>blocks[key]).join("")}</div>`;
   }
   // The rail is always rendered: with "Course sidebar" off it still serves as the phone drawer (refresh.css).
-  return `${toolbar()}${customization()}${c.warning||''}<div class="rd-shell">${enabled('course-art')&&root.ReserveMediaFrame&&(c.courseMap.get(state.courseId)?.artPrefs?.backgroundArt||c.s.overviewArt?.backgroundArt||c.s.themeArt?.backgroundArt)?root.ReserveMediaFrame.render(c.courseMap.get(state.courseId)?.artPrefs?.backgroundArt||c.s.overviewArt?.backgroundArt||c.s.themeArt.backgroundArt,{kind:'background',className:'ch-frame-background'}):''}${c.s.courseNavigation==='topbar'?heading():''}${courses()}<main class="rd-workspace" role="tabpanel" id="rd-workspace-panel" aria-labelledby="rd-tab-${tabHere}"${state.courseId!=='all'&&c.courseMap.get(state.courseId)?` style="${tone(c.courseMap.get(state.courseId).color)}"`:''}>${c.s.courseNavigation==='topbar'?'':heading()}${machineNotice()}${c.workspace&&c.workspace!=='work'?`<div class="rd-selection-other">${selectionBar()}</div>`:''}${c.workspace==='plan'&&root.ReservePlannerUI?root.ReservePlannerUI.render(c,h,c.planUI):c.workspace==='review'?c.reviewDeckHTML||'':c.workspace==='grades'?`<label class="rd-mobile-course rd-field"><span>Course</span><select data-rd-field="course" aria-label="Grades course"><option value="all">All courses</option>${c.courses.map(course=>`<option value="${E(course.id)}" ${state.courseId===course.id?'selected':''}>${E(option(course))}</option>`).join('')}</select></label>`+(root.ReserveGradesView||Grades).render(c,h):['hub','inbox'].includes(c.workspace)?`${c.workspace==='hub'?`${courseFilter()}`:''}${c.hubContent||''}`:c.workspace==='materials'?`${courseFilter()}${c.materialLibrary||'<p>Choose a course to browse its materials.</p>'}`:`<div class="rd-selection-other rd-selection-float" data-rd-key="selection-float">${selectionBar('-float')}</div><div class="rd-desk-toolbar" data-rd-key="desk-toolbar">${c.s.showBookmarks!==false?bookmarks():''}${filters()}${week()}<div class="rd-selection-slot" data-rd-key="selection-slot">${selectionBar()}</div>${arrangeGuide()}</div>${desk()}${c.s.showGrades===true&&c.s.showRecentGrades!==false?grades():''}`}</main></div><footer class="rd-status"><span role="status"${/^Updated (?!just now)/.test(c.status||'')?' aria-live="off"':''}>${E(c.status)}</span><span>Check course home and messages for work outside assignments.</span></footer><div class="rd-sr-only" aria-live="polite" data-rd-list-live>${!c.workspace||c.workspace==='work'?`${c.filtered.items.length} item${c.filtered.items.length===1?'':'s'} shown.`:''}</div>`;
+  return `${toolbar()}${cornerButton()}${customization()}${c.warning||''}<div class="rd-shell">${enabled('course-art')&&root.ReserveMediaFrame&&(c.courseMap.get(state.courseId)?.artPrefs?.backgroundArt||c.s.overviewArt?.backgroundArt||c.s.themeArt?.backgroundArt)?root.ReserveMediaFrame.render(c.courseMap.get(state.courseId)?.artPrefs?.backgroundArt||c.s.overviewArt?.backgroundArt||c.s.themeArt.backgroundArt,{kind:'background',className:'ch-frame-background'}):''}${c.s.courseNavigation==='topbar'?heading():''}${courses()}<main class="rd-workspace" role="tabpanel" id="rd-workspace-panel" aria-labelledby="rd-tab-${tabHere}"${state.courseId!=='all'&&c.courseMap.get(state.courseId)?` style="${tone(c.courseMap.get(state.courseId).color)}"`:''}>${c.s.courseNavigation==='topbar'?'':heading()}${machineNotice()}${c.workspace&&c.workspace!=='work'?`<div class="rd-selection-other">${selectionBar()}</div>`:''}${c.workspace==='plan'&&root.ReservePlannerUI?root.ReservePlannerUI.render(c,h,c.planUI):c.workspace==='review'?c.reviewDeckHTML||'':c.workspace==='grades'?`<label class="rd-mobile-course rd-field"><span>Course</span><select data-rd-field="course" aria-label="Grades course"><option value="all">All courses</option>${c.courses.map(course=>`<option value="${E(course.id)}" ${state.courseId===course.id?'selected':''}>${E(option(course))}</option>`).join('')}</select></label>`+(root.ReserveGradesView||Grades).render(c,h):['hub','inbox'].includes(c.workspace)?`${c.workspace==='hub'?`${courseFilter()}`:''}${c.hubContent||''}`:c.workspace==='materials'?`${courseFilter()}${c.materialLibrary||'<p>Choose a course to browse its materials.</p>'}`:`<div class="rd-selection-other rd-selection-float" data-rd-key="selection-float">${selectionBar('-float')}</div><div class="rd-desk-toolbar" data-rd-key="desk-toolbar">${c.s.showBookmarks!==false?bookmarks():''}${filters()}${week()}<div class="rd-selection-slot" data-rd-key="selection-slot">${selectionBar()}</div>${arrangeGuide()}</div>${desk()}${c.s.showGrades===true&&c.s.showRecentGrades!==false?grades():''}`}</main></div><footer class="rd-status"><span role="status"${/^Updated (?!just now)/.test(c.status||'')?' aria-live="off"':''}>${E(c.status)}</span><span>Check course home and messages for work outside assignments.</span></footer><div class="rd-sr-only" aria-live="polite" data-rd-list-live>${!c.workspace||c.workspace==='work'?(n=>`${n} item${n===1?'':'s'} shown.`)((state.mode==='planned'&&homePlan()?planOpen():null)??c.filtered.items.length):''}</div>`;
 
  }
- // The change note (owner, 2026-11-16, of the "6 archived in Canvas Harness / Undo" pill: "revamp the UI here"; earlier, of another
- // part: "just giving a button to click and undo change is way too simplistic"). One drawn slip for every change Canvas Harness
+ // The change note (it replaces the "6 archived in Canvas Harness / Undo" pill: one button to click and undo a change was
+ // too simple). One drawn slip for every change Canvas Harness
  // makes to the list on the student's word (Archive, Mark done): what changed, each thing with its course and day so it
  // can be checked, Put back for one, Undo all for every one. dashboard.js owns its node (an overlay at the dashboard's
  // root) and its timing; this only draws it. Undo all comes first in the tab order (it is drawn last on the slip).
@@ -633,20 +692,22 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     kinds=new Set(entries.map(x=>x.kind)),
     done=kinds.size===1&&kinds.has('done'),
     planned=kinds.size===1&&kinds.has('plan'),
-    added=kinds.size===1&&kinds.has('add'),
-    verb=kinds.size>1?(kinds.has('plan')||kinds.has('add')?'changed':'put away'):'archived';
+    added=kinds.size===1&&kinds.has('add'),gone=kinds.size===1&&kinds.has('gone'),
+    verb=kinds.size>1?(kinds.has('plan')||kinds.has('add')||kinds.has('gone')?'changed':'put away'):'archived';
   const names=entries.slice(0,3).map(x=>x.name).join(', ')+(n>3?`, and ${n-3} more`:'');
-  const said=state==='done'?`Put back ${putBack} on your list`:added?(n===1?`Added: ${names}, ${entries[0].due||''}`:`${n} added: ${names}`):planned?(n===1?`Planned: ${names}`:`${n} planned: ${names}`):done?(n===1?`Marked done: ${names}`:`${n} marked done: ${names}`):`${n} ${verb} in Canvas Harness: ${names}`;
-  const title=state==='done'?`<b class="rd-note-count">${putBack}</b> <span>back on your list</span>`:added?`<span>Added</span>${n>1?` <b class="rd-note-count">${n}</b>`:''}`:planned?`<span>Planned</span>${n>1?` <b class="rd-note-count">${n}</b>`:''}`:done?`<span>Marked done</span>${n>1?` <b class="rd-note-count">${n}</b>`:''}`:`<b class="rd-note-count">${n}</b> <span>${verb}</span> <small>in Canvas Harness</small>`;
+  const said=state==='done'?
+    `Put back ${putBack} on your list`:
+    gone?(n===1?`Deleted: ${names}`:`${n} deleted: ${names}`):added?(n===1?`Added: ${names}, ${entries[0].due||''}`:`${n} added: ${names}`):planned?(n===1?`Planned: ${names}`:`${n} planned: ${names}`):done?(n===1?`Marked done: ${names}`:`${n} marked done: ${names}`):`${n} ${verb} in Canvas Harness: ${names}`;
+  const title=state==='done'?`<b class="rd-note-count">${putBack}</b> <span>back on your list</span>`:gone?`<span>Deleted</span>${n>1?` <b class="rd-note-count">${n}</b>`:''}`:added?`<span>Added</span>${n>1?` <b class="rd-note-count">${n}</b>`:''}`:planned?`<span>Planned</span>${n>1?` <b class="rd-note-count">${n}</b>`:''}`:done?`<span>Marked done</span>${n>1?` <b class="rd-note-count">${n}</b>`:''}`:`<b class="rd-note-count">${n}</b> <span>${verb}</span> <small>in Canvas Harness</small>`;
   // (folded with one thing: its name is on the line, as the Marked done toast had it)
   const one=state==='folded'&&n===1?` <span class="rd-note-one">${E(entries[0].name)}${added&&entries[0].due?` · ${E(entries[0].due)}`:''}</span>`:'';
-  const mark=icon(state==='done'?'undo':planned?'calendar':added?'plus':done?'check':'archive');
+  const mark=icon(state==='done'?'undo':planned?'calendar':added?'plus':gone?'close':done?'check':'archive');
   const btn=(name,label,extra='',cls='')=>`<button type="button" class="${cls}" data-rd-action="${name}" ${extra}>${label}</button>`;
   // (one thing: its row needs no Put back of its own, the note's Undo is that)
-  const row=x=>`<li class="rd-note-row" data-note-id="${E(x.id)}"${x.color?` style="--rd-note-c:${E(x.color)}"`:''}><span class="rd-note-what"><span class="rd-note-name">${E(x.name)}</span><span class="rd-note-meta">${x.course?`<span class="rd-note-course">${E(x.course)}</span>`:''}${x.due?`<span class="rd-note-day">${E(x.due)}</span>`:''}${kinds.size>1?`<span class="rd-note-kind">${x.kind==='done'?'Marked done':x.kind==='plan'?'Planned':x.kind==='add'?'Added':'Archived'}</span>`:''}</span></span>${n<2?'':btn('note-undo',icon('undo')+'<span>Put back</span>',`data-id="${E(x.id)}" aria-label="Put back: ${E(x.name)}"${busy?' aria-disabled="true"':''}`,'rd-note-put')}</li>`;
+  const row=x=>`<li class="rd-note-row" data-note-id="${E(x.id)}"${x.color?` style="--rd-note-c:${E(x.color)}"`:''}><span class="rd-note-what"><span class="rd-note-name">${E(x.name)}</span><span class="rd-note-meta">${x.course?`<span class="rd-note-course">${E(x.course)}</span>`:''}${x.due?`<span class="rd-note-day">${E(x.due)}</span>`:''}${kinds.size>1?`<span class="rd-note-kind">${x.kind==='done'?'Marked done':x.kind==='plan'?'Planned':x.kind==='add'?'Added':x.kind==='gone'?'Deleted':'Archived'}</span>`:''}</span></span>${n<2?'':btn('note-undo',icon('undo')+'<span>Put back</span>',`data-id="${E(x.id)}" aria-label="Put back: ${E(x.name)}"${busy?' aria-disabled="true"':''}`,'rd-note-put')}</li>`;
   const acts=state==='done'?'':`<div class="rd-note-acts">${btn('selection-undo',icon('undo')+`<span>${n>1?'Undo all':'Undo'}</span>`,busy?'aria-disabled="true" aria-busy="true"':'','rd-button rd-button--primary rd-note-all')}${state==='folded'?btn('note-open',icon('chevron')+'<span>Show</span>','aria-expanded="false"','rd-note-open'):''}${btn('note-close',icon('close')+'<span>Close</span>','','rd-note-close')}</div>`;
   const list=state==='open'?`<ul class="rd-note-list" aria-label="${E(said)}">${entries.map(row).join('')}</ul>`:'';
   return {said,html:`<div class="rd-note-paper"><div class="rd-note-head"><span class="rd-note-mark" aria-hidden="true">${mark}</span><p class="rd-note-title">${title}${one}</p></div>${acts}${list}</div>`};
  }
- return {render,renderCustomization,bookmarkItems,deadlineTone,workspaceEnabled,resolveWorkspace,noteHTML,drawing};
+ return {render,renderCustomization,bookmarkItems,deadlineTone,dueWords,plainExcerpt,workspaceEnabled,resolveWorkspace,noteHTML,drawing,dockWords,dockMore};
 });

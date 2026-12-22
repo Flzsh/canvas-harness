@@ -1,0 +1,3 @@
+
+/* Firefox: justify-self says nothing to a block's child (Chrome shrinks the button to its words with it) */
+.rd .ch-settings-dock .ch-make-add { width: fit-content; }

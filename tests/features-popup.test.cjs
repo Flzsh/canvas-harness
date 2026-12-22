@@ -6,11 +6,12 @@ const settle=async()=>{for(let i=0;i<12;i++)await new Promise(resolve=>setImmedi
 const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
 // Full without AI help: it stays locked until its add-on is added and its notice agreed to
 const IDS=require('../extension/features.js').presets.full.filter(id=>id!=='ai');
-const LITE=['dashboard','planner','grades','math','gpa','tools','arrange','native-appearance'];
+// (Lite has Multitask too, 4.5.0: its own feature 'desk' after 'tools')
+const LITE=['dashboard','planner','grades','math','gpa','tools','desk','arrange','native-appearance'];
 
 // A DOM/storage boundary fixture: real popup and catalogue, no browser launch.
 // Unrelated school, page-preference and appearance controllers stay outside it.
-async function fixture(t,{saved={},readGate=null,failReads=0,missingAPI=false,label=null,publicBuild=true}={}){
+async function fixture(t,{saved={},readGate=null,failReads=0,missingAPI=false,label=null,publicBuild=true,permissions=null,school='https://school.instructure.com'}={}){
  const data=plain(saved),writes=[],reads=[],effects=[],events=new Set(),handlers=new Map(),timers=new Set();
  const state={readGate,failReads,writePlan:[],destroyed:0};let document;
  const dataKey=name=>name.slice(5).replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
@@ -75,20 +76,20 @@ async function fixture(t,{saved={},readGate=null,failReads=0,missingAPI=false,la
   addEventListener:(name,fn)=>handlers.set(name,fn)};
  const get=selector=>{const node=document.querySelector(selector);assert.ok(node,'Missing '+selector);return node;};
  const emit=(value,area='local')=>{for(const fn of events)fn({'reserve:features':{newValue:plain(value)}},area);};
- const chrome={runtime:{getManifest:()=>({name:'Canvas Harness',version:'3.8.1',optional_host_permissions:publicBuild?['https://*/*']:[]}),getURL:file=>'chrome-extension://fixture/'+file,reload:()=>effects.push('reload')},
+ const chrome={...(permissions?{permissions}:{}),runtime:{getManifest:()=>({name:'Canvas Harness',version:'3.8.1',host_permissions:['https://*.instructure.com/*'],optional_host_permissions:publicBuild?['https://*/*']:[]}),getURL:file=>'chrome-extension://fixture/'+file,reload:()=>effects.push('reload')},
   storage:{onChanged:{addListener:fn=>events.add(fn),removeListener:fn=>events.delete(fn)},local:{async get(keys){
    reads.push(plain(keys));const result=Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(key=>[key,plain(data[key])]));
    if(keys==='reserve:features'){const fail=state.failReads-->0;await state.readGate;if(fail)throw Error('read failed');}return result;
   },async set(values){
    writes.push(plain(values));const plan=state.writePlan.shift()||{};await plan.gate;if(plan.fail)throw Error('write failed');
    Object.assign(data,plain(values));if('reserve:features'in values)emit(values['reserve:features']);
-  }}},tabs:{async query(){return [{url:'https://school.instructure.com/'}];},async create(value){effects.push(value);}}};
+  }}},tabs:{async query(){return [{id:4,url:'https://school.instructure.com/'}];},async create(value){effects.push(value);},async reload(id){effects.push('reload tab '+id);}}};
  let pagePrefs={theme:'light',motion:'gentle',nightArt:0,pet:true,...data['reserve:appearance']},nativePrefs={theme:'original',readingWidth:'comfortable'};
  const context=vm.createContext({document,chrome,URL,console,matchMedia:()=>({matches:false}),
   ReservePagePreferences:{create:()=>({subscribe(){},load:async()=>pagePrefs,get:()=>pagePrefs,set:async patch=>{pagePrefs={...pagePrefs,...patch};},destroy(){state.destroyed++;}})},
   ReserveNativeAppearance:{create:options=>({async start(){options.apply(nativePrefs);},async set(patch){nativePrefs={...nativePrefs,...patch};options.apply(nativePrefs);},get:()=>nativePrefs,destroy(){state.destroyed++;}})},
-  ReserveNativePage:{browserAdapter:()=>({})},ReservePetArt:{svg:()=>'',COATS:{oat:{}},HARNESS:{red:''}},ReserveSite:{supported:()=>true,origin:()=>''},
-  ReserveSchool:{list:async()=>[],saved:async()=>'https://school.instructure.com',open:async()=>{effects.push('school open');return {ok:true};}},
+  ReserveNativePage:{browserAdapter:()=>({})},ReservePetArt:{svg:()=>'',COATS:{oat:{}},HARNESS:{red:''}},ReserveSite:{supported:()=>true,origin:()=>'',customSite:value=>/instructure\.com$/.test(value||'')?'':value||''},
+  ReserveSchool:{list:async()=>[],saved:async()=>school,open:async()=>{effects.push('school open');return {ok:true};}},
   setTimeout(fn,delay){const timer={fn,delay};timers.add(timer);return timer;},clearTimeout:timer=>timers.delete(timer),addEventListener:(name,fn)=>handlers.set(name,fn)});
  context.window=context;
  vm.runInContext(read('features.js'),context,{filename:'features.js'});
@@ -109,10 +110,29 @@ async function fixture(t,{saved={},readGate=null,failReads=0,missingAPI=false,la
 
 test('popup keeps author and branding, shows the version name, and loads the catalogue before its controls',()=>{
  const html=read('popup.html'),scripts=[...html.matchAll(/<script\b[^>]*src="([^"]+)"/g)].map(match=>match[1]);
- assert.match(html,/<meta name="author" content="Flzsh">/);assert.match(html,/id="version"[^>]*>4.2.0</);
+ assert.match(html,/<meta name="author" content="Flzsh">/);assert.match(html,/id="version"[^>]*>4.5.0</);
  assert.ok(scripts.indexOf('features.js')>=0&&scripts.indexOf('features.js')<scripts.indexOf('popup.js'));
- assert.match(html,/id="welcome-tour" href="welcome.html" target="_blank" rel="noopener"/);
+ assert.doesNotMatch(html,/welcome-tour|welcome\.html/);
  assert.match(read('popup.js'),/@preserve Canvas Harness original creator: Flzsh/);
+});
+
+test('the Allow Canvas row shows only while the browser keeps the student’s Canvas away, and asks for it with the press itself',async t=>{
+ const ALL={origins:['https://*.instructure.com/*']},OWN={origins:['https://school.instructure.com/*']},EDU={origins:['https://canvas.school.edu/*']},changed=[],event=()=>({addListener:fn=>changed.push(fn)}),asked=[];let given=[ALL],hold=null;
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),has=value=>given.some(g=>same(g,plain(value)))||same(plain(value),OWN)&&given.some(g=>same(g,ALL));
+ const permissions={contains:async value=>has(value),request(value){asked.push(plain(value));return hold||Promise.resolve(true);},onAdded:event(),onRemoved:event()},change=async next=>{given=next;for(const fn of changed)fn();await settle();};
+ let h=await fixture(t,{permissions});const row=()=>h.get('#canvas-access').hidden;assert.equal(row(),true,'access is there: no row');
+ await change([OWN]);assert.equal(row(),true,'only on this site: the student’s own school is allowed, so there is nothing to ask for');
+ await change([]);assert.equal(row(),false,'switched off while the popup is open');
+ await change([EDU]);assert.equal(row(),false,'another site’s access is not it');
+ assert.match(read('popup.html'),/<nav id="canvas-access" class="rows drawn" aria-label="Canvas access" hidden><button id="allow-canvas" type="button" class="setting-row"><svg[\s\S]*?<\/svg><span><b>Allow Canvas<\/b><\/span><\/button><\/nav>\n <button id="open"/,'a drawing and a name, above what needs it');
+ await change([]);const gate=deferred();hold=gate.promise;h.get('#allow-canvas').fire('click');assert.deepEqual(asked,[OWN],'asked before anything is waited for, for the student’s own school');
+ gate.resolve(false);await settle();assert.equal(row(),false,'refused: it stays');assert.ok(!h.effects.includes('reload tab 4'));
+ hold=null;given=[OWN];h.get('#allow-canvas').fire('click');await settle();assert.equal(row(),true);assert.ok(h.effects.includes('reload tab 4'),'the Canvas page in front loads with it');h.close();
+ // a school on its own address counts the same; before a school is chosen the whole of it does
+ asked.length=0;given=[EDU];h=await fixture(t,{permissions,school:'https://canvas.school.edu'});assert.equal(row(),true,'its own address is allowed');
+ await change([]);assert.equal(row(),false);h.get('#allow-canvas').fire('click');assert.deepEqual(asked,[EDU]);await settle();await change([ALL]);assert.equal(row(),true);h.close();
+ asked.length=0;given=[OWN];h=await fixture(t,{permissions,school:''});assert.equal(row(),false);h.get('#allow-canvas').fire('click');assert.deepEqual(asked,[ALL]);await settle();await change([ALL]);assert.equal(row(),true);h.close();
+ h=await fixture(t);assert.equal(row(),true,'a browser that cannot say shows no row');
 });
 
 test('Full defaults without saving and renders only catalogue labels in reusable drawn switch groups',async t=>{
@@ -159,8 +179,9 @@ for(const custom of [['math'],[]])test('Full and Lite preserve Custom '+JSON.str
 
 test('editing Lite seeds Custom from effective Lite rather than a previously stored Custom',async t=>{
  const h=await fixture(t,{saved:{'reserve:features':{preset:'lite',custom:['pdf']}}});await h.open();await h.toggle('motion',true);
- assert.equal(h.active(),'custom');assert.deepEqual(h.checked(),[...LITE.slice(0,7),'motion','native-appearance']);
- assert.deepEqual(h.data['reserve:features'],{preset:'custom',custom:[...LITE,'motion']});
+ assert.equal(h.active(),'custom');assert.deepEqual(h.checked(),[...LITE.slice(0,-1),'motion','native-appearance']);
+ // (saved as every writer saves a choice: `seen` is the catalogue, so a feature a later version adds joins it once)
+ assert.deepEqual(h.data['reserve:features'],{preset:'custom',custom:[...LITE,'motion'],seen:require('../extension/features.js').catalogue.map(f=>f.id)});
 });
 
 test('Pony enables its requirements and disabling Planner removes its transitive dependents',async t=>{
@@ -173,8 +194,9 @@ test('Pony enables its requirements and disabling Planner removes its transitive
 test('artwork and Tools dependencies turn off predictably while unrelated Custom choices survive',async t=>{
  const h=await fixture(t,{saved:{'reserve:features':{preset:'custom',custom:['customization','course-art','math','ai','gpa','unknown','math']}}});await h.open();
  assert.deepEqual(h.checked(),['dashboard','math','gpa','tools','customization','course-art']);
- await h.toggle('customization',false);assert.deepEqual(h.data['reserve:features'].custom,['course-art','math','ai','gpa']);
- assert.deepEqual(h.checked(),['math','gpa','tools','course-art']);
+ // (the first switch takes the old list up once: Multitask, newer than the list, joins it with Tools on; features.js seen)
+ await h.toggle('customization',false);assert.deepEqual(h.data['reserve:features'].custom,['course-art','math','ai','gpa','desk']);
+ assert.deepEqual(h.checked(),['math','gpa','tools','desk','course-art']);
  await h.toggle('tools',false);assert.deepEqual(h.checked(),['math','course-art']);assert.deepEqual(h.data['reserve:features'].custom,['course-art','math']);
 });
 
@@ -242,9 +264,16 @@ test('missing catalogue reports an integration error while the rest of the popup
  assert.equal(h.get('#version').textContent,'3.8.1');assert.equal(h.get('#enabled').disabled,false);assert.deepEqual(h.writes,[]);
 });
 
-test('feature layout reuses light/dark drawn rows, native switches and segments without a separate skin',()=>{
- const css=read('popup.css');assert.match(css,/\.rows\{[^}]*background:/);assert.match(css,/\.drawn:after\{/);assert.match(css,/\.switch input:checked\+\.switch-track\{/);
- assert.match(css,/html\[data-theme=dark\] \.rows\{/);assert.match(css,/html\[data-theme=dark\] \.switch-track\{/);assert.match(css,/html\[data-theme=dark\] \.segments/);
- assert.match(css,/#feature-groups\{[^}]*overflow-y:auto/);assert.match(css,/\.feature-switch \.switch-track\{[^}]*position:relative/);
+test('feature layout reuses the drawn rows, native switches and segments, and Dark is the same rules with other colours',()=>{
+ const css=read('popup.css');assert.match(css,/\.rows\{[^}]*background-color:var\(--sheet\)/);assert.match(css,/\.drawn::after[^{]*\{/);assert.match(css,/\.switch input:checked\+\.switch-track /);
+ const dark=css.match(/html\[data-theme=dark\]\{([\s\S]*?)\n\*/)?.[1]||'';for(const name of ['--paper','--sheet','--ink','--pen','--muted','--rule','--accent','--surface','--on'])assert.ok(dark.includes(name+':'),name+' has its dark colour');
+ assert.match(css,/\.segments input:checked\+span\{[^}]*var\(--soft\)/);
+ // a row's switch is the drawn one of the popup's own head: an empty track would show nothing at all
+ const js=read('popup.js');assert.match(js,/const knob=document\.querySelector\('#enabled \+ \.switch-track'\)\?\.innerHTML/);assert.match(js,/track\.innerHTML=knob/);
+ assert.match(css,/\.feature-switch>\.switch-track\{flex:none\}/);assert.match(read('popup.html'),/id="enabled"[^>]*>\s*<span class="switch-track" aria-hidden="true">\s*<svg/);
+ const art={};require('node:vm').runInNewContext(read('addons-art.js'),Object.assign(art,{globalThis:art,window:art,self:art}));
+ const map=Function('return '+js.match(/const FEATURE_ART=(\{[^}]*\})/)[1])(),ids=require('../extension/features.js').catalogue.map(f=>f.id);
+ for(const id of ids)assert.ok(art.ReserveAddonsArt.icons[map[id]||id],id+' has its drawing');
+ assert.match(css,/#feature-groups\{[^}]*overflow-y:auto/);
  assert.match(css,/\.feature-switch\{[^}]*white-space:normal/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });

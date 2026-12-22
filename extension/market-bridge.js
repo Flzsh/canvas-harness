@@ -118,7 +118,7 @@
    for(;;){
     const {done,value}=await reader.read();
     if(done)break;
-    if(!(value instanceof Uint8Array))throw Error('Invalid download data');
+    if(!ArrayBuffer.isView(value))throw Error('Invalid download data');
     if(value.byteLength>limit-size)throw Error('Download exceeds size limit');
     bytes.set(value,size);
     size+=value.byteLength;

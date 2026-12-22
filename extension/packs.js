@@ -126,7 +126,8 @@
   const F=root.ReserveFeatures,prefs=F.normalize(state.value),enabled=F.resolve(prefs).enabled;
   // The AI help add-on turns nothing on by itself: its notice (ai-notice.html) does, once the student agrees.
   if(feature==='ai'||enabled.includes(feature))return clone(state);
-  return {present:true,value:F.carry({preset:'custom',custom:[...new Set([...(prefs.preset==='custom'?prefs.custom:enabled),feature])]},prefs)};
+  // (features.js add: the feature on with what it needs; what waits under a need keeps waiting, and `seen` is written)
+  return {present:true,value:F.carry(F.add(prefs,feature),prefs)};
  }
  function featureUndo(receipt,later,saved){
   const F=root.ReserveFeatures,current=preferenceState(saved,F.KEY);if(receipt.devicePreferences===false)return current;
@@ -134,7 +135,7 @@
    // Compatibility for older receipts: avoid overriding a later preset choice.
    const prefs=F.normalize(current.value),next=later.find(p=>p.kind==='feature'&&p.feature===receipt.feature);if(next)next.previous=receipt.previous;
    if(next||receipt.previous||prefs.preset!=='custom')return current;
-   return {present:true,value:F.carry({preset:'custom',custom:prefs.custom.filter(id=>id!==receipt.feature)},prefs)};
+   return {present:true,value:F.carry(F.drop(prefs,receipt.feature),prefs)};
   }
   let old=clone(receipt.preferences.after),next=clone(receipt.preferences.before);
   // Replay only a continuous chain of extension-owned choices. A different
@@ -148,7 +149,11 @@
    row.preferences.after=clone(next);
    old=previousAfter;
   }
-  return same(current,old)?next:current;
+  if(same(current,old))return next;
+  // (a Custom list saved before `seen` existed is taken up once by the worker, features.js upgrade: in that form it is
+  //  still the choice this receipt knows, and the choice that comes back is taken up the same way)
+  const taken=state=>{const value=state?.present?F.upgrade(state.value):null;return value?{present:true,value}:state;};
+  return !same(old,taken(old))&&same(current,taken(old))?taken(next):current;
  }
  async function canvas(origin,path){
   if(!await root.ReserveMarketSite.allowed(origin))fail('Canvas site is not allowed.');
@@ -245,6 +250,7 @@
      Object.keys(feature).some(k=>k!=='feature'&&(k!=='sceneTheme'||feature.feature!=='scene-themes'))||
      own(feature,'sceneTheme')&&!root.ReserveCustomization.enums.sceneTheme.includes(feature.sceneTheme))
      fail('Unknown feature.');
+    if(feature.feature==='ai'&&F.aiNotOffered)fail(F.aiNotOffered);
     beforeFeature=preferenceState(await local().get(F.KEY),F.KEY);
    }
    const bound=options.owner?checkedOwner(options.owner):null,identity=bound||((entry.kind!=='feature'||own(feature,'sceneTheme'))?await owner():null);if(bound)await confirmOwner(bound);
@@ -577,6 +583,9 @@
   }return keep;
  }
  function undoApplications(data,doc,docs){
+  // A theme that is not the one in use has no say in what is on the page now: the look chosen since stays.
+  const worn=doc.kind!=='theme'||data.settings?.makeYourOwn?.theme?.id===doc.id,
+   lookPath=path=>same(path,['settings','sceneTheme'])||same(path,['settings','makeYourOwn','theme']);
   for(const app of [...doc.receipt.applications].sort((a,b)=>b.order-a.order)){
    const later=docs.flatMap(d=>d.receipt.applications).filter(a=>a!==app&&a.order>app.order).sort((a,b)=>a.order-b.order),keep=editedPlannerCards(data,app,later);
    for(const change of app.changes){
@@ -589,6 +598,7 @@
      }
      continue;
     }
+    if(!worn&&lookPath(change.path))continue;
     const current=address(data,change.path);
     if(matchesChange(current,change,'after')){const dest=current||address(data,change.path,true);if(change.beforeOwn)dest.set(change.before);else dest.drop();}
    }doc.receipt.applications=doc.receipt.applications.filter(a=>a!==app);

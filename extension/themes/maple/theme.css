@@ -14,8 +14,8 @@
 .rd[data-theme-kit] :is(.rd-rail-next b,.rd-reader-facts span:first-child,[class*=due]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-]),[class*=time]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-])){color:#A8461E!important}
 .rd[data-theme-kit] .rd-reader-facts span:not(:first-child){color:var(--rd-muted)!important}
 .rd[data-theme-kit] .rd-rich-text,.rd[data-theme-kit] .rd-rich-text :is(p,li,ol,ul,span,em,strong,b,td,th,h4,h5,h6){color:var(--rd-ink)!important}
-/* the scene: a wide painting (the landscape carried out on both sides, owner 2026-11-06: "do some extending, not just
-   zoom out") across the whole top, as tall as the band (the strip above the widgets, --tk-band from scene-themes.js) so
+/* the scene: a wide painting (the landscape carried out on both sides, extended rather than
+   zoomed out) across the whole top, as tall as the band (the strip above the widgets, --tk-band from scene-themes.js) so
    the sun and the maple's trunk show; on a narrower window it is cropped from the left, so the maple's side always shows;
    it fades into the paper just under the widgets' top edge */
 .rd[data-theme-kit] > .tk-sky{position:absolute;left:0;right:0;top:0;height:calc(var(--tk-band,330px) + 28px);z-index:0;pointer-events:none;
@@ -30,7 +30,7 @@
 /* the Help band and the rows over the scene's lower edge read on paper, never on the painted meadow */
 .rd[data-theme-kit] .ch-help-band{background:rgba(255,249,238,.94)!important}
 .rd[data-theme-kit] :is(.rd-bookmarks,.rd-heading-links){background:rgba(251,243,228,.82);border-radius:8px}
-/* Edit Home and Undo move end the row, often right over the maple (owner, 2026-11-06: could not read them): on paper */
+/* Edit Home and Undo move end the row, often right over the maple (they could not be read there): on paper */
 .rd[data-theme-kit] .rd-arrange-guide > div:not(:empty){padding:0 8px;border-radius:8px;background:rgba(251,243,228,.9);box-shadow:inset 0 0 0 1px rgba(122,84,38,.18)}
 /* bars and choices: paper strips with a drawn edge; the chosen one in maple red */
 .rd[data-theme-kit] .rd-toolbar{background:transparent!important}
@@ -47,7 +47,7 @@
 .rd[data-theme-kit] .rd-rail-art > svg{display:none!important}
 .rd[data-theme-kit] .tk-icon{width:116%;height:116%;margin:-8%;object-fit:contain}
 .rd[data-theme-kit] .rd-frame{border:22px solid transparent!important;border-image:url(maple-card.png) 56 fill round!important;background:none!important;box-shadow:none!important;border-radius:0!important}
-/* the dock's cards (owner, 2026-11-06: the twig ran through the words): the twig is drawn just outside the card, so the
+/* the dock's cards (the twig ran through the words): the twig is drawn just outside the card, so the
    words keep the card's whole room; the paper fills the whole inside of the twig (no strip across the middle), and the
    open course is warmed like the course list's */
 .rd[data-theme-kit] .rd-dock-card>.rd-frame{inset:-6px!important;border-width:18px!important}
@@ -90,3 +90,16 @@
 /* A Home module shorter than its row is drawn down to the row's foot like every other panel (the dashboard extends a
    panel's frame by --rd-panel-grow), so a row of modules reads as one row of panels */
 .rd[data-theme-kit] .rd-main.rd-desk > .rd-widget::before{bottom:calc(-18px - var(--rd-panel-grow,0px))!important}
+/* Course drawings off: the All courses name moved to the card's edge and its first letter stood on this frame's
+   left line. It stands in line with the course names: 24px in the side list, 26px in the top bar (as Walls and
+   Wisteria already did in the side list). Only where the frame is drawn: Rounded and Minimal have none. */
+.rd[data-theme-kit][data-course-navigation=sidebar][data-show-course-icons=false]:not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail > .rd-rail-all:has(> .rd-frame){padding-left:24px!important}
+.rd[data-theme-kit][data-course-navigation=topbar][data-show-course-icons=false]:not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail > .rd-rail-all:has(> .rd-frame){padding-left:26px!important}
+/* The course list: the line is drawn 9 to 10 px inside the frame's box, where a card's name, its count and what is due stand; the box stands outside the card, so the line lies on the card's edge and crosses no word. The cards stand apart for it, and none is shorter than its small picture. */
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-frame:not(.ch-custom-frame){inset:-9px!important}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]):not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail :is(.rd-rail-all,.rd-rail-course){margin-top:4px!important;margin-bottom:4px!important}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course:has(> .rd-frame){min-height:52px!important}
+/* More views stands on the scene beside the views, so it has their paper: its words were the scene's own colour */
+.rd[data-theme-kit] .rd-more-views > select{background:rgba(255,249,238,.9);box-shadow:inset 0 0 0 1.5px rgba(90,58,32,.32);color:#4E3B2C}
+.rd[data-theme-kit] .rd-more-views > select:hover{background:#FFF9EE;color:#3A2A1E}
+.rd[data-theme-kit] .rd-more-views option{background:#FFF9EE;color:#3A2A1E}

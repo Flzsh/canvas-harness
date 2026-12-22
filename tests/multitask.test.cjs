@@ -1,5 +1,5 @@
 'use strict';
-// Roadmap item 8 (4.2): Multitask on an assignment's own pages. Another assignment open beside this one for reading (our
+// (4.2) Multitask on an assignment's own pages. Another assignment open beside this one for reading (our
 // reading view from Canvas's API: no form, no Submit), the Home focus timer and notes reachable from a drawn chip, a
 // drawn divider, swap, close, kept on reload, stacked at narrow widths. Safety first: switched off on the page, nothing of
 // it exists (no node, listener, timer, storage read or request); Canvas's Submit is never under the column.
@@ -107,13 +107,13 @@ test('the finder is Quick open\'s own list: assignments only, this one left out,
 test('the reading view beside has no form, no file field and no Submit; teacher HTML only through the sanitizer; links open a new tab',()=>{
  const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const seen=[],rich=html=>{seen.push(html);return '<p>Read it.</p><p><a href="https://school.instructure.com/courses/7/files/9" target="_blank" rel="noopener noreferrer">Handout.pdf</a></p>';};
- const item=Core.normalizeAssignment({id:'13',name:'Lab <b>report</b>',description:'<p>Read it.</p><img src="x"><form><input type="file"><button type="submit">Submit</button></form><script>alert(1)</script>',due_at:'2026-11-24T04:59:00Z',points_possible:20,submission_types:['online_upload'],rubric:[{description:'Method',long_description:'Shown',points:10},{description:'Accuracy',points:10}],html_url:ORIGIN+'/courses/7/assignments/13'},{id:'7',name:'Chemistry'});
+ const item=Core.normalizeAssignment({id:'13',name:'Lab <b>report</b>',description:'<p>Read it.</p><video src="x"></video><form><input type="file"><button type="submit">Submit</button></form><script>alert(1)</script>',due_at:'2026-11-24T04:59:00Z',points_possible:20,submission_types:['online_upload'],rubric:[{description:'Method',long_description:'Shown',points:10},{description:'Accuracy',points:10}],html_url:ORIGIN+'/courses/7/assignments/13'},{id:'7',name:'Chemistry'});
  const html=M.readingHTML(item,{E,rich,icon:name=>`<svg data-i="${name}"></svg>`,when:v=>'Mon',status:'Not submitted',course:'Chemistry'});
  assert.deepEqual(seen,[item.description],'the description goes through the sanitizer, once');
  for(const bad of [/<form/i,/type="file"/i,/<input/i,/type="submit"/i,/>\s*Submit\s*</i,/<script/i,/<iframe/i,/<img/i])assert.doesNotMatch(html,bad,String(bad));
  assert.match(html,/Lab &lt;b&gt;report&lt;\/b&gt;/,'the title is text');
  assert.match(html,/Grading rubric<\/span><small> · 2 criteria · 20 points/);assert.match(html,/Submitting a file upload/);assert.match(html,/Not submitted/);
- assert.match(html,/Pictures and media show in Canvas\./,'says what it leaves out');
+ assert.match(html,/Media shows in Canvas\./,'says what it leaves out');
  for(const m of html.matchAll(/<a [^>]*>/g))assert.match(m[0],/target="_blank" rel="noopener noreferrer"/,m[0]);
  assert.match(html,/href="https:\/\/school.instructure.com\/courses\/7\/assignments\/13"/);
  assert.match(html,/Linked materials <b>1<\/b>/);

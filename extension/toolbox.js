@@ -247,7 +247,7 @@
   // Due labels stay short: the row already names the assignment and course.
   // (The list passes its time zone, read once from the context it already built, and each zone keeps one formatter per
   // kind: building the whole page context and three Intl formatters for every due row was ~50 ms of opening Tools at
-  // 2x CPU, 2026-11-09. A zone that is not valid still throws as before: a formatter is kept only once it is built.)
+  // 2x CPU. A zone that is not valid still throws as before: a formatter is kept only once it is built.)
   const whenFormats=new Map(),WHEN_OPTIONS={time:{hour:'numeric',minute:'2-digit'},past:{month:'short',day:'numeric'},day:{weekday:'short',month:'short',day:'numeric'}};
   const whenFormat=(tz,kind)=>{
     const key=tz+'|'+kind;
@@ -380,7 +380,7 @@
      planned=items.filter(x=>personal.tasks?.[x.id]?.plannedDate===today),
      personalItems=items.filter(x=>x.personal&&!planned.some(p=>p.id===x.id));
    const list=rows=>rows.map(x=>`<div class="rd-tool-plan-row"><span><strong>${E(x.name)}</strong><small>${E(courseNames(ctx.courseMap?.get(String(x.courseId))||ctx.courses.find(c=>String(c.id)===String(x.courseId))).short||x.courseName||'Personal task')}</small></span>${button('plan-item','Open plan',`data-id="${E(x.id)}"`)}</div>`).join('');
-   node.innerHTML=`<section class="rd-link-group"><h3>Planned for today <span>${planned.length}</span></h3>${list(planned)||'<p class="rd-utility-hint">Choose “Plan for today” beside an assignment to add it here.</p>'}</section>${personalItems.length?`<section class="rd-link-group"><h3>Personal tasks <span>${personalItems.length}</span></h3>${list(personalItems.slice(-15).reverse())}</section>`:''}`;
+   node.innerHTML=`<section class="rd-link-group"><h3>Planned for today <span>${planned.length}</span></h3>${list(planned)||'<p class="rd-utility-hint">Choose “'+(enabled('planner')?'Plan':'Plan for today')+'” beside an assignment to add it here.</p>'}</section>${personalItems.length?`<section class="rd-link-group"><h3>Personal tasks <span>${personalItems.length}</span></h3>${list(personalItems.slice(-15).reverse())}</section>`:''}`;
   }
   function click(event){
    if(!enabled('tools'))return;

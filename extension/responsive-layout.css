@@ -10,7 +10,7 @@
   height: max(0px,calc(100dvh - var(--rd-rail-top,150px) - var(--rd-status-h,56px)));
   min-height: 0; flex: none; align-items: stretch; grid-template-rows: auto; grid-auto-rows: auto;
   overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none;
-  scrollbar-width: thin; scrollbar-gutter: stable;
+  scrollbar-gutter: stable;
 }
 .rd[data-course-navigation=topbar] .rd-shell > .rd-workspace { min-height: 0; min-width: 0; height: auto; overflow: visible; }
 .rd[data-course-navigation=topbar] .rd-shell > .rd-workspace > * { flex-shrink: 0; }
@@ -51,15 +51,15 @@
 }
 .rd[data-workspace]:not([data-banner-size=compact], [data-banner-size=large]) .rd-workspace-heading,
 .rd:not([data-banner-size=compact], [data-banner-size=large]) .rd-course-banner {
-  /* The window's height caps it too (owner, 2026-10-27: on a wide screen 12% of the width took a quarter of the
+  /* The window's height caps it too (on a wide screen 12% of the width took a quarter of the
      screen): never more than 12% of the window's height, whatever the layout. */
   --rd-band-h: clamp(96px, min(10cqi, 12vh), 180px);
 }
 
-/* Under the banner, two lines in all (owner, 2026-10-27: four rows took too much height). The at-a-glance chips end
+/* Under the banner, two lines in all (four rows took too much height). The at-a-glance chips end
    the date line instead of taking a line of their own, so the empty-chips stand-in line is gone too; Bookmarks open the
    filter row, without the empty-state sentence. */
-.rd .rd-course-heading > p > .rd-glance { display: inline-flex; flex: none; align-items: center; gap: 6px; margin: 0 0 0 .3em; }
+.rd .rd-course-heading > p > .rd-glance { display: inline-flex; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 0 .3em; } /* (narrower than its chips, about 1000 px under a scene: it takes a line of its own and its chips wrap, never cut by the date line's clip) */
 .rd .rd-course-heading::after { content: none !important; }
 /* The filter row is one wrapping row (refresh.css, selection.css): Bookmarks open it. */
 .rd[data-workspace=work] .rd-desk-toolbar > .rd-bookmarks { flex: 0 1 auto; align-items: center; gap: 8px; min-width: 0; max-width: 560px; margin: 0; padding: 0 14px 0 0; border: 0; border-right: 1px solid var(--rd-line-strong); }
@@ -559,13 +559,127 @@
 .rd .rd-course-heading:has(> .rd-title-embedded) > .rd-heading-art::before,
 .rd .rd-course-banner:has(> .rd-title-embedded) > .rd-banner-art::before { content: none; }
 
+/* ---- Home beside the PDF reader (dashboard.js createPdfRail; the reader is placed by pdf-host.js) ----
+   data-pdf-rail=column: the reader on the right, the left or as a window. Home's modules stand as cards in one column in
+   the room it leaves. The column is held to the window and never scrolls itself; each open card is as tall as its share
+   (written per card in the rail's own sheet) and scrolls inside its body, with a drawn edge (the rail's layer) instead of
+   a grey scrollbar. Folded cards show their heading only. --rd-room-l/r/b/w: the room's edges (the rail's sheet). */
+.rd[data-pdf-rail=column] .rd-shell > .rd-workspace {height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;padding-bottom:0!important}
+/* (with the courses across the top the shell is what scrolls, held to the window less the status line: beside the reader
+   it is as tall as the column it holds, which ends at the room's foot, and does not scroll under the cards' presses) */
+.rd[data-pdf-rail=column][data-course-navigation=topbar] .rd-shell {height:auto!important;overflow-y:visible!important}
+.rd[data-pdf-rail=column] .rd-workspace-heading .rd-heading-art,
+.rd[data-pdf-rail=column] .rd-workspace-heading .rd-banner-own,
+.rd[data-pdf-rail=column] .rd-workspace-heading .rd-work-search,
+.rd[data-pdf-rail=column] .rd-desk-toolbar .rd-week {display:none!important}
+/* (the arranged grid, customize.css, is 0,5,0 on the desk and 0,6,0 on its modules: the column is one step stronger) */
+.rd[data-pdf-rail=column][data-pdf-rail][data-workspace=work] .rd-main.rd-desk {display:flex!important;flex-direction:column!important;align-items:stretch!important;align-self:stretch!important;width:auto!important;max-width:none!important;row-gap:10px!important;column-gap:0!important;height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important;margin-bottom:0!important}
+/* (a theme whose frames reach outside its cards, a kit: the cards stand as far apart as in its grid, clear of the views above) */
+.rd[data-pdf-rail=column][data-pdf-rail][data-workspace=work][data-theme-kit] .rd-main.rd-desk.rd-desk {row-gap:20px!important;margin-top:16px!important}
+.rd[data-pdf-rail=column][data-pdf-rail][data-workspace=work] .rd-main.rd-desk > [data-arrange-key] {display:flex!important;flex-direction:column!important;flex:none!important;align-self:stretch!important;width:auto!important;max-width:none!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;--rd-panel-grow:0px!important;--rd-panel-inset-l:0px!important;--rd-panel-inset-r:0px!important}
+.rd[data-pdf-rail=column] .rd-main.rd-desk > [data-arrange-key] > * {flex:none}
+/* (inside Up next, the reader and Help only the scrolling part gives way: a heading held to its own min-height let its
+   count run over the list's top, seen once the list scrolled) */
+.rd[data-pdf-rail=column] .rd-main.rd-desk > [data-arrange-key] > :is(.rd-work,.rd-reader,.ch-help-band) > :not(.rd-assignment-list):not(.rd-widget-body):not(.rd-course-deck):not(.rd-reader-content):not(.ch-band-panel) {flex-shrink:0!important}
+.rd[data-pdf-rail=column] .rd-main.rd-desk > [data-arrange-key] > .rd-work,
+.rd[data-pdf-rail=column] .rd-main.rd-desk > [data-arrange-key] > .rd-reader,
+.rd[data-pdf-rail=column] .rd-main.rd-desk > [data-arrange-key] > .ch-help-band {display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important}
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-widget-body,
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-assignment-list,
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-course-deck,
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-reader-content,
+.rd[data-pdf-rail=column] .rd-main.rd-desk .ch-band-panel {flex:1 1 auto!important;min-height:0!important;max-height:none!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important;padding-right:18px!important;box-sizing:border-box}
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-widget-body::-webkit-scrollbar,
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-assignment-list::-webkit-scrollbar,
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-course-deck::-webkit-scrollbar,
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-reader-content::-webkit-scrollbar,
+.rd[data-pdf-rail=column] .rd-main.rd-desk .ch-band-panel::-webkit-scrollbar {display:none}
+/* in the narrow column a row is its name, its date and its course: the excerpt goes, as it does at compact density */
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-assignment-excerpt {display:none!important}
+/* the deck of a course's information stacks its two halves in the narrow column */
+.rd[data-pdf-rail=column] .rd-main.rd-desk .rd-course-deck {display:block!important}
+/* Help's own heading stays at the top of its scroll, on its own paper */
+.rd[data-pdf-rail=column] .rd-main.rd-desk .ch-band-panel > .ch-band-toolbar {position:sticky!important;top:0;z-index:3;background:var(--rd-surface,#FFFDF8)}
+/* (on a theme kit's drawn card the toolbar has no plain paper of its own to stand on: it scrolls with the rest) */
+.rd[data-pdf-rail=column][data-theme-kit] .rd-main.rd-desk .ch-band-panel > .ch-band-toolbar {position:static!important;background:transparent!important}
+/* (two to a row in the column: three were cut to "ChatGP" and "Thinkir" at its width) */
+.rd[data-pdf-rail=column][data-pdf-rail][data-workspace=work] .ch-band-toolbar > :is(.ch-band-daily,.ch-band-act,select.ch-band-ai) {flex:1 1 40%!important;min-width:0!important}
+/* the assignment's details are a card in the column, not the narrow layout's sheet over the window */
+.rd[data-pdf-rail=column][data-workspace=work] .rd-information > .rd-reader {position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;opacity:1!important;pointer-events:auto!important;transform:none!important;z-index:auto!important;box-shadow:none!important;overflow:hidden!important;max-height:none!important;transition:none!important}
+/* Canvas Harness's own fixed layers keep to the room (every place, the band too) */
+/* beside the reader the heading is one short band, as in a short window (refresh.css): the greeting on one line, no banner;
+   Bookmarks and Edit Home share a line and the views stand under them, so the cards start high */
+.rd[data-pdf-rail=column][data-workspace] .rd-workspace-heading {display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 12px!important;min-height:0!important;height:auto!important;margin-bottom:6px!important;padding:0!important}
+.rd[data-pdf-rail=column][data-workspace] .rd-workspace-heading > .rd-course-heading {display:flex!important;flex:1 1 auto!important;flex-wrap:wrap;align-items:center;gap:2px 10px!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important}
+.rd[data-pdf-rail=column][data-workspace] .rd-course-heading > .rd-title-art {display:none!important}
+.rd[data-pdf-rail=column][data-workspace] .rd-course-heading > h1 {position:static!important;flex:1 1 100%!important;width:auto!important;max-width:100%!important;height:auto!important;margin:0!important;padding:0!important;clip-path:none!important;opacity:1!important;font-size:19px!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.rd[data-pdf-rail=column][data-workspace] .rd-course-heading > p {margin:0!important}
+.rd[data-pdf-rail=column][data-workspace] .rd-toolbar {margin-bottom:6px!important}
+.rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar.rd-desk-toolbar {display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 10px!important;margin-bottom:8px!important;min-height:0!important}
+.rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-bookmarks {order:1}
+.rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-arrange-guide {order:2;margin-left:auto}
+.rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-list-toolbar {order:3;flex:1 1 100%;min-width:0}
+.rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-selection-slot {order:4}
+.rd[data-pdf-rail] > .rd-corner-button {right:calc(var(--rd-room-r,0px) + 16px)!important;bottom:calc(var(--rd-room-b,0px) + 16px)!important}
+.rd[data-pdf-rail] .rd-appearance.ch-settings-dock {right:calc(var(--rd-room-r,0px) + 16px)!important;bottom:calc(var(--rd-room-b,0px) + 16px)!important;max-width:calc(var(--rd-room-w,100vw) - 32px)!important}
+.rd[data-pdf-rail] .rd-utility-dialog[data-docked=true] {right:calc(var(--rd-room-r,0px) + 16px)!important;bottom:calc(var(--rd-room-b,0px) + 16px)!important;max-width:calc(var(--rd-room-w,100vw) - 32px)!important;max-height:calc(100dvh - var(--rd-room-b,0px) - 32px)!important}
+.rd[data-pdf-rail] .rd-note {right:calc(var(--rd-room-r,0px) + 20px)!important;bottom:calc(var(--rd-room-b,0px) + 20px)!important;max-width:calc(var(--rd-room-w,100vw) - 32px)}
+.rd[data-pdf-rail] .rd-move-hud {left:calc(var(--rd-room-l,0px) + var(--rd-room-w,100vw) / 2)!important;bottom:calc(var(--rd-room-b,0px) + 28px)!important;max-width:calc(var(--rd-room-w,100vw) - 32px)!important}
+.rd[data-pdf-rail] .rd-course-rail {left:var(--rd-room-l,0px)}
+/* data-pdf-rail=band: the reader along the bottom; Home keeps its own grid in the band above it */
+/* (the heights there are measured: dashboard.js createPdfRail bandFit) */
+/* (the heading there is one short line, no banner: the band above the reader is short) */
+.rd[data-pdf-rail=band][data-workspace] .rd-workspace-heading .rd-heading-art,.rd[data-pdf-rail=band][data-workspace] .rd-workspace-heading .rd-banner-own,.rd[data-pdf-rail=band][data-workspace] .rd-course-heading > .rd-title-art {display:none!important}
+.rd[data-pdf-rail=band][data-workspace] .rd-workspace-heading {min-height:0!important;height:auto!important;margin-bottom:6px!important;padding:0!important}
+.rd[data-pdf-rail=band][data-workspace] .rd-workspace-heading > .rd-course-heading {min-height:0!important;height:auto!important;margin:0!important;padding:0!important;align-items:center!important}
+.rd[data-pdf-rail=band][data-workspace] .rd-course-heading > h1 {font-size:22px!important;line-height:1.25!important;margin:0!important;padding:0!important}
+.rd[data-pdf-rail=band][data-workspace] .rd-course-heading > p {margin:0!important}
+.rd[data-pdf-rail=band] .rd-dock {bottom:calc(var(--rd-room-b,0px) + 14px)!important}
+/* the rail's drawn layer: the scroll edges and the headings' presses (Open, Fill, Share) */
+.rd-rail-layer {position:fixed;inset:0;z-index:40;pointer-events:none;contain:layout style;overflow:hidden}
+.rd-rail-layer[hidden] {display:none}
+/* (its pens, --rd-rail-pen, --rd-rail-pen-clay and --rd-rail-hair: the house pen frame and the rail's own pencil hairline,
+   drawn in widgets.css; this layer only places and sizes them) */
+.rd-rail-edge {position:fixed;width:14px;pointer-events:auto;cursor:default;touch-action:none}
+.rd-rail-edge[hidden] {display:none}
+.rd-rail-edge svg {display:block;overflow:visible}
+/* (a paper tab sitting on the card's top edge at its right: a pen line, the paper stopping at it, kraft wash offset under it;
+   the 1.3px border stays under the pen for the size and as the edge if the pen is not drawn) */
+.rd-rail-press {position:fixed;transform:translate(-100%,-50%);display:inline-flex;align-items:center;gap:3px;height:20px;box-sizing:border-box;padding:0 7px 0 4px;border:1.3px solid #2B2A27;border-image:var(--rd-rail-pen) 30 / 9px / 1px stretch;border-radius:7px 8px 6px 8px;background:#FFFDF8 padding-box;box-shadow:1.1px 1.3px 0 #E4C79F;color:#2B2A27;font:600 11.5px/1 var(--rd-ui-font,"Segoe UI",system-ui,sans-serif);cursor:pointer;pointer-events:auto;white-space:nowrap}
+.rd-rail-press[hidden] {display:none}
+.rd-rail-press svg {width:13px;height:13px;flex:none}
+/* (hover: Home's bar hover wash, refresh.css .rd-tb-tool:hover, laid on the tab's paper) */
+.rd-rail-press:hover {background-color:color-mix(in srgb,#F6DE9A 38%,#FFFDF8)}
+.rd-rail-press[data-word=share] {color:#A9522F;border-color:#A9522F;border-image-source:var(--rd-rail-pen-clay)}
+.rd-rail-press:focus-visible {outline:2px solid #A9522F;outline-offset:2px}
+/* the tray along the column's foot: the cards whose headings do not fit, by name (a pencil line above them: the rail's
+   hairline, laid along the top in the 1.3px the old rule took) */
+.rd-rail-tray {position:fixed;display:flex;flex-wrap:wrap;align-content:center;gap:4px 6px;box-sizing:border-box;padding:4px 4px 0;border-top:1.3px solid transparent;border-radius:0 0 8px 8px;background:var(--rd-rail-hair,none) 2px -1px/calc(100% - 4px) 4px no-repeat border-box,#FBF8F1;pointer-events:auto;overflow:hidden}
+.rd-rail-tray[hidden] {display:none}
+.rd-rail-tuck {display:inline-flex;align-items:center;gap:5px;height:26px;max-width:100%;padding:0 9px 0 6px;border:0;border-radius:8px;background:transparent;color:#2B2A27;font:600 12.5px/1 var(--rd-ui-font,"Segoe UI",system-ui,sans-serif);cursor:pointer;white-space:nowrap;min-width:0}
+.rd-rail-tuck span {overflow:hidden;text-overflow:ellipsis}
+.rd-rail-tuck svg {width:16px;height:16px;flex:none;overflow:visible}
+.rd-rail-tuck svg .wash {fill:#E4C79F}
+.rd-rail-tuck:hover {background:color-mix(in srgb,#F6DE9A 38%,transparent)}
+.rd-rail-tuck:focus-visible {outline:2px solid #A9522F;outline-offset:1px}
+.rd-rail-layer[data-theme=dark] .rd-rail-tray {background:var(--rd-rail-hair,none) 2px -1px/calc(100% - 4px) 4px no-repeat border-box,#2C2E29}
+.rd-rail-layer[data-theme=dark] .rd-rail-tuck {color:#D2C8B2}
+.rd-rail-layer[data-theme=dark] .rd-rail-tuck svg .wash {fill:#7A5C3E}
+.rd-rail-layer[data-theme=dark] .rd-rail-tuck:hover {background:color-mix(in srgb,#F6DE9A 14%,transparent)}
+.rd-rail-layer[data-theme=dark] .rd-rail-press {color:#D2C8B2;border-color:#D2C8B2;background-color:#2C2E29;box-shadow:1.1px 1.3px 0 #7A5C3E}
+.rd-rail-layer[data-theme=dark] .rd-rail-press[data-word=share] {color:#D38B64;border-color:#D38B64}
+.rd-rail-layer[data-theme=dark] .rd-rail-press:hover {background-color:color-mix(in srgb,#F6DE9A 14%,#2C2E29)}
+
 /* Dock reserves space inside the work area's scroll; the floating shelf stays reachable. */
 .rd[data-course-navigation=dock] {min-height:0;}
 .rd[data-course-navigation=dock] .rd-shell {height:max(0px,calc(100dvh - var(--rd-rail-top,150px) - var(--rd-status-h,56px)));min-height:0;flex:none;align-items:stretch;grid-template-rows:minmax(0,1fr);}
-.rd[data-course-navigation=dock] .rd-shell > .rd-workspace {height:100%;min-height:0;min-width:0;overflow-x:clip;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;}
+.rd[data-course-navigation=dock] .rd-shell > .rd-workspace {height:100%;min-height:0;min-width:0;overflow-x:clip;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}
 .rd[data-course-navigation=dock] .rd-shell > .rd-workspace > * {flex-shrink:0;}
 .rd[data-course-navigation=dock][data-courses=true] {padding-bottom:0;}
 .rd[data-course-navigation=dock][data-courses=true] .rd-shell > .rd-workspace {padding-bottom:calc(112px + env(safe-area-inset-bottom));scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom));}
+/* Show grades sets a grade under each course, so the dock stands taller by the grade's height (customize.css,
+   --rd-dock-grade-room): the end of the scroll keeps that much more. A dock hidden until near keeps its own small room. */
+.rd[data-course-navigation=dock][data-courses=true][data-show-grades=true]:not([data-dock-hide=true]) .rd-shell > .rd-workspace {padding-bottom:calc(112px + var(--rd-dock-grade-room) + env(safe-area-inset-bottom));scroll-padding-bottom:calc(112px + var(--rd-dock-grade-room) + env(safe-area-inset-bottom));}
 .rd[data-course-navigation=dock][data-workspace=work] .rd-main.rd-desk {grid-template-rows:none!important;grid-auto-rows:auto;}
 .rd[data-course-navigation=dock][data-workspace=work] .rd-main.rd-desk > [data-arrange-key] {height:auto;max-height:none;overflow:visible;}
 .rd[data-course-navigation=dock][data-workspace=work] .rd-information > .rd-reader {position:static;height:auto;max-height:none;}

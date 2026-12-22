@@ -899,12 +899,12 @@
  }
  // The card's shadow on the wall or the table: an offset wash, never a blur.
  function shadow(){seed(1420);return `<svg class="rv-shadowart" viewBox="0 0 500 300" preserveAspectRatio="none" focusable="false" aria-hidden="true">${S('cd-shadow',rect(6,8,486,282),{step:120,k:'',j:2.4,dx:0,dy:0})}</svg>`;}
- // The entrance: a paper wash sweeps across the page and the room is left behind it.
+ // The entrance: a paper wash sweeps across the page and the room is left behind its torn edge, the one that trails.
  function sweep(){
    seed(1440);
    const edge=[];
-   for(let i=0;i<=10;i++)edge.push([96+J(3),i*10]);
-   return `<svg class="rv-sweepart" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false" aria-hidden="true">${F('sw-wash',[[0,-4],...edge,[0,104]],.6)+C(edge,'sw-edge',.4)}</svg>`;
+   for(let i=0;i<=10;i++)edge.push([3.4+J(2.4),i*10]);
+   return `<svg class="rv-sweepart" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false" aria-hidden="true">${F('sw-wash',[[104,-4],...edge,[104,104]],.6)+C(edge,'sw-edge',.4)}</svg>`;
  }
  const api={
    GEO,

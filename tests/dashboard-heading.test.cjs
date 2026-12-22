@@ -10,7 +10,7 @@ test('all seven workspace tabs retain heading, SVGs, title and date without rege
  const heading=f.container.querySelector('.rd-workspace-heading'),svg=heading.querySelector('.rd-art'),title=heading.querySelector('h1'),date=heading.querySelector('.rd-heading-date'),column=heading.parentNode;
  const films=f.animations.filter(a=>heading.contains(a.node));assert.ok(films.some(a=>a.options.id==='rd-art-loop'),'the real film controller starts living loops');
  f.tick(5000);const loops=films.filter(a=>a.options.id==='rd-art-loop'),observerCount=f.observers.length,timerCount=f.timers.size;
- // A press holds nothing (owner, 2026-11-05): the loops play on through a tab click on the film's own time.
+ // A press holds nothing: the loops play on through a tab click on the film's own time.
  const pony=f.document.createElement('aside');pony.className='pet-layer';f.container.append(pony);
  for(const tab of ['assignments','plan','hub','materials','inbox','grades','work']){
   column.scrollTop=350;const times=loops.map(a=>a.currentTime);
@@ -62,7 +62,7 @@ test('All courses keeps its heading across tabs and refreshes the greeting and d
  const f=fixture({courseId:'all'});t.after(()=>f.dashboard.destroy());await flush();
  const original=f.container.querySelector('.rd-workspace-heading');
  for(const tab of ['assignments','plan','inbox','grades','work']){f.click('workspace',{tab});assert.strictEqual(f.container.querySelector('.rd-workspace-heading'),original);}
- // (4.2, roadmap item 6: one greeting line per visit while its variant holds; the fixture's Saturday greets as the weekend
+ // (4.2: one greeting line per visit while its variant holds; the fixture's Saturday greets as the weekend
  // until 22:00, when the late-night variant takes over: that is the greeting changing)
  assert.equal(original.querySelector('h1').getAttribute('data-greet'),'weekend');
  f.tick(12*3600000);f.dashboard.setStatus('New greeting');

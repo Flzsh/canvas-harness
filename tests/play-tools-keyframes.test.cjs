@@ -1,7 +1,7 @@
 'use strict';
 // After a submit, the Hammer's paper chips are tossed with keyframes from toss(), whose first frame is 'none'; the chips
 // added ' scale(.45)' to every frame (and a second tool's 14 shards ' scale(n)'), and 'none scale(.45)' is not a transform, so the browser warned "Invalid keyframe
-// value for property transform: none scale(.45)" and dropped that frame (seen on the real page in Preview 7).
+// value for property transform: none scale(.45)" and dropped that frame (seen on the real page).
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../extension/play-tools.js'),'utf8');
 

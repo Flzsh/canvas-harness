@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{mount,settle}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-02: in a course, the New chip counted every course's new work, and opening it marked every course's work seen.
 const newChip=html=>html.match(/data-rd-action="glance"[^>]*data-mode="new"[^>]*>[\s\S]*?<b>(\d+)<\/b>/)?.[1];
 test('B1-02 the New chip counts only the chosen course, and opening it leaves other courses new',async()=>{

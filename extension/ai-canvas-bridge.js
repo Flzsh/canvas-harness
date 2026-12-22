@@ -7,14 +7,18 @@
  let channel=0;
  const SITE=(globalThis.ReserveSite?.origin?.()||'https://school.instructure.com'),MAX_JSON=4*1024*1024,MAX_FILE=2*1024*1024;
  const unavailable=()=>Object.assign(Error('Waiting for the verified Canvas page to return.'),{code:'canvas-page-unavailable'});
+ // A page reads its own school; the worker, which has no page, reads the school the run names.
+ const school=origin=>origin===SITE||root.ReserveSite?.supported?.(origin)===true;
  function target(value,origin=SITE){
    const u=new URL(value,origin);
-   if(u.origin!==SITE||origin!==SITE||u.username||u.password||u.hash||!/^\/api\/v1\/|^\/files\/\d+\/download$/.test(u.pathname))throw Error('Only Canvas GET reads are allowed.');
+   if(u.origin!==origin||!school(origin)||u.username||u.password||u.hash||!/^\/api\/v1\/|^\/files\/\d+\/download$/.test(u.pathname))throw Error('Only Canvas GET reads are allowed.');
    return u;
  }
  function serve({env=root,scope,guard=()=>true,fetchImpl=env.fetch?.bind(env)}={}){
   const runtime=env.chrome?.runtime;if(!runtime?.onMessage||!env.document||env.location?.origin!==SITE)return()=>{};
   const pending=new Map();
+  // (a side of Split reads only what is asked of it by name; the tab's own page answers everything else, so a read is made once)
+  const inSide=env.ReserveSite?.pane?.()===true;
   function check(){if(!guard()||env.location.origin!==SITE||/\/quizzes\/[^/?#]+\/(?:take|resume)(?:[/?#]|$)|\/assessment_sessions\//i.test(env.location.href))throw unavailable();}
   async function read(message){
     check();
@@ -72,7 +76,7 @@
    }finally{env.clearTimeout(timer);pending.delete(message.id);}
   }
   const listener=(message,sender,reply)=>{
-    if(message?.target!=='ch-ai-canvas-read')return;
+    if(message?.target!=='ch-ai-canvas-read'||(message.side===true)!==inSide)return;
     if(sender.id!==runtime.id||sender.tab||message.scope!==scope){reply({ok:false,code:'account',error:'A verified Canvas account is required.'});return;}
    if(message.op==='cancel'){pending.get(message.id)?.abort();reply({ok:true});return;}
    read(message).then(result=>reply({ok:true,result}),error=>reply({ok:false,error:error.message,code:error.code||'network'}));return true;};
@@ -81,9 +85,9 @@
  function createFetch({chrome=root.chrome,run,fetchImpl=root.fetch?.bind(root),atob=root.atob?.bind(root)}={}){
   const scope=run.scope,origin=scope.split('|')[0];let route,sequence=0;const prefix=root.crypto?.randomUUID?.()||'channel-'+(++channel);
   // A sleeping or frozen tab can leave a message unanswered forever; every page message has a deadline.
-  const ask=(id,message,ms)=>new Promise((resolve,reject)=>{
+  const ask=(id,message,ms,documentId)=>new Promise((resolve,reject)=>{
     const timer=(root.setTimeout||setTimeout)(()=>reject(unavailable()),ms);
-    Promise.resolve().then(()=>chrome.tabs.sendMessage(id,message)).then(value=>{
+    Promise.resolve().then(()=>documentId?chrome.tabs.sendMessage(id,{...message,side:true},{documentId}):chrome.tabs.sendMessage(id,message)).then(value=>{
       (root.clearTimeout||clearTimeout)(timer);
       resolve(value);
     },error=>{(root.clearTimeout||clearTimeout)(timer);reject(error);});
@@ -97,8 +101,17 @@
    const replies=await Promise.all(candidates.map(id=>ask(id,{target:'ch-ai-canvas-read',op:'probe',scope},4000).then(reply=>({id,reply}),()=>({id}))));
    for(const {id,reply} of replies){if(id===run.sourceTab&&reply?.code==='account')throw Object.assign(Error('Your Canvas account changed.'),{code:'account'});}
    const usable=replies.filter(({reply})=>reply?.ok&&reply.result?.origin===origin&&String(reply.result.accountId)===scope.split('|')[1]);
-   const chosen=usable.find(({id})=>id===run.sourceTab)||usable[0];if(chosen)return {tabId:chosen.id};
+   const here=usable.find(({id})=>id===run.sourceTab);if(here)return {tabId:here.id};
+   // The tab's own page has no reader of its own (an assignment's page, say): one of its sides of Split reads instead.
+   const side=Number.isInteger(run.sourceTab)&&candidates.includes(run.sourceTab)?await sideReader(run.sourceTab):null;if(side)return side;
+   const chosen=usable[0];if(chosen)return {tabId:chosen.id};
    if(candidates.length||Number.isInteger(run.sourceTab))throw unavailable();return {fallback:true};
+  }
+  async function sideReader(tabId){
+   const frames=root.ReservePaneFrames;if(typeof frames?.list!=='function')return null;await frames.ready;const ids=frames.list(tabId);if(!ids.length)return null;
+   const replies=await Promise.all(ids.map(documentId=>ask(tabId,{target:'ch-ai-canvas-read',op:'probe',scope},4000,documentId).then(reply=>({documentId,reply}),()=>({documentId}))));
+   const found=replies.find(({reply})=>reply?.ok&&reply.result?.origin===origin&&String(reply.result.accountId)===scope.split('|')[1]);
+   return found?{tabId,documentId:found.documentId}:null;
   }
   const read=async(value,options={})=>{
     const url=target(value,origin);
@@ -111,11 +124,16 @@
        if(response.url&&new URL(response.url).origin!==origin)throw Error('Canvas redirected this read.');
        return response;
      }
-    const id=prefix+'-read-'+(++sequence),abort=()=>{void chrome.tabs.sendMessage(selected.tabId,{target:'ch-ai-canvas-read',op:'cancel',scope,id}).catch(()=>{});};
+    const id=prefix+'-read-'+(++sequence),abort=()=>{
+      const message={target:'ch-ai-canvas-read',op:'cancel',scope,id};
+      void (selected.documentId?
+        chrome.tabs.sendMessage(selected.tabId,{...message,side:true},{documentId:selected.documentId}):
+        chrome.tabs.sendMessage(selected.tabId,message)).catch(()=>{});
+    };
     options.signal?.addEventListener('abort',abort,{once:true});
     let envelope;
     try{
-      envelope=await ask(selected.tabId,{target:'ch-ai-canvas-read',op:'read',scope,id,url:url.href,redirect:options.redirect},30000);
+      envelope=await ask(selected.tabId,{target:'ch-ai-canvas-read',op:'read',scope,id,url:url.href,redirect:options.redirect},30000,selected.documentId);
     }catch{route=undefined;throw unavailable();}finally{options.signal?.removeEventListener('abort',abort);}
     if(!envelope?.ok&&(!envelope?.code||envelope.code==='canvas-page-unavailable'))route=undefined;
     if(!envelope?.ok)throw Object.assign(Error(envelope?.error||'Waiting for Canvas.'),{code:envelope?.code||'canvas-page-unavailable'});

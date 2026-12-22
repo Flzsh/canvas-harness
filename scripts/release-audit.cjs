@@ -1,9 +1,12 @@
 'use strict';
 // Usage: node scripts/release-audit.cjs <unpacked-directory> [release-manifest.json]
 // Optional: --source <checkout> --package <archive-name> --output <summary.json>
+// The Firefox package (its name ends in -firefox.zip) is audited the same way against dist/release-manifest-firefox.json: each
+// file must be the bytes scripts/firefox-build.cjs makes of its source, and its manifest must be Firefox's.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib'),vm=require('node:vm');
 const {spawnSync}=require('node:child_process');
 const readability=require('./readability-rules.cjs');
+const firefoxBuild=require('./firefox-build.cjs');
 const ROOT=path.resolve(__dirname,'..'),LIMIT=3500,TEXT=/\.(?:[cm]?js|css|html?|json|svg|md|txt|map|xml|webmanifest)$/i;
 const PINS=new Map([
  ['vendor/pdfjs/pdf.mjs','dd13af821c9c3e1778653340d6539a1ba07bc56cba40073a4c727864cf0c232a'],
@@ -190,7 +193,7 @@ function featureReferences(api){
 
 // AI help is locked: without the notice record no preset or saved choice loads it and no student-facing list shows it;
 // with the record it loads. Runs inside a vm on the packaged features.js.
-function lockAudit(api){
+function lockAudit(api,offered=true){
  const problems=[],AI=/^(?:agent-(?!clock\.|home\.)|study-(?!kind\.)|ai-(?:api|canvas|context|delivery|engine|prepare|results|run|runner|source)|overnight|prepare-brief|google-docs|math-render)/;
  if(typeof api.listed!=='function'||typeof api.unlockAI!=='function'||typeof api.aiUnlocked!=='function')return JSON.stringify(['the lock API is missing']);
  const all=api.catalogue.map(f=>f.id),forged={version:1,acceptedAt:'not a time',notice:1};
@@ -201,6 +204,13 @@ function lockAudit(api){
   if(api.listed(prefs).some(f=>f.id==='ai'))problems.push('a feature list shows AI help without the notice record: '+label);
  }
  if(api.listed().some(f=>f.id==='ai'))problems.push('the default feature list shows AI help');
+ if(!offered){
+  // (Firefox: not offered at all, the record of a notice agreed to included)
+  const record={preset:'full',aiUnlock:{version:1,acceptedAt:'2026-11-09T12:00:00.000Z',notice:1}},r=api.resolve(record);
+  if(api.aiOffered!==false||r.enabled.includes('ai')||r.aiUnlocked||r.js.some(file=>AI.test(file))||api.listed(record).some(f=>f.id==='ai'))problems.push('AI help can be turned on where it is not offered');
+  return JSON.stringify(problems);
+ }
+ if(api.aiOffered===false)return JSON.stringify([...problems,'AI help is not offered']);
  const open=api.resolve(api.unlockAI('full','2026-11-09T12:00:00.000Z'));
  if(!open.enabled.includes('ai')||!open.js.includes('ai-source.js')||!open.js.includes('study-band.js'))problems.push('the notice record does not turn AI help on');
  return JSON.stringify(problems);
@@ -212,8 +222,11 @@ function auditRelease({unpackedDir,manifestPath=path.join(ROOT,'dist/release-man
   counts:{manifestEntries:0,unpackedFiles:0,sourceExtensionFiles:0,uncompressedBytes:0,sourceBytes:0,jsAttempted:0,jsChecked:0,textFiles:0,manifestReferences:0,htmlReferences:0,cssReferences:0,featureAssets:0},
   maximumAuthoredLine:{bytes:0,path:null,line:null,limit:LIMIT},forbiddenTokenCount:0,forbiddenMatches:[],readabilityFindingCount:0,readabilityFindings:[],vendor:[],errors};
  const release=attempt('release manifest',()=>JSON.parse(fs.readFileSync(manifestPath,'utf8'))),selected=release&&attempt('release schema',()=>packageRecord(release,packageName));
+ const firefox=!!selected&&/-firefox\.zip$/.test(selected.record.file);
  if(selected){
-  summary.version=release.version;const {record,entries}=selected,sourceExtension=path.join(sourceRoot,'extension');summary.counts.manifestEntries=entries.size;
+  summary.version=release.version;summary.browser=firefox?'firefox':'chrome';const {record,entries}=selected,sourceExtension=path.join(sourceRoot,'extension');
+  // what a source file is in this package: itself, or what the Firefox build makes of it
+  const expected=(name,body)=>firefox&&source?.has(name)?firefoxBuild.convert(name,body,{background:fs.readFileSync(path.join(sourceExtension,'background.js'),'utf8'),version:release.version}):body;summary.counts.manifestEntries=entries.size;
   const unpacked=attempt('unpacked inventory',()=>inventory(unpackedDir)),source=attempt('source inventory',()=>inventory(sourceExtension));
   const archivePath=attempt('ZIP path',()=>fileInside(path.dirname(manifestPath),record.file)),zipBytes=archivePath&&attempt('ZIP read',()=>fs.readFileSync(archivePath));
   let archive=null;
@@ -235,7 +248,8 @@ function auditRelease({unpackedDir,manifestPath=path.join(ROOT,'dist/release-man
    expectedBytes+=entry.bytes;const body=bodies.get(name),zipEntry=archive?.entries.get(name),expectedHash=entry.sha256.toLowerCase();
    check(!!body,'missing unpacked file: '+name);if(body){check(body.length===entry.bytes,'unpacked byte size differs: '+name);check(sha(body)===expectedHash,'unpacked SHA-256 differs: '+name);}
    if(archive){check(!!zipEntry,'missing ZIP file: '+name);if(zipEntry){check(zipEntry.bytes===entry.bytes,'ZIP entry byte size differs: '+name);check(zipEntry.sha256===expectedHash,'ZIP entry SHA-256 differs: '+name);}}
-   const sourcePath=attempt('source path '+name,()=>source?.get(name)||fileInside(sourceRoot,name)),sourceBody=sourcePath&&attempt('source read '+name,()=>fs.readFileSync(sourcePath));
+   const sourcePath=attempt('source path '+name,()=>source?.get(name)||fileInside(sourceRoot,firefox&&name===firefoxBuild.EVENT_PAGE?'scripts/firefox/'+name:name)),
+    sourceBody=sourcePath&&attempt('source read '+name,()=>expected(name,fs.readFileSync(sourcePath)));
    if(sourceBody){summary.counts.sourceBytes+=sourceBody.length;check(sourceBody.length===entry.bytes,'source byte size differs: '+name);check(sha(sourceBody)===expectedHash,'source SHA-256 differs: '+name);
     if(body&&sourceBody.equals(body)&&sha(body)===expectedHash&&zipEntry?.sha256===expectedHash)trusted.add(name);}
   }
@@ -246,7 +260,8 @@ function auditRelease({unpackedDir,manifestPath=path.join(ROOT,'dist/release-man
    const authored=!!source?.has(name)&&!name.startsWith('vendor/');let text='';
    if(TEXT.test(name)||!path.posix.extname(name)&&!body.includes(0)){
     const decoded=attempt('UTF-8 '+name,()=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(body));if(decoded!==null){text=decoded;texts.set(name,text);summary.counts.textFiles++;}
-    if(authored&&decoded!==null){let line=0;for(const value of text.split('\n')){line++;const bytes=Buffer.byteLength(value.endsWith('\r')?value.slice(0,-1):value);if(bytes>summary.maximumAuthoredLine.bytes)Object.assign(summary.maximumAuthoredLine,{bytes,path:name,line});check(bytes<=LIMIT,'authored line exceeds '+LIMIT+' bytes: '+name+':'+line+' ('+bytes+')');}}
+    // (a Firefox line is measured without its frames' drawings: the nine pieces of a frame are one picture, made by the build)
+    if(authored&&decoded!==null){let line=0;for(const raw of text.split('\n')){line++;const value=firefox?raw.replace(/url\(\\?"data:image\/svg\+xml,%3Csvg xmlns=%27http:\/\/www\.w3\.org\/2000\/svg%27%3E%3Cimage [^"]*"\)/g,'url()'):raw,bytes=Buffer.byteLength(value.endsWith('\r')?value.slice(0,-1):value);if(bytes>summary.maximumAuthoredLine.bytes)Object.assign(summary.maximumAuthoredLine,{bytes,path:name,line});check(bytes<=LIMIT,'authored line exceeds '+LIMIT+' bytes: '+name+':'+line+' ('+bytes+')');}}
    }
    summary.forbiddenMatches.push(...scanTokens(name,text,authored));
    // Store readability: no code-from-text patterns, invisible characters, stray base64 or dense code lines.
@@ -264,7 +279,15 @@ function auditRelease({unpackedDir,manifestPath=path.join(ROOT,'dist/release-man
   });
   const manifest=texts.has('manifest.json')&&attempt('extension manifest',()=>JSON.parse(texts.get('manifest.json')));
   check(!!manifest,'extension manifest is missing or invalid');
-  if(manifest){check(manifest.manifest_version===3,'extension manifest is not Manifest V3');check(manifest.version===release.version,'extension version differs from release manifest');attempt('manifest references',()=>{for(const ref of manifestReferences(manifest))requireAsset('manifest.json',ref,'manifest',true);});}
+  if(manifest){check(manifest.manifest_version===3,'extension manifest is not Manifest V3');check(manifest.version===release.version,'extension version differs from release manifest');attempt('manifest references',()=>{for(const ref of manifestReferences(manifest))requireAsset('manifest.json',ref,'manifest',true);});
+   if(firefox){
+    const gecko=manifest.browser_specific_settings?.gecko;
+    check(/^[a-zA-Z0-9-._]*@[a-zA-Z0-9-._]+$/.test(gecko?.id||''),'the Firefox manifest has no add-on id');check(parseInt(gecko?.strict_min_version,10)>=128,'the Firefox manifest has no least version');
+    check(Array.isArray(gecko?.data_collection_permissions?.required)&&gecko.data_collection_permissions.required.length>0,'the Firefox manifest does not say what data it collects');
+    check(!manifest.background?.service_worker&&manifest.background?.scripts?.[0]===firefoxBuild.EVENT_PAGE,'the Firefox background is not its event page');
+    check(!manifest.permissions.includes('offscreen')&&!manifest.minimum_chrome_version,'the Firefox manifest keeps what only Chrome knows');
+    for(const [name,text]of texts)if(/\.(?:css|m?js|html)$/.test(name)&&!name.startsWith('vendor/'))check(!/mask-?box-?image|mask-border/i.test(text.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'')),'a pen frame is left as Chrome draws it: '+name);
+   }else check(!manifest.browser_specific_settings,'the Chrome manifest holds Firefox settings');}
   for(const [name,text] of texts){
    if(/\.html?$/i.test(name))attempt('HTML references '+name,()=>{
     const {refs,base}=htmlReferences(text);let from=name;
@@ -285,7 +308,7 @@ function auditRelease({unpackedDir,manifestPath=path.join(ROOT,'dist/release-man
    });
    if(refs)for(const ref of refs)requireAsset('features.js',ref,'feature');
    const lock=attempt('AI help lock',()=>{
-    const context=vm.createContext(Object.create(null),{codeGeneration:{strings:false,wasm:false}}),code='var module={exports:{}};\n'+texts.get('features.js')+'\n('+lockAudit.toString()+')(module.exports);';
+    const context=vm.createContext(Object.create(null),{codeGeneration:{strings:false,wasm:false}}),code='var module={exports:{}};\n'+texts.get('features.js')+'\n('+lockAudit.toString()+')(module.exports,'+!firefox+');';
     return JSON.parse(new vm.Script(code,{filename:'features.js'}).runInContext(context,{timeout:2000}));
    });
    if(lock){summary.aiLock={catalogue:lock.length===0,rendered:null};for(const problem of lock)errors.push('AI help lock: '+problem);}
@@ -310,7 +333,7 @@ function auditRelease({unpackedDir,manifestPath=path.join(ROOT,'dist/release-man
    }
   }
  }
- summary.ok=errors.length===0;const version=summary.version||'4.2.0',destination=path.resolve(outputPath||path.join(path.dirname(manifestPath),'audit-'+version+'.json'));
+ summary.ok=errors.length===0;const version=summary.version||'4.5.0',destination=path.resolve(outputPath||path.join(path.dirname(manifestPath),'audit-'+version+(summary.browser==='firefox'?'-firefox':'')+'.json'));
  const same=(a,b)=>process.platform==='win32'?a.toLowerCase()===b.toLowerCase():a===b,outputRelative=path.relative(unpackedDir,destination);
  ensure(!same(destination,manifestPath),'summary output must not overwrite the release manifest');
  if(summary.inputs.archive)ensure(!same(destination,summary.inputs.archive),'summary output must not overwrite the archive');

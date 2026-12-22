@@ -1,0 +1,42 @@
+/* Multitask (the desk): the tab page's room while the desk is up (spec §3.1). A document stylesheet: desk-shell.js
+   links it itself (it is in the manifest's web-accessible resources); the desk's own looks are a string in desk-shell.js,
+   inside the desk's shadow root. Every rule is scoped html.chd-desk:not(.chd-desk-measure): desk-shell.js sets
+   chd-desk-measure for the moment it reads Canvas's own lead, so the room never feeds on itself.
+   The room: --desk-l/r/t/b are the tab cell's insets from the window edges (the tag row is in --desk-t). The page keeps
+   scrolling as the document; the desk's opaque strip, tags and neighbours lie over what is outside the cell. */
+html.chd-desk:not(.chd-desk-measure){scrollbar-width:none}
+html.chd-desk:not(.chd-desk-measure)::-webkit-scrollbar{width:0;height:0}
+/* (not while Make it yours is up, html.ch-studio: the page is laid out on its canvas as without Split, below) */
+html.chd-desk:not(.chd-desk-measure):not(.ch-studio,.ch-panel) #wrapper{margin-left:var(--desk-l)!important;margin-right:var(--desk-r)!important;margin-top:var(--desk-t)!important}
+html.chd-desk:not(.chd-desk-measure):not(.ch-studio,.ch-panel) body{padding-bottom:var(--desk-b)!important}
+/* the tab's own side is a side like the others: Canvas's crumbs row, which no framed side
+   shows (pane.css), is not shown in it either while Split is up; the strap's name tag and Back stand for it */
+html.chd-desk:not(.chd-desk-measure):not(.ch-studio,.ch-panel) .ic-app-nav-toggle-and-crumbs{display:none!important}
+/* a Canvas cell narrower than 640 px: the page's content runs at --desk-zoom (never below .8). Kept while the
+   desk measures (#wrapper's own margin and #header, outside #wrapper, are all it reads), so setting chd-desk-measure
+   no longer restyles every element in the page */
+html.chd-desk.chd-desk-zoom:not(.ch-studio,.ch-panel) #wrapper>*{zoom:var(--desk-zoom)}
+/* Canvas Harness's own fixed layers (the course dock, the update slip): each keeps its window corner, moved to the cell's corner.
+   data-desk-x: l or r (or w, as wide as the window), then t or b; desk-shell.js reads it from where the layer is drawn. */
+html.chd-desk:not(.chd-desk-measure) .chd-desk-in-cell{translate:var(--desk-dx,0px) var(--desk-dy,0px)!important}
+html.chd-desk:not(.chd-desk-measure) .chd-desk-in-cell[data-desk-x~="l"]{--desk-dx:var(--desk-l)}
+html.chd-desk:not(.chd-desk-measure) .chd-desk-in-cell[data-desk-x~="r"]{--desk-dx:calc(0px - var(--desk-r))}
+html.chd-desk:not(.chd-desk-measure) .chd-desk-in-cell[data-desk-x~="t"]{--desk-dy:var(--desk-t)}
+html.chd-desk:not(.chd-desk-measure) .chd-desk-in-cell[data-desk-x~="b"]{--desk-dy:calc(0px - var(--desk-b))}
+html.chd-desk:not(.chd-desk-measure) .chd-desk-in-cell[data-desk-x~="w"]{left:var(--desk-l)!important;right:var(--desk-r)!important;width:auto!important}
+/* the tab pane covered (folded, behind Wide): its layers are not shown over the other panes */
+html.chd-desk.chd-desk-covered:not(.chd-desk-measure) .chd-desk-in-cell{visibility:hidden!important}
+/* (html.ch-panel: a window too small for the studio has Make it yours as a panel beside the page, dashboard.js: the
+   same holds while that is open) */
+/* Make it yours (the studio, studio-desk.js; html.ch-studio while it is up) covers the whole window above Split: the
+   desk's strip, tags and other sides are not drawn over it, and stand again as they were once it is closed */
+html.chd-desk:is(.ch-studio,.ch-panel)>#chd-desk{visibility:hidden!important}
+/* ...and lays the page out on its canvas as without Split: the page's room rules above wait (Canvas's own margins and
+   its menu's stand, whichever way the menu is laid out), and the insets read 0 for what else reads them (the layers kept
+   in the cell, Home's floating cards), over desk-shell.js's inline values; desk-shell.js keeps its own, so the cell's
+   room is back as it was the moment the studio closes */
+html.chd-desk:is(.ch-studio,.ch-panel){--desk-l:0px!important;--desk-r:0px!important;--desk-t:0px!important;--desk-b:0px!important;--desk-zoom:1!important}
+/* Canvas's menu as a drawer (canvas-nav.js): while it is out, the page in a cell at the window's left edge eases aside
+   by its width, as the page does without Split (a cell further right is clear of it already). With a scene the page
+   stays and Home's own rows make room instead (canvas-nav.css, scene-themes.css) */
+html.chd-desk.chn-nav[data-chn-layout=drawer]:not([data-chn-scene]):not(.chd-desk-measure):not(.ch-studio,.ch-panel) #wrapper{margin-left:max(var(--desk-l),var(--chn-push,0px))!important}

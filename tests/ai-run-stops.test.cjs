@@ -1,5 +1,5 @@
 'use strict';
-// A run in the Help band (owner, 2026-10-30): Canvas moved a worksheet's updated_at 19 seconds after the request went to
+// A run in the Help band: Canvas moved a worksheet's updated_at 19 seconds after the request went to
 // the AI, the run stopped, and the frozen track still said "Reading ..." beside the message, which looked like lag.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const Canvas=require('../extension/ai-canvas.js');

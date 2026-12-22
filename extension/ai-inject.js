@@ -17,7 +17,7 @@
       chatgpt: {origin: 'https://chatgpt.com', selectors: ['#prompt-textarea', 'textarea[data-testid="prompt-textarea"]', '[contenteditable="true"][data-testid="prompt-textarea"]', '[data-composer-body] [data-composer-markdown][role="textbox"][contenteditable="true"]']},
       claude: {origin: 'https://claude.ai', selectors: ['.ProseMirror[contenteditable="true"][data-placeholder="Reply to Claude"]', '.ProseMirror[contenteditable="true"][data-placeholder="Reply to Claude..."]', '.ProseMirror[contenteditable="true"][data-placeholder="Reply to Claude…"]', '.ProseMirror[contenteditable="true"][data-placeholder="How can I help you today?"]', '.ProseMirror[contenteditable="true"][data-placeholder="What can I help you with?"]', '[contenteditable="true"][data-testid="chat-input"]', '[contenteditable="true"][aria-label="Write your prompt to Claude"]', 'textarea[placeholder="Message Claude"]']},
       // box: the most characters the site's chat box keeps (Gemini's: the first 32,000, the rest dropped without a
-      // word; measured on the real page 2026-11-18). Kept equal to ai-providers.js; a test holds the two together.
+      // word; measured on the real page). Kept equal to ai-providers.js; a test holds the two together.
       gemini: {origin: 'https://gemini.google.com', selectors: ['rich-textarea .ql-editor[contenteditable="true"]'], box: 32000},
       grok: {origin: 'https://grok.com', selectors: ['textarea[aria-label="Ask Grok"]', 'textarea[placeholder="Ask anything"]', 'textarea[placeholder="What do you want to know?"]', '[contenteditable="true"][data-testid="grok-composer"]']},
       deepseek: {origin: 'https://chat.deepseek.com', selectors: ['textarea#chat-input', 'textarea[placeholder="Message DeepSeek"]']},

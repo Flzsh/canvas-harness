@@ -40,6 +40,18 @@
 
 <p align="center"><sub>Every demo is Canvas with Canvas Harness switched on, using made-up courses and assignments.</sub></p>
 
+## New in 4.5
+
+- **Split** on Home's bar opens a second Canvas Harness beside the page, and a third beside that. Each side is a whole one, with its own bar, tabs and courses, so you can plan on one side and read on the other. A side can also hold a Canvas page, an assignment or a PDF, and the strap between them moves.
+- **Your plan in your calendar**: **Export calendar** now writes your planned days and sessions with the deadlines, and **Calendar feed** beside it copies the calendar link Canvas already gives you and opens Google's or Outlook's page for adding it.
+- **Canvas's pages in the dark**: pick **Dark** and assignments, discussions, announcements, content pages and the syllabus turn dark too. Quizzes, editors and pages that run another tool stay as Canvas draws them.
+- **The PDF reader has Place**: right, left, bottom or a floating window.
+- **Due**, beside Focus room on the top bar, lists the work that is late and what is due next.
+- **A top bar that fits itself**, and courses that scroll in a row of their own when they do not all fit.
+- **A new first run**: one question (your school's Canvas address), then your own Canvas page with eight looks to try.
+- **Make it yours in a drawn studio**: every setting is a thing on the bench in front of your page, and the page changes as you press it.
+- With **Show grades** on, each course's grade stands on the course bar.
+
 ## New in 4.2
 
 - **A new Planner**: the day as a tick list, the week or the month beside it, a day button on every assignment, and "Add a task" from any tab.

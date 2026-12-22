@@ -1,4 +1,4 @@
-/*! Canvas Harness: Multitask on an assignment's own pages (roadmap item 8, 4.2): another assignment open beside this one
+/*! Canvas Harness: Multitask on an assignment's own pages (4.2): another assignment open beside this one
    for reading, and the small tools that help while working (the Home focus timer and the Home notes). */
 // What it is, and what it may never do:
 // - Two drawn chips in Canvas's breadcrumb row, before the page switch ("Canvas Harness on this page"): Open beside and Tools. In the
@@ -68,7 +68,7 @@
  function hostCSS(g){
   const s=g.size+'px';
   if(g.mode==='stack')return `position:relative;z-index:0;display:block;margin:0 0 0 ${g.lead}px;height:${s}`;
-  return 'position:fixed;z-index:0;margin:0;'+(g.edge==='right'?`top:0;right:0;bottom:${g.clear}px;width:${s}`:`top:0;left:${g.lead}px;bottom:${g.clear}px;width:${s}`);
+  return 'position:fixed;z-index:0;margin:0;'+(g.edge==='right'?`top:0;right:${g.right?g.right+'px':0};bottom:${g.clear}px;width:${s}`:`top:0;left:${g.lead}px;bottom:${g.clear}px;width:${s}`);
  }
  // The room the column takes from Canvas's page, on top of the page's own padding (base, CSS lengths). Stacked, the
  // block takes its own room in the flow: nothing to add.
@@ -166,7 +166,7 @@
  // The reading view of the assignment beside: the dashboard reader's parts (its sanitizer, its sections), no form at all.
  function readingHTML(item,{E,rich,icon,when,status='',course=''}){
   const types=(item.submissionTypes||[]).map(type=>TYPES[type]).filter(Boolean),points=(item.rubric||[]).reduce((sum,row)=>sum+(Number(row?.points)||0),0);
-  const html=rich(item.description||''),dropped=/<(?:img|iframe|video|audio|object|embed)\b/i.test(item.description||'');
+  const html=rich(item.description||''),dropped=/<(?:iframe|video|audio|object|embed)\b/i.test(item.description||'');
   const links=[],seen=new Set();
   for(const m of html.matchAll(/<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)){if(seen.has(m[1])||links.length>=12)continue;seen.add(m[1]);links.push([m[1],m[2].replace(/<[^>]*>/g,'').trim()]);}
   const facts=[item.dueAt?`<span data-tone="due">Due ${E(when(item.dueAt))}</span>`:'<span>No due date</span>',Number.isFinite(item.points)?`<span>${E(item.points)} points</span>`:'',types.length?`<span>Submitting ${E(types.join(', '))}</span>`:'',
@@ -177,7 +177,7 @@
   return `<article class="read" aria-labelledby="mt-title"><p class="course">${E(course)}</p><h2 id="mt-title" tabindex="-1">${E(item.name)}</h2><p class="facts">${facts}</p>
 <div class="acts-row"><a class="btn" href="${E(item.url)}" target="_blank" rel="noopener noreferrer">${icon('external')}<span>Open in Canvas</span></a><button type="button" class="btn" data-mt="pick">${icon('search')}<span>Pick another</span></button></div>
 ${links.length?`<section class="links"><h3>Linked materials <b>${links.length}</b></h3>${links.map(([url,label])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${icon('folder')}<span>${label||url}</span></a>`).join('')}</section>`:''}
-<section class="text" aria-label="Instructions"><h3>Instructions</h3><div class="rich">${html.trim()||'<p>No instructions were included.</p>'}</div>${dropped?'<p class="quiet">Pictures and media show in Canvas.</p>':''}</section>
+<section class="text" aria-label="Instructions"><h3>Instructions</h3><div class="rich">${html.trim()||'<p>No instructions were included.</p>'}</div>${dropped?'<p class="quiet">Media shows in Canvas.</p>':''}</section>
 ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>Grading rubric</span><small> · ${item.rubric.length} criteri${item.rubric.length===1?'on':'a'}${points?` · ${E(points)} points`:''}</small></summary>${item.rubric.map(row=>`<div><strong>${E(row?.description||'')}</strong><span>${E(row?.points??'—')} pts</span>${row?.long_description?`<p>${E(row.long_description)}</p>`:''}</div>`).join('')}</details>`:''}</article>`;
  }
  const pure={
@@ -203,6 +203,7 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
    readingHTML
  };
  if(typeof module==='object'&&module.exports){module.exports=pure;return;}
+ root.ReserveMultitaskPure=pure;
 
  // ---- on the page ----
  // (an assignment's own pages, as site.js vanillaPage says; checked here without the page-start models, which are looked
@@ -210,7 +211,7 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
  const doc=root.document,handIn=()=>{
    try{return root.ReserveSite?.supported?.(root.location.href)===true&&/^\/courses\/\d+\/assignments\/\d+(?:\/|$)/.test(decodeURIComponent(root.location.pathname));}catch{return false;}
  };
- if(root.top!==root||!doc||root.ReserveMultitask||!handIn())return;
+ if(root.top!==(root.window||root)||!doc||root.ReserveMultitask||!handIn())return;
  const site={
    pageKey:value=>root.ReserveSite?.pageKey?.(value)||'',
    origin:()=>root.ReserveSite?.origin?.()||'https://school.instructure.com',
@@ -263,13 +264,13 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
   +'.links{display:grid;gap:6px}.links a{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #E3D9C6;border-radius:9px;background:#FFFDF8;color:#141413;text-decoration:none}.links a:hover{border-color:#141413}'
   +'.rich{font:15px/1.75 '+READ+';color:#1F1E1B;overflow-wrap:anywhere}.rich>:first-child{margin-top:0}.rich p{margin:0 0 .85em}.rich ul,.rich ol{margin:.25em 0 1em;padding-left:1.35em}.rich li{margin:.3em 0}'
   +'.rich a{color:#A9522F;text-decoration:underline;text-underline-offset:3px}.rich h1,.rich h2,.rich h3,.rich h4{margin:1.3em 0 .5em;font:600 1.05em/1.3 '+READ+'}.rich table{border-collapse:collapse;max-width:100%;display:block;overflow:auto}.rich td,.rich th{border:1px solid #E3D9C6;padding:4px 8px}'
-  +'.rich blockquote{margin:1em 0;padding:.6em 1em;border-left:3px solid #D4A27F;background:#F3F1EA}.rich code,.rich pre{font-family:ui-monospace,Consolas,monospace;font-size:.9em}.rich pre{white-space:pre-wrap}.quiet{color:#5E5D59;font-size:12.5px}'
+  +'.rich blockquote{margin:1em 0;padding:.6em 1em;border-left:3px solid #D4A27F;background:#F3F1EA}.rich code,.rich pre{font-family:ui-monospace,Consolas,monospace;font-size:.9em}.rich pre{white-space:pre-wrap}.rich img{max-width:100%;height:auto;border-radius:8px}.quiet{color:#5E5D59;font-size:12.5px}'
   +'.rubric{margin-top:18px;border:1px solid #E3D9C6;border-radius:10px;background:#FFFDF8}.rubric summary{display:flex;align-items:center;gap:6px;padding:9px 12px;cursor:pointer;font:600 14px/1.3 '+READ+';list-style:none}.rubric summary::-webkit-details-marker{display:none}.rubric summary .ic{transition:transform 160ms}.rubric[open] summary .ic{transform:rotate(90deg)}.rubric small{color:#5E5D59;font:500 12px '+UI+'}'
   +'.rubric div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 12px;border-top:1px solid #E3D9C6}.rubric div span{color:#5E5D59;font-size:12.5px}.rubric div p{grid-column:1/-1;margin:0;color:#3D3C38;font-size:13px}'
   +'.find label{display:flex;align-items:center;gap:8px;padding:7px 11px;border:1.3px solid #141413;border-radius:10px 8px 11px 7px/8px 11px 7px 10px;background:#FFFDF8}.find input{flex:1;min-width:0;border:0;background:none;font:15px/1.3 '+UI+';color:#141413;outline:none}.find label:focus-within{outline:3px solid #C96442;outline-offset:2px}'
   +'.find h3{margin:16px 0 6px;color:#5E5D59;font:600 12px/1.3 '+UI+';letter-spacing:.04em;text-transform:uppercase}.rows{display:grid;gap:5px}'
   +'.row{display:grid;gap:1px;width:100%;padding:8px 11px;border:1px solid #E3D9C6;border-radius:9px;background:#FFFDF8;color:#141413;text-align:left;cursor:pointer;transition:border-color 120ms,transform 120ms}.row:hover,.row:focus-visible{border-color:#141413;transform:translateX(2px);outline:none}'
-  +'.row strong{font:600 14px/1.3 '+READ+'}.row small{color:#5E5D59;font-size:12px}.state{margin:24px 4px;color:#5E5D59}.skel{height:12px;margin:10px 0;border-radius:6px;background:linear-gradient(90deg,#F0EEE6,#F7F4EC,#F0EEE6);background-size:200% 100%;animation:mt-sk 1.2s linear infinite}@keyframes mt-sk{to{background-position:-200% 0}}'
+  +'.row strong{font:600 14px/1.3 '+READ+'}.row small{color:#5E5D59;font:12px/1.35 '+UI+'}.state{margin:24px 4px;color:#5E5D59}.skel{height:12px;margin:10px 0;border-radius:6px;background:linear-gradient(90deg,#F0EEE6,#F7F4EC,#F0EEE6);background-size:200% 100%;animation:mt-sk 1.2s linear infinite}@keyframes mt-sk{to{background-position:-200% 0}}'
   +'.tools{display:grid;gap:22px}.tool h3{display:flex;align-items:center;gap:7px;margin:0 0 10px;font:600 15px/1.3 '+READ+'}.tool h3 svg{width:20px;height:20px;flex:none}'
   +'.dial{position:relative;width:132px;height:132px;margin:2px auto 10px}.dial svg{width:100%;height:100%}.dial path{fill:none;stroke-linecap:round}.dial .track{stroke:#E3D9C6;stroke-width:7}.dial .arc{stroke:'+ACCENT+';stroke-width:7;stroke-dasharray:1;stroke-dashoffset:var(--mt-left,1);transition:stroke-dashoffset 900ms linear}'
   +'.dial output{position:absolute;inset:0;display:grid;place-items:center;font:600 26px/1 '+READ+';font-variant-numeric:tabular-nums}.phase{display:block;text-align:center;color:#5E5D59;font-size:12px}.phase[hidden]{display:none}'
@@ -365,11 +366,21 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
     const m=parseFloat(root.getComputedStyle(wrapper).marginLeft);
     if(Number.isFinite(m)&&m>=0&&m<=400){lead=Math.round(m);found=true;}
   }
-  return {vw,vh,lead,found};
+  // Beside the PDF reader (pdf-host.js) the column keeps to the room the reader leaves: its right edge and its foot
+  // (with the reader on the left, Canvas's page already starts after it: the lead above)
+  const panel=doc.getElementById?.('reserve-pdf-host'),room=panel&&!panel.hidden&&!panel.classList?.contains('is-full')?String(panel.dataset?.room||'').split(',').map(Number):null;
+  if(room&&room.length===4&&room.every(Number.isFinite)){
+    const right=Math.max(0,Math.round(vw-room[2])),below=Math.max(0,Math.round(vh-room[3]));
+    if(panel.dataset.place==='left'||panel.dataset.place==='float'&&panel.dataset.side==='right')lead=Math.max(lead,Math.round(room[0]));
+    return {vw:vw-right,vh,lead,found,right,below};
+  }
+  return {vw,vh,lead,found,right:0,below:0};
  }
  function reserve(L){
-  const {vw,vh,lead,found}=measure(L),g=L.geometry=layout({vw,vh,lead,ratio:L.state.r,swap:L.state.s===1,clear:L.clear||0,cap:L.cap||0,stack:!!L.stack});
-  if(found)L.state.l=lead;
+  const {vw,vh,lead,found,right,below}=measure(L),
+    g=L.geometry=layout({vw,vh,lead,ratio:L.state.r,swap:L.state.s===1,clear:Math.max(L.clear||0,below||0),cap:L.cap||0,stack:!!L.stack});
+  g.right=right||0;
+  if(found&&!right&&!below)L.state.l=lead;
   if(!L.base&&doc.body&&root.getComputedStyle){
     if(L.sheet)L.sheet.disabled=true;
     const cs=root.getComputedStyle(doc.body);
@@ -432,6 +443,8 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
     L.scrollTimer=timer(L,()=>{if(L.state){L.state.y=Math.round(body.scrollTop);save(L);}},400);
   },{passive:true});
   L.listen(root,'resize',()=>{if(!L.resizeFrame)L.resizeFrame=frame(L,()=>{L.resizeFrame=0;L.clear=0;L.tried=false;L.cap=0;L.stack=false;reserve(L);guard(L);});});
+  // the PDF reader opened, closed, moved or resized (pdf-host.js): the column keeps to the room it leaves
+  L.listen(root,'reserve-pdf-room',()=>{if(!L.resizeFrame)L.resizeFrame=frame(L,()=>{L.resizeFrame=0;L.tried=false;L.cap=0;L.stack=false;reserve(L);guard(L);});});
   // (a sticky bar of Canvas's can move under the column as the page scrolls: looked at, at most five times a second)
   L.listen(root,'scroll',()=>{if(!L.scrollWait)L.scrollWait=timer(L,()=>{L.scrollWait=0;guard(L);},200);},{passive:true,capture:true});
   L.listen(root,'pagehide',()=>flushNotes(L,true));
@@ -462,6 +475,7 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
   if(focused)L.chipRoot?.querySelector('.chip')?.focus?.();
  }
  function openColumn(L,tab){
+  if(root.ReserveMultitaskDesk?.besideOpen?.(tab))return;
   if(!L.state)L.state=cleanState({t:tab});else L.state.t=tab;
   if(tab==='beside'&&!L.state.b){L.finding=true;L.focusFind=true;}
   save(L);
@@ -744,6 +758,14 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
   })
    .catch(error=>{if(!L.dead&&error?.message!=='closed')failed(L,body,error?.code==='auth'?'Sign in to Canvas again, then try again.':'Canvas did not answer. Try again.');});
  }
+ // (the note field takes the saved text even while it is the active field: in a window behind it stays active, and old text
+ // in it would be saved over newer; the caret stays where it was)
+ function followNote(field,value,on){
+  if(field.value===value)return;
+  const from=field.selectionStart,to=field.selectionEnd;
+  field.value=value;
+  if(on)field.setSelectionRange?.(from,to);
+ }
  function syncTools(L){
   const r=L.shadow,store=L.store,Core=root.ReserveCore;if(!r||!store||!Core?.focusState)return;
   const data=store.get(),f=Core.focusState(data.focus,Date.now());
@@ -756,7 +778,7 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
   const reset=r.querySelector('[data-mt="timer-reset"]');if(reset)reset.disabled=!(f.active||f.left!==f.total);
   for(const el of r.querySelectorAll('[data-mt="timer-minutes"]')){el.setAttribute('aria-pressed',String(f.minutes===Number(el.dataset.minutes)));el.disabled=f.running;}
   const notes=r.querySelector('[data-mt="notes"]');
-  if(notes&&L.draft===undefined&&r.activeElement!==notes){const value=data.toolbox?.scratchpad??'';if(notes.value!==value)notes.value=value;}
+  if(notes&&L.draft===undefined)followNote(notes,data.toolbox?.scratchpad??'',r.activeElement===notes);
   const status=r.querySelector('[data-mt-notes-status]');if(status&&L.draft===undefined)status.textContent=(data.toolbox?.scratchpad?'Saved on this device.':'');
   if(f.running&&!L.tick){L.tick=timer(L,()=>{const g=Core.focusState(L.store?.get().focus,Date.now());if(g.running&&g.left<=0)settle(L);syncTools(L);},1000,true);}
   else if(!f.running&&L.tick){clearInterval(L.tick);L.timers.delete(L.tick);L.tick=0;}

@@ -183,7 +183,10 @@
  // the Modules page, or a course home that shows the modules
  const route=()=>/^\/courses\/[^/]+(?:\/modules)?\/?$/.test(root.location?.pathname||'');
  const allowed=()=>
-   root.top===root&&root.ReserveSite?.supported(root.location?.href)&&!root.ReserveSite.vanillaPage(root.location)&&root.ReserveFeatures?.enabled('course-nav')!==false;
+   root.top===(root.window||root)&&
+     root.ReserveSite?.supported(root.location?.href)&&
+     !root.ReserveSite.vanillaPage(root.location)&&
+     root.ReserveFeatures?.enabled('course-nav')!==false;
  const eligible=()=>allowed()&&route();
  if(!eligible()){
   const match=/^\/courses\/(\d+)\/(?:pages\/[^/]+|files\/\d+)\/?$/.exec(root.location?.pathname||''),
@@ -348,7 +351,11 @@
      !state.marks[itemId]&&
      !statusOf(item,state.subs)?.done&&
      root.location.assign){
-    event.preventDefault();action(tracker.opened(itemId).catch(()=>{}).then(()=>{if(root.location.href===previous)root.location.assign(href);}));
+    // (with Multitask's desk up, the desk may take the link into a pane: desk-shell.js ReserveDeskRoute)
+    event.preventDefault();
+    action(tracker.opened(itemId).catch(()=>{}).then(()=>{
+      if(root.location.href===previous&&root.ReserveDeskRoute?.(href,{from:'script'})!==true)root.location.assign(href);
+    }));
    }else action(tracker.opened(itemId));
   };
   list.addEventListener('click',event=>{

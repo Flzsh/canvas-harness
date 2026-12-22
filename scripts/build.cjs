@@ -12,4 +12,7 @@ extensionEntries.push(['AI.md',fs.readFileSync(path.join(root,'AI.md'))]);
 for(const name of ['LICENSE','PRIVACY.md'])if(!extensionEntries.some(([entry])=>entry===name))extensionEntries.push([name,fs.readFileSync(path.join(root,name))]);
 const result={version:manifest.version,builtAt:new Date().toISOString(),packages:[zip(`Canvas-Harness-${manifest.version}.zip`,extensionEntries)]};
 fs.writeFileSync(path.join(output,'release-manifest.json'),JSON.stringify(result,null,2));
-for(const p of result.packages)console.log(`${p.file}: ${p.bytes} bytes · SHA-256 ${p.sha256}`);
+// The Firefox package: the same files, with what Firefox needs otherwise (scripts/firefox-build.cjs).
+const firefox={version:manifest.version,builtAt:result.builtAt,packages:[zip(`Canvas-Harness-${manifest.version}-firefox.zip`,require('./firefox-build.cjs').entries(extensionEntries))]};
+fs.writeFileSync(path.join(output,'release-manifest-firefox.json'),JSON.stringify(firefox,null,2));
+for(const p of [...result.packages,...firefox.packages])console.log(`${p.file}: ${p.bytes} bytes · SHA-256 ${p.sha256}`);

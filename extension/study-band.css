@@ -1,6 +1,6 @@
 .ch-prepare-status { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; font-size: 0.875rem; }
 .ch-prepare-status[hidden], .ch-prepare-action[hidden] { display: none; }
-/* Geometry and accessible structure only; visual treatment belongs to Claude. */
+/* The help band's layout and accessible structure; its colours come from the page's own variables (--rd-ink, --rd-surface and the rest). */
 .ch-help-band{--ch-band-height:330px;--ch-band-toolbar-height:36px;--ch-band-nav-height:24px;--ch-band-padding:12px;--ch-band-gap:12px;--ch-band-card-padding:12px;--ch-band-font-size:14px;--ch-band-line-height:20px;display:block;width:100%;min-width:0;flex:none;color:var(--ink);font-size:var(--ch-band-font-size);line-height:var(--ch-band-line-height)}
 .ch-help-band *{box-sizing:border-box}
 .ch-band-panel{height:var(--ch-band-height);padding:var(--ch-band-padding);display:grid;grid-template-rows:var(--ch-band-toolbar-height) minmax(0,1fr) var(--ch-band-nav-height);gap:var(--ch-band-gap);overflow:hidden}
@@ -376,7 +376,7 @@
 .ch-study-viewer .ch-band-card[data-open="true"]{max-height:none;overflow:visible}
 .ch-study-viewer .ch-band-card[data-open="true"] .ch-band-scroll{overflow:visible;flex:none}
 
-/* Questions asked on a card sit at its top, folded like its rows (owner, 2026-10-26: ask about the card). */
+/* Questions asked on a card sit at its top, folded like its rows (questions about the card). */
 .ch-band-answers{margin:0 0 8px;padding:4px 10px 6px;border-radius:9px;background:color-mix(in srgb,var(--rd-accent,#A9522F) 6%,var(--rd-surface,#FFFDF8));animation:ch-unfold .32s cubic-bezier(.2,.8,.2,1) both}
 .ch-band-answers .ch-study-meta{margin:2px 0 2px}
 .ch-band-answer{border-bottom:1px dashed var(--rd-line,#E2DED3)}.ch-band-answer:last-child{border-bottom:0}
@@ -385,7 +385,7 @@
 .ch-band-answer>.ch-study-row-body[data-opening]{animation:ch-unfold .28s cubic-bezier(.2,.8,.2,1) both}
 @media (prefers-reduced-motion:reduce){.ch-band-answers,.ch-band-answer>.ch-study-row-body{animation:none}}
 
-/* ---- Card actions (owner, 2026-10-26): each control is its drawing and its name; drawers unfold inside the card ---- */
+/* ---- Card actions: each control is its drawing and its name; drawers unfold inside the card ---- */
 .ch-help-band .ch-band-ico{width:20px;height:20px;flex:none;overflow:visible;transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
 .ch-help-band .ch-band-ico .ink, .ch-help-band .ch-band-ico .dot{stroke:var(--rd-ink,#141413)}
 .ch-help-band .ch-band-ico .faint{opacity:.45}
@@ -462,7 +462,7 @@
 /* The bar without the old Ask box: Help, then its actions, then the page controls on the right. */
 .ch-help-band .ch-band-toolbar:has(.ch-band-bar-act) .ch-band-title{margin-inline-end:4px;flex:none}
 
-/* Layout B (owner, 2026-10-26): the card's actions sit in its title line and wrap under the title on a narrow card. */
+/* Layout B: the card's actions sit in its title line and wrap under the title on a narrow card. */
 .ch-help-band .ch-band-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 4px}
 .ch-help-band .ch-band-head>.ch-band-when{position:static;inset:auto;flex:none}
 .ch-help-band .ch-band-head>.ch-band-headline{flex:1 1 200px;min-width:0;margin:0;padding:0!important}
@@ -476,7 +476,7 @@
 /* An opened card scrolls up and down only: a 1px-wide row must not add a sideways scrollbar. */
 .ch-help-band .ch-band-card[data-open="true"] .ch-band-scroll{overflow-x:hidden;overflow-y:auto}
 
-/* One title line and one outline (owner picked A, 2026-10-27): the line under a card's title (its count, minutes and
+/* One title line and one outline: the line under a card's title (its count, minutes and
    what is missing) sits in the title line, between the title and the actions; the count stands by the actions. The Help
    frame is the only outline: a card has no frame of its own, and cards side by side are parted by a dashed rule. */
 .ch-help-band .ch-band-head>.ch-band-headline{flex:1 1 auto;max-width:none;border-bottom:0;text-wrap:balance}
@@ -493,7 +493,7 @@
 .ch-help-band .ch-band-page>:is(.ch-band-card,.ch-band-lap)+.ch-band-card, .ch-help-band .ch-band-page>:is(.ch-band-card,.ch-band-lap)+.ch-band-lap{padding-inline-start:var(--ch-band-gap);border-inline-start:1px dashed color-mix(in srgb,var(--rd-line,#d8cfbf) 95%,transparent)}
 @container (max-width:720px){.ch-help-band .ch-band-head>.ch-band-headline{max-width:none;flex:1 1 0;min-width:9ch}.ch-help-band .ch-band-head>.ch-study-meta{flex:0 1 auto;order:0;padding-inline-start:0;border:0}.ch-help-band .ch-band-head>.ch-study-meta:has(.ch-study-gap-note,.ch-study-total){flex-basis:100%;order:3}}
 
-/* Help on a dark theme (owner, 2026-10-27: "the grayish yellow make the text inside it hard to see"): the paper washes
+/* Help on a dark theme (a greyish yellow made the text inside hard to read): the paper washes
    mixed most of a light colour into the surface, which on a dark surface came out a mid grey-yellow under light text.
    On dark they keep their hue but stay dark, so the theme's light ink reads on them. */
 :is(.rd[data-theme=dark],.ch-help-band[data-ink=light]) .ch-study-thesis::before{background:color-mix(in srgb,#EBDBBC 16%,var(--rd-surface))}
@@ -504,7 +504,7 @@
 :is(:is(.rd[data-theme=dark],.ch-help-band[data-ink=light]) .ch-help-band,.ch-help-band[data-ink=light]) .ch-band-pick[aria-pressed=true] .ch-band-box{background:color-mix(in srgb,#E8B931 24%,var(--rd-surface))}
 :is(.rd[data-theme=dark],.ch-help-band[data-ink=light]) .ch-study-example{background:color-mix(in srgb,#e8b931 8%,var(--rd-surface))}
 
-/* Title line B (owner, 2026-10-27): one paper strip with a drawn border. The title, the note and the actions are parted
+/* Title line B: one paper strip with a drawn border. The title, the note and the actions are parted
    by dotted rules. A card too narrow for one line puts the actions, then the note, under the title. */
 .ch-help-band .ch-band-card{container-type:inline-size}
 .ch-help-band .ch-band-head{flex-wrap:nowrap;align-items:center;gap:0 10px;margin:0 0 8px;padding:3px 4px 3px 8px;border:1.4px solid var(--rd-ink,#141413);border-radius:12px 9px 13px 10px/10px 13px 9px 12px;background:color-mix(in srgb,#E9D3A8 20%,var(--rd-surface,#FFFDF8));box-shadow:3px 3px 0 -.5px color-mix(in srgb,#E6C478 50%,var(--rd-surface,#FFFDF8))}
@@ -517,7 +517,7 @@
 .ch-help-band .ch-band-head .ch-band-act:is(:hover,:focus-visible){border-color:transparent;background:color-mix(in srgb,#F6DE9A 32%,transparent);box-shadow:none;transform:none}
 @container (max-width:720px){.ch-help-band .ch-band-head{flex-wrap:wrap;row-gap:4px}.ch-help-band .ch-band-head>.ch-study-meta, .ch-help-band .ch-band-head>.ch-band-acts{border:0;padding-inline-start:0}.ch-help-band .ch-band-head>.ch-band-acts{flex-basis:100%;justify-content:flex-start;gap:2px 4px}}
 
-/* Daily AI help (owner picked B): the band's one clay button, with a drawn sun whose rays turn on hover and keep turning
+/* Daily AI help: the band's one clay button, with a drawn sun whose rays turn on hover and keep turning
    while help is being made. */
 .rd .ch-help-band .ch-band-daily{height:30px;gap:6px;padding:0 13px 0 7px;border:1.4px solid var(--rd-ink,#141413);border-radius:9px 12px 8px 11px/11px 8px 12px 9px;background:var(--rd-accent,#A9522F);color:#FFF8EC;font-weight:650;box-shadow:2px 2.5px 0 color-mix(in srgb,var(--rd-ink,#141413) 28%,transparent);transition:transform .15s,box-shadow .15s}
 .rd .ch-help-band .ch-band-daily::before{display:none}
@@ -533,9 +533,14 @@
 /* On dark the clay is lighter, so its words and the sun's lines are dark ink (6.6:1 instead of 2.5:1). */
 :is(:is(.rd[data-theme=dark],.ch-help-band[data-ink=light]) .ch-help-band,.ch-help-band[data-ink=light]) .ch-band-daily{color:#1D1A16}
 :is(:is(.rd[data-theme=dark],.ch-help-band[data-ink=light]) .ch-help-band,.ch-help-band[data-ink=light]) .ch-band-daily .ch-band-ico .ink{stroke:#1D1A16}
+/* Under a scene the button stands on the scene's accent, and several scenes have a light one: cream words were lost on it.
+   There the words and the sun take the scene's own page colour (dark on a light accent, light on a dark one), or the
+   ink that a changed accent names. */
+.rd[data-theme-kit] .ch-help-band .ch-band-daily{color:var(--rd-on-accent,var(--rd-surface))}
+.rd[data-theme-kit] .ch-help-band .ch-band-daily .ch-band-ico .ink{stroke:var(--rd-on-accent,var(--rd-surface))}
 
-/* ---- Help card text (owner, 2026-10-28: "extremely text heavy", equations "not in LaTeX form", "a better UI display
-   for clearer sentence, like outlines, notation signals"). study-ui.js presents the AI's markup (MARKUP.md): maths as
+/* ---- Help card text (cards were text heavy, equations were not typeset, and the text needed outlines and
+   notation marks to read clearly). study-ui.js presents the AI's markup (MARKUP.md): maths as
    MathML, steps as an outline (number, drawn mark, lead in the title ink, detail lighter under it), key terms on a
    drawn wash, the answer first and set apart. Motion: one easing with a little anticipation and settle; reduced motion
    and Motion off make every change instant (the band's own rules above). ---- */
@@ -649,8 +654,8 @@
 .ch-study-aid :is(.ch-step,.ch-result) .ch-math-block{text-align:start;margin:3px 0 1px;padding:1px 0 3px}
 .ch-study-aid .ch-result:has(>.ch-result-text>.ch-math-block:only-child) .ch-math-block{display:inline-block;vertical-align:middle;max-width:100%;margin:0}
 /* ---- end Help card text ---- */
-/* ---- Help days and ranking (owner, 2026-10-28: "I should be able to know each day's AI content, the cards are also
-   ranked in importance order"). The day sits beside the title on a paper tag between two drawn arrows; the most
+/* ---- Help days and ranking (each day's AI help can be found again, and the cards are
+   ranked by importance). The day sits beside the title on a paper tag between two drawn arrows; the most
    important card carries a small drawn pennant; ticked cards wait, washed green, in the day's done pile. Motion is the
    band's easing on transform and opacity only; reduced motion and Motion off make every change instant (rules above). ---- */
 .ch-help-band{--ch-day-ease:cubic-bezier(.34,-.08,.22,1.14)}
@@ -674,7 +679,7 @@
 :is(:is(.rd[data-theme=dark],.ch-help-band[data-ink=light]) .ch-help-band,.ch-help-band[data-ink=light]) :is(.ch-band-day-prev,.ch-band-day-next):is(:hover,:focus-visible):not(:disabled) .wash{opacity:.45}
 .ch-study-viewer .ch-band-day{display:none}
 /* The day joins a full bar: no control squeezes or breaks its name onto two lines; a band too narrow for one row puts the
-   page controls on a second row (render 2026-10-28: at 820px Help with… and Remembered broke in two). */
+   page controls on a second row (at 820px Help with… and Remembered broke in two). */
 .ch-help-band .ch-band-toolbar>.ch-band-day, .ch-help-band .ch-band-toolbar>.ch-band-daily, .ch-help-band .ch-band-toolbar>.ch-band-bar-act, .ch-help-band .ch-band-toolbar>.ch-band-prev, .ch-help-band .ch-band-toolbar>.ch-band-next, .ch-help-band .ch-band-toolbar>.ch-band-tab, .ch-help-band .ch-band-toolbar>.ch-band-undo{flex:none;white-space:nowrap}
 @container (max-width:900px){.ch-help-band .ch-band-toolbar{height:auto;min-height:var(--ch-band-toolbar-height);flex-wrap:wrap;row-gap:6px}.ch-help-band .ch-band-toolbar .ch-band-dots{display:none}}
 /* The most important card: a pennant on its pole, in the title strip before the title. */
@@ -700,9 +705,9 @@
 .ch-help-band .ch-band-stage>.ch-band-page{position:relative;z-index:1;grid-area:1/1}
 .ch-help-band .ch-band-stage>.ch-band-page.ch-band-leaving{position:absolute;z-index:0;margin:0;pointer-events:none}
 /* ---- end Help days and ranking ---- */
-/* ---- Card sizes in quarters and lapped stacks (owner, 2026-10-28: a card is "small, medium, large or xlarge, taking
-   1/4, 2/4, 3/4 or 4/4"; big cards of one set are lapped "leaving just the title so the user knows the information in the
-   card"). The front card is the card as ever, title strip and all. The cards behind it show only their tabs: kraft paper
+/* ---- Card sizes in quarters and lapped stacks (a card is small, medium, large or xlarge, taking
+   1/4, 2/4, 3/4 or 4/4 of the band; big cards of one set are lapped, leaving just each title so the student knows what is in the
+   card). The front card is the card as ever, title strip and all. The cards behind it show only their tabs: kraft paper
    tucked under the strip, number and title. The front card's tab is cut from the strip's own paper and joins it. Motion
    is transform and opacity only with the band's easing; reduced motion and Motion off make every change instant. ---- */
 .ch-help-band{--ch-lap-ease:cubic-bezier(.34,-.08,.22,1.14);--ch-lap-tab:color-mix(in srgb,#E9D3A8 40%,var(--rd-surface,#FFFDF8));--ch-lap-tab-hover:color-mix(in srgb,#E9D3A8 58%,var(--rd-surface,#FFFDF8));--ch-lap-front:color-mix(in srgb,#E9D3A8 20%,var(--rd-surface,#FFFDF8))}
@@ -776,8 +781,8 @@
 @media (prefers-reduced-motion:reduce){.ch-help-band :is(.ch-band-lap-tab,.ch-band-lap-prev,.ch-band-lap-next,.ch-band-lap-prev *,.ch-band-lap-next *){transition:none!important;animation:none!important}}
 .ch-help-band[data-reduced-motion=true] .ch-band-lap-tab,.ch-help-band[data-reduced-motion=true] .ch-band-lap-prev,.ch-help-band[data-reduced-motion=true] .ch-band-lap-next,.ch-help-band[data-reduced-motion=true] .ch-band-lap-prev *,.ch-help-band[data-reduced-motion=true] .ch-band-lap-next *{transition:none!important;animation:none!important}
 /* ---- end quarters and lapped stacks ---- */
-/* ---- the run strip (owner, 2026-11-16: "the stop button is not aesthetic ... in smaller display it pops into the
-   below row and overlapping other elements"). The run's words and its action are one group that never comes apart:
+/* ---- the run strip (the stop button looked out of place and, on a smaller display, dropped to the
+   row below, over other elements). The run's words and its action are one group that never comes apart:
    the words, then the action, 8 px between. A short row shortens the words first (ellipsis); when even that does not
    fit, the whole group takes a line of its own at the end of the band's bar and the band grows with it. The bar is
    never a fixed height, so nothing it holds is ever laid over the cards. ---- */
@@ -786,6 +791,10 @@
 .rd .ch-help-band.ch-help-band .ch-band-toolbar::before{height:0;margin-block-end:-6px}
 .rd .ch-help-band.ch-help-band .ch-band-toolbar>.ch-prepare-status{order:40;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;flex:1 1 10em;min-width:0;max-width:max-content;min-height:30px;padding:0;font-size:12px;line-height:18px}
 .rd .ch-help-band.ch-help-band .ch-band-toolbar>.ch-prepare-status[hidden]{display:none}
+.rd .ch-help-band.ch-help-band .ch-band-toolbar>.ch-prepare-status:has(>.ch-prepare-action:not([hidden])):not(:has(>.ch-progress:not([hidden]))){flex:0 1 auto;max-width:100%}
+.rd .ch-help-band.ch-help-band .ch-prepare-status:has(>.ch-prepare-action:not([hidden])):not(:has(>.ch-progress:not([hidden])))>.ch-prepare-words{overflow:visible;white-space:normal;color:var(--rd-ink,#141413)}
+/* (where the sentence does not fit beside the buttons it has the next row, not the band's handle alone under an empty one) */
+@container (min-width:901px) and (max-width:1010px){.rd .ch-help-band.ch-help-band .ch-band-toolbar:has(>.ch-prepare-status:not([hidden])>.ch-prepare-action:not([hidden]))>.rd-arrange-tools{order:39;margin-inline-start:auto}}
 .rd .ch-help-band.ch-help-band .ch-prepare-words{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--rd-muted,#5E5D59)}
 /* a run with its ink track (Daily AI help): the track (never under 420 px, or its stage names are too small to read) and
    its action side by side; the action goes under the track only where even that does not fit (a phone) */
@@ -841,6 +850,8 @@
 .ch-help-band .ch-band-week-item[data-done=true]{border-left-color:color-mix(in srgb,var(--rd-muted,#73726C) 45%,var(--rd-surface,#FFFDF8))}
 .ch-help-band .ch-band-week-item[data-done=true] .ch-band-week-text{color:var(--rd-muted,#73726C)}
 .ch-help-band .ch-band-week-text{min-width:0;overflow-wrap:anywhere}
+/* (the two buttons go down to the next line together or not at all) */
+.ch-help-band .ch-band-week-pair{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-width:0;max-width:100%}
 .ch-help-band .ch-band-week-act .ch-band-ico{width:18px;height:18px}
 .ch-help-band .ch-band-week-act{min-height:26px}
 .ch-help-band .ch-band-week-dismiss{min-height:22px;padding:0 3px;white-space:nowrap;border:0;background:none;color:var(--rd-muted,#73726C);font:500 12px/1.2 system-ui,"Segoe UI",sans-serif;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px;cursor:pointer}

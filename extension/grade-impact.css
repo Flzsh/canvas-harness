@@ -93,6 +93,8 @@
 .rd .gi-svg text{stroke:none;font-family:var(--rd-font,inherit);paint-order:stroke}
 .rd .gi-svg text.gi-lit{font-family:Literata,var(--rd-display,Georgia),serif}
 .rd .gi-svg .gi-t{fill:var(--gi-ink)}.rd .gi-svg .gi-ts{fill:var(--rd-muted,#5E5D59)}.rd .gi-svg .gi-tc{fill:var(--gi-tc)}
+/* the letter stamped in the poise's clay: the clay's own dark, so it reads in every look */
+.rd .gi-svg .gi-onclay{fill:color-mix(in srgb,var(--gi-clay) 16%,#000)}
 .rd .gi-svg .gi-stamp{fill:var(--gi-stamp);font-family:Literata,Georgia,serif;letter-spacing:.02em}
 .rd .gi-svg .gi-faded{opacity:.55}
 .rd .gi-svg .gi-k{stroke:var(--gi-ink)}.rd .gi-env .gi-k{stroke:var(--gi-envk)}
@@ -190,6 +192,7 @@
 .rd .gi-head h1{grid-column:1;grid-row:1;margin:0;font:600 34px/1.1 Literata,var(--rd-display,Georgia),serif;color:var(--rd-ink);letter-spacing:-.01em;outline:none}
 .rd .gi-grade{grid-column:2;grid-row:1;margin:0;font:700 24px/1.3 Literata,var(--rd-display,Georgia),serif;color:var(--gi-tc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rd .gi-room[data-gi-hidden="1"] .gi-grade{font:500 16px/1.2 var(--rd-font,inherit);color:var(--rd-muted)}
+.rd[data-theme-kit] .gi-room[data-gi-hidden="1"] .gi-grade{color:var(--rd-ink)}
 .rd .gi-back{grid-column:1/3;grid-row:2;justify-self:start;margin-top:6px;padding:2px 0;border:0;background:none;color:var(--rd-muted);font:500 14px/1.3 var(--rd-font,inherit);cursor:pointer;position:relative}
 .rd .gi-back:hover{color:var(--rd-ink)}
 .rd .gi-head-tools{grid-column:3;grid-row:1/3;display:flex;gap:10px;align-items:center;align-self:start}

@@ -127,7 +127,7 @@ const SITES={
   stop:'<button aria-label="Stop response">Stop</button>',account:'<button data-testid="user-menu-button">S</button>',
   out:{url:'https://claude.ai/login',page:'<main><h1>Log in or sign up</h1><form><input type="email" autocomplete="email" placeholder="Enter your email"><button>Continue with email</button></form></main>'},
   limit:{notice:'<div class="text-sm">You are out of free messages until 4:00 PM</div>',where:'composer'},look:true},
- // box: the real page keeps the first 32,000 characters typed into its chat box (measured 2026-11-18, signed out and in)
+ // box: the real page keeps the first 32,000 characters typed into its chat box (measured signed out and in)
  gemini:{label:'Gemini',start:'https://gemini.google.com/app',chat:'https://gemini.google.com/app/1a2b3c4d5e6f7a8b',box:32000,
   composer:'<rich-textarea><div class="ql-editor" contenteditable="true" role="textbox"></div></rich-textarea>',send:'<button class="send-button" aria-label="Send message">Send</button>',
   user:t=>'<user-query><div class="query-text">'+t+'</div></user-query>',assistant:t=>'<model-response><message-content>'+t+'</message-content></model-response>',

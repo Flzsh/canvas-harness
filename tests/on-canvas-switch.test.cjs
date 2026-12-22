@@ -1,5 +1,5 @@
 'use strict';
-// "On Canvas" off in the popup takes every part of Canvas Harness off Canvas (2026-11-22: a course page kept the drawn
+// "On Canvas" off in the popup takes every part of Canvas Harness off Canvas (a course page kept the drawn
 // course menu and the add-ons after the switch was turned off). Preferences marked off resolve to nothing; the worker
 // loads no add-on into a Canvas page and does no add-on work while off; an open Canvas tab reloads when the switch
 // changes, unless something was typed in it. Switched on again, the student's own add-on choice is back.
@@ -33,15 +33,17 @@ test('every script the manifest puts on Canvas by itself is either gated by the 
  const manifest=JSON.parse(read('manifest.json')),always=[...new Set(manifest.content_scripts.flatMap(group=>group.js||[]))];
  // (what each of them does while Canvas Harness is off, so a new always-on script has to be thought about here)
  const how={'features.js':'the selection itself','site.js':'no page effect','startup-art.js':'drawings only, handed out through the selection',
-  'startup.js':'reads the switch','core.js':'no page effect','api.js':'no page effect','personal-work.js':'no page effect','custom-art.js':'no page effect',
+  'startup.js':'reads the switch','first-run.js':'reads the switch (no studio while Canvas Harness is off on Canvas)','core.js':'no page effect','api.js':'no page effect','personal-work.js':'no page effect','custom-art.js':'no page effect',
   'workspace-arrange.js':'no page effect','canvas-nav.js':'starts through the selection and reads the switch',
   'page-switch.js':'hidden while switched off (the On Canvas hint), shown only on hand-in pages','course-nav-art.js':'drawings only, handed out through the selection','course-nav.js':'starts through the selection',
-  'feature-loader.js':'asks the worker for the selection'};
+  'feature-loader.js':'asks the worker for the selection','dark-pages.js':'starts through the selection (Native page appearance)'};
  assert.deepEqual(always.filter(file=>!how[file]),[],'a script that always runs on Canvas must say how it obeys the switch');
  assert.match(read('startup.js'),/saved\['reserve:enabled'\]===false/);
+ assert.match(read('first-run.js'),/saved\['reserve:enabled'\]===false/);
  assert.match(read('canvas-nav.js'),/values\['reserve:enabled'\]===false/);
  for(const [file,id] of [['canvas-nav.js','canvas-nav'],['course-nav.js','course-nav'],['course-nav-art.js','course-nav'],['startup-art.js','motion']])
   assert.match(read(file),new RegExp("ReserveFeatures\\.early\\('"+id+"',load"),file);
+ assert.match(read('dark-pages.js'),/features\.early\('native-appearance',start,stop\)/);
 });
 
 // A Canvas page's own selection: the add-on hint and the switch's hint in localStorage, the storage read, the worker's reply.
@@ -133,6 +135,15 @@ test('a tab where something was typed, or whose focus is in an editor frame, is 
  p=loader({focus:{tagName:'A'}});p.change(false,true);assert.equal(p.calls.reload,1);
 });
 
+// Multitask: a pane of the desk with work in it (desk-shell.js busy) holds the tab as typing does: the page is told and
+// holds until its next load; with nothing busy, or no desk, the tab reloads as before.
+test('switched under an open page, a desk pane with work in it holds the tab; nothing busy, it reloads as before',()=>{
+ let busy=true;const p=loader();p.context.ReserveMultitaskDesk={busy:()=>busy};
+ p.change(false,true);assert.deepEqual(json(p.calls),{reload:0,setSwitch:[false]},'a busy pane holds the tab');
+ busy=false;const q=loader();q.context.ReserveMultitaskDesk={busy:()=>busy};
+ q.change(true,false);assert.deepEqual(json(q.calls),{reload:1,setSwitch:[true]},'nothing busy');
+ const r=loader();r.context.ReserveMultitaskDesk={};r.change(false,true);assert.equal(r.calls.reload,1,'a desk that cannot say');
+});
 test('while off, the loader does not write an empty add-on hint over the student\'s own',async()=>{
  const p=loader({off:true});p.local.set('reserve:features-hint','{"preset":"lite","enabled":["dashboard"]}');
  await p.context.ReserveFeatureLoad;

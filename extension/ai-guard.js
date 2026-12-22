@@ -1,5 +1,5 @@
 /* AI help's safety limits: how much Canvas Harness may ask of an AI website, and what makes it wait.
-   Every number the owner may want to change is in LIMITS below; nothing else in the AI code repeats them. */
+   Every number a maintainer may want to change is in LIMITS below; nothing else in the AI code repeats them. */
 (function(root,factory){
   const api=factory(root);
   if(typeof module==='object'&&module.exports)module.exports=api;else root.CanvasHarnessAIGuard=api;

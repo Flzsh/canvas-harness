@@ -545,6 +545,7 @@
   ['math','math|math tools'],
   ['gpa','gpa|gpa calculator'],
   ['tools','tools|study tools|quick open|quick open and study tools'],
+  ['desk','desk|split|multitask'],
   ['customization','customization|appearance editor'],
   ['scene-themes','scene-themes|scene themes'],
   ['arrange','arrange|workspace arrangement|arrange the workspace'],
@@ -705,7 +706,9 @@
          'sea':
          /^(?:starfield|stars)$/.test(scene)?
            'stars':
-           /^starry(?:\s+night)?$/.test(scene)?'starry':/^maple(?:\s+wind)?$/.test(scene)?'maple':/^thanksgiving$/.test(scene)?'thanksgiving':/^(?:christmas|xmas)$/.test(scene)?'christmas':/^(?:train(?:\s+cabin)?|window\s+seat|soul\s+passage)$/.test(scene)?'train':/^(?:winter|maple\s+frost|frost|snow)$/.test(scene)?'winter':scene;
+           /^starry(?:\s+night)?$/.test(scene)?
+             'starry':
+             /^maple(?:\s+wind)?$/.test(scene)?'maple':/^thanksgiving$/.test(scene)?'thanksgiving':/^(?:christmas|xmas)$/.test(scene)?'christmas':/^(?:train(?:\s+cabin)?|window\s+seat|soul\s+passage)$/.test(scene)?'train':/^(?:winter|maple\s+frost|frost|snow)$/.test(scene)?'winter':scene;
    }
    if(key==='courseNavigation')return {bottom:'dock',top:'topbar',side:'sidebar',left:'sidebar','top bar':'topbar','side bar':'sidebar'}[value]||value;
    if(key==='panelFrame')return {stitched:'stitch',no:'none'}[value]||value;

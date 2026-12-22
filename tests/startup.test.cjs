@@ -236,7 +236,8 @@ test('manifest starts the small guard before the early controller with optional 
   const manifest=JSON.parse(fs.readFileSync(path.join(extension,'manifest.json')));
   const startup=manifest.content_scripts.find(x=>x.js.includes('startup.js'));
   assert.ok(startup,'a document_start bootstrap must be registered');
-  assert.equal(manifest.content_scripts[0],startup);assert.equal(startup.run_at,'document_start');assert.deepEqual(startup.js,['site.js','features.js','startup-art.js','startup.js','page-switch.js']);assert.deepEqual(startup.css,['startup.css','startup-art.css','canvas-nav.css','course-nav.css']);assert.equal(startup.all_frames,false);
+  assert.equal(manifest.content_scripts[0],startup);assert.equal(startup.run_at,'document_start');assert.deepEqual(startup.js,['site.js','features.js','startup-art.js','startup.js','first-run.js','page-switch.js']);assert.deepEqual(startup.css,['startup.css','first-run.css','startup-art.css','canvas-nav.css','course-nav.css']);assert.equal(startup.all_frames,false);
+  // (4.3.0: the first run's small page-start file and its styles ride with the start-up cover's, tests/first-run.test.cjs)
  assert.equal(manifest.content_scripts.find(x=>x.js.includes('feature-loader.js')).run_at,'document_start');assert.ok(manifest.content_scripts.indexOf(startup)<manifest.content_scripts.findIndex(x=>x.js.includes('feature-loader.js')));assert.deepEqual(manifest.permissions,['storage','unlimitedStorage','offscreen','scripting','alarms']);
 });
 
@@ -406,7 +407,7 @@ test('a course page without a Canvas layout gets no Tools button',async()=>{
  const f=fixture({notCanvas:true,pathname:'/courses/7'});f.content();await flush();f.parsed();await flush();
  assert.equal(f.document.getElementById('reserve-companion-dock'),undefined);assert.equal(f.profileCalls,0);
 });
-// The user (2026-10-15): the dashboard should open Canvas Harness by default; choosing Canvas's own dashboard is for that
+// The dashboard should open Canvas Harness by default; choosing Canvas's own dashboard is for that
 // visit only. An older tab-long choice is forgotten, and sessionStorage is no longer needed to decide.
 for(const opts of [{native:true},{sessionError:true}])test(`the dashboard opens the cover by default for ${JSON.stringify(opts)}`,async()=>{
  const f=fixture(opts);await flush();assert.equal(f.active,true);assert.ok(f.shell);assert.equal(f.sessionData.get('reserve:native'),undefined);

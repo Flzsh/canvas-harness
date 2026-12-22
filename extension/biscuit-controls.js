@@ -102,7 +102,7 @@
    "livingArt":{"yes":"on","no":"off"},
    "quickOpen":{"yes":"on","no":"off"}
  };
- const FEATURES={"arrange":"Arrange the workspace","canvas-nav":"Drawn Canvas navigation","course-art":"Course artwork","course-files":"My links & files","course-hub":"Course hub & inbox","course-nav":"Drawn course menu & modules","customization":"Appearance editor","dashboard":"Dashboard & assignments","deadline-changes":"Deadline changes","developer":"Developer tools","focus-room":"Focus room","gpa":"GPA calculator","grade-impact":"Grade impact","grades":"Grades","materials":"Materials library","math":"Math tools","motion":"Living drawings & motion","native-appearance":"Native page appearance","pdf":"PDF reader","planner":"Planner & home widgets","play":"Play & submission celebrations","pony":"Pony companion","quick-pack":"Local artwork packs","review-deck":"Review deck","scene-themes":"Scene themes","tools":"Quick open & study tools"};
+ const FEATURES={"arrange":"Arrange the workspace","canvas-nav":"Drawn Canvas navigation","course-art":"Course artwork","course-files":"My links & files","course-hub":"Course hub & inbox","course-nav":"Drawn course menu & modules","customization":"Appearance editor","dashboard":"Dashboard & assignments","deadline-changes":"Deadline changes","desk":"Split","developer":"Developer tools","focus-room":"Focus room","gpa":"GPA calculator","grade-impact":"Grade impact","grades":"Grades","materials":"Materials library","math":"Math tools","motion":"Living drawings & motion","native-appearance":"Native page appearance","pdf":"PDF reader","planner":"Planner & home widgets","play":"Play & submission celebrations","pony":"Pony companion","quick-pack":"Local artwork packs","review-deck":"Review deck","scene-themes":"Scene themes","tools":"Quick open & study tools"};
  const MODULES={"bookmarks":"Bookmarks","clock":"Clock","context":"Course information","grades":"Grades","handin":"To hand in","impact":"Grade impact","messages":"Messages","notes":"Notes","pet":"Paddock","reader":"Assignment details","review":"Review","timer":"Focus timer","week":"This week","work":"Up next"};
  const TABS={
    home:'home',
@@ -151,6 +151,10 @@
   ["panel-button","remove-pack","Remove",["Home","Remove"],null,"request"],
   ["panel-button","reset-pack","Reset to how it came",["Home","Reset to how it came"],null,"request"],
   ["panel-button","use-pack","Use",["Home","Use"],null,"request"],
+  ["panel-button","preferences-feed-apple","Apple",["Make it yours","Settings","Apple"],null,"request"],
+  ["panel-button","preferences-feed-copy","Copy link",["Make it yours","Settings","Copy link"],null,"request"],
+  ["panel-button","preferences-feed-google","Google",["Make it yours","Settings","Google"],null,"request"],
+  ["panel-button","preferences-feed-outlook","Outlook",["Make it yours","Settings","Outlook"],null,"request"],
   ["panel-button","button","More",["Home","More"],null,"request"],
   ["panel-button","button","Canvas Harness",["Home","Canvas Harness"],null,"request"],
   ["panel-button","button","Canvas dashboard",["Home","Canvas dashboard"],null,"request"],
@@ -164,6 +168,7 @@
   ["panel-button","hub-open-message","Unread: {title} {date}",["Workspace","Course hub","Unread: {title} {date}"],null,"request"],
   ["panel-button","hub-refresh","Refresh this course",["Workspace","Course hub","Refresh this course"],null,"request"],
   ["panel-button","hub-unread","{label} {count}",["Workspace","Course hub","{label} {count}"],null,"request"],
+  ["panel-button","inbox-all","Show all messages",["Workspace","Course hub","Show all messages"],null,"request"],
   ["panel-button","inbox-refresh","Try again",["Workspace","Course hub","Try again"],null,"request"],
   ["panel-button","material-pin","Bookmarked / Bookmark",["Workspace","Course hub","Bookmarked / Bookmark"],null,"request"],
   ["panel-button","read-message","Read full conversation",["Workspace","Course hub","Read full conversation"],null,"request"],
@@ -217,14 +222,16 @@
   ["panel-button","arrange-restore","Show course information",["Home","Show course information"],null,"request"],
   ["panel-button","arrange-undo","Undo move",["Home","Undo move"],null,"request"],
   ["panel-button","board-edit","Done editing / Edit Home",["Home","Done editing / Edit Home"],null,"request"],
+  ["panel-button","button","Due",["Home","Due"],null,"request"],
   ["panel-button","button","Hold to move · Space for keyboard",["Home","Hold to move · Space for keyboard"],null,"request"],
+  ["panel-button","button","dock more: {option}",["Home","dock more: {option}"],null,"request"],
   ["panel-button","capture","Add a reminder…",["Home","Add a reminder…"],null,"request"],
   ["panel-button","capture","Add reminder",["Home","Add reminder"],null,"request"],
   ["panel-button","close-preview","Back to work list",["Home","Back to work list"],null,"request"],
   ["panel-button","course","course: {label}",["Home","course: {label}"],null,"request"],
   ["panel-button","course","All courses",["Home","All courses"],null,"request"],
-  ["panel-button","course","{name}, open, overdue",["Home","{name}, open, overdue"],null,"request"],
   ["panel-button","course","course: {course}",["Home","course: {course}"],null,"request"],
+  ["panel-button","course","{name}, open, overdue",["Home","{name}, open, overdue"],null,"request"],
   ["panel-button","day","day: {date}",["Home","day: {date}"],null,"request"],
   ["panel-button","deadline-changes","Changes",["Home","Changes"],null,"request"],
   ["panel-button","dockShelf","Paper",["Home","Paper"],null,"request"],
@@ -278,9 +285,37 @@
   ["panel-button","adjust","adjust: {option}",["Home","adjust: {option}"],null,"request"],
   ["panel-button","retry-save","Retry save",["Home","Retry save"],null,"request"],
   ["panel-button","use","use: {option}",["Home","use: {option}"],null,"request"],
+  ["panel-button","button","dk btn",["Home","dk btn"],null,"request"],
+  ["panel-button","button","dk btn: {count}",["Home","dk btn: {count}"],null,"request"],
+  ["panel-button","button","Stop",["Home","Stop"],null,"request"],
+  ["panel-button","button","Start",["Home","Start"],null,"request"],
+  ["panel-button","button","Try again",["Home","Try again"],null,"request"],
+  ["panel-button","button","dk btn",["Home","dk btn"],null,"request"],
+  ["panel-button","button","dk btn: {label}",["Home","dk btn: {label}"],null,"request"],
+  ["panel-button","button","Reset",["Home","Reset"],null,"request"],
+  ["panel-button","open-live","open-live",["Home","open-live"],null,"request"],
+  ["panel-button","open-tab","open-tab",["Home","open-tab"],null,"request"],
+  ["panel-button","button","dk row: {title}",["Home","dk row: {title}"],null,"request"],
+  ["panel-button","button","btn: {option}",["Home","btn: {option}"],null,"request"],
+  ["panel-button","button","ctl",["Home","ctl"],null,"request"],
+  ["panel-button","button","ctl",["Home","ctl"],null,"request"],
+  ["panel-button","button","chip",["Home","chip"],null,"request"],
+  ["panel-button","button","pic",["Home","pic"],null,"request"],
+  ["panel-button","button","Choose {label}",["Home","Choose {label}"],null,"request"],
+  ["panel-button","button","btn",["Home","btn"],null,"request"],
+  ["panel-button","button","btn: {option}",["Home","btn: {option}"],null,"request"],
+  ["panel-button","button","desk split: {name}",["Home","desk split: {name}"],null,"request"],
+  ["panel-button","button","Unlink",["Home","Unlink"],null,"request"],
+  ["panel-button","button","title",["Home","title"],null,"request"],
+  ["panel-button","button","ctl",["Home","ctl"],null,"request"],
+  ["panel-button","button","ftab",["Home","ftab"],null,"request"],
+  ["panel-button","open-tab","open-tab",["Home","open-tab"],null,"request"],
+  ["panel-button","reading","open-live",["Home","open-live"],null,"request"],
+  ["panel-button","show","still",["Home","still"],null,"request"],
   ["panel-button","button","Course",["Home","Course"],null,"request"],
   ["panel-button","button","Assignment",["Home","Assignment"],null,"request"],
   ["panel-button","button","Copy report",["Home","Copy report"],null,"request"],
+  ["panel-button","button","Work due",["Home","Work due"],null,"request"],
   ["panel-button","button","Winter",["Home","Winter"],null,"request"],
   ["panel-button","button","Fire",["Home","Fire"],null,"request"],
   ["panel-button","button","Quiet",["Home","Quiet"],null,"request"],
@@ -324,6 +359,7 @@
   ["panel-button","review","Preview",["Make it yours","Look","Preview"],null,"request"],
   ["panel-button","use","Use",["Make it yours","Look","Use"],null,"request"],
   ["panel-button","add","Save shortcut",["Workspace","Materials","Save shortcut"],null,"request"],
+  ["panel-button","all","Show all materials",["Workspace","Materials","Show all materials"],null,"request"],
   ["panel-button","capture","Plan",["Workspace","Materials","Plan"],null,"request"],
   ["panel-button","close","Close",["Workspace","Materials","Close"],null,"request"],
   ["panel-button","material-jump","{name} {count} items",["Workspace","Materials","{name} {count} items"],null,"request"],
@@ -341,6 +377,7 @@
   ["panel-button","ch-overnight-choose","Choose folder",["Home","Choose folder"],null,"request"],
   ["panel-button","ch-overnight-copy","Copy",["Home","Copy"],null,"request"],
   ["panel-button","ch-overnight-grant","Allow the prep folder",["Home","Allow the prep folder"],null,"request"],
+  ["panel-button","button","desk split: {name}",["Home","desk split: {name}"],null,"request"],
   ["panel-button","button","Cancel",["Materials","Open the PDF","PDF reader","Cancel"],null,"request"],
   ["panel-button","marks-copy","Copy as notes",["Materials","Open the PDF","PDF reader","Copy as notes"],null,"request"],
   ["panel-button","marks-download","Download .md",["Materials","Open the PDF","PDF reader","Download .md"],null,"request"],
@@ -408,22 +445,24 @@
   ["panel-button","button","Choose {name}",["Home","Choose {name}"],null,"request"],
   ["panel-button","chb-undo","Put it back",["Home","Put it back"],null,"request"],
   ["panel-button","addons-retry","Try again",["Canvas Harness extension popup","Settings","Try again"],null,"request"],
+  ["panel-button","allow-canvas","Allow Canvas",["Canvas Harness extension popup","Settings","Allow Canvas"],null,"request"],
   ["panel-button","back","Back to quick settings",["Canvas Harness extension popup","Settings","Back to quick settings"],null,"request"],
   ["panel-button","button","Across the top Now",["Canvas Harness extension popup","Settings","Across the top Now"],null,"request"],
   ["panel-button","button","Canvas menu bar",["Canvas Harness extension popup","Settings","Canvas menu bar"],null,"request"],
+  ["panel-button","button","Installed add-ons",["Canvas Harness extension popup","Settings","Installed add-ons"],null,"request"],
   ["panel-button","button","Pony",["Canvas Harness extension popup","Settings","Pony"],null,"request"],
   ["panel-button","button","Full height Now",["Canvas Harness extension popup","Settings","Full height Now"],null,"request"],
-  ["panel-button","button","Installed add-ons",["Canvas Harness extension popup","Settings","Installed add-ons"],null,"request"],
   ["panel-button","button","Canvas’s own Now",["Canvas Harness extension popup","Settings","Canvas’s own Now"],null,"request"],
-  ["panel-button","button","Features",["Canvas Harness extension popup","Settings","Features"],null,"request"],
   ["panel-button","button","Look",["Canvas Harness extension popup","Settings","Look"],null,"request"],
   ["panel-button","button","From the left edge Now",["Canvas Harness extension popup","Settings","From the left edge Now"],null,"request"],
   ["panel-button","button","Browse the Market",["Canvas Harness extension popup","Settings","Browse the Market"],null,"request"],
   ["panel-button","button","Open",["Canvas Harness extension popup","Settings","Open"],null,"request"],
+  ["panel-button","button","Features",["Canvas Harness extension popup","Settings","Features"],null,"request"],
   ["panel-button","button","Canvas pages",["Canvas Harness extension popup","Settings","Canvas pages"],null,"request"],
   ["panel-button","change-school","change",["Canvas Harness extension popup","Settings","change"],null,"request"],
   ["panel-button","features-retry","Try again",["Canvas Harness extension popup","Settings","Try again"],null,"request"],
   ["panel-button","market-open","Market",["Canvas Harness extension popup","Settings","Market"],null,"request"],
+  ["panel-button","open-studio","Make it yours",["Canvas Harness extension popup","Settings","Make it yours"],null,"request"],
   ["panel-button","open","Open your dashboard",["Canvas Harness extension popup","Settings","Open your dashboard"],null,"request"],
   ["panel-button","reload-extension","Reload",["Canvas Harness extension popup","Settings","Reload"],null,"request"],
   ["panel-button","apply","Add / Apply {count} piece / pieces",["Make it yours","Courses","Add / Apply {count} piece / pieces"],null,"request"],
@@ -531,18 +570,7 @@
   ["toolbox-action","run","run",["Tools","Quick open","run"],null,"request"],
   ["toolbox-action","tool","tool: {label}",["Tools","Quick open","tool: {label}"],null,"request"],
   ["toolbox-action","undo-capture","Undo clear",["Tools","Quick open","Undo clear"],null,"request"],
-  ["panel-button","back","Back",["Home","Back"],null,"request"],
-  ["panel-button","button","Full height",["Home","Full height"],null,"request"],
-  ["panel-button","button","Light mode",["Home","Light mode"],null,"request"],
-  ["panel-button","button","Dark mode",["Home","Dark mode"],null,"request"],
-  ["panel-button","button","From the left edge",["Home","From the left edge"],null,"request"],
-  ["panel-button","button","Across the top",["Home","Across the top"],null,"request"],
-  ["panel-button","button","Canvas’s own",["Home","Canvas’s own"],null,"request"],
-  ["panel-button","button","Continue",["Home","Continue"],null,"request"],
-  ["panel-button","finish-board","Open my Canvas",["Home","Open my Canvas"],null,"request"],
-  ["panel-button","intro-start","Start",["Home","Start"],null,"request"],
-  ["panel-button","next","Next",["Home","Next"],null,"request"],
-  ["panel-button","school-go","Go",["Home","Go"],null,"request"],
+  ["panel-button","school-go","Open my Canvas",["Home","Open my Canvas"],null,"request"],
   ["panel-button","board-edit","Done",["Home","Done"],null,"request"],
   ["panel-button","board-frame","board frame: {name}",["Home","board frame: {name}"],null,"request"],
   ["panel-button","focus-control","focus control: {label}",["Home","focus control: {label}"],null,"request"],
@@ -562,7 +590,7 @@
   ["panel-button","preview","preview {title}",["Home","preview {title}"],null,"request"],
   ["panel-button","room-open","Focus room",["Home","Focus room"],null,"request"],
   ["panel-button","room-open","Focus room",["Home","Focus room"],null,"request"],
-  ["panel-button","${shown?'widget-remove':'widget-add'}","Remove / Add {label}",["Home","Remove / Add {label}"],null,"request"],
+  ["panel-button","${shown?'widget-remove':'widget-add'}","gswitch: {label}",["Home","gswitch: {label}"],null,"request"],
   ["panel-button","timer-minutes","timer minutes: {minutes}",["Home","timer minutes: {minutes}"],null,"request"],
   ["panel-button","timer-reset","Reset",["Home","Reset"],null,"request"],
   ["panel-button","timer-toggle","Pause / Resume / Start",["Home","Pause / Resume / Start"],null,"request"],
@@ -702,6 +730,8 @@
   ["setting-value","canvasNav","Canvas menu bar = original",["Make it yours","Settings","Canvas menu bar","original"],"original","set"],
   ["setting-value","canvasNav","Canvas menu bar = shown",["Make it yours","Settings","Canvas menu bar","shown"],"shown","set"],
   ["setting-value","canvasNav","Canvas menu bar = top",["Make it yours","Settings","Canvas menu bar","top"],"top","set"],
+  ["setting-value","darkPages","Canvas’s pages = dark",["Make it yours","Look","Canvas’s pages","dark"],"dark","set"],
+  ["setting-value","darkPages","Canvas’s pages = light",["Make it yours","Look","Canvas’s pages","light"],"light","set"],
   ["setting","accent","Accent color",["Make it yours","Look","Accent color"],null,"inspect"],
   ["setting","bannerSize","Banner size",["Make it yours","Look","Banner size"],null,"inspect"],
   ["setting","bedtime","bedtime",["Make it yours","Companion","bedtime"],null,"inspect"],
@@ -709,6 +739,8 @@
   ["setting","canvasNav","Canvas menu bar",["Make it yours","Settings","Canvas menu bar"],null,"reset"],
   ["setting","courseCardStyle","Course frames",["Make it yours","Look","Course frames"],null,"inspect"],
   ["setting","courseNavigation","Course navigation",["Make it yours","Home","Course navigation"],null,"inspect"],
+  ["setting","darkPages","Canvas’s pages",["Make it yours","Look","Canvas’s pages"],null,"inspect"],
+  ["setting","darkPages","Canvas’s pages",["Make it yours","Look","Canvas’s pages"],null,"reset"],
   ["setting","density","Spacing",["Make it yours","Home","Spacing"],null,"inspect"],
   ["setting","deskOrder","Panel order",["Make it yours","Home","Panel order"],null,"inspect"],
   ["setting","dockScale","dock scale",["Make it yours","Look","dock scale"],null,"inspect"],
@@ -781,7 +813,7 @@
      }
      if(c.family==='pet-pose'){
        const on=toggle(text,[key+' pose for my installed companion',key+' companion pose']);
-       if(on!==undefined)return ui(c.ui.path,c.key==='stand'?'Stand is required. Open Make it yours > Pony > Poses to review the installed companion.':undefined);
+       if(on!==undefined)return ui(c.ui.path,c.key==='stand'?'Stand is required. Open Make it yours > Companion > Poses to review the installed companion.':undefined);
      }
      if(c.family==='art-slot'){
        const match=c.operation==='remove'?(text==='remove this course '+key||text==='clear the uploaded '+key):(text==='replace the '+key+' for this course'||text==='upload a new '+key+' in artwork');
@@ -936,9 +968,9 @@
     }
   }
   for(const [id,name]of allFeatures){
-    const aliases=[id,name,words(id)],explicit=aliases.map(n=>norm(n)+' feature'),on=toggle(text,explicit.concat(id==='grades'?[]:aliases));
+    const aliases=[id,name,words(id),...(id==='desk'?['multitask']:[])],explicit=aliases.map(n=>norm(n)+' feature'),on=toggle(text,explicit.concat(id==='grades'?[]:aliases));
     if(on===undefined)continue;
-    if(['pony','dashboard','planner'].includes(id)&&!on)return ui(id==='pony'?['Canvas Harness extension popup','Companion']:['Make it yours','Features',name],id==='pony'?'To turn me off, click the Canvas Harness button at the top of your browser, then Companion.':'Other parts of Canvas Harness need '+name+'. Turn it off in Make it yours, under Settings, where you can see them.');
+    if(['pony','dashboard','planner'].includes(id)&&!on)return ui(id==='pony'?['Canvas Harness extension popup','Companion']:['Make it yours','Settings',name],id==='pony'?'To turn me off, click the Canvas Harness button at the top of your browser, then Companion.':'Other parts of Canvas Harness need '+name+'. Turn it off in Make it yours, under Settings, where you can see them.');
     return card('feature',{id,on},(on?'Enable ':'Disable ')+name+'. Reload Canvas after saving.');
   }
   for(const [id,name]of Object.entries(SKILLS)){const on=toggle(text,[name+' skill',id+' skill']);if(on!==undefined)return card('skill',{skill:id,on},(on?'Enable ':'Disable ')+name+'.');}
@@ -975,9 +1007,9 @@
     const [,key,value]=pet;
     if(key==='enabled'&&/^(?:true|false|on|off)$/.test(value))return settingPetEnabled(/^(?:true|on)$/.test(value));
     if(key==='nudges'&&['helpful','quiet'].includes(value))return card('setting',{key:'pet.nudges',value},'Set companion reminders to '+value+'.');
-    if(key==='name')return ui(['Make it yours','Pony','Name'],'Open Make it yours > Pony > Name and enter the name (up to 24 characters).');
+    if(key==='name')return ui(['Make it yours','Companion','Name'],'Open Make it yours > Companion > Name and enter the name (up to 24 characters).');
     if(!PET_VALUES[key]?.includes(value))return clarify('Choose '+(PET_VALUES[key]||[]).join(', ')+' for companion '+key+'.');
-    return ui(['Make it yours','Pony',({roam:'Where it goes',nudges:'Reminders',knowledge:'How much Biscuit knows',gear:'Tack',harness:'Harness',coat:'Coat',size:'Size'})[key],value]);
+    return ui(['Make it yours','Companion',({roam:'Where it goes',nudges:'Reminders',knowledge:'How much Biscuit knows',gear:'Tack',harness:'Harness',coat:'Coat',size:'Size'})[key],value]);
   }
   const controls=list(options.controls||options.inventory?.controls);
   for(const c of controls){
@@ -988,7 +1020,7 @@
     if(phrases.includes(text)||text===where||text===help)return ui(c.ui.path);
   }
   if(/^(?:use|apply|turn off|reset|remove|uninstall|delete)\b/.test(text)&&/\b(?:market|installed|theme|scene|pet pack|companion pack|preset|artwork pack|kit|media)\b/.test(text)){
-    const section=/\b(?:pet|companion)\b/.test(text)?'Companion':/\b(?:artwork|art|kit|media)\b/.test(text)?'Artwork':/\bfeature\b/.test(text)?'Features':'Look',
+    const section=/\b(?:pet|companion)\b/.test(text)?'Companion':/\b(?:artwork|art|kit|media)\b/.test(text)?'Courses':/\bfeature\b/.test(text)?'Settings':/\bscene\b/.test(text)?'Scenes':'Look',
       op=/\breset\b/.test(text)?'Reset to how it came':/\b(?:remove|uninstall|delete)\b/.test(text)?'Remove':/\b(?:turn off|stop using)\b/.test(text)?section==='Companion'?'Built-in companion':'Use default theme':'Select the installed item';
     return ui(['Make it yours',section,'Installed items',op],'Open Make it yours > '+section+' and choose the named installed item, then '+op+'.');
   }
@@ -1069,7 +1101,7 @@
   }
   return null;
  }
- /* Round 9: the engine's controlMatch asks this. A line that names a control from the generated UI catalogue (its label,
+ /* the engine's controlMatch asks this. A line that names a control from the generated UI catalogue (its label,
     with the place words of its path) is matched by its words, not by a fixed sentence: full = every word of the control's
     name is in the line, strong = full and every other content word of the line names its place, ambiguous = another
     control in a different place fits as well. A setting value names a change; anything else says where it is. */
@@ -1078,13 +1110,16 @@
    MATCH_PLACEHOLDER=/\{[^}]*\}/g,
    matchStem=w=>w.length>4&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w;
  let matchRows=null;const MATCH_SETTINGS=new Set([...Object.keys(DEFAULTS),'graphics','timeZone','canvasNav','aiLevel']);
+ // (a button known only by its class or action word has no name a student reads, and "work due" asks for the work:
+ //  neither is ever given as a place)
+ const MATCH_UNNAMED=(family,label)=>family==='panel-button'&&(/^[a-z]/.test(label)||label==='Work due');
  function matchCatalogue(){
    if(matchRows)return matchRows;
    const seen=new Set();
    matchRows=[];
    const direct=['graphics'].flatMap(key=>UI.some(r=>r[0]==='setting-value'&&r[1]===key)?[]:list(ENUMS[key]).map(v=>['setting-value',key,key+' = '+v,['Make it yours','Look',key,v],v,'set']));
    for(const [family,key,label,path,value,operation] of [...UI,...direct]){
-     if(!Array.isArray(path)||!path.length||typeof label!=='string'||label.includes('{')||family==='home-module'||family==='setting'&&!MATCH_SETTINGS.has(key))continue;
+     if(!Array.isArray(path)||!path.length||typeof label!=='string'||label.includes('{')||MATCH_UNNAMED(family,label)||family==='home-module'||family==='setting'&&!MATCH_SETTINGS.has(key))continue;
      const id=family+'|'+JSON.stringify(path)+'|'+String(value);
      if(seen.has(id))continue;
      seen.add(id);

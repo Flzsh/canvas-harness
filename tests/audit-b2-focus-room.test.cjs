@@ -1,4 +1,4 @@
-// B2 audit (2026-11-14): the Focus room's "today" tally after a page load. Fails on the untouched 4.0.164 copy.
+// B2 audit: the Focus room's "today" tally after a page load. Fails on the code before its fix.
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../extension/focus-room.js'),'utf8');

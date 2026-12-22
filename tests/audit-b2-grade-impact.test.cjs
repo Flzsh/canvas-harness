@@ -1,4 +1,4 @@
-// B2 audit (2026-11-14): Grade impact findings. Each test fails on the untouched 4.0.164 copy and passes with its patch.
+// B2 audit: Grade impact findings. Each test fails on the code before its patch and passes with it.
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const Art=require('../extension/grade-impact-art.js'),G=require('../extension/grade-impact.js');

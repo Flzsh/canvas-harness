@@ -1,5 +1,5 @@
 'use strict';
-// Owner screenshot 2026-10-23: "calculus hw" answered with the course home page. Schoolwork shorthand reads as the work it
+// Seen: "calculus hw" answered with the course home page. Schoolwork shorthand reads as the work it
 // names, so the homework ranks above a page that only repeats the course name.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Engine=require('../extension/biscuit-engine.js');
 const pack=JSON.parse(fs.readFileSync(path.join(__dirname,'..','extension','biscuit-rules','basic.json'),'utf8')),engine=Engine.create({pack});

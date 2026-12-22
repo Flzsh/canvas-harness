@@ -128,6 +128,8 @@
   }
   return out;
  }
+ // (the database's records, and bytes to cut into pieces: ours in Firefox too, site.js)
+ const ours=value=>root.ReserveSite?.ours?root.ReserveSite.ours(value):value;
  function encode64(value){
   if(typeof Buffer==='function')return Buffer.from(value.buffer,value.byteOffset,value.byteLength).toString('base64');
   let out='';for(let i=0;i<value.length;i+=24576)out+=root.btoa(String.fromCharCode.apply(null,value.subarray(i,i+24576)));return out;
@@ -289,7 +291,7 @@
    try{
      for(const name of names){
        const request=tx.objectStore(name).index('owner').getAll(scope);
-       request.onsuccess=()=>{state[name]=request.result;};
+       request.onsuccess=()=>{state[name]=ours(request.result);};
        request.onerror=()=>{error=Error('Could not read local '+name+'.');};
      }
    }
@@ -361,7 +363,7 @@
   for(const candidates of grouped.values()){
    let expected;for(const row of candidates){if(row.encoded)await shared.load(row);
     const portable=async(source,info)=>{
-      const raw=row.encoded?source:{...info,data:encode64(new Uint8Array(await root.Blob.prototype.arrayBuffer.call(source)))},
+      const raw=row.encoded?source:{...info,data:encode64(new Uint8Array(ours(await root.Blob.prototype.arrayBuffer.call(source))))},
         value=byteRecord(raw,[info.type],info.type.startsWith('video/')?limits.videoBytes:limits.imageBytes,false),
         bytes=decode64(value),
         digest=await hash(bytes);

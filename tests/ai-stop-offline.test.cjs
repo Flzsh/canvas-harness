@@ -1,6 +1,6 @@
 'use strict';
 // Stop works when Canvas does not answer (offline, signed out of Canvas, asleep): it only ends this account's runs, so
-// it needs no Canvas profile check (stability check 2026-11-14; owner: "I can not stop it from working").
+// it needs no Canvas profile check (stability check: it could not be stopped).
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const F=require('../extension/features.js');
 const ext=path.join(__dirname,'../extension'),source=file=>fs.readFileSync(path.join(ext,file),'utf8');

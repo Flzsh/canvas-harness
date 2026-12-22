@@ -11,10 +11,10 @@ function setup({display='flex',visible=true,observers=true}={}){
   proto.getBoundingClientRect=function(){if(inRail(this))s.events.push('read:box');return {...rect.call(this),top:s.top};};
   proto.getClientRects=function(){if(inRail(this)){s.events.push('read:rects');if(!s.visible)return [];}return rects.call(this);};
   Object.defineProperty(proto,'offsetHeight',{get(){if(inRail(this))s.events.push('read:height');return s.height;}});
-  env.getComputedStyle=node=>{s.events.push('read:style');return {display:node.classList.contains('rd-course-rail')?s.display:'block',overflowY:s.overflow,position:node.classList.contains('rd-status')?'absolute':'static',boxSizing:'border-box',getPropertyValue:()=>''};};
+  env.getComputedStyle=node=>{s.events.push(node.classList?.contains('rd-toolbar')?'read:bar':'read:style');return {display:node.classList.contains('rd-course-rail')?s.display:'block',overflowY:s.overflow,position:node.classList.contains('rd-status')?'absolute':'static',boxSizing:'border-box',getPropertyValue:()=>''};};
   const create=env.document.createElement;env.document.createElement=function(name){const node=create.call(this,name),put=node.style.setProperty;node.style.setProperty=function(k,v){if(k.startsWith('--rd-rail-')||k==='--rd-status-h')s.events.push('write:'+k);put.call(this,k,v);};return node;};
   const toggle=env.document.documentElement.classList.toggle;env.document.documentElement.classList.toggle=(...args)=>{s.events.push('write:html');return toggle(...args);};
-  env.document.fonts={addEventListener:(key,fn)=>s.listeners.set('fonts:'+key,fn),removeEventListener:key=>s.listeners.delete('fonts:'+key)};
+  env.document.fonts={addEventListener:(key,fn)=>{const was=s.listeners.get('fonts:'+key);s.listeners.set('fonts:'+key,was?()=>{was();fn();}:fn);},removeEventListener:key=>s.listeners.delete('fonts:'+key)};
   env.addEventListener=(key,fn)=>s.listeners.set(key,fn);env.removeEventListener=key=>s.listeners.delete(key);
   env.MutationObserver=class{constructor(fn){this.fn=fn;s.mutations.push(this);}observe(){}disconnect(){this.dead=true;}};
   if(!observers)env.ResizeObserver=undefined;
@@ -24,7 +24,7 @@ function setup({display='flex',visible=true,observers=true}={}){
 }
 
 test('rail measurement batches all style/box reads before any geometry or document-class write',t=>{
- const s=setup();t.after(()=>s.f.dashboard.destroy());const first=s.events.findIndex(e=>e.startsWith('write:'));assert.ok(first>0);assert.ok(s.events.slice(0,first).some(e=>e==='read:height'));assert.equal(s.events.slice(first).some(e=>e.startsWith('read:')),false);assert.equal(s.f.container.style.getPropertyValue('--rd-rail-top'),'20px');assert.equal(s.f.container.style.getPropertyValue('--rd-rail-row-h'),'40px');assert.equal(s.events.filter(e=>e==='write:html').length,1);
+ const s=setup();t.after(()=>s.f.dashboard.destroy());const first=s.events.findIndex(e=>e.startsWith('write:'));assert.ok(first>0);assert.ok(s.events.slice(0,first).some(e=>e==='read:height'));assert.deepEqual(s.events.slice(first).filter(e=>e.startsWith('read:')),['read:bar'],'after the rail writes, the only read is the top bar fitting itself, last in the pass');assert.equal(s.events.slice(0,first).includes('read:bar'),false);assert.equal(s.f.container.style.getPropertyValue('--rd-rail-top'),'20px');assert.equal(s.f.container.style.getPropertyValue('--rd-rail-row-h'),'40px');assert.equal(s.events.filter(e=>e==='write:html').length,1);
 });
 
 test('unchanged source renders perform no rail reads, writes, selection sync or duplicate settling pass',t=>{

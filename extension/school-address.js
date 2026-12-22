@@ -48,10 +48,17 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
    new Promise(resolve=>{timer=setTimeout(resolve,1800);})
   ]);}finally{clearTimeout(timer);}
  }
- // Call straight from a click: the browser shows its permission prompt only for the student's own action, so
- // nothing is awaited before it. onAsk(host) runs just before the prompt. Resolves to {ok, origin, message}.
- async function open(value,{native=false,onAsk,defer=false,beforeOpen}={}){
+ // An address as it was typed: https:// goes before a bare host, and an old http:// link becomes the https one.
+ function address(value){
   const text=String(value||'').trim();
+  if(/^http:\/\//i.test(text))return 'https://'+text.slice(7);
+  return !text||/^[a-z][a-z0-9+.-]*:\/\//i.test(text)?text:'https://'+text;
+ }
+ // Call straight from a click: the browser shows its permission prompt only for the student's own action, so
+ // nothing is awaited before it. onAsk(host) runs just before the prompt. settings opens Make it yours on the dashboard.
+ // Resolves to {ok, origin, message}.
+ async function open(value,{native=false,settings=false,onAsk,defer=false,beforeOpen}={}){
+  const text=address(value);
   if(!Site().supported(text)){
    const origin=Site().customSite(text);
    if(!origin)return {ok:false,message:'Enter your school’s HTTPS Canvas address, such as https://your-school.instructure.com or https://canvas.your-school.edu.'};
@@ -59,15 +66,16 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
    // pending open, or the permission-added event would open a tab mid-tour.
    if(defer){
     onAsk?.(new URL(origin).host);
-    if(!await root.chrome.permissions.request({permissions:['scripting'],origins:[origin+'/*']}))return {ok:false,message:'Not allowed, so Canvas Harness stays off on that site.'};
+    if(!await root.chrome.permissions.request({origins:[origin+'/*']}))return {ok:false,message:'Not allowed, so Canvas Harness stays off on that site.'};
     const sites=(await local().get(SITES))[SITES];
     await local().set({[SITES]:[...new Set([...(Array.isArray(sites)?sites:[]),origin])],[SCHOOL]:origin,'reserve:enabled':true});
     await ready(origin);await list();return {ok:true,origin,message:''};
    }
    if(native){if(beforeOpen)await beforeTab(beforeOpen);await root.chrome.tabs.create({url:origin+'/'});return {ok:true,origin,message:''};}
-   local().set({[PENDING]:origin,[SCHOOL]:origin,'reserve:enabled':true});
+   // (the student's own school stays saved until this one is allowed: background.js saves it then)
+   local().set({[PENDING]:origin});
    onAsk?.(new URL(origin).host);
-   if(!await root.chrome.permissions.request({permissions:['scripting'],origins:[origin+'/*']})){
+   if(!await root.chrome.permissions.request({origins:[origin+'/*']})){
     local().remove(PENDING);return {ok:false,message:'Not allowed, so Canvas Harness stays off on that site.'};
    }
    return {ok:true,origin,message:'Allowed. Opening Canvas…'};
@@ -75,9 +83,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   const origin=new URL(text).origin;
   await local().set(native?{[SCHOOL]:origin}:{'reserve:enabled':true,[SCHOOL]:origin});
   if(!native&&Site().customSite(origin))await ready(origin);
-  if(!defer){if(beforeOpen)await beforeTab(beforeOpen);await root.chrome.tabs.create({url:new URL('/?reserve='+(native?'native':'open'),origin).href});}
+  if(!defer){if(beforeOpen)await beforeTab(beforeOpen);await root.chrome.tabs.create({url:new URL('/?reserve='+(native?'native':'open')+(settings&&!native?'&appearance=true':''),origin).href});}
   return {ok:true,origin,message:''};
  }
- const api=Object.freeze({list,remove,saved,open,ready});root.ReserveSchool=api;
+ const api=Object.freeze({list,remove,saved,open,ready,address});root.ReserveSchool=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

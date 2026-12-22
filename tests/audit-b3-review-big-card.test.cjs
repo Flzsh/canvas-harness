@@ -1,5 +1,5 @@
 'use strict';
-// Audit B3 (2026-11-14): the Review deck's "Big card" choice is saved with the deck (review-deck.js rememberBig,
+// Audit B3: the Review deck's "Big card" choice is saved with the deck (review-deck.js rememberBig,
 // review-deck-model.js cleanDeck keeps settings.bigCard === true), but the account cleaner in storage.js rebuilt the
 // deck's settings from the two daily limits only, so the choice was gone after the save and after every reload.
 const test=require('node:test'),assert=require('node:assert/strict'),{createStore,validateBackup}=require('../extension/storage.js'),M=require('../extension/review-deck-model.js');

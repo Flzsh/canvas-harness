@@ -14,7 +14,7 @@ function event(){const listeners=[];return {listeners,addListener:f=>listeners.p
 const AI_TEXT=/\b(?:AI|Ask AI|Your AI|AI help|AI workspace|Use in AI|Help with this|study aids?)\b/;
 const AI_FILES=/^(?:agent-(?!clock\.|home\.)|study-(?!kind\.)|ai-(?:api|canvas|context|delivery|engine|prepare|results|run|runner|source)|overnight|prepare-brief|google-docs|math-render)/;
 const LOCKED=[undefined,'full','lite',{preset:'full'},{preset:'custom',custom:[...F.presets.full]},{preset:'custom',custom:['ai','tools','dashboard']},
- // a 3.10 student's saved choice with the old handoff on stays locked too (owner: lock all AI)
+ // a 3.10 student's saved choice with the old handoff on stays locked too (all AI help is locked)
  {preset:'custom',custom:['dashboard','planner','tools','ai','pony']}];
 
 test('saved choices that name AI help stay locked: no selection, file or list has it until the notice record is there',()=>{
@@ -126,7 +126,8 @@ test('removing the add-on after Agree deletes the record, switches AI help off a
  assert.equal(F.resolve(h.prefs).enabled.includes('ai'),true);
  await h.api.remove('ai-help');
  assert.equal(Object.hasOwn(h.prefs,'aiUnlock'),false);assert.equal(F.resolve(h.prefs).enabled.includes('ai'),false);
- assert.deepEqual(plain(h.prefs.custom),['math','gpa','tools']);
+ // (the list was saved before `seen`: its first write takes it up once, so Multitask, newer than it, joins it with Tools on)
+ assert.deepEqual(plain(h.prefs.custom),['math','gpa','tools','desk']);
  assert.equal(Object.hasOwn(h.data['reserve:packs:receipts'],'ai-help'),false);
 });
 test('another feature add-on keeps an agreed AI help on through its install and removal',async()=>{

@@ -6,6 +6,8 @@
 
  const enabled=id=>!root.ReserveFeatures||root.ReserveFeatures.enabled(id);
  const E=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ // (Canvas Harness calendar, calendar.js: the plan in the .ics file, and the "Calendar feed" group with its presses)
+ const calendarKit=()=>root.ReserveCalendar||(typeof module==='object'&&module.exports?require('./calendar.js'):null);
  const SHORTCUTS=[['Ctrl / ⌘ + K','Open Tools and search'],['/','Search the current workspace'],['?','Open settings and keyboard shortcuts'],['B','Wake your companion and ask it something'],['Escape','Close the active dock or drawer'],['← / →, Home / End','Choose a focused workspace tab']];
  // The full editor's More tab adds the Home layout reset beside Reset appearance (`resetLayout`) and its
  // "Add from a file" section (`files`) under Backups.
@@ -16,9 +18,9 @@
     zones=[['America/New_York','Eastern time'],['America/Chicago','Central time'],['America/Denver','Mountain time'],['America/Los_Angeles','Pacific time'],['Asia/Shanghai','China standard time'],['Europe/London','London time'],['UTC','UTC']];
   if(s.timeZone&&!zones.some(([key])=>key===s.timeZone))zones.push([s.timeZone,s.timeZone]);
   const button=(action,label)=>`<button type="button" class="rd-button" data-rd-action="preferences-${action}"${state.busy?' disabled':''}>${E(label)}</button>`,summary=state.summary;
-  return `<div class="cz-pane" data-pane="settings" role="tabpanel" aria-label="Settings"${['all','settings',undefined].includes(c.customizeTab)?'':' hidden'}><section class="cz-group" data-art="Daily preferences"><h3>Daily preferences</h3><label class="rd-field"><span>Display deadlines in</span><select data-rd-field="preferences-timezone"${state.busy?' disabled':''}>${zones.map(([key,label])=>`<option value="${E(key)}"${key===s.timeZone?' selected':''}>${E(label)}</option>`).join('')}</select></label><div class="cz-row">${button('export-calendar','Export calendar')}</div></section><section class="cz-group" data-art="Backups & portability" aria-label="Backups"><h3>Backups &amp; portability</h3><div class="cz-row">${button('export-backup','Export my backup')}<label class="rd-button">Import backup<input type="file" accept="application/json,.json" data-rd-field="preferences-backup"${state.busy?' disabled':''}></label>${button('recover-backup','Undo last restore')}</div>${state.status?`<p role="status">${E(state.status)}</p>`:''}${state.clearedScratchpad!==null&&state.clearedScratchpad!==undefined?button('undo-scratchpad','Undo scratchpad clear'):''}${summary?`<section class="cz-group"><h4>Review your backup</h4><p>Restore ${summary.tasks} personal tasks, ${summary.notes} assignment plans and ${summary.packs.length} installed packs and ${summary.media||0} saved media items for this account?</p>${summary.packs.length?`<ul>${summary.packs.map(row=>`<li>${E(row.name)} · ${E(row.kind)}</li>`).join('')}</ul>`:''}${summary.notice?`<p>${E(summary.notice)}</p>`:''}<p>This replaces your personal workspace. A recovery copy is saved before restoring.</p><div class="cz-row">${button('confirm-import','Restore workspace')}${button('cancel-import','Cancel')}</div></section>`:''}</section>${files}<section class="cz-group" data-art="Start over"><h3>Start over</h3><div class="cz-row">${button('reset-appearance','Reset appearance')}${resetLayout?`<button type="button" class="rd-button" data-rd-action="layout-reset">Reset layout</button>`:''}</div></section><section class="cz-group" data-art="Keyboard shortcuts"><h3>Keyboard shortcuts</h3>${SHORTCUTS.map(([key,label])=>`<p><kbd>${E(key)}</kbd> ${E(label)}</p>`).join('')}</section>${p.toolbox?.scratchpad?`<section class="cz-group" data-art="Saved scratchpad"><h3>Saved scratchpad</h3><textarea class="rd-textarea" readonly rows="6" aria-label="Saved scratchpad text">${E(p.toolbox.scratchpad)}</textarea><div class="cz-row">${button('copy-scratchpad','Copy text')}${button('clear-scratchpad','Clear scratchpad')}</div></section>`:''}</div>`;
+  return `<div class="cz-pane" data-pane="settings" role="tabpanel" aria-label="Settings"${['all','settings',undefined].includes(c.customizeTab)?'':' hidden'}><section class="cz-group" data-art="Daily preferences"><h3>Daily preferences</h3><label class="rd-field"><span>Display deadlines in</span><select data-rd-field="preferences-timezone"${state.busy?' disabled':''}>${zones.map(([key,label])=>`<option value="${E(key)}"${key===s.timeZone?' selected':''}>${E(label)}</option>`).join('')}</select></label><div class="cz-row">${button('export-calendar','Export calendar')}</div></section>${calendarKit()?.pane?.(state)||''}<section class="cz-group" data-art="Backups & portability" aria-label="Backups"><h3>Backups &amp; portability</h3><div class="cz-row">${button('export-backup','Export my backup')}<label class="rd-button">Import backup<input type="file" accept="application/json,.json" data-rd-field="preferences-backup"${state.busy?' disabled':''}></label>${button('recover-backup','Undo last restore')}</div>${state.status&&state.status!==state.feed?`<p role="status">${E(state.status)}</p>`:''}${state.clearedScratchpad!==null&&state.clearedScratchpad!==undefined?button('undo-scratchpad','Undo scratchpad clear'):''}${summary?`<section class="cz-group"><h4>Review your backup</h4><p>Restore ${summary.tasks} personal tasks, ${summary.notes} assignment plans and ${summary.packs.length} installed packs and ${summary.media||0} saved media items for this account?</p>${summary.packs.length?`<ul>${summary.packs.map(row=>`<li>${E(row.name)} · ${E(row.kind)}</li>`).join('')}</ul>`:''}${summary.notice?`<p>${E(summary.notice)}</p>`:''}<p>This replaces your personal workspace. A recovery copy is saved before restoring.</p><div class="cz-row">${button('confirm-import','Restore workspace')}${button('cancel-import','Cancel')}</div></section>`:''}</section>${files}<section class="cz-group" data-art="Start over"><h3>Start over</h3><div class="cz-row">${button('reset-appearance','Reset appearance')}${resetLayout?`<button type="button" class="rd-button" data-rd-action="layout-reset">Reset layout</button>`:''}</div></section><section class="cz-group" data-art="Keyboard shortcuts"><h3>Keyboard shortcuts</h3>${SHORTCUTS.map(([key,label])=>`<p><kbd>${E(key)}</kbd> ${E(label)}</p>`).join('')}</section>${p.toolbox?.scratchpad?`<section class="cz-group" data-art="Saved scratchpad"><h3>Saved scratchpad</h3><textarea class="rd-textarea" readonly rows="6" aria-label="Saved scratchpad text">${E(p.toolbox.scratchpad)}</textarea><div class="cz-row">${button('copy-scratchpad','Copy text')}${button('clear-scratchpad','Clear scratchpad')}</div></section>`:''}</div>`;
  }
- function createPreferences({store,flush=async()=>{},calendar=()=>[],onChange=()=>{},download=(value,name,type='application/json')=>{
+ function createPreferences({store,flush=async()=>{},calendar=()=>[],plan=()=>null,onChange=()=>{},download=(value,name,type='application/json')=>{
    const url=root.URL.createObjectURL(new root.Blob([typeof value==='string'?value:JSON.stringify(value)],{type})),a=root.document.createElement('a');
    a.href=url;
    a.download=name;
@@ -86,6 +88,17 @@
   }
   async function action(name){
    if(dead)return false;if(name==='cancel-import'){clear();state.status='';notify();return true;}if(state.busy)return true;
+   if(/^feed-/.test(name)&&calendarKit()){
+     const turn=revision;
+     state.busy=true;
+     state.status='';
+     notify();
+     try{
+       const done=await calendarKit().feedPress(name.slice(5));
+       if(valid(turn))state.status=state.feed=done.status;
+     }catch(error){if(!dead)state.status=state.feed=error.message||'Could not read the calendar feed.';}finally{if(!dead){state.busy=false;notify();}}
+     return true;
+   }
    if(!['export-backup','export-calendar','recover-backup','confirm-import','copy-scratchpad','clear-scratchpad','undo-scratchpad','reset-appearance'].includes(name))return false;
    state.busy=true;state.status='';notify();const turn=revision;
    try{
@@ -94,19 +107,22 @@
       const backup=typeof store.exportBackupWithPacks==='function'?await store.exportBackupWithPacks():await store.exportBackup();
       if(!valid(turn))return true;
       const zone=store.get().settings?.timeZone||'America/New_York',date=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());
-      download(backup,'CH-Plus-backup-'+date+'.json');
+      download(backup,'Canvas Harness-backup-'+date+'.json');
       state.status=backup.courseFilesNotice||'Personal workspace exported.';
     }
     if(name==='export-calendar'){
       if(!await settle(turn))return true;
       if(!valid(turn))return true;
-      const items=calendar();
-      if(!items.length)
+      const items=calendar(),
+        core=root.ReserveCore||(typeof module==='object'&&module.exports?require('./core.js'):null),
+        made=calendarKit()?.withPlans(core.exportICS(items),plan())||{ics:core.exportICS(items),plans:0};
+      if(!items.length&&!made.plans)
         state.status='There are no upcoming deadlines to export.';
       else{
-        const core=root.ReserveCore||(typeof module==='object'&&module.exports?require('./core.js'):null);
-        download(core.exportICS(items),'CH-Plus-deadlines.ics','text/calendar;charset=utf-8');
-        state.status='Prepared '+items.length+' upcoming deadlines. Import the file into your calendar.';
+        download(made.ics,'Canvas Harness-deadlines.ics','text/calendar;charset=utf-8');
+        state.status='Prepared '+
+          [items.length?items.length+' upcoming deadlines':'',made.plans?made.plans+(made.plans===1?' plan':' plans'):''].filter(Boolean).join(' and ')+
+          '. Import the file into your calendar.';
       }
     }
     if(name==='recover-backup'){
@@ -151,7 +167,20 @@
       if(!valid(turn))return true;
       await store.update(data=>{
         if(!valid(turn))return;
-        Object.assign(data.settings,{theme:'light',accent:'clay',density:'comfortable',font:'system',sceneTheme:''});
+        Object.assign(data.settings,{
+          theme:'light',
+          accent:'clay',
+          density:'comfortable',
+          font:'system',
+          sceneTheme:'',
+          pageTint:'paper',
+          surfaceStyle:'paper',
+          textSize:'standard',
+          readingFont:'book',
+          courseCardStyle:'sketch',
+          panelFrame:'pen',
+          bannerSize:'standard'
+        });
         if(data.settings.makeYourOwn)data.settings.makeYourOwn.theme=null;
       });
     }
@@ -186,16 +215,9 @@
  function toggleFeatures(prefs,id,on){
   const F=root.ReserveFeatures;if(!F.catalogue.some(f=>f.id===id)||typeof on!=='boolean')throw Error('Unknown feature.');
   if(id==='ai'&&on&&!F.aiUnlocked?.(prefs))throw Error('Unknown feature.');
-  const selected=new Set(prefs.preset==='custom'?prefs.custom:F.resolve(prefs).enabled);
-  if(on)
-    selected.add(id);
-  else{
-    const removed=new Set([id]);
-    let size;
-    do{size=removed.size;for(const item of F.catalogue)if(item.needs?.some(need=>removed.has(need)))removed.add(item.id);}while(size!==removed.size);
-    for(const key of removed)selected.delete(key);
-  }
-  return F.settle?F.settle({preset:'custom',custom:[...selected]},prefs):F.normalize({preset:'custom',custom:[...selected]});
+  // (features.js toggle: what a switch took down is kept under it and comes back with it, and the saved list knows which
+  //  features it has seen, so one added in a later version joins it)
+  return F.settle(F.toggle(prefs,id,on),prefs);
  }
  const featureLabels={
    dashboard:['Dashboard and assignments','dashboard'],
@@ -208,6 +230,7 @@
    math:['Math tools','math'],
    gpa:['GPA estimates','gpa'],
    tools:['Quick open and tools','tools'],
+   desk:['Split','split'],
    customization:['Appearance editor','customization'],
    'scene-themes':['Scene themes','art'],
    arrange:['Arrange the workspace','arrange'],
@@ -228,6 +251,8 @@
  };
   function featuresPane(tab){return `<div class="cz-pane" data-pane="features" data-rd-key="features-pane" role="tabpanel" aria-label="Features"${tab==='features'?'':' hidden'}><div id="features-panel" aria-busy="false"></div><p id="features-status" hidden>Loading features\u2026</p><p id="features-error" role="alert" hidden></p><button id="features-retry" type="button" class="rd-text-button" hidden>Retry loading features</button><button id="features-reload" type="button" class="rd-button" hidden>Reload Canvas</button></div>`;}
  function render(c){
+  // (Home in a pane has no Make it yours: the studio is one for the whole tab, and the tab's own bar opens it)
+  if(root.ReserveSite?.pane?.()===true)return '';
   if(enabled('customization')&&root.ReserveCustomizeUI?.render)return root.ReserveCustomizeUI.render(c);
   const tab=c.customizeTab==='settings'?'settings':'features';
   return `<div class="rd-appearance t-acc ch-settings-dock" data-open="${!!c.customizeOpen}" role="complementary" aria-labelledby="rd-appearance-title" ${c.customizeOpen?'':'inert aria-hidden="true"'}><div class="t-acc-panel" id="rd-appearance-panel" ${c.customizeOpen?'':'inert aria-hidden="true"'}><div class="t-acc-panel-inner"><section class="rd-customize ch-customize cz" aria-label="Customize workspace"><div class="rd-section-heading"><div><span class="ch-eyebrow">Your workspace</span><h2 id="rd-appearance-title">Make it yours</h2></div><button type="button" class="rd-button" data-rd-action="settings-close" aria-label="Close customization">Done</button></div><div class="cz-tabs" role="tablist" aria-label="Settings">${(c.featuresOnly?[['features','Features']]:[['features','Features'],['settings','Settings']]).map(([key,label])=>`<button type="button" class="cz-tab" data-rd-action="customize-tab" data-value="${key}" role="tab" aria-selected="${tab===key}">${label}</button>`).join('')}</div>${featuresPane(tab)}${c.featuresOnly?'':preferencesPane({...c,customizeTab:tab})}</section></div></div></div>`;
@@ -373,7 +398,7 @@
    finally{if(!dead&&turn===revision){loading=false;draw();}}
   }
   function save(value){
-   const next=F.normalize(value),turn=++revision;prefs=next;pending++;error();$('features-status').textContent='Saving features\u2026';draw();
+   const next=F.forSave(value),turn=++revision;prefs=next;pending++;error();$('features-status').textContent='Saving features\u2026';draw();
    writes=writes.then(async()=>{
     if(dead){pending--;return;}
     try{await saveFeatures(next);saved=next;if(!dead&&turn===revision){error();$('features-status').textContent='Saved.';}}
@@ -423,15 +448,27 @@
 
  function createDockController({container,store,getCustomPet,onOpen=()=>{},onChange=()=>{}}){
   if(root.ReserveSite?.vanillaPage(root.location))return null;
-  let open=false,opener=null,destroyed=false,features=null;
+  let open=false,opener=null,destroyed=false,features=null,quiet=false;
   const panel=()=>container.querySelector('.rd-appearance.ch-settings-dock');
   const toolbarButton=()=>container.querySelector('.rd-toolbar [data-rd-action="settings"]');
+  // On Home, in a window large enough, the full editor opens in the studio (first-run.js, studio-desk.js): this panel is
+  // then built whole and kept out of sight, and the studio's bench stands for its controls. `open` here stays the one
+  // state: the studio is up while this panel is open and comes down with it, whatever closes it.
+  // (only the full editor opens there; once up, the studio follows this panel whatever is switched off meanwhile)
+  const studio=()=>root.ReserveFirstRun?.settings||null;
+  const refocus=()=>{if(quiet)return;const o=opener;(o?.isConnected&&o.getClientRects?.().length&&!o.closest?.('[inert]')?o:toolbarButton())?.focus({preventScroll:true});};
+  const redraw=tab=>{const node=panel();(tab&&node?.querySelector('.cz-tab[data-value="'+String(tab).replace(/[^a-z-]/g,'')+'"]')||node?.querySelector('.cz-tab[aria-selected="true"]'))?.click();};
 
   function sync(){
    container.dataset.settings=open?'open':'closed';
    container.getRootNode?.()?.host?.toggleAttribute?.('data-reserve-settings',open);
    toolbarButton()?.setAttribute('aria-expanded',String(open));
-   const node=panel();
+   const node=panel(),S=studio();
+   if(S){
+     if(open)
+       S.show({node:panel,tab:node?.querySelector('.cz-tab[aria-selected="true"]')?.dataset.value||'',close:quiet=>close({restoreFocus:quiet!==true}),redraw,back:refocus});
+     else if(S.every||S.off||S.box)S.hide();
+   }
    if(!node)return;
    node.dataset.open=String(open);
    node.inert=!open;
@@ -453,6 +490,7 @@
    if(!open){
     // Handoff: the parent closes Tools before Settings becomes active.
     onOpen();
+    quiet=false;if(enabled('customization'))studio()?.claim(container);
     open=true;
     onChange(true);
    }
@@ -462,7 +500,7 @@
 
   function close({restoreFocus=true}={}){
    if(destroyed||!open)return;
-   open=false;
+   open=false;quiet=!restoreFocus;
    onChange(false);
    sync();
    if(!restoreFocus)return;

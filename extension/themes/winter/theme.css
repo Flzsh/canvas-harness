@@ -5,7 +5,7 @@
    frosted; titles in the book serif; the small pictures are the autumn ones a season on (a snow-capped acorn, a
    winter apple, a frozen maple leaf, a dry oak leaf, a pinecone, a pumpkin under snow). Its blue is the frost's shade,
    its warm note the berry red and the low sun's peach. Everything flat (no gloss, no glow); what moves moves by
-   transform or opacity only. Made from the Autumn stylesheet by winter_theme.py: same rules, winter's colours. */
+   transform or opacity only. Made from the Autumn stylesheet by a script: same rules, winter's colours. */
 .rd.rd.rd.rd[data-theme-kit]{--rd-bg:#F3F6FB;--rd-surface:#F9FBFE;--rd-surface-2:#E7EDF7;--rd-ink:#262B45;--rd-muted:#5A6385;--rd-ink-2:#363C5C;--rd-faint:#8E97B8;--rd-line:rgba(38,43,69,.22);--rd-accent:#2F5E97;--rd-soft:rgba(47,94,151,.11);--rd-course:#2F5E97;--rd-danger:#A32B40;
   background:#ECF1F9 url(ground.jpg) 0 0/1536px 1024px repeat!important;color:var(--rd-ink)!important;position:relative;isolation:isolate;overflow:hidden}
 .rd[data-theme-kit] :is(h1,h2,h3,.rd-rail-name,.rd-rail-heading){font-family:Literata,Georgia,"Palatino Linotype",serif!important;font-weight:700!important;letter-spacing:0;color:#262B45!important}
@@ -18,8 +18,8 @@
 .rd[data-theme-kit] :is(.rd-rail-next b,.rd-reader-facts span:first-child,[class*=due]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-]),[class*=time]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-])){color:#A32B40!important}
 .rd[data-theme-kit] .rd-reader-facts span:not(:first-child){color:var(--rd-muted)!important}
 .rd[data-theme-kit] .rd-rich-text,.rd[data-theme-kit] .rd-rich-text :is(p,li,ol,ul,span,em,strong,b,td,th,h4,h5,h6){color:var(--rd-ink)!important}
-/* the scene: a wide painting (the landscape carried out on both sides, owner 2026-11-06: "do some extending, not just
-   zoom out") across the whole top, as tall as the band (the strip above the widgets, --tk-band from scene-themes.js) so
+/* the scene: a wide painting (the landscape carried out on both sides, extended rather than
+   zoomed out) across the whole top, as tall as the band (the strip above the widgets, --tk-band from scene-themes.js) so
    the sun and the maple's trunk show; on a narrower window it is cropped from the left, so the maple's side always shows;
    it fades into the paper just under the widgets' top edge */
 .rd[data-theme-kit] > .tk-sky{position:absolute;left:0;right:0;top:0;height:calc(var(--tk-band,330px) + 28px);z-index:0;pointer-events:none;
@@ -34,7 +34,7 @@
 /* the Help band and the rows over the scene's lower edge read on paper, never on the painted meadow */
 .rd[data-theme-kit] .ch-help-band{background:rgba(249,251,254,.94)!important}
 .rd[data-theme-kit] :is(.rd-bookmarks,.rd-heading-links){background:rgba(243,246,251,.82);border-radius:8px}
-/* Edit Home and Undo move end the row, often right over the maple (owner, 2026-11-06: could not read them): on paper */
+/* Edit Home and Undo move end the row, often right over the maple (they could not be read there): on paper */
 .rd[data-theme-kit] .rd-arrange-guide > div:not(:empty){padding:0 8px;border-radius:8px;background:rgba(243,246,251,.9);box-shadow:inset 0 0 0 1px rgba(38,43,69,.18)}
 /* bars and choices: paper strips with a drawn edge; the chosen one in maple red */
 .rd[data-theme-kit] .rd-toolbar{background:transparent!important}
@@ -51,7 +51,7 @@
 .rd[data-theme-kit] .rd-rail-art > svg{display:none!important}
 .rd[data-theme-kit] .tk-icon{width:116%;height:116%;margin:-8%;object-fit:contain}
 .rd[data-theme-kit] .rd-frame{border:22px solid transparent!important;border-image:url(winter-card.png) 56 fill round!important;background:none!important;box-shadow:none!important;border-radius:0!important}
-/* the dock's cards (owner, 2026-11-06: the twig ran through the words): the twig is drawn just outside the card, so the
+/* the dock's cards (the twig ran through the words): the twig is drawn just outside the card, so the
    words keep the card's whole room; the paper fills the whole inside of the twig (no strip across the middle), and the
    open course is warmed like the course list's */
 .rd[data-theme-kit] .rd-dock-card>.rd-frame{inset:-6px!important;border-width:18px!important}
@@ -106,3 +106,7 @@
 .rd[data-theme-kit] .rd-course-rail .rd-rail-course:has(> .rd-frame) .rd-course-name > .rd-rail-art{left:7px!important;bottom:5px!important}
 .rd[data-theme-kit] .rd-course-rail .rd-rail-course:has(> .rd-frame) > .rd-grade{bottom:6px!important}
 .rd[data-theme-kit] .rd-dock{--rd-dock-shelf:#EEF3FA!important;--rd-dock-ink:#363C5C!important}
+/* More views stands on the scene beside the views, so it has their paper: its words were the scene's own colour */
+.rd[data-theme-kit] .rd-more-views > select{background:rgba(249,251,254,.9);box-shadow:inset 0 0 0 1.5px rgba(38,43,69,.32);color:#363C5C}
+.rd[data-theme-kit] .rd-more-views > select:hover{background:#FFFFFF;color:#262B45}
+.rd[data-theme-kit] .rd-more-views option{background:#FFFFFF;color:#262B45}

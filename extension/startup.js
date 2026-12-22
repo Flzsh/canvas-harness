@@ -4,7 +4,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
 (function(){
   'use strict';
   const dashboardPath=()=>location.pathname==='/'||location.pathname==='/dashboard'||location.pathname==='/dashboard/';
-  if(window.top!==window||
+  // (Home as a pane of Multitask's desk starts as a tab's Home does: site.js pane())
+  if(window.top!==window&&globalThis.ReserveSite?.pane?.()!==true||
     !globalThis.ReserveSite.supported(location.href)||
     globalThis.ReserveSite.vanillaPage(location)||
     !dashboardPath()||

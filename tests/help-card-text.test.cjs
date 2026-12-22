@@ -1,5 +1,5 @@
 'use strict';
-// How a Help card presents the AI's text (owner, 2026-10-28): maths as MathML, steps as an outline with drawn marks,
+// How a Help card presents the AI's text: maths as MathML, steps as an outline with drawn marks,
 // key terms on a wash, the answer first and set apart, More steps for long solutions, line numbers that never touch
 // the text. Presentation only: the AI's words are never rewritten.
 const {test}=require('node:test'),assert=require('node:assert/strict');
@@ -114,7 +114,7 @@ test('the AI\'s words are kept: old replies get marks and clean leads only, mone
  assert.equal(maths(all(study,'ch-study-fact-text')[0]).length,1);
 });
 
-// Review 2026-10-28: every text field of every kind is presented the same way: no raw TeX, no stars on a card.
+// Review: every text field of every kind is presented the same way: no raw TeX, no stars on a card.
 test('maths and markup are presented in every kind\'s text fields, never printed raw',()=>{
  const T='$x^{2}$ and **a b**',src='p1';
  const samples={lab:{materials:[{text:T,src}],safety:[T],steps:[{text:T,src}],tables:[],prelab:[]},rubric:{requirements:[{text:T,src}],criteria:[{name:'Claim',points:'4',checks:[{text:T,src}],up:T,src}]},

@@ -190,7 +190,7 @@ html.chn-nav[data-chn-layout=drawer][data-chn-motion=off] #wrapper { transition:
 /* while the page is aside or moving (canvas-nav.js push()), nothing scrolls sideways */
 html.chn-nav[data-chn-moving] body { overflow-x: clip !important; }
 html.chn-nav[data-chn-layout=drawer] #header {
- --chn-top: 0px; --chn-bottom: 0px;
+ --chn-top: 0px !important; --chn-bottom: 0px !important;
  position: fixed !important; top: 50% !important; bottom: auto !important; left: 0 !important; height: auto !important; max-height: calc(100vh - 28px);
  background: transparent !important; transform: translate(calc(-100% - 24px), -50%); transition: transform 220ms cubic-bezier(.4, 0, .9, .6);
 }
@@ -220,7 +220,7 @@ html.chn-nav[data-chn-switching] #header, html.chn-nav[data-chn-switching] #head
 html.chn-nav[data-chn-layout=top] #wrapper { margin-left: 0 !important; }
 html.chn-nav[data-chn-layout=top][data-chn-place=strip] #wrapper { margin-top: 62px !important; }
 html.chn-nav[data-chn-layout=top] #header {
- --chn-top: 0px; --chn-bottom: 0px; --chn-logo-h: 36px;
+ --chn-top: 0px !important; --chn-bottom: 0px !important; --chn-logo-h: 36px;
  position: absolute !important; bottom: auto !important; right: auto !important; width: max-content !important; height: 48px !important; min-height: 0 !important; max-width: calc(100vw - 24px);
  display: flex !important; flex-direction: row !important; align-items: center; padding: 0 6px; box-sizing: border-box;
  background: transparent !important; transform: none !important; transition: opacity 200ms ease; z-index: 100;

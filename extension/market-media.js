@@ -17,11 +17,26 @@
   return out;
  }
  function framingOf(value,asset){if(value===undefined)return undefined;if(asset.kind!=='video')throw Error('Only video has loop framing.');return optionsOf(value,asset.duration);}
- let opening;
+ // the background's own address: Chrome's worker, or the page Firefox makes for the same scripts
+ const BACKGROUND=['background.js','_generated_background_page.html'];
+ let opening,frame;
+ // Firefox has no offscreen documents; its background is a page, so the hidden page is a frame in it (it goes when the
+ // background sleeps, as Chrome's goes, and is made again when asked for). It hears what the background sends, like Chrome's.
+ async function hiddenFrame(file){
+  if(frame?.isConnected)return;
+  const made=root.document.createElement('iframe');
+  await new Promise((resolve,reject)=>{
+   const late=root.setTimeout(()=>reject(Error('The local reader did not open.')),20000);
+   made.onload=()=>{root.clearTimeout(late);resolve();};
+   made.src=root.chrome.runtime.getURL(file);root.document.body.append(made);
+  }).catch(error=>{made.remove();throw error;});
+  frame=made;
+ }
  async function ensure(){
   if(opening)return opening;
   opening=(async()=>{
-   if(!await root.chrome.offscreen.hasDocument())
+   if(!root.chrome.offscreen)await hiddenFrame('ai-offscreen.html');
+   else if(!await root.chrome.offscreen.hasDocument())
     await root.chrome.offscreen.createDocument({url:'ai-offscreen.html',reasons:['WORKERS','BLOBS'],justification:'Read local PDFs and validate local pack media.'});
   })().finally(()=>{
    opening=null;
@@ -43,7 +58,8 @@
  if(typeof root.importScripts==='function'){root.ReservePackMedia=Object.freeze({ensure,prepare});return;}
  let busy=false;
  root.chrome.runtime.onMessage.addListener((message,sender,reply)=>{
-  if(message?.target!=='ch-pack-media'||sender?.id!==root.chrome.runtime.id||sender.tab||sender.url&&sender.url!==root.chrome.runtime.getURL('background.js'))return;
+  if(message?.target!=='ch-pack-media'||sender?.id!==root.chrome.runtime.id||sender.tab||sender.url&&!BACKGROUND.some(page=>sender.url===root.chrome.runtime.getURL(page)))
+    return;
   if(busy){reply({ok:false,error:'Media import is busy.'});return;}busy=true;
   (async()=>{
    const options=optionsOf(message.options),

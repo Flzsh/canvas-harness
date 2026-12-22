@@ -5,7 +5,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const ext=path.join(__dirname,'../extension'),read=file=>fs.readFileSync(path.join(ext,file),'utf8');
 const F=require('../extension/features.js'),original=require('./fixtures/addons-original-manifest.json');
 const json=value=>JSON.parse(JSON.stringify(value));
-const liteEnabled=['dashboard','planner','grades','math','gpa','tools','arrange','native-appearance'];
+// (Lite has Multitask too, 4.5.0: its own feature 'desk' after 'tools')
+const liteEnabled=['dashboard','planner','grades','math','gpa','tools','desk','arrange','native-appearance'];
 test('media banners use the Appearance selection and Lite retains only pure backup validation',()=>{
  const full=F.resolve({preset:'full'}),lite=F.resolve({preset:'lite'}),custom=F.resolve({preset:'custom',custom:['customization','course-art']});
  for(const file of ['media-store.js','media-frame.js','frame-editor.js']){
@@ -96,9 +97,13 @@ test('Full worker excludes early-paint files and preserves the remaining origina
  for(const file of ['startup-art.js',...early,...original.content_scripts[0].css])assert.ok(!injected.includes(file),file+' must stay static');
  const staticMain=main.js.filter(file=>original.content_scripts[1].js.includes(file));
  assert.deepEqual(staticMain,original.content_scripts[1].js.filter(file=>staticMain.includes(file)));
- assert.deepEqual(loaded,F.resolve().js.filter(file=>!staticMain.includes(file)));
+ // (added to the page-start group since the original manifest: Canvas's pages in the dark, whose first frame is drawn there)
+ const pageStart=main.js.filter(file=>!original.content_scripts[1].js.includes(file)&&file!=='feature-loader.js');
+ assert.deepEqual(pageStart,['dark-pages.js']);
+ for(const file of pageStart)assert.ok(F.staticJS.includes(file)&&!injected.includes(file),file+' must stay static');
+ assert.deepEqual(loaded,F.resolve().js.filter(file=>!staticMain.includes(file)&&!pageStart.includes(file)));
  assert.deepEqual(loaded.filter(file=>original.content_scripts[1].js.includes(file)),original.content_scripts[1].js.filter(file=>!staticMain.includes(file)&&!AI_FILES.includes(file)));
- const full=[...staticMain,...loaded];
+ const full=[...staticMain,...pageStart,...loaded];
  assert.equal(new Set(full).size,full.length);assert.deepEqual(full.slice().sort(),F.resolve().js.slice().sort());
  assert.equal(manifest.content_scripts.flatMap(entry=>entry.js).filter(file=>file==='features.js').length,1,'the shared early-selection state is not reset by the main entry');
 });

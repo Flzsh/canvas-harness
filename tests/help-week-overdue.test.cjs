@@ -1,6 +1,6 @@
 'use strict';
-// "Your week" and overdue work (owner, 2026-11-25, on a page with 24 stale items from months back: the advice said "Too much
-// today" and asked to move today's one real task). Since 4.2.13 the Planner keeps overdue work in its own folded list and no
+// "Your week" and overdue work (on a page with 24 stale items from months back the advice said "Too much
+// today" and asked to move today's one real task). Now the Planner keeps overdue work in its own folded list and no
 // longer pours it into today, so it is not today's load either: a day is "too much" only by what stands on that day.
 // Sample data only.
 const {test}=require('node:test'),assert=require('node:assert/strict');

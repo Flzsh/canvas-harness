@@ -16,6 +16,10 @@
  // skies: its video may be as wide as theirs (media-reference.js videoBounds: at most 4096 px and 4096 x 576 px of picture).
  const images=['image/png','image/jpeg','image/webp','image/gif','image/avif'],videos=['video/mp4','video/webm'],uuid=/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i,color=/^#[\da-f]{6}$/i;
  const E=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ // (records and bytes of the page's own APIs: ours to change and to cut in Firefox too, site.js)
+ const ours=value=>root.ReserveSite?.ours?root.ReserveSite.ours(value):value;
+ // the background's own address: Chrome's worker, or the page Firefox makes for the same scripts
+ const BACKGROUND=['background.js','_generated_background_page.html'];
  const fail=message=>{throw Error(message);},record=v=>v&&typeof v==='object'&&!Array.isArray(v);
  function nameOf(value){if(typeof value!=='string'||!value.trim()||value.length>160||/[\x00-\x1f\x7f]/.test(value))fail('Choose a valid file name.');return value.trim();}
  function dimensions(width,height,maxWidth){
@@ -376,7 +380,7 @@
   return join([b.subarray(0,header.last),wrap([0x18,0x53,0x80,0x67],join(parts.map(row=>row===info?timing:b.subarray(row.start,row.last))))]);
  }
  async function recordedVideo(blob,width,height,duration,slot){
-  let b=new Uint8Array(await bounded(Blob.prototype.arrayBuffer.call(blob),'This video could not be read.')),info;
+  let b=new Uint8Array(ours(await bounded(Blob.prototype.arrayBuffer.call(blob),'This video could not be read.'))),info;
   try{info=inspectPortable(b,blob.type,{},slot);}catch(error){if(blob.type!=='video/webm')throw error;b=timedWebM(b,duration);info=inspectPortable(b,blob.type,{},slot);}
   if(info.width!==width||info.height!==height||Math.abs(info.duration-duration)>.5||b.length>limits.videoBytes)fail('This video could not be trimmed.');
   return {blob:new Blob([b],{type:blob.type}),duration:info.duration};
@@ -454,7 +458,7 @@
   const mediaId=root.crypto.randomUUID();
   if(images.includes(blob.type)){
    let bitmap;try{
-    const bytes=new Uint8Array(await bounded(Blob.prototype.arrayBuffer.call(blob),'This photo could not be read.')),
+    const bytes=new Uint8Array(ours(await bounded(Blob.prototype.arrayBuffer.call(blob),'This photo could not be read.'))),
       info=inspectPortable(bytes,blob.type),
       animated=info.animated&&['image/gif','image/webp'].includes(blob.type),
       box=slots[slot];
@@ -695,7 +699,7 @@
  async function encodeBlob(blob,max){
    const bounded=Blob.prototype.slice.call(blob,0,max+1,blob.type);
    if(bounded.size>max||bounded.size!==blob.size)fail('Invalid stored media.');
-   const bytes=new Uint8Array(await bounded.arrayBuffer());
+   const bytes=new Uint8Array(ours(await bounded.arrayBuffer()));
    let data='';
    for(let at=0;at<bytes.length;at+=24576)data+=root.btoa(String.fromCharCode(...bytes.subarray(at,at+24576)));
    return {type:blob.type,size:bytes.length,data};
@@ -881,7 +885,7 @@
          !runtime.id||
          sender?.id!==runtime.id||
          sender.tab||
-         sender.url!==undefined&&sender.url!=='chrome-extension://'+runtime.id+'/background.js')
+         sender.url!==undefined&&!BACKGROUND.some(page=>sender.url===runtime.getURL(page)))
          return;
        reply({tokens:[...new Set(message.tokens.filter(token=>state.active.has(token)))]});
      });
@@ -1065,7 +1069,7 @@
    for(const name of tables){
      const store=tx.objectStore(name),request=store.index('owner').getAll(owner);
      request.onsuccess=()=>{
-       state[name]=request.result;
+       state[name]=ours(request.result);
        before[name]=state[name].slice();
        if(++count!==tables.length)return;
        try{
@@ -1095,7 +1099,7 @@
   // A hold spans IndexedDB and the preference save. Web Locks let another tab
   // recover abandoned holds after a crash, while live publishers remain pinned.
   // Page Web Locks cannot recover reservations that span extension and Canvas origins.
-  const locks=db.market?null:root.navigator?.locks,holding=new Map(),lockName=token=>'reserve-media:'+scope+':'+token;
+  const locks=db.market?null:root.ReserveSite?.locks?.(root.navigator)??root.navigator?.locks,holding=new Map(),lockName=token=>'reserve-media:'+scope+':'+token;
   async function acquire(token){
     if(!token||holding.has(token)||!locks)return;
     let unlock;

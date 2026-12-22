@@ -1,16 +1,19 @@
 'use strict';
-// Roadmap item 5 (4.2): "Revamp Make it yours ... less about looks and more about order and categories: it's messy and
-// hard to find things", with a clear way in to your own banner (on the banner itself, and in Look). Six tabs, one place
-// for each thing; every control of 4.0.193 is still there (tests/fixtures/make-it-yours-controls-4.0.193.json).
+// (4.2) Make it yours, revamped: less about looks and more about order and categories, so things are easy
+// to find, with a clear way in to your own banner (on the banner itself, and in Look). Six tabs, one place
+// for each thing; every control of the earlier build is still there (its list is kept in tests/fixtures).
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'../extension',file),'utf8');
 // (public: two scenes and a Make-your-own "Get more" that were never in Canvas Harness; Maple Frost, the scene winter, is)
 const NEVER_PUBLIC=new Set(['action:make-get-more','field:setting setting:sceneTheme value:walls','field:setting setting:sceneTheme value:wisteria']);
 const OLD=require('./fixtures/make-it-yours-controls-4.0.193.json').controls.filter(id=>!NEVER_PUBLIC.has(id));
 const dense=s=>s.replace(/\n[ \t]*/g,'');
+// (a build whose Make it yours keeps a look's own adjustments: the layer the look's own controls write into)
+const KEEPER=(state,s)=>{const own=s.makeYourOwn||{},id=!s.sceneTheme&&own.theme?.id,key=id?'pack:'+id:s.sceneTheme?'builtin:scene:'+s.sceneTheme:null;return {key,layer:own.adjustments?.[key]||{}};};
 function ui(enabled=()=>true){
  const env=vm.createContext({console,URL,TextEncoder,structuredClone,chrome:{runtime:{getURL:f=>'chrome-extension://x/'+f}},ReserveFeatures:{enabled},ReservePets:require('../extension/pets.js'),ReservePetArt:require('../extension/pet-art.js'),ReservePetPack:require('../extension/pet-pack.js'),ReservePonyBrain:{SKILLS:{quiz:{label:'Quiz prep'},focus:{label:'Focus buddy'}}}});env.globalThis=env;
  for(const f of ['customization-model.js','workspace-arrange.js','addons-art.js','make-your-own.js','settings-dock.js','customize-ui.js'])vm.runInContext(read(f),env,{filename:f});
+ env.ReserveMakeYourOwn.activeLook=KEEPER;
  return env;
 }
 const course={id:'101',name:'Chemistry',color:'#123456'};
@@ -26,7 +29,7 @@ test('six tabs in one order: Scenes, Look, Home, Courses, Companion, Settings; L
  assert.deepEqual(JSON.parse(JSON.stringify(ui(id=>id!=='customization').ReserveCustomizeUI.tabs())),[['features','Features'],['settings','Settings']],'Lite as before');
 });
 
-test('every control of 4.0.193 is still in Make it yours, each in one tab of the new order',()=>{
+test('every control of the earlier build is still in Make it yours, each in one tab of the new order',()=>{
  const env=ui(),found=new Map();
  for(const s of [{},{theme:'dark',sceneTheme:'sea'},{courseNavigation:'dock'},{themeArt:{bannerArt:{type:'image/svg+xml',svg:'<svg xmlns="http://www.w3.org/2000/svg"/>',name:'b.svg'}}}])
   for(const [tab] of env.ReserveCustomizeUI.tabs())for(const id of ids(render(env,tab,s)))found.set(id,(found.get(id)||new Set()).add(tab));
@@ -75,7 +78,7 @@ test('your own banner on the banner itself: Home\'s heading carries the same upl
 });
 
 test('Biscuit still opens a setting by name: the path\'s tab in the new order, and the other tabs when it is not there',()=>{
- const answer=dense(read('biscuit-answer.js'));assert.match(answer,/tab:\(\{look:'look',scenes:'scenes',scene:'scenes',layout:'layout',home:'layout','course dock':'layout',courses:'courses',artwork:'courses',pet:'pet',companion:'pet',settings:'settings',features:'settings',more:'settings'\}\)\[tab\]\|\|'look'/);
+ const answer=dense(read('biscuit-answer.js'));assert.match(answer,/tab:\(\{look:'look',scenes:'scenes',scene:'scenes',layout:'layout',home:'layout','course dock':'layout',courses:'courses',artwork:'courses',pet:'pet',companion:'pet',biscuit:'pet',settings:'settings',features:'settings',more:'settings'\}\)\[tab\]\|\|'look'/);
  const pets=dense(read('pets.js'));assert.match(pets,/if\(!hit&&open&&label\)for\(const \[other\] of root\.ReserveCustomizeUI\?\.tabs\?\.\(\)\|\|\[\]\)\{if\(other===tab\)continue;try\{await open\(\{tab:other\}\);\}catch\{continue;\}/);
  const U=ui().ReserveCustomizeUI;assert.equal(U.tabFor('sceneTheme'),'scenes');assert.equal(U.tabFor('canvasNav'),'settings');assert.equal(U.tabFor('bannerSize'),'look');assert.equal(U.tabFor('courseCardStyle'),'look');assert.equal(U.tabFor('density'),'layout');
  const inv=require('../scripts/biscuit-control-inventory.cjs').extract()/* (public: the inventory as the public generator makes it) */,place=id=>inv.controls.find(c=>c.id===id)?.ui?.path?.[1];

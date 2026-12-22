@@ -1,5 +1,5 @@
 'use strict';
-// Roadmap item 9 (owner, 2026-11): Home modules "often snap oddly and don't keep the shape the student wanted".
+// Home modules often snapped oddly and did not keep the shape the student wanted.
 // Each test below is one proven cause, written before its fix.
 const test=require('node:test'),assert=require('node:assert/strict');
 const M=require('../extension/workspace-arrange.js'),G=require('../extension/workspace-gestures.js'),{fixture}=require('./gesture-fixture.cjs');
@@ -21,7 +21,7 @@ function desk(nav,layout,heights){
 
 // Cause 1. With the course dock or the top bar, Home rows were laid out as fractions of the tallest column, and the CSS
 // for those two navigations (responsive-layout.css: grid-template-rows:none) turned them into automatic rows. A module
-// stacked under a short one then waited for the tall module beside them: measured on 4.0.164 in Edge, 1600x1000,
+// stacked under a short one then waited for the tall module beside them: measured on an earlier build in Edge, 1600x1000,
 // layout [Up next | Course information over Assignment details]: course information ends at 949 px, assignment details
 // started at 1305 px with the dock and 1317 px with the top bar, but at 968 px with the sidebar.
 for(const nav of ['dock','topbar'])test(nav+': a module stacked under another starts right below it, whatever its neighbour column holds',()=>{
@@ -95,10 +95,10 @@ for(const [nav,sel] of [['dock','.rd-workspace'],['topbar','.rd-shell']])test(na
  f.controller.pointercancel({pointerId:1});f.controller.destroy();
 });
 
-// Cause 1, narrowed after measuring (2026-11-14): measured rows cost a second layout pass whenever a module's height changes.
-// Only a stack beside other modules can leave the hole, so every other dock or top-bar arrangement keeps 4.0.164's fitted
-// rows exactly (this test passes on 4.0.164 too).
-for(const nav of ['dock','topbar'])test(nav+': modules side by side without a stack keep the fitted rows of 4.0.164, and a growing module writes nothing',()=>{
+// Cause 1, narrowed after measuring: measured rows cost a second layout pass whenever a module's height changes.
+// Only a stack beside other modules can leave the hole, so every other dock or top-bar arrangement keeps the earlier fitted
+// rows exactly (this test passes on the earlier build too).
+for(const nav of ['dock','topbar'])test(nav+': modules side by side without a stack keep the earlier fitted rows, and a growing module writes nothing',()=>{
  const d=desk(nav,{axis:'x',children:['context','work','reader']},{context:600,work:2000,reader:400});
  const rows=()=>Object.fromEntries(Object.entries(d.f.panels).map(([key,n])=>[key,n.style['--rd-panel-row']]));
  assert.notEqual(d.node.dataset.rows,'measured');assert.equal(d.node.style['--rd-layout-rows'],'minmax(0,1fr)');

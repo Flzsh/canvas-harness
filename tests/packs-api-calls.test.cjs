@@ -2,7 +2,7 @@
 // Every call into ReservePacks from the extension either names a function packs.js really exports, or is guarded
 // (`?.name?.(`, `typeof ...==='function'`, `if(root.ReservePacks?.name)`). The public customize-ui.js called
 // ReservePacks.isCurrent(...) in the kit list although the public packs.js has no isCurrent, so "Save as kit" and
-// "Reset this course's artwork" threw "root.ReservePacks?.isCurrent is not a function" (seen 2026-11-14, Preview 7,
+// "Reset this course's artwork" threw "root.ReservePacks?.isCurrent is not a function" (seen in
 // Make it yours > Courses) and the kit list could not draw.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const EXT=path.join(__dirname,'..','extension');

@@ -1,9 +1,9 @@
 'use strict';
-// The change note (job X, 2026-11-16; the lead picked the slip): after Archive or Mark done on Home, one drawn slip says
+// The change note: after Archive or Mark done on Home, one drawn slip says
 // what Canvas Harness changed, each thing with its course and day, puts back one or all, merges a second change, folds out of the
 // way and leaves; an overlay at the dashboard's root, so it never moves the page (the "N archived in Canvas Harness / Undo" pill sat
-// in the toolbar's row). Since 4.0.168 it comes FOLDED, one line that lies over none of the page's controls (open, its list
-// covered the reader's buttons: the function check of 4.0.167); Show opens the list.
+// in the toolbar's row). Now it comes FOLDED, one line that lies over none of the page's controls (open, its list
+// covered the reader's buttons); Show opens the list.
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const View=require('../extension/dashboard-view.js');
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -60,11 +60,11 @@ test('the slip ships alone: no look switch, no other looks in its stylesheet or 
  const keyed=new Set([...css.matchAll(/\.rd-note[\w-]*\[([\w-]+)/g)].map(m=>m[1]));
  for(const k of keyed)assert.ok(['data-enter','data-new','data-bump','data-state','data-turn','hidden','aria-disabled'].includes(k),'the note keys only on its own states: '+k);
  assert.doesNotMatch(js,/localStorage[^;]*note|note[^;]*localStorage/i);
- // while it shows the dashboard says so and Biscuit's layer lies under it (4.0.170: the pony stood on Undo and took the press meant for it)
+ // while it shows the dashboard says so and Biscuit's layer lies under it (the pony once stood on Undo and took the press meant for it)
  assert.ok(css.includes('.rd[data-note-on] .pet-layer {z-index:1080}'));assert.ok(/\.rd \.rd-note \{[^}]*z-index:1090/.test(css),'the slip itself is above that');
  assert.equal((js.match(/setAttribute\?\.\('data-note-on',''\)/g)||[]).length,1);assert.equal((js.match(/removeAttribute\?\.\('data-note-on'\)/g)||[]).length,2,'taken off wherever the slip is hidden');
  assert.ok(css.includes('@media (prefers-reduced-motion:reduce) {.rd .rd-note,.rd .rd-note * {animation:none!important;transition:none!important}}'));
- assert.ok(css.includes('.rd:is([data-motion-style=off],[data-kb]) .rd-note,.rd:is([data-motion-style=off],[data-kb]) .rd-note * {animation:none!important;transition:none!important}'));
+ assert.ok(css.includes('.rd[data-motion-style=off] .rd-note,.rd[data-motion-style=off] .rd-note * {animation:none!important;transition:none!important}\n.rd[data-kb] .rd-note,.rd[data-kb] .rd-note * {animation-duration:0s!important;animation-delay:0s!important;transition:none!important}'));
  assert.ok(js.includes("const off=container.dataset.motionStyle==='off'||container.hasAttribute?.('data-kb')||!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;"),'and it goes at once there');
 });
 

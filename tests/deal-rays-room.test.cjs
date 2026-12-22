@@ -1,5 +1,5 @@
-// The dealt card's frame and rays (owner, 2026-11-05: the rays covered words; then "the outline should be in artistic
-// form connecting with the effect, and also animated", draft A, for every rarity). Every dealt card is framed by hand
+// The dealt card's frame and rays (the rays covered words; the outline is drawn as art
+// joined to the effect, and animated, for every rarity). Every dealt card is framed by hand
 // (an ink line and the tier's wash), its rays grow out of that frame's edge and stay inside the tray, clear of the
 // shelf's label; a glint runs round the frame for a minute; reduced motion draws the frame still.
 'use strict';

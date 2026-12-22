@@ -3,7 +3,7 @@
 // second), `swing` ([degrees, hz]) about a `pivot` (fractions of the cell), `squash` laid on after the turn, and `pulse`
 // ([least, most, hz] of its light). scene-themes.js liveOf reads and bounds them; painter.js draws a turned sprite with its own
 // program in a quad that holds the cell at any angle, and takes each pixel back through the turn into the cell. A sprite without
-// the words is read and drawn exactly as before (checked against the painter of Canvas Harness 4.2.2: tests/fixtures/sprite-motions-before.json).
+// the words is read and drawn exactly as before (checked against the earlier painter: tests/fixtures/sprite-motions-before.json).
 // A sprite with frames may also have a `hit` ({frame, shake, flash, burst}): each time its loop reaches that frame, while it is in
 // view and the land moves, the whole land jolts and flashes and specks fly from its middle; nothing of it at rest.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -51,7 +51,7 @@ test('liveOf: a sprite without the words is read exactly as before, and every la
  const ship=copy(liveOf({v:1,sprites:[{id:'ship',frame:[0,0,96,64],frames:4,fps:5,layer:1.6,at:[1480,1690],scale:1,path:{vx:-9,bob:[2,.4]},shadow:[116,85,154,.5],stages:'all'}]})).sprites[0];
  assert.deepEqual(ship,{id:'ship',frame:[0,0,96,64],frames:4,cols:0,tween:false,cut:false,fps:5,layer:1.6,at:[1480,1690],scale:1,path:{vx:-9,vy:0,bob:[2,.4],loop:null},fixed:false,face:null,shadow:[116,85,154,.5],stages:['morning','noon','sunset','dusk','night']});
  const KEYS=['id','frame','frames','cols','tween','cut','fps','layer','at','scale','path','fixed','face','shadow','stages'];
- // (a land's own sprite gets a new key only for a word its file asks for: since 4.2.3 the Factory's fist asks for `hit`)
+ // (a land's own sprite gets a new key only for a word its file asks for: now the Factory's fist asks for `hit`)
  const WORDS=['spin','swing','pivot','squash','pulse','hit'];
  for(const file of fs.readdirSync(dir).filter(n=>/^live-[a-z]+\.json$/.test(n))){const raw=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8')),live=liveOf(raw);
   for(const sp of live.sprites){const own=WORDS.filter(w=>Object.hasOwn(raw.sprites.find(r=>r.id===sp.id)||{},w)),asked=own.some(w=>w==='spin'||w==='swing')?[...new Set([...own,'pivot','squash'])]:own;      // (a sprite that turns or rocks is given its pivot and squash)

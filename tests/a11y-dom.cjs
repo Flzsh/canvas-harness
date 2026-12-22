@@ -1,5 +1,5 @@
 'use strict';
-// A very small DOM for tests that need a live element tree from the app's own markup (a11y-42, 2026-11-22): elements
+// A very small DOM for tests that need a live element tree from the app's own markup (a11y-42): elements
 // built from HTML strings (tests/a11y-lint.cjs parses them), the few selectors the planner's quick add uses, and the
 // node moves it makes (replaceWith, after, prepend, remove). Not a browser.
 const L=require('./a11y-lint.cjs');

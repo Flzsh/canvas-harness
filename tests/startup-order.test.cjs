@@ -2,7 +2,7 @@
 // Edge's script order. Edge runs the script groups it loads together in the order of their internal ids compared as text
 // (seen in the sign-in harness: a test copy with three manifest groups ran the third first), and a registration it kept
 // across a restart sorts before the manifest's: the registered add-ons (content.js ... feature-ready.js) can run before
-// both page-start groups, and the second page-start group before the first. 4.0.164's order heal looked for site.js and
+// both page-start groups, and the second page-start group before the first. An earlier order heal looked for site.js and
 // so never ran in that order, feature-loader.js failed without features.js, and some add-ons kept the page-start models
 // they found missing while loading.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -10,7 +10,7 @@ const ext=path.join(__dirname,'../extension'),read=name=>fs.readFileSync(path.jo
 
 const settle=async()=>{for(let i=0;i<6;i++)await Promise.resolve();};
 
-// (The development build's registered add-ons and their feature-ready.js are not in this build: it loads every add-on through the
+// (Registered add-ons and their feature-ready.js are not in this build: it loads every add-on through the
 // worker, so the two tests of that path are left out here.)
 test('the work and dashboard models give the same answers whether core.js ran before or after them',()=>{
  const load=files=>{const ctx=vm.createContext({console,Intl,Date,Math,JSON});vm.runInContext('globalThis.window=globalThis',ctx);for(const f of files)vm.runInContext(read(f),ctx,{filename:f});return ctx;};
@@ -82,4 +82,37 @@ test('a course-menu drawing set before features.js ran is kept',async()=>{
  vm.runInContext(read('features.js'),ctx,{filename:'features.js'});
  for(let i=0;i<6;i++)await new Promise(setImmediate);
  assert.equal(ctx.ReserveCourseNavArt?.icons?.assignments,'<svg/>','the drawing is still there once the selection is read');
+});
+
+// The whole second group before the first, on one page: what each early drawing does when features.js comes after it.
+function swapped({route,hints={},saved={}}){
+ const classes=new Set(),listeners={},head=[],store=new Map(Object.entries(hints));
+ const el=()=>({dataset:{},setAttribute(){},remove(){const i=head.indexOf(this);if(i>=0)head.splice(i,1);}});
+ const ctx=vm.createContext({URL,console,location:new URL('https://school.instructure.com'+route),setTimeout:()=>0,clearTimeout(){},
+  MutationObserver:class{observe(){}disconnect(){}},
+  document:{readyState:'loading',body:null,head:{append:node=>head.push(node)},documentElement:{dataset:{},classList:{add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c)}},
+   createElement:el,querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener:(type,fn)=>(listeners[type]??=[]).push(fn),removeEventListener(type,fn){listeners[type]=(listeners[type]||[]).filter(x=>x!==fn);}},
+  localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},
+  chrome:{runtime:{getURL:f=>'chrome-extension://x/'+f},storage:{local:{get:async key=>typeof key==='string'&&key in saved?{[key]:saved[key]}:{}},onChanged:{addListener(){}}}}});
+ ctx.window=ctx;ctx.top=ctx;ctx.globalThis=ctx;
+ const run=file=>vm.runInContext(read(file),ctx,{filename:file});
+ return {ctx,classes,head,run};
+}
+test('Canvas\'s pages in the dark: dark in the first frame also where Edge ran dark-pages.js before features.js',async()=>{
+ const p=swapped({route:'/courses/7/pages/notes',hints:{'reserve:dark-pages':'dark','reserve:features-hint':'{"preset":"full","enabled":["native-appearance"]}'},saved:{'reserve:dark-pages':'dark'}});
+ p.run('site.js');p.run('dark-pages.js');
+ assert.equal(p.classes.has('ch-dark-pages'),false,'nothing starts without the list');
+ p.run('features.js');
+ assert.equal(p.classes.has('ch-dark-pages'),true,'dark before the page has a body');assert.equal(p.head.length,1);assert.equal(p.ctx.ReserveDarkPagesLate,undefined);
+ for(let i=0;i<8;i++)await new Promise(setImmediate);
+ assert.equal(p.classes.has('ch-dark-pages'),true);
+});
+test('the course menu: handed to the feature list also where Edge ran course-nav.js first, so its switch still stops it',async()=>{
+ const p=swapped({route:'/courses/7',hints:{}});
+ p.run('site.js');p.run('course-nav-art.js');p.run('course-nav.js');assert.equal(p.classes.has('reserve-course-nav'),true,'drawn from the first frame');
+ p.run('features.js');assert.equal(p.ctx.ReserveCourseNavLate,undefined,'handed over');
+ for(let i=0;i<8;i++)await new Promise(setImmediate);
+ assert.equal(p.classes.has('reserve-course-nav'),true,'on by default: it stays');
+ p.ctx.ReserveFeatures.setSwitch(false);assert.equal(p.classes.has('reserve-course-nav'),false,'"On Canvas" off');
+ p.ctx.ReserveFeatures.setSwitch(true);assert.equal(p.classes.has('reserve-course-nav'),true,'and on again');
 });

@@ -1,5 +1,5 @@
 'use strict';
-// Power run 2026-10-27: a Make it yours tab switch redraws only the panel; a setting still redraws the page.
+// A Make it yours tab switch redraws only the panel; a setting still redraws the page.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{fixture}=require('./dashboard-heading-fixture.cjs');
 function panel(){
  const h=fixture({setup({env,store}){

@@ -15,13 +15,14 @@
   --rd-sidebar-sel: #EAE7DE; 
   --rd-tint: #F0EEE6;        
   --rd-row-hover: #F5F4EE;
-  --rd-control-line: #D1CFC5; 
-  --rd-control: #8A8880;     
-  --rd-switch-on: #2C84DB;   
-  --rd-ink: #141413;         
-  --rd-ink-2: #3D3D3A;       
-  --rd-muted: #5E5D59;       
-  
+  --rd-control-line: #D1CFC5; /* outlines of labelled controls (outlined buttons, inputs) */
+  --rd-control: #8A8880;     /* a control's only boundary (check circle, switch-off track): 3.37 on bg, 3.55 on white, 3.06 on tint */
+  --rd-switch-on: #C96442;   /* the bar's switch: clay, as the switches in Make it yours are (it was the only blue thing on the page) */
+  --rd-ink: #141413;         /* 17.5:1 on bg, 16.3 on rail, 18.4 on white */
+  --rd-ink-2: #3D3D3A;       /* 10.3:1 on bg, 9.6 on rail */
+  --rd-muted: #5E5D59;       /* 6.26 on bg, 5.98 on sidebar, 5.67 on tint, 5.33 on sidebar-sel */
+  /* Faint still carries small text (counts, meta, headings): 5.15:1 on bg,
+     4.93 on sidebar, 4.67 on tint, 4.97 on hover. Labels stay #6B6A63. */
   --rd-faint: #6B6A63;
   --rd-line: #E8E6DC;
   --rd-line-strong: #D9D6CA;
@@ -118,7 +119,7 @@
   --rd-row-hover: #2B2A28;
   --rd-control-line: #4A4844;
   --rd-control: #8E8B83;
-  --rd-switch-on: #4A90E2;
+  --rd-switch-on: #D97757;
   --rd-ink: #F5F4EE;
   --rd-ink-2: #D6D4CB;
   --rd-muted: #A8A59C;   
@@ -249,23 +250,13 @@
 @container commands (max-width: 1369px) and style(--rd-search-at: bar) {
   .rd .rd-toolbox-trigger kbd { display: none; }
   .rd .rd-tools .rd-button:has(> .rd-focus-clock:not([hidden])) > span:not(.rd-focus-clock) { display: none; }
-}
-@container commands (max-width: 1299px) and style(--rd-search-at: bar) {
-  .rd .rd-native-switch .rd-native-word { display: none; }
+
 }
 @container commands (max-width: 1179px) and style(--rd-search-at: bar) {
   .rd .rd-toolbar .rd-workspace-tabs .t-tab { padding: 0 11px; }
 }
 @container commands (max-width: 1111px) and style(--rd-search-at: bar) {
   .rd .rd-grade-switch > span:not(.rd-switch-track) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-
-.rd .rd-tools .rd-button.rd-native-switch { margin-left: 6px; box-shadow: inset 0 0 0 1px var(--rd-control-line); }
-.rd .rd-tools .rd-button.rd-native-switch:hover { box-shadow: inset 0 0 0 1px var(--rd-control); }
-@container commands (max-width: 1080px) { .rd .rd-native-switch .rd-native-word { display: none; } }
-@container commands (max-width: 960px) {
-  .rd .rd-tools .rd-button.rd-native-switch { width: 32px; min-width: 32px; padding: 0; justify-content: center; border-radius: 999px; }
-  .rd .rd-tools .rd-native-switch > span { display: none; }
 }
 
 .rd .rd-sync-ring { display: inline-block; flex: none; box-sizing: border-box; width: 14px; height: 14px; border: 2px dotted var(--rd-mark); border-radius: 50%; vertical-align: -2px; animation: rd-spin var(--rd-spin-dur) linear infinite; }
@@ -328,21 +319,33 @@
 
 /* THE PAGE DOES NOT SCROLL (desktop): the workspace column is exactly as tall as the course rail and scrolls by itself,
    so the toolbar and the rail never move. A scroll area inside it that reaches its end keeps the scroll to itself
-   instead of passing it on (the user, 2026-10-15: the page moving first and then a module was a lot of shake). */
+   instead of passing it on (the page moving first and then a module was a lot of shake). */
 @media (min-width: 801px) {
   .rd:not([data-course-navigation=topbar]) .rd-shell > .rd-workspace {
     height: calc(100dvh - min(var(--rd-rail-top, 150px), 45dvh) - var(--rd-status-h, 56px)); min-height: min(300px, calc(100dvh - 36px));
-    overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: thin; scrollbar-gutter: stable;
+    overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-gutter: stable;
   }
   /* the column has a fixed height now, so its parts must keep their own: squeezed, a course's banner collapsed to
      nothing and its drawing spilled over the modules (2.26.0) */
   .rd:not([data-course-navigation=topbar]) .rd-shell > .rd-workspace > * { flex-shrink: 0; }
   .rd .rd-course-rail { overscroll-behavior: contain; }
 }
+/* The column runs to the bottom edge of the window, as it does beside the course dock: it stopped above the page's own
+   bottom margin, and under a scene every card ended there in a flat cut with the scenery showing below it. Only while the
+   status line is not drawn under it (the rail's foot carries it then); the rail keeps its height. */
+@media (min-width: 901px) { .rd[data-courses=true]:not([data-toolbox=open], [data-course-navigation=topbar], [data-course-navigation=dock]) .rd-shell > .rd-workspace { height: calc(100dvh - min(var(--rd-rail-top, 150px), 45dvh)); margin-bottom: calc(-1 * var(--rd-status-h, 56px)); } }
+@media (min-width: 1401px) { .rd[data-courses=true][data-toolbox=open]:not([data-course-navigation=topbar], [data-course-navigation=dock]) .rd-shell > .rd-workspace { height: calc(100dvh - min(var(--rd-rail-top, 150px), 45dvh)); margin-bottom: calc(-1 * var(--rd-status-h, 56px)); } }
 /* A box keeps the wheel only while it has something to scroll (dashboard.js marks it data-scrolls): Chrome stops the
    page scrolling over any contained box, even one with nothing to scroll, as the assignment card on Home did. */
 .rd .rd-reader, .rd .rd-reader-content, .rd .rd-material-page { overscroll-behavior: auto; }
 .rd .rd-workspace .rd-reader-content[data-scrolls=true], .rd .rd-workspace .rd-material-page[data-scrolls=true] { overscroll-behavior: contain; }
+/* The "Canvas dashboard" corner button stands over the column's last 60px beside the side course list: the pages whose
+   last line reaches the right edge end above it, so it never lies on their last controls (Materials' last row could not
+   be pressed). Home's own lists end at the left of it, and the Review room is a picture to the edge. */
+@media (min-width: 801px) {
+  :host(:not([data-chd-side])) .rd:not([data-course-navigation=topbar], [data-course-navigation=dock]):is([data-workspace=plan], [data-workspace=hub], [data-workspace=materials], [data-workspace=inbox], [data-workspace=grades]) .rd-shell > .rd-workspace { padding-bottom: 64px; scroll-padding-bottom: 64px; }
+  :host(:not([data-chd-side])) .rd[data-theme-kit=train]:not([data-theme=dark], [data-course-navigation=topbar], [data-course-navigation=dock])[data-workspace=plan] .rd-shell > .rd-workspace { padding-bottom: 28px; }
+}
 
 .rd .rd-rail-heading { flex: none; padding: 4px 10px 10px; font-size: 12px; font-weight: 450; letter-spacing: normal; text-transform: none; color: var(--rd-faint); }
 
@@ -460,7 +463,11 @@
 @supports not (anchor-name: --a) {
   .rd .rd-rail-course:has(> .rd-grade) .rd-rail-text > .rd-rail-name { padding-right: calc(var(--rd-rail-grade-w) - 11px); }
 }
-
+/* (under 1150px the name of one line was centred in its card, and Starry Night's and Soul Passage's cards were as low as it: the count stood in the grade) */
+.rd .rd-course-rail .rd-rail-course:has(> .rd-grade) .rd-rail-count { align-self: flex-start; }
+.rd:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course:has(> .rd-grade) .rd-course-name { align-self: stretch; }
+.rd:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course:has(> .rd-frame):not(:has(> .rd-grade)) .rd-course-name { align-self: center; }
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course:has(> .rd-grade) { min-height: max(var(--rd-rail-row-h, 0px), 49px); }
 /* A shown grade takes no height of its own: on short windows it stands on the card's last line, which keeps
    its width clear, so showing grades never makes the course cards taller (widgets.css places it). */
 
@@ -505,7 +512,9 @@
 /* A short viewport scrolls the sidebar instead of hiding its subtitle or next homework. */
 
 .rd .rd-course-rail .rd-rail-name { overflow: visible; white-space: normal; text-overflow: clip; }
-
+/* only a word too long for the narrow list is divided, and with its hyphen ("Multivari-able", not "Multivariabl e") */
+.rd .rd-course-rail .rd-rail-name { hyphens: auto; hyphenate-limit-chars: 13 5 4; }
+/* The shell stacks at 900px and below in every workspace; the course select takes over. */
 @media (max-width: 900px) {
   .rd .rd-course-rail { display: none; }
 }
@@ -675,7 +684,37 @@
 .rd .rd-heading-links { display: contents; font-size: 12.5px; }
 .rd .rd-heading-links a { font-size: 12.5px; color: var(--rd-muted); text-decoration: none; white-space: nowrap; }
 .rd .rd-heading-links a:hover { color: var(--rd-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-
+/* On a scene a heading's words lie on the painting. The small ones each have a pane of the scene's own ground (a spread, not
+   padding, so nothing in the line moves); a page's heading (its title, its facts, its links) is one pane, and so is the
+   title in a side of Split, where the scene's own dusk behind it is not drawn. The train's are labels on its own rugs. */
+.rd[data-theme-kit]:not([data-theme-kit=train]) { --rd-pane: color-mix(in srgb, var(--rd-bg) 88%, transparent); }
+.rd[data-theme-kit]:not([data-theme-kit=train]) :is(.rd-course-heading > p > :is(.rd-heading-detail, .rd-heading-date), .rd-heading-links > a) { border-radius: 3px; background: var(--rd-pane); box-shadow: 0 0 0 4px var(--rd-pane); }
+.rd[data-theme-kit]:not([data-theme-kit=train]) :is(.rd-page-heading, .rd-materials-header):not(.rd-course-banner) > div:not(.rd-heading-actions) { flex: 0 1 auto; border-radius: 4px; background: var(--rd-pane); box-shadow: 0 0 0 7px var(--rd-pane); }
+.rd[data-theme-kit]:not([data-theme-kit=train]) :is(.rd-page-heading, .rd-materials-header) > .rd-heading-actions > .rd-icon-button { background: var(--rd-pane); }
+.rd[data-theme-kit]:not([data-theme-kit=train]) .rd-message-filter > .rd-inbox-course { border-radius: 4px; background: var(--rd-pane); box-shadow: 0 0 0 4px var(--rd-pane); }
+:host([data-chd-side]) .rd[data-theme-kit]:not([data-theme-kit=train]) .rd-course-heading > .rd-course-select select { border-radius: 4px; background-color: var(--rd-pane); box-shadow: 0 0 0 4px var(--rd-pane); }
+/* Most courses' drawn names bring their own board. These are open lettering for light paper, and straight on a painting
+   they sank into it (grey on the night sky, lost in the train's room): on a scene they stand on a paper sign, and so do
+   the ones that are too dark for the plain dark page. */
+.rd[data-theme-kit] .rd-course-heading > .rd-title-art:has(> :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2], [data-art=geometry], [data-art=biology], [data-art=ap-biology]))::before,
+.rd[data-theme=dark][data-night=chalk] .rd-course-heading > .rd-title-art:has(> :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2]))::before { content: ""; position: absolute; inset: 1px -14px -5px; z-index: -1; box-sizing: border-box; border: 2px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%235A4632' stroke-width='3.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E") 30 / 13px / 0 stretch; border-radius: 11px; background: #FBF4E3 padding-box; box-shadow: 3px 4px 0 rgb(24 16 10 / .24); }
+.rd[data-theme-kit][data-theme=dark] .rd-course-heading > .rd-title-art:has(> :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2], [data-art=geometry], [data-art=biology], [data-art=ap-biology]))::before,
+.rd[data-theme=dark][data-night=chalk] .rd-course-heading > .rd-title-art:has(> :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2]))::before { background-color: #E9E0CB; }
+.rd[data-theme-kit][data-theme=dark] .rd-course-heading > .rd-title-art > :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2], [data-art=geometry], [data-art=biology], [data-art=ap-biology])[data-crop=title] [stroke="#141413"],
+.rd[data-theme=dark][data-night=chalk] .rd-course-heading > .rd-title-art > :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2])[data-crop=title] [stroke="#141413"] { stroke: #141413; }
+.rd[data-theme-kit][data-theme=dark] .rd-course-heading > .rd-title-art > :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2], [data-art=geometry], [data-art=biology], [data-art=ap-biology])[data-crop=title] [fill="#141413"],
+.rd[data-theme=dark][data-night=chalk] .rd-course-heading > .rd-title-art > :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2])[data-crop=title] [fill="#141413"] { fill: #141413; }
+/* (the plain page ends where the name begins: the name moves in by the sign's margin, so the sign is whole) */
+.rd[data-theme=dark][data-night=chalk]:not([data-theme-kit]) .rd-course-heading > .rd-title-art:has(> :is([data-art=calculus-ab], [data-art=calculus-bc], [data-art=precalculus], [data-art=algebra2])) { translate: 14px 0; }
+/* (black letters on a white sheet of their own stay dark at night) */
+.rd[data-theme=dark][data-night=chalk] .rd-course-heading > .rd-title-art > [data-art=writing][data-crop=title] [stroke="#141413"] { stroke: #3D3D3A; }
+.rd[data-theme=dark][data-night=chalk] .rd-course-heading > .rd-title-art > [data-art=writing][data-crop=title] [fill="#141413"] { fill: #3D3D3A; }
+/* (a table of grades and the hub's side column are read line by line: the whole of each is one pane) */
+.rd[data-theme-kit]:not([data-theme-kit=train]) .rd-grade-sheet, .rd[data-theme-kit]:not([data-theme-kit=train]) .rd-course-updates { border-radius: 4px; background: var(--rd-pane); box-shadow: 0 0 0 9px var(--rd-pane); }
+/* (the light scenes give Edit Home its ground in their own sheets) */
+.rd:is([data-theme-kit=blueprint], [data-theme-kit=sea], [data-theme-kit=starry], [data-theme-kit=stars], [data-theme-kit=walls], [data-theme-kit=wisteria]) .rd-arrange-guide > div:not(:empty) { padding: 0 8px; border-radius: 8px; background: var(--rd-pane); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rd-ink) 18%, transparent); }
+:host([data-chd-side]) .rd[data-theme-kit]:not([data-theme-kit=train]) .rd-course-heading > h1 { border-radius: 4px; background: var(--rd-pane); box-shadow: 0 0 0 5px var(--rd-pane); }
+/* The home link keeps its old class (tests and focus rules name it); not the old cover tile. */
 .rd .rd-heading-links .rd-course-cover { display: inline; width: auto; height: auto; overflow: visible; border-radius: 0; background: none; font: inherit; color: var(--rd-muted) !important; }
 .rd .rd-heading-links .rd-course-cover:hover { color: var(--rd-ink) !important; }
 
@@ -788,14 +827,33 @@
 
 .rd .rd-work-search { position: relative; }
 .rd .rd-search-hint {
-  position: absolute; right: 2px; top: calc(100% + 5px); display: flex; align-items: center; gap: 5px;
+  /* the top bar's field: under the field's left end, close to it, on a small label of the bar's own paper
+     (the rule after this one; the page's own field: the rules below). Without Tools it only repeated the field's own
+     words, so it is not shown then (dashboard-view.js searchField). */
+  position: absolute; left: 2px; top: calc(100% + 3px); display: flex; align-items: center; gap: 5px;
   font-size: 11px; font-weight: 450; line-height: 1; color: var(--rd-muted); white-space: nowrap;
   opacity: 0; pointer-events: none;
   transition: opacity 160ms var(--rd-fade);
 }
-.rd .rd-search .rd-search-hint kbd { position: static; font-family: inherit; font-size: 11px; font-weight: 450; line-height: 17px; padding: 0 5px; color: var(--rd-muted); }
+/* (the key is named in the caption's own line, a little darker, with no key cap: with its cap the caption was 19px tall and touched the row under the field) */
+.rd .rd-search .rd-search-hint kbd { position: static; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; padding: 0; border: 0; border-radius: 0; background: none; color: var(--rd-ink); }
 .rd .rd-work-search:focus-within .rd-search-hint { opacity: 1; }
 @media (hover: none) { .rd .rd-search-hint { display: none; } }
+/* (the bar's caption hangs over the scene's band, which may be any colour, light or dark: in the page's own ink it was
+   faint or lost over some of them. The label is the field's paper, so it reads as the field does.) */
+.rd .rd-bar-search .rd-search-hint:not(.rd-sr-only) { left: 0; top: calc(100% + 4px); padding: 3px 7px; border-radius: 7px; background: var(--rd-surface); }
+/* The page's own field (a narrow window, half of the desk) stands on a line of its own with the filter row
+   close under it: hung under the field, the caption ran into that row and was half covered (at the right end by the
+   filters, at the left end by the Bookmarks card wherever a scene's cards stand closer). There it stands inside the
+   field's right end, in the "/" key's place, while the field is focused and still empty. */
+.rd .rd-work-search:not(.rd-bar-search) .rd-search-hint:not(.rd-sr-only) { left: auto; right: 12px; top: 50%; translate: 0 -50%; }
+.rd .rd-work-search:not(.rd-bar-search):focus-within input:not(:placeholder-shown) ~ .rd-search-hint { opacity: 0; }
+/* (not where a short window holds the field beside the heading, 320px at most: the caption would cut the placeholder) */
+@media (hover: hover) and (min-height: 600px), (hover: hover) and (max-width: 799.98px) {
+  .rd .rd-work-search:not(.rd-bar-search):has(.rd-search-hint:not(.rd-sr-only)) input:focus:placeholder-shown { padding-right: 150px; }
+  .rd .rd-work-search:not(.rd-bar-search):has(.rd-search-hint:not(.rd-sr-only)):has(input:focus:placeholder-shown) > kbd { opacity: 0; }
+}
+@media (max-height: 599.98px) and (min-width: 800px) { .rd .rd-work-search:not(.rd-bar-search) .rd-search-hint { display: none; } }
 
 
 .rd .rd-glance { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1008,6 +1066,12 @@
 .rd[data-workspace=work] .rd-work-heading > div:first-child > span { font-size: 12.5px; font-weight: 450; color: var(--rd-muted); }
 .rd[data-workspace=work] .rd-work-heading-actions > small { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--rd-muted); }
 .rd[data-workspace=work] .rd-work-heading-actions { gap: 10px; flex: none; }
+/* (while Canvas is asked for new work: in a narrow list the turning ring alone. The words, still said to a screen reader, took the
+   title's room there and the whole list jumped down and up again) */
+.rd[data-workspace=work] .rd-work-heading-actions .rd-sync-words { white-space: nowrap; }
+@container work-list (max-width: 560px) {
+  .rd[data-workspace=work] .rd-work-heading-actions .rd-sync-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 .rd[data-workspace=work] .rd-work-heading-actions .rd-text-button {
   height: 30px; padding: 0 10px; border-radius: var(--rd-r-control); background: transparent;
@@ -1056,7 +1120,8 @@
 
 .rd .rd-assignment-top > .rd-due { flex: none; font-size: 12.5px; font-weight: var(--rd-bold); line-height: 1.35; color: var(--tone); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .rd .rd-assignment-top > .rd-due[data-tone=later], .rd .rd-assignment-top > .rd-due[data-tone=none] { color: var(--rd-ink-2); font-weight: 450; }
-.rd .rd-pick-mark { display: none; flex: none; margin-left: -4px; font-size: 15px; line-height: 1; color: var(--rd-ink-2); }
+/* (inside the due time, so the two never part when the row wraps) */
+.rd .rd-pick-mark { display: none; margin-left: 6px; font-weight: 400; font-size: 15px; line-height: 1; color: var(--rd-ink-2); }
 .rd .rd-assignment--selected .rd-pick-mark { display: inline; }
 
 
@@ -1065,8 +1130,8 @@
 .rd .rd-assignment-meta { overflow: clip visible; }
 .rd .rd-assignment-meta > * { position: relative; }
 .rd .rd-assignment-meta > :not(:first-child)::after { content: "·" / ""; position: absolute; top: 0; left: -16px; width: 16px; text-align: center; line-height: inherit; color: var(--rd-faint); font-weight: 400; }
-.rd[data-workspace=work] .rd-assignment-course { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; font-weight: 450; line-height: 18px; color: var(--rd-muted); }
-
+.rd[data-workspace=work] .rd-assignment-course { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; font-weight: 450; line-height: 18px; color: var(--rd-muted); }
+/* The course's 22px mini leads the course line; negative margins keep the line about 18px tall. */
 .rd[data-workspace=work] .rd-assignment-course > .rd-mini { margin-block: -3px; }
 .rd .rd-assignment-meta .rd-state-tag { display: inline-flex; align-items: center; gap: 0; height: auto; padding: 0; border-radius: 0; background: none; color: var(--tone); font-size: 12.5px; font-weight: var(--rd-bold); }
 
@@ -1090,10 +1155,10 @@
 .rd .rd-assignment > .rd-check-off::after { content: ""; position: absolute; inset: -9px; }
 .rd .rd-check-off .rd-icon, .rd .rd-work-submitted .rd-icon { width: 12px; height: 12px; stroke-width: 2.6; }
 .rd .rd-assignment > .rd-work-submitted { border-color: transparent; background: var(--rd-success-soft); color: var(--rd-success); }
-.rd .rd-check-off[aria-pressed=true] { border-color: var(--rd-mark); background: var(--rd-mark); color: #fff; }
+.rd .rd-check-off[aria-pressed=true] { border-color: var(--rd-mark); background: var(--rd-mark); color: var(--rd-on-mark); }
 .rd .rd-check-off[aria-pressed=true] .rd-icon { opacity: 1; }
 .rd .rd-assignment[data-motion=leaving] > .rd-check-off {
-  border-color: var(--rd-mark); background: var(--rd-mark); color: #fff;
+  border-color: var(--rd-mark); background: var(--rd-mark); color: var(--rd-on-mark);
   transition: background-color 160ms var(--rd-warm), border-color 160ms var(--rd-warm);
 }
 .rd .rd-assignment[data-motion=leaving] > .rd-check-off .rd-icon { opacity: 1; animation: none; transition: none; }
@@ -1116,7 +1181,15 @@
 @media (hover: hover) and (pointer: fine) {
   .rd[data-workspace=work] .rd-assignment:not(.rd-assignment--selected):hover { background: var(--rd-row-hover); transition: background-color var(--rd-hover-in) var(--rd-warm); }
   .rd[data-workspace=work] .rd-row-actions { position: absolute; right: 8px; bottom: 7px; flex: none; flex-direction: row; align-items: center; gap: 2px; margin: 0; }
-  .rd[data-workspace=work] .rd-assignment-meta, .rd[data-workspace=work] .rd-assignment-excerpt { padding-right: 28px; }
+  .rd[data-workspace=work] .rd-assignment-meta { padding-right: 28px; }
+  .rd[data-workspace=work] .rd-assignment-meta:last-child { padding-right: 108px; }
+  /* (the row's last line ends before its Plan button and the bookmark beside it; the words ran on under them) */
+  .rd[data-workspace=work] .rd-assignment-excerpt, .rd[data-workspace=work][data-density=compact] .rd-assignment-meta { padding-right: 108px; }
+  /* (a narrow list: three words of the description say nothing, so the line goes and the Plan button stands beside the facts) */
+  @container work-list (max-width: 400px) {
+    .rd[data-workspace=work] .rd-assignment:not(.rd-assignment--selected) .rd-assignment-excerpt { display: none; }
+    .rd[data-workspace=work] .rd-assignment:not(.rd-assignment--selected) .rd-assignment-meta { padding-right: 84px; }
+  }
   .rd[data-workspace=work] .rd-row-actions .rd-pin-button { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--rd-muted); opacity: 0; pointer-events: none; transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease; }
   .rd[data-workspace=work] .rd-row-actions .rd-pin-button:hover { background: var(--rd-tint); color: var(--rd-ink); }
   .rd[data-workspace=work] .rd-row-actions .rd-pin-button[aria-pressed=true] { color: var(--rd-ink-2); }
@@ -1145,8 +1218,8 @@
 .rd[data-theme=dark][data-workspace=work] .rd-completion-notice.rd-toast { background: var(--rd-surface-3); }
 .rd .rd-toast > [role=status] { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rd .rd-toast > [role=status] > span { display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
-
-.rd .rd-toast > [role=status] > .rd-icon { width: 20px; height: 20px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: var(--rd-mark); color: #fff; stroke-width: 2.6; flex: none; }
+/* The same clay circle and white tick as a checked row. */
+.rd .rd-toast > [role=status] > .rd-icon { width: 20px; height: 20px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: var(--rd-mark); color: var(--rd-on-mark); stroke-width: 2.6; flex: none; }
 .rd .rd-completion-notice small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--rd-muted); font-weight: 450; font-size: 12.5px; }
 
 .rd .rd-toast .rd-text-button { height: 30px; padding: 0 12px; border-radius: var(--rd-r-control); background: transparent; color: var(--rd-ink-2); font-weight: 500; text-decoration: none; }
@@ -1184,6 +1257,8 @@
 .rd[data-workspace=work] .rd-reader-course > .rd-mini { margin-block: -3px; }
 .rd[data-theme=dark][data-workspace=work] .rd-reader-course { color: var(--rd-ink-2); }
 .rd .rd-reader-tools { display: flex; flex: none; align-items: center; gap: 2px; }
+/* the card stands below the list and the page went down to it (dashboard.js, revealReader): its way back */
+.rd[data-workspace=work][data-reader-away] .rd-reader-back { display: flex; }
 .rd .rd-reader-tools .rd-icon-button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--rd-muted); transition: background-color var(--rd-hover-out) var(--rd-release), color var(--rd-hover-out) var(--rd-release); }
 .rd .rd-reader-tools .rd-icon-button:hover { background: var(--rd-tint); color: var(--rd-ink); transition-duration: var(--rd-hover-in); }
 .rd .rd-reader-tools .rd-icon { width: 16px; height: 16px; }
@@ -1202,7 +1277,10 @@
 .rd .rd-reader-facts > span[data-tone] { color: var(--tone); font-weight: var(--rd-bold); }
 .rd .rd-reader-facts > span:first-child[data-tone] { font-weight: var(--rd-strong); }
 .rd .rd-reader-facts > span[data-tone=neutral]:not(:first-child) { color: var(--rd-ink-2); }
-.rd .rd-reader-facts > span:not(:last-child)::after { content: "·"; margin: 0 7px; color: var(--rd-faint); font-weight: 400; }
+/* (the dot stands before its fact and the line begins a dot's width early, cut there: a fact that starts a new line has no
+   dot, and no line ends in one) */
+.rd[data-workspace=work] .rd-reader-facts { margin-left: -18px; clip-path: inset(-4px -4px -4px 18px); }
+.rd .rd-reader-facts > span::before { content: "·"; display: inline-block; width: 18px; text-align: center; color: var(--rd-faint); font-weight: 400; }
 .rd .rd-reader-facts > span:not([data-tone]) { --tone: var(--rd-ink-2); --tone-soft: var(--rd-surface-3); }
 .rd .rd-reader-facts .rd-icon { width: 13px; height: 13px; }
 
@@ -1259,7 +1337,7 @@
 .rd .rd-rich-text, .rd .rd-message-body { font-family: var(--rd-read); font-optical-sizing: auto; font-weight: var(--rd-read-w); font-variant-numeric: lining-nums; }
 .rd .rd-message-body > p { font-size: inherit; line-height: inherit; }
 .rd .rd-rich-text > :first-child { margin-top: 0; }
-.rd .rd-rich-text h1, .rd .rd-rich-text h2, .rd .rd-rich-text h3, .rd .rd-rich-text h4, .rd .rd-rich-text h5 { margin: 1.45em 0 .5em; font-family: var(--rd-display); font-weight: var(--rd-head-w); line-height: 1.3; letter-spacing: -.01em; color: var(--rd-ink); }
+.rd .rd-rich-text h1, .rd .rd-rich-text h2, .rd .rd-rich-text h3, .rd .rd-rich-text h4, .rd .rd-rich-text h5, .rd .rd-rich-text h6 { margin: 1.45em 0 .5em; font-family: var(--rd-display); font-weight: var(--rd-head-w); line-height: 1.3; letter-spacing: -.01em; color: var(--rd-ink); }
 .rd .rd-rich-text p { margin: 0 0 .85em; }
 .rd .rd-rich-text ul, .rd .rd-rich-text ol { margin: .25em 0 1em; padding-left: 1.35em; }
 .rd .rd-rich-text li { margin: .3em 0; padding-left: .15em; }
@@ -1269,7 +1347,15 @@
 .rd .rd-rich-text a:hover { text-decoration-color: currentColor; }
 .rd .rd-rich-text blockquote { margin: 1em 0; padding: .6em 1em; border-left: 3px solid color-mix(in srgb, var(--rd-accent) 45%, var(--rd-line)); border-radius: 0 8px 8px 0; background: var(--rd-surface-2); color: var(--rd-ink-2); }
 .rd .rd-rich-text hr { margin: 1.6em 0; border: 0; border-top: 1px solid var(--rd-line); }
-.rd .rd-rich-text img { max-width: 100%; height: auto; border-radius: 8px; }
+.rd .rd-rich-text sub, .rd .rd-rich-text sup { font-size: .74em; line-height: 0; }
+.rd .rd-rich-text dl, .rd .rd-rich-text dd { margin: 0 0 .5em; }
+.rd .rd-rich-text dt { font-weight: 650; color: var(--rd-ink); }
+.rd .rd-rich-text dd { padding-left: 1.35em; }
+.rd .rd-rich-text caption { padding: 0 0 6px; text-align: left; font-weight: 600; color: var(--rd-ink-2); }
+.rd .rd-rich-text > div:first-child > :first-child { margin-top: 0; }
+.rd .rd-rich-text img { max-width: 100%; height: auto; border-radius: 8px; vertical-align: middle; }
+/* (a drawing on a clear ground is made for paper) */
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=walls],[data-theme-kit=wisteria]) .rd-rich-text img { background: #FAF9F5; }
 .rd .rd-rich-text td, .rd .rd-rich-text th { border-color: var(--rd-line); }
 
 .rd math.rd-math { font-size: 1em; color: inherit; }
@@ -1327,8 +1413,8 @@
 
 .rd .rd-deck-section .rd-announcement, .rd .rd-deck-section .rd-message { margin: 0 0 18px; padding: 0; }
 .rd .rd-deck-section :is(.rd-announcement, .rd-message) + .rd-announcement, .rd .rd-deck-section :is(.rd-announcement, .rd-message) + .rd-message { padding-top: 16px; border-top: 1px solid var(--rd-line); }
-.rd .rd-deck-section .rd-announcement-meta { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 3px; font-size: 12px; color: var(--rd-faint); }
-.rd .rd-deck-section :is(.rd-announcement, .rd-message)[data-unread=true] .rd-announcement-meta::before { content: ""; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--rd-mark); }
+.rd .rd-deck-section .rd-announcement-meta { display: block; margin: 0 0 3px; font-size: 12px; color: var(--rd-faint); }
+.rd .rd-deck-section :is(.rd-announcement, .rd-message)[data-unread=true] .rd-announcement-meta::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: .12em; border-radius: 50%; background: var(--rd-mark); }
 
 .rd .rd-deck-section [data-unread=true], .rd .rd-deck-section .rd-announcement-meta > span[data-unread] { color: inherit; }
 .rd .rd-deck-section .rd-announcement-meta > span[data-unread] { margin-left: .3em; }
@@ -1409,10 +1495,10 @@
 .rd .rd-hub-links .rd-course-tools > summary { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; background: none; list-style: none; cursor: pointer; font-size: 13px; font-weight: 450; color: var(--rd-ink-2); }
 .rd .rd-hub-links .rd-course-tools > summary::-webkit-details-marker { display: none; }
 .rd .rd-hub-links .rd-course-tools > summary .rd-icon { width: 13px; height: 13px; color: var(--rd-muted); }
-.rd .rd-hub-links .rd-course-tools[open] > summary .rd-icon { transform: rotate(180deg); }
+.rd .rd-hub-links .rd-course-tools[open] > summary .rd-icon { transform: rotate(90deg); }
 .rd .rd-hub-links .rd-course-tools::details-content { overflow: visible; }
-.rd .rd-hub-links .rd-course-tools > nav { position: absolute; left: 0; top: calc(100% + 8px); z-index: 6; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; width: min(440px, 76vw); margin: 0; padding: 6px; border: 0; border-radius: var(--rd-r-menu); background: var(--rd-surface); box-shadow: var(--rd-float); }
-.rd[data-theme=dark] .rd-hub-links .rd-course-tools > nav { background: var(--rd-surface-3); }
+.rd .rd-hub-links .rd-course-tools > nav { position: absolute; left: 0; top: calc(100% + 8px); z-index: 6; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; width: min(440px, 76vw); margin: 0; padding: 6px; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 14px / 0 stretch; border-radius: 13px; background: var(--rd-surface); background-clip: padding-box; box-shadow: 3px 4px 0 rgb(20 20 19 / .12); }
+.rd[data-theme=dark] .rd-hub-links .rd-course-tools > nav { background-color: var(--rd-surface-3); box-shadow: 3px 4px 0 rgb(0 0 0 / .35); }
 .rd .rd-hub-links .rd-course-tools > nav a { display: block; min-height: 0; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 450; color: var(--rd-ink); }
 .rd .rd-hub-links .rd-course-tools > nav a:hover { background: var(--rd-tint); }
 
@@ -1470,6 +1556,11 @@
 .rd .rd-grade-privacy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 9px 0 0 !important; padding: 0; border: 0; background: none; font-size: 14px; color: var(--rd-muted); }
 .rd .rd-grade-privacy .rd-text-button { padding: 0; font-size: 13px; }
 .rd .rd-grade-layout { gap: 40px; }
+/* The page's title stands on the same sheet as its tables, as on every other page: over a scene it was words on a picture, and
+   its Hide grades could not be read after dark. */
+.rd .rd-grade-layout > .rd-page-heading { grid-column: 1 / -1; margin-bottom: -16px; }
+/* (one column, no grid: its own space, or its button stood on the next title) */
+@media (max-width: 800px) { .rd .rd-grade-layout > .rd-page-heading { margin-bottom: 24px; } }
 .rd .rd-grade-table thead { background: none; }
 .rd .rd-grade-table thead th { padding: 0 12px 8px; border-bottom: 1px solid var(--rd-line); font-size: 12px; font-weight: 450; letter-spacing: normal; text-transform: none; color: var(--rd-muted); }
 .rd .rd-grade-table :is(tbody th, td) { padding: 0 12px; height: 46px; border-top: 0; border-bottom: 1px solid var(--rd-line); }
@@ -1502,10 +1593,10 @@
 
 
 .rd .rd-material-search { display: block; margin: 0 0 18px; }
-.rd .rd-composer-field { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 8px 0 0; border-radius: 14px; background: var(--rd-surface); box-shadow: inset 0 0 0 1px var(--rd-control-line); }
-.rd .rd-composer-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--rd-mark); }
+.rd .rd-composer-field { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; box-sizing: border-box; height: 46px; padding: 0 8px 0 0; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 12px / 0 stretch; border-radius: 11px; background: var(--rd-surface); background-clip: padding-box; }
+.rd .rd-composer-field:focus-within { outline: 2px solid var(--rd-mark); outline-offset: 1px; }
 .rd .rd-composer-field .rd-search { flex: 1; min-width: 0; width: auto; }
-.rd .rd-composer-field .rd-search input { height: 46px; padding-left: 42px; border-radius: 14px; background: transparent; box-shadow: none; font-size: 15px; }
+.rd .rd-composer-field .rd-search input { height: 42px; padding-left: 42px; border-radius: 10px; background: transparent; box-shadow: none; font-size: 15px; }
 .rd .rd-composer-field .rd-search input:focus-visible { box-shadow: none; }
 .rd .rd-composer-field .rd-search > .rd-icon { left: 15px; }
 .rd .rd-composer-field .rd-select-text > select { max-width: 200px; }
@@ -1568,7 +1659,9 @@
 .rd .rd-teacher-row:has(.rd-row-open:focus-visible) { box-shadow: inset 0 0 0 2px var(--rd-mark); }
 .rd .rd-row-kind { flex: none; font-size: 12.5px; font-weight: 450; line-height: 1.3; color: var(--rd-muted); white-space: nowrap; }
 .rd .rd-row-kind:empty { display: none; }
-
+/* (in the Course hub's lists the buttons of every row stand in one column, whether or not the row names its kind) */
+@media (min-width: 801px) { .rd .rd-hub .rd-home-sheet .rd-teacher-row > .rd-row-kind { display: block; min-width: 76px; } }
+/* The answer key's link is a 28px target around its one line of text. */
 .rd .rd-row-key { display: inline-block; margin: -6px -4px; padding: 6px 4px; border-radius: 6px; color: var(--rd-ink-2); text-decoration: underline; text-decoration-color: var(--rd-line-strong); text-underline-offset: 3px; }
 .rd .rd-row-key:hover { color: var(--rd-ink); text-decoration-color: currentColor; }
 .rd .rd-row-format { flex: none; display: flex; justify-content: flex-end; min-width: 50px; }
@@ -1592,6 +1685,16 @@
 .rd .rd-course-information .rd-material-actions button[aria-pressed=true] { color: var(--rd-accent); background: var(--rd-soft); }
 .rd .rd-course-information .rd-row-open { flex-basis: 100px; }
 .rd .rd-course-information .rd-teacher-row { column-gap: 8px; }
+/* In a narrow card (the board at 1366, a two-column board in half of the desk) the title kept as little as
+   68px beside the row's controls and tag, and broke over three or four lines and inside a word ("multiplie / rs").
+   There the title takes the line, and the row's controls and tags stand in one row under it, from the left (as the
+   same rows do on a phone). A wider card keeps one line. */
+@container course-context (max-width: 360px) {
+  .rd .rd-course-information .rd-row-open { flex: 1 1 100%; }
+  .rd .rd-course-information .rd-teacher-row { flex-wrap: wrap; row-gap: 0; }
+  /* (a lone bookmark, in a pane: its drawing lines up with the title above it, as the Plan tick's box does) */
+  .rd .rd-course-information .rd-material-actions:not(:has(> :nth-child(2))) { margin-left: -7px; }
+}
 
 
 .rd .rd-chapter-row { min-height: 48px; }
@@ -1783,12 +1886,12 @@
    (--rd-chalk, brightest at 0), the light fills inside the drawings turn dark, the washes soften, the ground line goes.
    Paper (50-100): banners, headings and course cards keep the light page's own colours and are dimmed as a whole
    (--rd-night-b, least at 100); drawings elsewhere are chalk. */
-.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-ink, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) .art-ink, .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-dots, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) .art-dots, .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-grain, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) .art-grain, .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [stroke="#141413"], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) [stroke="#141413"] { stroke: var(--rd-chalk, #D2C8B2) !important; }
-.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-solid, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) .art-solid, .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [fill="#141413"], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) [fill="#141413"] { fill: var(--rd-chalk, #D2C8B2) !important; }
-.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [fill="#FAF9F5" i], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) [fill="#FAF9F5" i], .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [fill="#FFFDF6" i], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) [fill="#FFFDF6" i], .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [fill="#FFFFFF" i], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) [fill="#FFFFFF" i], .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-head, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) .art-head { fill: #2C2B28 !important; }
-.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-ground, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) .art-ground { opacity: 0 !important; }
-.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-wash, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) .art-wash { opacity: var(--rd-night-wash, .7) !important; }
-.rd[data-theme=dark][data-night=paper] .rd-workspace-heading, .rd[data-theme=dark][data-night=paper] .rd-rail-course, .rd[data-theme=dark][data-night=paper] .rd-rail-all {
+.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-ink, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) .art-ink, .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-dots, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) .art-dots, .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-grain, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) .art-grain, .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [stroke="#141413"], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) [stroke="#141413"] { stroke: var(--rd-chalk, #D2C8B2) !important; }
+.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-solid, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) .art-solid, .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [fill="#141413"], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) [fill="#141413"] { fill: var(--rd-chalk, #D2C8B2) !important; }
+.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [fill="#FAF9F5" i], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) [fill="#FAF9F5" i], .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [fill="#FFFDF6" i], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) [fill="#FFFDF6" i], .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) [fill="#FFFFFF" i], .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) [fill="#FFFFFF" i], .rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-head, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) .art-head { fill: #2C2B28 !important; }
+.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-ground, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) .art-ground { opacity: 0 !important; }
+.rd[data-theme=dark][data-night=chalk] :is(.rd-art:not([data-crop=title]), .rd-mini) .art-wash, .rd[data-theme=dark][data-night=paper] :is(.rd-art:not([data-crop=title]), .rd-mini):not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) .art-wash { opacity: var(--rd-night-wash, .7) !important; }
+.rd[data-theme=dark][data-night=paper] .rd-workspace-heading, .rd[data-theme=dark][data-night=paper] .rd-rail-course, .rd[data-theme=dark][data-night=paper] .rd-rail-all, .rd[data-theme=dark][data-night=paper] .rd-dock-card {
  --rd-ink: #141413; --rd-ink-2: #3D3D3A; --rd-muted: #5E5D59; --rd-faint: #73726C; --rd-sidebar: #F2EDE1; --rd-sidebar-sel: #E7E0CF; --rd-bg: #F2EDE1; --rd-art-paper: #F2EDE1; --rd-line: #DDD6C6;
  color: #141413; filter: brightness(var(--rd-night-b, .58));
 }
@@ -1796,8 +1899,8 @@
 .rd[data-theme=dark][data-night=paper] .rd-rail-course, .rd[data-theme=dark][data-night=paper] .rd-rail-all { background: #F2EDE1; border-radius: 12px; }
 /* a subject's title lettering is often black on its own cream or stone sheet: chalk would vanish into the sheet, so its
    black ink alone turns a grey that reads on the dark page and on those sheets (on paper it stays black) */
-.rd[data-theme=dark][data-night=chalk] .rd-art[data-crop=title] [stroke="#141413"], .rd[data-theme=dark][data-night=paper] .rd-art[data-crop=title]:not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) [stroke="#141413"] { stroke: #7A7972; }
-.rd[data-theme=dark][data-night=chalk] .rd-art[data-crop=title] [fill="#141413"], .rd[data-theme=dark][data-night=paper] .rd-art[data-crop=title]:not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all) *) [fill="#141413"] { fill: #7A7972; }
+.rd[data-theme=dark][data-night=chalk] .rd-art[data-crop=title] [stroke="#141413"], .rd[data-theme=dark][data-night=paper] .rd-art[data-crop=title]:not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) [stroke="#141413"] { stroke: #7A7972; }
+.rd[data-theme=dark][data-night=chalk] .rd-art[data-crop=title] [fill="#141413"], .rd[data-theme=dark][data-night=paper] .rd-art[data-crop=title]:not(:is(.rd-workspace-heading, .rd-rail-course, .rd-rail-all, .rd-dock-card) *) [fill="#141413"] { fill: #7A7972; }
 /* the pony keeps to the page: chalk outlines in the dark */
 .rd[data-theme=dark] .pet { --pet-ink: var(--rd-chalk, #D2C8B2); }
 
@@ -1917,8 +2020,10 @@
 .rd[data-motion-style=still][data-input=pointer] .rd-button:active, .rd[data-motion-style=still][data-input=pointer] .rd-text-button:active, .rd[data-motion-style=still][data-input=pointer] .rd-glance-chip:active, .rd[data-motion-style=still][data-input=pointer] .rd-filter:active, .rd[data-motion-style=still][data-input=pointer] .rd-icon-button:active, .rd[data-motion-style=still][data-input=pointer] .rd-check-off:active, .rd[data-motion-style=still][data-input=pointer] .rd-day-filter:active, .rd[data-motion-style=still][data-input=pointer] .rd-swatch:active { scale: none; box-shadow: inset 0 0 0 999px rgb(20 20 19 / .04); }
 
 
-.rd[data-kb] :is(.rd-deck-section, .rd-announcement, .rd-message, .rd-home-body, .rd-home-module, .rd-chapter, .rd-teacher-row, .rd-document-link, .rd-thread-message, .rd-warning, .rd-toast, .rd-toast .rd-icon, .rd-utility-dialog, .rd-week) { animation: none !important; }
-.rd[data-kb][data-entrance] :is(.rd-toolbar, .rd-course-rail, .rd-course-rail > *, .rd-workspace-heading, .rd-page-heading, .rd-materials-header, .rd-desk-toolbar, .rd-work, .rd-reader, .rd-deck-section, .rd-hub-grid > *, .rd-material-group, .rd-message-list, .rd-grade-sheet, .rd-assignment-list > *) { animation: none !important; }
+/* (no time, not `none`: an animation taken away and given back plays again, and the first move of the mouse after a key blanked
+   and faded in every announcement, message and module on the page) */
+.rd[data-kb] :is(.rd-deck-section, .rd-announcement, .rd-message, .rd-home-body, .rd-home-module, .rd-chapter, .rd-teacher-row, .rd-document-link, .rd-thread-message, .rd-warning, .rd-toast, .rd-toast .rd-icon, .rd-utility-dialog, .rd-week) { animation-duration: 0s !important; }
+.rd[data-kb][data-entrance] :is(.rd-toolbar, .rd-course-rail, .rd-course-rail > *, .rd-workspace-heading, .rd-page-heading, .rd-materials-header, .rd-desk-toolbar, .rd-work, .rd-reader, .rd-deck-section, .rd-hub-grid > *, .rd-material-group, .rd-message-list, .rd-grade-sheet, .rd-assignment-list > *) { animation-duration: 0s !important; }
 .rd[data-kb] :is(.rd-course-rail .rd-rail-title .rd-course-name, .rd-rail-all, .rd-rail-course, .rd-filter, .rd-day-filter, .rd-glance-chip, .t-tab, .rd-reader-tab, .rd-assignment) { transition: none !important; }
 .rd[data-input=keyboard] details::details-content { transition: none; }
 
@@ -2048,28 +2153,29 @@
 
 
 .rd .rd-utility-dialog .rd-capture-form { margin-bottom: 18px; padding: 4px 2px 0; border-bottom: 0; }
-.rd .rd-composer-card { position: relative; z-index: 1; padding: 14px 12px 10px 16px; border-radius: var(--rd-r-composer); background: var(--rd-surface); box-shadow: 0 0 0 1px var(--rd-line), 0 2px 10px rgb(60 48 24 / .06); transition: box-shadow 160ms var(--rd-warm); }
+.rd .rd-composer-card { position: relative; z-index: 1; padding: 12px 10px 8px 14px; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 14px / 0 stretch; border-radius: 13px; background: var(--rd-surface); background-clip: padding-box; }
 
-.rd .rd-composer-card:focus-within { box-shadow: 0 0 0 1px var(--rd-control-line), 0 2px 12px rgb(60 48 24 / .08); }
-.rd[data-input=keyboard] .rd-composer-card:focus-within { box-shadow: 0 0 0 1.5px var(--rd-mark), 0 2px 10px rgb(60 48 24 / .06); }
+.rd .rd-composer-card:focus-within { box-shadow: 2px 3px 0 rgb(20 20 19 / .1); }
+.rd[data-input=keyboard] .rd-composer-card:focus-within { outline: 2px solid var(--rd-mark); outline-offset: 2px; box-shadow: none; }
 .rd .rd-utility-dialog .rd-composer-card textarea { display: block; width: 100%; min-height: 48px; max-height: 180px; margin: 0; padding: 2px 2px 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; resize: none; field-sizing: content; font: 400 15.5px/1.45 var(--rd-ui-font); color: var(--rd-ink); }
 .rd .rd-utility-dialog .rd-composer-card textarea::placeholder { color: var(--rd-faint); opacity: 1; }
 .rd .rd-utility-dialog .rd-composer-card textarea:focus-visible { outline: none; }
 .rd .rd-composer-controls { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.rd .rd-utility-dialog .rd-composer-plus { flex: none; width: 34px; height: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1px var(--rd-control-line); color: var(--rd-ink-2); }
+.rd .rd-utility-dialog .rd-composer-plus { flex: none; width: 34px; height: 34px; min-height: 34px; padding: 0; border: 1.5px solid var(--rd-ink-2); border-radius: 50% 47% 52% 48% / 48% 52% 47% 51%; background: transparent; box-shadow: none; color: var(--rd-ink-2); }
 .rd .rd-utility-dialog .rd-composer-plus:hover, .rd .rd-utility-dialog .rd-composer-plus[aria-expanded=true] { background: var(--rd-tint); color: var(--rd-ink); }
-.rd .rd-composer-course { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 32px; padding: 0 24px 0 8px; border-radius: 999px; background: var(--rd-tint); }
+.rd .rd-composer-course { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 72px; height: 32px; padding: 0 24px 0 8px; border-radius: 9px 7px 10px 8px / 8px 10px 7px 9px; background: var(--rd-tint); }
 .rd .rd-composer-course::after { content: ""; position: absolute; right: 11px; top: 50%; width: 5px; height: 5px; margin-top: -4px; border-right: 1.5px solid var(--rd-muted); border-bottom: 1.5px solid var(--rd-muted); rotate: 45deg; pointer-events: none; }
 .rd .rd-composer-art { display: inline-grid; flex: none; place-items: center; width: 22px; height: 22px; }
 .rd .rd-composer-art:empty { display: none; }
 .rd .rd-utility-dialog .rd-composer-course select { appearance: none; -webkit-appearance: none; min-width: 0; max-width: 190px; height: 32px; min-height: 32px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; field-sizing: content; text-overflow: ellipsis; font: 450 13px/1 var(--rd-ui-font); color: var(--rd-ink); cursor: pointer; }
 .rd .rd-composer-spacer { flex: 1; }
+.rd .rd-composer-day { flex: none; }
 .rd .rd-composer-day > select { color: var(--rd-ink-2); }
 .rd .rd-utility-dialog .rd-composer-send { display: inline-grid; flex: none; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--rd-accent); box-shadow: none; color: #fff; cursor: pointer; transition: background-color var(--rd-morph) var(--rd-warm), color var(--rd-morph) var(--rd-warm); }
 .rd .rd-utility-dialog .rd-composer-send .rd-icon { width: 16px; height: 16px; transform: rotate(-90deg); }
 .rd .rd-utility-dialog .rd-composer-send[aria-disabled=true] { background: var(--rd-tint); color: var(--rd-faint); opacity: 1; cursor: default; }
 .rd[data-theme=dark] .rd-utility-dialog .rd-composer-send:not([aria-disabled=true]) { color: #1F1E1D; }
-.rd .rd-composer > .rd-composer-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: -20px 0 0; padding: 28px 12px 8px; border-radius: 0 0 var(--rd-r-composer) var(--rd-r-composer); background: var(--rd-sidebar); }
+.rd .rd-composer > .rd-composer-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: -14px 2px 0; padding: 22px 10px 8px; border-radius: 0 0 12px 14px / 0 0 14px 11px; background: var(--rd-sidebar); }
 .rd .rd-composer-source { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; color: var(--rd-muted); }
 .rd .rd-composer-source > .rd-icon { flex: none; width: 13px; height: 13px; }
 .rd .rd-composer-source a { font-weight: 500; color: var(--rd-ink-2); }
@@ -2120,7 +2226,7 @@
   
   .rd .rd-utility-dialog .rd-quick-main:is(:has(> .rd-quick-kind), :has(small)) > span:not([class]) > small { grid-area: meta; margin-left: 0; text-align: left; }
   .rd .rd-utility-dialog .rd-quick-main > .rd-quick-kind { display: block; grid-area: kind; padding-left: 0; line-height: 1.4; }
-  .rd .rd-quick-main:is(:has(> .rd-quick-kind), :has(small)) > .rd-quick-go { grid-area: ext; }
+  .rd .rd-quick-main:is(:has(> .rd-quick-kind), :has(small)) > .rd-quick-go { grid-area: kind; padding-left: 0; }
   .rd .rd-quick-keys { flex-wrap: nowrap; white-space: nowrap; }
 }
 
@@ -2270,18 +2376,20 @@
   .rd .rd-course-rail,
   .rd[data-courses] .rd-course-rail,
   .rd[data-workspace=work] .rd-course-rail {
-    position: fixed; inset: 0 auto 0 0; z-index: 1090; display: flex; width: min(332px, 88vw); height: auto; min-height: 0; max-height: none;
+    position: fixed; inset: var(--desk-t, 0px) auto var(--desk-b, 0px) var(--desk-l, 0px); z-index: 1090; display: flex; width: min(332px, 88vw); height: auto; min-height: 0; max-height: none;
     margin: 0; padding: 14px 10px 0; border: 0; border-radius: 0 24px 24px 0; background: var(--rd-sidebar); box-shadow: var(--rd-float);
-    overflow-x: hidden; overflow-y: auto; visibility: hidden; transform: translateX(-100%);
-    transition: transform var(--rd-drawer-dur) var(--rd-settle), visibility 0s linear var(--rd-drawer-dur);
+    overflow-x: hidden; overflow-y: auto; visibility: hidden; transform: translateX(-100%); transition: none;
   }
+  /* (it slides out only when it is shut, data-drawer-shut: a page that got narrower has it away at once. It slid across the page
+     whenever Split or a smaller window took the room of the courses' column) */
+  .rd[data-drawer-shut]:not([data-drawer=open]) .rd-course-rail { transition: transform var(--rd-drawer-dur) var(--rd-settle), visibility 0s linear var(--rd-drawer-dur); }
   .rd[data-drawer=open] .rd-course-rail { visibility: visible; transform: none; transition: transform var(--rd-drawer-dur) var(--rd-settle), visibility 0s; }
-  .rd[data-drawer=open] .rd-shell::after { content: ""; position: fixed; inset: 0; z-index: 1089; background: rgb(20 20 19 / .22); animation: rd-fade 240ms var(--rd-fade) both; }
+  .rd[data-drawer=open] .rd-shell::after { content: ""; position: fixed; inset: var(--desk-t, 0px) var(--desk-r, 0px) var(--desk-b, 0px) var(--desk-l, 0px); z-index: 1089; background: rgb(20 20 19 / .22); animation: rd-fade 240ms var(--rd-fade) both; }
   
   :host(:is([data-reserve-drawer], [data-reserve-sheet])) { isolation: auto; }
   
   .rd[data-input=keyboard] .rd-course-rail,
-  .rd[data-input=keyboard] .rd-shell::after { transition: none !important; animation: none !important; }
+  .rd[data-input=keyboard] .rd-shell::after { transition: none !important; animation-duration: 0s !important; }
   .rd .rd-course-rail > .rd-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; margin: 0 0 8px; padding: 2px 2px 2px 12px; }
   .rd .rd-drawer-head > strong { font: var(--rd-title-w) 21px/1.2 var(--rd-display); letter-spacing: -.022em; color: var(--rd-ink); }
   .rd .rd-drawer-close { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--rd-sidebar-hover); color: var(--rd-ink-2); }
@@ -2329,7 +2437,8 @@
   .rd[data-workspace=work] .rd-row-actions { position: absolute; right: 8px; bottom: 6px; flex-direction: row; gap: 2px; margin: 0; }
   .rd[data-workspace=work] .rd-row-actions .rd-pin-button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--rd-muted); }
   .rd[data-workspace=work] .rd-row-actions .rd-preview-button:not(:focus-visible) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .rd[data-workspace=work] .rd-assignment-meta, .rd[data-workspace=work] .rd-assignment-excerpt { padding-right: 34px; }
+  .rd[data-workspace=work] .rd-assignment-meta { padding-right: 34px; }
+  .rd[data-workspace=work] .rd-assignment-excerpt, .rd[data-workspace=work][data-density=compact] .rd-assignment-meta { padding-right: 116px; }
 
   
   .rd .rd-phone-composer { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; gap: 10px; width: 100%; height: 56px; min-height: 56px; margin: 18px 0 0; padding: 0 16px 0 11px; border: 0; border-radius: 22px; background: var(--rd-surface); box-shadow: var(--rd-float); color: var(--rd-faint); font-size: 15px; font-weight: 450; text-align: left; }
@@ -2352,9 +2461,10 @@
   
   .rd .rd-material-search input[type=search] { text-overflow: ellipsis; }
 
-  
+  /* The reader is a bottom sheet (non-modal): it appears in place through opacity. (Split: it fills the side the page has, whose
+     insets are --desk-l/r/t/b, desk-shell.js; it starts under the bar, two rows of drawings there: --rd-sheet-top) */
   .rd[data-workspace=work] .rd-information > .rd-reader {
-    position: fixed; inset: 96px 0 0; z-index: 1080; flex-direction: column; margin: 0; max-height: none;
+    position: fixed; inset: calc(var(--rd-sheet-top, 96px) + var(--desk-t, 0px)) var(--desk-r, 0px) var(--desk-b, 0px) var(--desk-l, 0px); z-index: 1080; flex-direction: column; margin: 0; max-height: none;
     border-radius: var(--rd-r-sheet) var(--rd-r-sheet) 0 0; background: var(--rd-surface); box-shadow: var(--rd-float);
     overflow-y: auto; display: none; opacity: 0; pointer-events: none;
     transition: opacity var(--rd-sheet-out) var(--rd-fade), display var(--rd-sheet-out) allow-discrete;
@@ -2365,9 +2475,17 @@
   
   .rd[data-motion-style=still] .rd-course-rail,
   .rd[data-motion-style=still][data-workspace=work] .rd-information > .rd-reader { transition: none; }
-  .rd[data-motion-style=still]:not([data-input=keyboard])[data-drawer=open] .rd-course-rail,
-  .rd[data-motion-style=still]:not([data-input=keyboard])[data-workspace=work][data-reader-open=true] .rd-information > .rd-reader { animation: rd-fade 200ms var(--rd-fade) both; }
+  .rd[data-motion-style=still][data-drawer=open] .rd-course-rail,
+  .rd[data-motion-style=still][data-workspace=work][data-reader-open=true] .rd-information > .rd-reader { animation: rd-fade 200ms var(--rd-fade) both; }
+  .rd[data-input=keyboard] :is(.rd-course-rail, .rd-information > .rd-reader) { animation-duration: 0s !important; }
   .rd[data-theme=dark][data-workspace=work] .rd-information > .rd-reader { background: var(--rd-surface-3); }
+  /* the panel it belongs to is a stack of its own: it rises with the open sheet, and goes back once the sheet has faded */
+  .rd[data-workspace=work]:not([data-course-navigation=dock], [data-course-navigation=topbar]) .rd-main.rd-desk > .rd-information { z-index: 0; transition: z-index 0s linear var(--rd-sheet-out); }
+  .rd[data-workspace=work][data-reader-open=true]:not([data-course-navigation=dock], [data-course-navigation=topbar]) .rd-main.rd-desk > .rd-information { z-index: 1080; transition: none; }
+  /* (a framed panel and every scene take the reader's own ground away, for the reader that stands in the panel; the sheet lies
+     over the page, so it keeps one) */
+  .rd.rd.rd.rd[data-workspace=work]:not([data-course-navigation=dock], [data-course-navigation=topbar]) .rd-main.rd-desk > .rd-information > .rd-reader { background: var(--rd-surface) !important; box-shadow: 0 -1.5px 0 var(--rd-line-strong), var(--rd-float) !important; }
+  .rd.rd.rd.rd[data-theme=dark]:not([data-theme-kit])[data-workspace=work]:not([data-course-navigation=dock], [data-course-navigation=topbar]) .rd-main.rd-desk > .rd-information > .rd-reader { background: var(--rd-surface-3) !important; }
   .rd[data-workspace=work] .rd-information > .rd-reader::before { content: ""; position: absolute; left: 50%; top: 8px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: var(--rd-line-strong); }
   .rd[data-workspace=work] .rd-reader-heading { padding: 22px 16px 0 20px; }
   .rd[data-workspace=work] .rd-reader-tools .rd-icon-button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; background: var(--rd-tint); }
@@ -2415,8 +2533,26 @@
 /* Help tags for tests, worked examples and translations get their drawings. Help with this on a row is an empty tag
    that waits beside them: it shows on the row's hover or focus (always on touch), and the help it makes hangs there. */
 .rd .rd-study-tag[data-kind=test] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'12'%20height%3D'12'%20viewBox%3D'0%200%2012%2012'%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.25'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M2.6%201.6%20Q6%201.3%209.4%201.6%20Q9.7%206%209.4%2010.4%20Q6%2010.7%202.6%2010.4%20Q2.3%206%202.6%201.6%20Z'%2F%3E%3Cpath%20d%3D'M4.2%206.3%20L5.5%207.6%20L8%204.6'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
-.rd .rd-study-tag[data-kind=examples] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'12'%20height%3D'12'%20viewBox%3D'0%200%2012%2012'%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.25'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M1.6%2010.3%20H4.3%20V7.5%20H7.1%20V4.7%20H9.9%20V1.9'%2F%3E%3Cpath%20d%3D'M8.4%201.9%20H9.9%20V3.4'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+.rd .rd-study-tag[data-kind=examples] .rd-study-glyph, .rd .rd-study-tag[data-kind=example] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'12'%20height%3D'12'%20viewBox%3D'0%200%2012%2012'%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.25'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M1.6%2010.3%20H4.3%20V7.5%20H7.1%20V4.7%20H9.9%20V1.9'%2F%3E%3Cpath%20d%3D'M8.4%201.9%20H9.9%20V3.4'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
 .rd .rd-study-tag[data-kind=translate] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'12'%20height%3D'12'%20viewBox%3D'0%200%2012%2012'%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.25'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M1.8%203.9%20H9.4%20M7.6%202.1%20L9.6%203.9%20L7.6%205.7'%2F%3E%3Cpath%20d%3D'M10.2%208.1%20H2.6%20M4.4%206.3%20L2.4%208.1%20L4.4%209.9'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+/* (the other kinds of saved help had no drawing of their own: the tag showed a solid square in its place) */
+.rd .rd-study-tag[data-kind=study] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.25'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2.5%201.6%20Q5%201.3%207.4%201.6%20L9.7%203.9%20Q9.9%207.2%209.6%2010.4%20Q6.1%2010.8%202.5%2010.4%20Q2.2%206%202.5%201.6%20Z'/%3E%3Cpath%20d='M7.3%201.8%20V4%20H9.5%20M4.3%206.3%20H7.9%20M4.3%208.3%20H7'%20stroke-width='1.05'/%3E%3C/g%3E%3C/svg%3E"); }
+.rd .rd-study-tag[data-kind=steps] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.25'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6.2%203.5%20Q8.2%203.2%2010.4%203.5%20M6.2%208.9%20Q7.8%208.6%209.4%208.9'/%3E%3Cpath%20d='M1.9%202.3%20L3.1%201.5%20V5.3%20M1.7%207.7%20Q2.4%206.5%203.4%207.2%20Q3.9%208.1%201.8%2010.4%20H4.1'%20stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E"); }
+.rd .rd-study-tag[data-kind=outline] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.25'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M1.7%202.3%20Q4.6%202%207.8%202.3%20M6%206%20Q8%205.7%2010.3%206%20M6%209.6%20Q7.5%209.3%209.2%209.6'/%3E%3Cpath%20d='M2.7%204%20V9.6%20H4.4%20M2.7%206%20H4.4'%20stroke-width='1.05'/%3E%3C/g%3E%3C/svg%3E"); }
+.rd .rd-study-tag[data-kind=message] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.25'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M1.6%202.9%20Q6%202.5%2010.4%202.9%20Q10.7%206%2010.4%209.2%20Q6%209.6%201.6%209.2%20Q1.3%206%201.6%202.9%20Z%20M1.9%203.3%20L6%206.6%20L10.1%203.3'/%3E%3C/g%3E%3C/svg%3E"); }
+.rd .rd-study-tag[data-kind=summary] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.25'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.4%203.2%20Q7.2%202.9%2010.2%203.2%20M4.4%206%20Q6.6%205.7%208.9%206%20M4.4%208.8%20Q5.7%208.5%207%208.8'/%3E%3Cpath%20d='M2.9%201.6%20Q1.7%201.6%201.7%202.8%20V9.2%20Q1.7%2010.4%202.9%2010.4'%20stroke-width='1.05'/%3E%3C/g%3E%3C/svg%3E"); }
+.rd .rd-study-tag[data-kind=flashcards] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.25'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M1.7%204.4%20Q4.9%204%208.2%204.4%20Q8.5%207.2%208.2%2010.2%20Q4.9%2010.6%201.7%2010.2%20Q1.4%207.2%201.7%204.4%20Z'/%3E%3Cpath%20d='M3.7%202.4%20Q7%201.5%2010.1%202%20Q10.8%205%2010.2%208.1'%20stroke-width='1.05'/%3E%3C/g%3E%3C/svg%3E"); }
+.rd .rd-study-tag[data-kind=ask] .rd-study-glyph { --glyph: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.25'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%202%20Q6%201.5%2010%202%20Q10.6%204.8%2010%207.6%20Q7.9%208%205.7%207.9%20L3.5%2010.2%20L3.6%207.8%20Q2.7%207.8%202%207.6%20Q1.4%204.8%202%202%20Z'/%3E%3Cpath%20d='M4%204.1%20H8%20M4%205.9%20H6.6'%20stroke-width='1.05'/%3E%3C/g%3E%3C/svg%3E"); }
+.rd .rd-study-tag[data-kind=steps] { --tag-wash: #CFE5C4; }
+.rd .rd-study-tag[data-kind=outline] { --tag-wash: #EBD5B3; }
+.rd .rd-study-tag[data-kind=message] { --tag-wash: #CFE4EE; }
+.rd .rd-study-tag[data-kind=flashcards] { --tag-wash: #F7D6CF; }
+.rd .rd-study-tag[data-kind=ask] { --tag-wash: #E6DDF0; }
+.rd[data-theme=dark] .rd-study-tag[data-kind=steps] { --tag-wash: #36503A; }
+.rd[data-theme=dark] .rd-study-tag[data-kind=outline] { --tag-wash: #574631; }
+.rd[data-theme=dark] .rd-study-tag[data-kind=message] { --tag-wash: #2F4A57; }
+.rd[data-theme=dark] .rd-study-tag[data-kind=flashcards] { --tag-wash: #5C3A35; }
+.rd[data-theme=dark] .rd-study-tag[data-kind=ask] { --tag-wash: #463D57; }
 .rd .rd-study-tag[data-kind=test] { --tag-wash: #F7D6CF; }
 .rd .rd-study-tag[data-kind=translate] { --tag-wash: #E6DDF0; }
 .rd[data-theme=dark] .rd-study-tag[data-kind=test] { --tag-wash: #5C3A35; }
@@ -2430,16 +2566,31 @@
 .rd[data-theme=dark] .rd-help-tag:is(:hover, :focus-visible) { --tag-wash: #5A4E2C; }
 .rd .rd-help-tag:is(:hover, :focus-visible) .rd-study-glyph { transform: rotate(-18deg) scale(1.25); }
 @media (hover: hover) and (pointer: fine) {
-  .rd[data-workspace=work] .rd-assignment .rd-help-slot { opacity: 0; pointer-events: none; transition: opacity 140ms ease; }
+  /* (it stands beside the Plan button, on paper of its own: in the line of facts it took a line to itself where they were
+     long, so a row had an empty line in it until the pointer came) */
+  .rd[data-workspace=work] .rd-assignment .rd-help-slot { position: absolute; left: 6px; bottom: 9px; z-index: 1; opacity: 0; pointer-events: none; transition: opacity 140ms ease; }
+  .rd[data-workspace=work] .rd-assignment .rd-assignment-meta > .rd-help-slot::after { content: none; }
   .rd[data-workspace=work] .rd-assignment:is(:hover, :focus-within) .rd-help-slot { opacity: 1; pointer-events: auto; }
+  .rd[data-workspace=work] .rd-assignment .rd-help-slot > .rd-help-tag:not(:hover, :focus-visible) { --tag-wash: var(--rd-surface); }
+  /* (the tag lay over the row's own words and cut them in the middle of a letter. It stands under the row's tick, where no
+     word ever is, as its drawing alone, and unfolds its name under the pointer or the keyboard. A wide list has room for
+     the name beside Plan, and there the description ends before it; its number of lines stays, so no row moves.) */
+  .rd[data-workspace=work] .rd-assignment .rd-help-slot > .rd-help-tag:not(:hover, :focus-visible) { padding: 0 7px 0 14px; }
+  .rd[data-workspace=work] .rd-assignment .rd-help-slot > .rd-help-tag:not(:hover, :focus-visible) > .rd-help-words { display: none; }
+  @container work-list (min-width: 620px) {
+    .rd[data-workspace=work] .rd-assignment .rd-help-slot { left: auto; right: 103px; bottom: 10px; }
+    .rd[data-workspace=work] .rd-assignment .rd-help-slot > .rd-help-tag:not(:hover, :focus-visible) { padding: 0 9px 0 15px; }
+    .rd[data-workspace=work] .rd-assignment .rd-help-slot > .rd-help-tag:not(:hover, :focus-visible) > .rd-help-words { display: inline; }
+    .rd[data-workspace=work] .rd-assignment--selected .rd-assignment-excerpt, .rd[data-workspace=work] .rd-assignment:is(:hover, :focus-within) .rd-assignment-excerpt { padding-right: 222px; }
+  }
 }
 .rd:is([data-motion-style=off], [data-motion-style=still]) .rd-help-tag .rd-study-glyph { transition: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { .rd .rd-help-tag .rd-study-glyph { transition: none; transform: none; } }
 
-/* Top bar (owner, 2026-10-27). The tabs are words, the open
+/* Top bar. The tabs are words, the open
    one underlined by hand; the search sits on a dashed line. */
 .rd .rd-toolbar { padding: 6px 14px; border-radius: 16px; background: var(--rd-toolbar-plate, var(--rd-surface)); isolation: isolate; }
-/* No outline round the bar (owner, 2026-10-27: the search line ran under it; "let just remove that outline"). */
+/* No outline round the bar (the search line ran under it). */
 .rd .rd-workspace-tabs.t-tabs { background: none; padding: 0; gap: 2px; }
 .rd .rd-workspace-tabs .t-tabs-pill { display: none; }
 .rd .rd-workspace-tabs .t-tab { position: relative; border-radius: 6px 9px 5px 8px; }
@@ -2452,7 +2603,7 @@
 .rd .rd-toolbar > .rd-bar-search:focus-within { border-bottom: 1.6px solid var(--rd-mark); }
 .rd .rd-toolbar > .rd-bar-search input:focus-visible { box-shadow: none; }
 
-/* Drawn top bar (owner, 2026-10-27, direction A). Every control is a drawing: a tab is a small drawing in the drawn
+/* Drawn top bar. Every control is a drawing: a tab is a small drawing in the drawn
    Canvas menu bar's hand beside its word; the open tab is bold and its clay hand underline is drawn on when it opens;
    a count is a tilted clay tag; the search is a drawn magnifier on a pen line with a drawn key; Show grades is a drawn
    switch; Focus room, Tools, the settings and refresh drawings and Canvas dashboard are a drawing and a word, no box.
@@ -2473,10 +2624,10 @@
 .rd .rd-workspace-tabs .rd-workspace-tab .rd-n:not([hidden]) { display: inline-grid; place-items: center; min-width: 16px; height: 16px; margin-left: 1px; padding: 0 4px; background: #C96442; color: #FFF8EC; font-size: 10.5px; font-weight: 700; line-height: 1; rotate: -6deg; clip-path: polygon(0 12%, 100% 0, 96% 100%, 4% 90%); }
 /* A theme kit paints the open tab in its accent; here its accent is the underline and the tab stays on the paper. */
 .rd.rd.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-workspace-tabs .rd-workspace-tab[aria-selected=true] { background: transparent !important; color: var(--rd-ink) !important; box-shadow: none !important; }
-.rd .rd-toolbar .rd-tools .rd-tb-tool, .rd .rd-toolbar .rd-tools .rd-toolbox-trigger, .rd .rd-toolbar .rd-tools .rd-button.rd-native-switch { display: inline-flex; align-items: center; gap: 6px; height: 32px; min-height: 32px; margin-left: 0; padding: 0 7px; border: 0; border-radius: 6px 9px 5px 8px; background: none; box-shadow: none; color: var(--rd-ink); font-size: 13px; font-weight: 450; text-decoration: none; }
+.rd .rd-toolbar .rd-tools .rd-tb-tool, .rd .rd-toolbar .rd-tools .rd-toolbox-trigger { display: inline-flex; align-items: center; gap: 6px; height: 32px; min-height: 32px; margin-left: 0; padding: 0 7px; border: 0; border-radius: 6px 9px 5px 8px; background: none; box-shadow: none; color: var(--rd-ink); font-size: 13px; font-weight: 450; text-decoration: none; }
 .rd .rd-toolbar .rd-tools .rd-icon-button { border: 0; border-radius: 6px 9px 5px 8px; background: none; box-shadow: none; }
-.rd .rd-toolbar .rd-tools .rd-tb-tool:hover, .rd .rd-toolbar .rd-tools .rd-toolbox-trigger:hover, .rd .rd-toolbar .rd-tools .rd-button.rd-native-switch:hover, .rd .rd-toolbar .rd-tools .rd-icon-button:hover { background: color-mix(in srgb, #F6DE9A 38%, transparent); box-shadow: none; }
-.rd[data-theme=dark] .rd-toolbar .rd-tools .rd-tb-tool:hover, .rd[data-theme=dark] .rd-toolbar .rd-tools .rd-toolbox-trigger:hover, .rd[data-theme=dark] .rd-toolbar .rd-tools .rd-button.rd-native-switch:hover, .rd[data-theme=dark] .rd-toolbar .rd-tools .rd-icon-button:hover { background: color-mix(in srgb, #F6DE9A 14%, transparent); }
+.rd .rd-toolbar .rd-tools .rd-tb-tool:hover, .rd .rd-toolbar .rd-tools .rd-toolbox-trigger:hover, .rd .rd-toolbar .rd-tools .rd-icon-button:hover { background: color-mix(in srgb, #F6DE9A 38%, transparent); box-shadow: none; }
+.rd[data-theme=dark] .rd-toolbar .rd-tools .rd-tb-tool:hover, .rd[data-theme=dark] .rd-toolbar .rd-tools .rd-toolbox-trigger:hover, .rd[data-theme=dark] .rd-toolbar .rd-tools .rd-icon-button:hover { background: color-mix(in srgb, #F6DE9A 14%, transparent); }
 .rd .rd-toolbar .rd-tools .rd-icon-button .rd-tb-ic { width: 19px; height: 19px; }
 .rd .rd-toolbar kbd { isolation: isolate; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border: 0; border-radius: 0; background: none; box-shadow: none; font: 600 10.5px/1 var(--rd-ui-font, "Segoe UI", system-ui); color: var(--rd-ink); }
 .rd .rd-toolbar .rd-toolbox-trigger kbd { position: relative; }
@@ -2529,7 +2680,7 @@
    lifted out of it over the whole window (a card brought to the middle), as a layer of its own. A layer is composited
    in every state, so showing it, hiding it and its moves never change what is painted. */
 .rd .rd-shell > .rd-roomhost { position: absolute; grid-column: -2 / -1; inset: 0; min-width: 0; pointer-events: none; }
-.rd .rd-roomhost > .rd-roomlayer { position: absolute; inset: 0; z-index: 3; pointer-events: auto; will-change: opacity; box-sizing: border-box; min-width: 0; overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; }
+.rd .rd-roomhost > .rd-roomlayer { position: absolute; inset: 0; z-index: 3; pointer-events: auto; will-change: opacity; box-sizing: border-box; min-width: 0; overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .rd .rd-roomhost > .rd-roomlayer[data-state=leaving] { z-index: 2; }
 .rd .rd-roomhost > .rd-roomlayer:is([data-state=spare], [data-state=gone]) { z-index: -1; opacity: 0; }
 
@@ -2545,8 +2696,6 @@
 }
 @container commands (min-width: 560px) and (max-width: 1680px) {
   .rd .rd-grade-switch > span:not(.rd-switch-track) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .rd .rd-tools .rd-button.rd-native-switch { width: 32px; min-width: 32px; padding: 0; justify-content: center; border-radius: 999px; }
-  .rd .rd-tools .rd-native-switch > span { display: none; }
 }
 @container commands (min-width: 560px) and (max-width: 1360px) {
   .rd .rd-tools .rd-tb-tool > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -2557,6 +2706,49 @@
   .rd .rd-toolbar .rd-workspace-tabs .t-tab { padding: 0 8px; }
   .rd .rd-tools .rd-toolbox-trigger > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+/* THE BAR MEASURES ITSELF. The three steps above are set for one bar on one computer. A bar can hold more (Split,
+   Due, Changes, a running clock) and another computer draws the same words wider, so the dashboard also measures the row
+   (dashboard.js fitBar): while the tools would pass the bar's edge it takes the next step, in the order the fixed steps
+   use, widest word last. data-fit holds every step taken ("1 2 3"), at every width and on the phone row too:
+   1 the grades switch's word, 2 the key hint, 3 the words of Focus room, Due and Changes, 4 the tabs stand closer,
+   5 Split's word, 6 the word of Tools, 7 the search field stands narrower (its key hint goes, its words stay whole),
+   8 the tabs' words; then, only after every word has folded into its drawing and nothing a student presses is gone,
+   9 Biscuit's -5 and +5 leave the clock, 10 Pause and Stop too (the clock stays), 11 Due leaves the bar while its list
+   is shut (the list stays on the Focus card and in the room). While no button has left, the bar gives back each earlier
+   step that fits again, so the steps need not be a run ("8" alone: the tabs as drawings, the tools with their words).
+   A word a step drops is clipped, not removed: screen readers still read it. */
+.rd .rd-toolbar[data-fit~="1"] .rd-grade-switch > span:not(.rd-switch-track) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rd .rd-toolbar[data-fit~="2"] .rd-toolbox-trigger kbd { display: none; }
+.rd .rd-toolbar[data-fit~="3"] .rd-tools .rd-tb-tool > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rd .rd-toolbar[data-fit~="3"] .rd-tools .rd-deadline-trigger { gap: 0; }
+.rd .rd-toolbar[data-fit~="3"] .rd-tools .rd-deadline-trigger > span { font-size: 0; }
+.rd .rd-toolbar[data-fit~="3"] .rd-tools .rd-deadline-trigger .rd-n:not([hidden]) { margin-left: 2px; }
+.rd .rd-toolbar[data-fit~="5"] .rd-tools .rd-desk-split > span:not([aria-hidden]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rd .rd-toolbar[data-fit~="6"] .rd-tools .rd-toolbox-trigger > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rd .rd-toolbar[data-fit~="7"] > .rd-bar-search:not([hidden]) { min-width: 112px; }
+.rd .rd-toolbar[data-fit~="7"] > .rd-bar-search > kbd { display: none; }
+.rd .rd-toolbar[data-fit~="7"] > .rd-bar-search input { padding-inline: 36px 4px; }
+.rd .rd-toolbar[data-fit~="8"] .rd-workspace-tab > span:not(.rd-n):not(.rd-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rd .rd-toolbar[data-fit~="9"] .rd-focus-indicator .biscuit-focus-control[data-focus-action=adjust] { display: none; }
+.rd .rd-toolbar[data-fit~="10"] .rd-focus-indicator .biscuit-focus-controls { display: none; }
+.rd .rd-toolbar[data-fit~="11"] .rd-tools .rd-tb-worklist:not([aria-expanded=true]) { display: none; }
+/* (the tabs' side padding belongs to the wide row alone: the fixed steps and the 601-779 row set their own below it) */
+@container commands (min-width: 1260.02px) {
+  .rd .rd-toolbar[data-fit~="8"] .rd-workspace-tabs .t-tab { padding: 0 8px; }
+  .rd .rd-toolbar[data-fit~="4"]:not([data-fit~="8"]) .rd-workspace-tabs .t-tab { padding-inline: 6px 8px; }
+}
+/* THE BAR STANDS THE SAME ON EVERY TAB. Two tabs have the search field on the bar. On the others it keeps its least room
+   there, unseen and empty, so the row is laid out as on Home: the tabs and tools stay where they stood when a tab is
+   pressed, and the steps above are the same on all of them. (Without this a tab without the field had its room free
+   and took fewer steps: the tabs' names came and went under the pointer.) */
+@container style(--rd-search-at: bar) {
+  .rd .rd-toolbar > .rd-bar-search[hidden] { display: block; visibility: hidden; flex: 0 1 300px; width: auto; min-width: 140px; max-width: 300px; height: 0; overflow: hidden; pointer-events: none; }
+  .rd .rd-toolbar > .rd-bar-search[hidden] > * { display: none; }
+  .rd .rd-toolbar[data-fit~="7"] > .rd-bar-search[hidden] { min-width: 112px; }
+}
+/* (the phone row let its tools be squeezed before any stood out of the row: Tools went down to 18px beside a running
+   clock. Nothing on it is squeezed now: what does not fit stands out, and the steps above answer that) */
+@media (max-width: 600px) { .rd .rd-toolbar > .rd-tools > * { flex-shrink: 0; } }
 @media (min-width: 601px) and (max-width: 779.98px) {
   .rd .rd-toolbar, .rd[data-workspace] .rd-toolbar { gap: 6px; padding-inline: 8px; }
   .rd .rd-toolbar .rd-workspace-tabs .t-tab { padding: 0 6px; }
@@ -2582,9 +2774,11 @@
   .rd[data-workspace] .rd-workspace-heading > .rd-work-search { flex-basis: 100%; max-width: none; }
 }
 /* ----------------------------------------------------------------- real pages, real sizes, courses on the strip
-   The page scrolls under the strip (owner, 2026-10-21), never out below it. */
+   The page scrolls under the strip, never out below it. */
 .rd[data-course-navigation=dock][data-courses=true]:not([data-dock-hide=true]) .rd-shell > .rd-workspace { clip-path: inset(-100vh -100vw 16px -100vw); }
 .rd[data-course-navigation=dock][data-courses=true] .rd-status { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* beside the side list the page's scroll bar stands in the window's margin, not against the words (a scene does the same) */
+@media (min-width: 801px) { :host(:not([data-chd-side])) .rd:not([data-theme-kit], [data-toolbox=open], [data-course-navigation=topbar], [data-course-navigation=dock]) .rd-shell > .rd-workspace { margin-right: -14px; padding-right: 14px; } }
 /* a gutter between the page and its scrollbar */
 .rd:is([data-course-navigation=dock],[data-course-navigation=topbar]) .rd-shell > .rd-workspace { padding-right: 12px; }
 .rd .rd-materials-header > .rd-heading-actions { flex: none; margin-left: auto; }
@@ -2593,6 +2787,7 @@
 /* the course search belongs to the work pages */
 .rd[data-workspace]:not([data-workspace=work]) .rd-workspace-heading > .rd-work-search { display: none; }
 .rd .rd-tool-panel { overflow-x: clip; }
+.rd .rd-tool-panel[data-tool-panel=quick]:not([hidden]) { overflow: visible; }
 /* a short window: the strip waits below the edge and comes up for the pointer or the keyboard, so the page has the height */
 @media (max-height: 559.98px) {
   .rd[data-course-navigation=dock] .rd-dock { transition: translate .28s cubic-bezier(.3,1.3,.5,1); translate: -50% calc(100% - var(--rd-dock-headroom,80px) + 22px); }
@@ -2610,17 +2805,38 @@
 /* ----------------------------------------------------------------- the drawn hand on the page's own controls
    The art skill: nothing ruled. A pen line in place of a ruled box, in both themes; the wash stops at the line. */
 .rd { --rd-pen-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%232B2A27' stroke-width='3.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E"); --rd-pen-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23B9B5A8' stroke-width='2.8' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E"); }
-.rd[data-theme=dark] { --rd-pen-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23D2C8B2' stroke-width='3.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E"); --rd-pen-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%235F5D55' stroke-width='2.8' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E"); }
-.rd .rd-workspace :is(.rd-button:not(.rd-text-button), .rd-preview-button, .rd-source-select, .ch-band-prev, .ch-band-next, .ch-band-more),
-.rd .rd-workspace select.ch-band-ai {
+/* (six paintings have dark sheets by day too: the pen is light on them, or a button's edge and a tick box cannot be seen) */
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=walls],[data-theme-kit=wisteria]) { --rd-pen-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23D2C8B2' stroke-width='3.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E"); --rd-pen-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%235F5D55' stroke-width='2.8' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E"); }
+.rd :is(.rd-workspace, .rd-lift-ghost) :is(.rd-button:not(.rd-text-button), .rd-preview-button, .rd-source-select, .ch-band-prev, .ch-band-next, .ch-band-more),
+.rd :is(.rd-workspace, .rd-lift-ghost) select.ch-band-ai {
   border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 11px / 0 stretch; border-radius: 9px; background-clip: padding-box; box-shadow: none;
 }
-.rd .rd-workspace :is(.rd-button:not(.rd-text-button), .rd-preview-button, .rd-source-select, .ch-band-prev, .ch-band-next, .ch-band-more):is(:hover, :focus-visible) { box-shadow: none; }
-.rd[data-workspace] .rd-workspace .rd-quick-add input, .rd .rd-workspace .rd-search:not(.rd-bar-search) {
+.rd :is(.rd-workspace, .rd-lift-ghost) :is(.rd-button:not(.rd-text-button), .rd-preview-button, .rd-source-select, .ch-band-prev, .ch-band-next, .ch-band-more):is(:hover, :focus-visible) { box-shadow: none; }
+.rd[data-workspace] :is(.rd-workspace, .rd-lift-ghost) .rd-quick-add input, .rd :is(.rd-workspace, .rd-lift-ghost) .rd-search:not(.rd-bar-search) {
   border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 12px / 0 stretch; border-radius: 10px; background-clip: padding-box; box-shadow: none;
 }
+/* (in Materials the field and the choice beside it share one frame) */
+.rd :is(.rd-workspace, .rd-lift-ghost) .rd-composer-field > .rd-search { border: 0; border-image: none; border-radius: 0; background: none; }
+/* what is ticked on the mark's colour: white on clay, ink on the scenes' light marks (white on Starry Night's yellow was 1.6 to 1) */
+.rd { --rd-on-mark: #fff; --rd-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.4 10.9c1.5 1.2 2.7 2.6 3.8 4.2C10 11.4 12.4 8.1 15.8 4.9' fill='none' stroke='%23FFFDF8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.rd[data-theme-kit]:not([data-theme-kit=maple], [data-theme-kit=winter]) { --rd-on-mark: #1F1E1D; --rd-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.4 10.9c1.5 1.2 2.7 2.6 3.8 4.2C10 11.4 12.4 8.1 15.8 4.9' fill='none' stroke='%231F1E1D' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* a Planner row's mark in a scene is the scene's own ring with nothing in it: the tick there is in the sheet's ink (Soul Passage's is a watch with a pale face) */
+.rd.rd[data-theme-kit]:not([data-theme-kit=train]) .rd-check-off:where([aria-pressed=true], [data-selected=true]) { color: var(--rd-ink) !important; }
+/* a fold-out's drawn arrow, where the browser put its own triangle */
+.rd :is(.ch-gpa__details, .rd-desmos-help, .rd-reminder-edit, .rd-material-notice, .ch-details, .ch-pack-skipped, .ch-pack-source) > summary { display: flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; }
+.rd :is(.ch-gpa__details, .rd-desmos-help, .rd-reminder-edit, .rd-material-notice, .ch-details, .ch-pack-skipped, .ch-pack-source) > summary::-webkit-details-marker { display: none; }
+.rd :is(.ch-gpa__details, .rd-desmos-help, .rd-reminder-edit, .rd-material-notice, .ch-details, .ch-pack-skipped, .ch-pack-source) > summary::before { content: ""; flex: none; width: 12px; height: 12px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 2.2c1.6 1.2 3 2.4 4.3 3.9C7 7.4 5.6 8.6 4 9.8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 2.2c1.6 1.2 3 2.4 4.3 3.9C7 7.4 5.6 8.6 4 9.8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.rd :is(.ch-gpa__details, .rd-desmos-help, .rd-reminder-edit, .rd-material-notice, .ch-details, .ch-pack-skipped, .ch-pack-source)[open] > summary::before { rotate: 90deg; }
+/* a tick box is the app's own everywhere: the pen's box, filled with the mark's colour and ticked by hand when it is on
+   (the browser's blue-grey one was left in the course list, checklists, packs, the GPA page and Review) */
+.rd.rd input[type=checkbox]:where(:not([role=switch], .ch-agent-checklist *, .ch-study-tick *, .ch-study-notes-tick *)) { -webkit-appearance: none; appearance: none; flex: none; box-sizing: border-box; width: 20px; min-width: 20px; max-width: 20px; height: 20px; min-height: 20px; padding: 0; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 7px / 0 stretch; border-radius: 6px; background: var(--rd-surface) padding-box; box-shadow: none; cursor: pointer; transition: background-color 140ms; }
+.rd.rd input[type=checkbox]:where(:not([role=switch], .ch-agent-checklist *, .ch-study-tick *, .ch-study-notes-tick *)):checked { background: var(--rd-tick) center / 15px 15px no-repeat, var(--rd-mark, #A9522F) padding-box; }
+.rd.rd input[type=checkbox]:where(:not([role=switch], .ch-agent-checklist *, .ch-study-tick *, .ch-study-notes-tick *)):not(:checked, :disabled):hover { background-color: color-mix(in srgb, var(--rd-mark, #A9522F) 18%, var(--rd-surface)); }
+.rd.rd input[type=checkbox]:where(:not([role=switch], .ch-agent-checklist *, .ch-study-tick *, .ch-study-notes-tick *)):focus-visible { outline: 2px solid var(--rd-mark, #A9522F); outline-offset: 2px; }
+.rd.rd input[type=checkbox]:where(:not([role=switch], .ch-agent-checklist *, .ch-study-tick *, .ch-study-notes-tick *)):disabled { opacity: .5; cursor: default; }
 /* (the pen is drawn inside the box: the field's own input must not paint over it) */
-.rd .rd-workspace .rd-search:not(.rd-bar-search) input { background: none; }
+.rd :is(.rd-workspace, .rd-lift-ghost) .rd-search:not(.rd-bar-search) input { background: none; }
+.rd :is(.rd-workspace, .rd-lift-ghost) .rd-search:not(.rd-bar-search) input:not(:focus-visible) { box-shadow: none; }
 /* Course hub: a drawn sheet, and its heading the same as every other page's */
 .rd .rd-home-sheet { border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 13px / 0 stretch; border-radius: 13px; background-clip: padding-box; box-shadow: none; }
 .rd .rd-hub > .rd-page-heading h2 { font: 550 clamp(25px, 1.1vw + 12px, 30px)/1.16 var(--rd-display); letter-spacing: -.02em; }
@@ -2633,12 +2849,14 @@
 .rd .rd-filter-group::before, .rd .rd-reader-tabs::before { box-sizing: border-box; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 10px / 0 stretch; border-radius: 9px; background-clip: padding-box; box-shadow: none; }
 .rd .rd-week .rd-day-filter[aria-pressed=true] { border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 10px / 0 stretch; border-radius: 9px; background-clip: padding-box; box-shadow: none; line-height: 26px; }
 .rd[data-workspace=work] .rd-filter-group, .rd[data-workspace=inbox] .rd-filter-group, .rd[data-workspace=work] .rd-desk-toolbar > .rd-week { border-radius: 12px; }
-/* ----------------------------------------------------------------- the independent review, 2026-10-31
+/* ----------------------------------------------------------------- the open course
    The strip says which course is open: its card stands up out of the row on the course's own wash. */
 .rd .rd-dock[data-look=cards] .rd-dock-it.on .rd-dock-card { translate: 0 -5px; }
 .rd .rd-dock[data-look=cards] .rd-dock-it.on .rd-dock-card > .rd-frame::before { background: color-mix(in srgb, var(--rd-course, #9A8F7A) 24%, var(--rd-dock-paper)); }
 /* Bookmarks is as wide as its word, so the divider stands beside it */
 .rd .rd-desk-toolbar > .rd-bookmarks { flex: none; width: auto; min-width: max-content; }
+/* Nothing bookmarked yet: the tag alone has nothing to press, so it stands once there is a bookmark. */
+.rd.rd .rd-desk-toolbar > .rd-bookmarks:not(:has(.rd-bookmark-list)) { display: none; }
 /* a day's count stands apart from the date, not as a second digit of it (still a muted numeral: clay is for the one main action) */
 .rd .rd-week .rd-day-filter small:not(:empty)::before { content: "·"; margin-right: 3px; }
 /* the Help row: every control one height */
@@ -2685,19 +2903,43 @@
   .rd[data-workspace] .rd-workspace-heading > .rd-course-heading { align-items: baseline !important; }
   .rd[data-workspace] .rd-workspace-heading > .rd-course-heading > h1 { flex: 0 1 auto !important; align-self: baseline !important; width: auto !important; max-width: 100% !important; min-width: 0 !important; }
 }
+/* The train's speed control has a copy for the window's lower left corner. In a narrow page that corner is the course dock's
+   and the tools' (the speed is in Make it yours too), so the copy stays away. */
+@media (max-width: 600px) { .tk-lever-dock { display: none !important; } }
+@media (max-width: 900px) { .rd[data-toolbox=open] ~ .tk-lever-dock { display: none !important; } }
 /* scrollbars: thin and warm, no arrows */
+/* (a list inside a panel that draws no bar of its own: the page's ink on nothing, where a dark scene showed a white system bar) */
+.rd { scrollbar-color: color-mix(in srgb, var(--rd-ink) 38%, transparent) transparent; }
 @supports selector(::-webkit-scrollbar) {
-  .rd:is([data-course-navigation=dock],[data-course-navigation=topbar]) .rd-shell > .rd-workspace { scrollbar-width: auto; scrollbar-color: auto; }
+  .rd .rd-shell > .rd-workspace, .rd[data-course-navigation=topbar] .rd-shell, .rd .rd-roomhost > .rd-roomlayer, .rd .t-acc-panel, .rd .rd-utility-body, .rd .rv-panel { scrollbar-width: auto; scrollbar-color: auto; }
   .rd .rd-workspace::-webkit-scrollbar, .rd .t-acc-panel::-webkit-scrollbar, .rd .rd-utility-body::-webkit-scrollbar, .rd .rv-panel::-webkit-scrollbar { width: 9px; height: 9px; }
   .rd .rd-workspace::-webkit-scrollbar-button, .rd .t-acc-panel::-webkit-scrollbar-button, .rd .rd-utility-body::-webkit-scrollbar-button, .rd .rv-panel::-webkit-scrollbar-button { display: none; }
   .rd .rd-workspace::-webkit-scrollbar-track, .rd .t-acc-panel::-webkit-scrollbar-track, .rd .rd-utility-body::-webkit-scrollbar-track, .rd .rv-panel::-webkit-scrollbar-track { background: none; }
   .rd .rd-workspace::-webkit-scrollbar-thumb, .rd .t-acc-panel::-webkit-scrollbar-thumb, .rd .rd-utility-body::-webkit-scrollbar-thumb, .rd .rv-panel::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 6px; background: color-mix(in srgb, var(--rd-ink) 26%, transparent) padding-box; }
   .rd .rd-workspace::-webkit-scrollbar-thumb:hover, .rd .t-acc-panel::-webkit-scrollbar-thumb:hover, .rd .rd-utility-body::-webkit-scrollbar-thumb:hover, .rd .rv-panel::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--rd-ink) 42%, transparent) padding-box; }
+  /* (the reset above is inherited: a list inside one of these showed the browser's own white bar, on a dark sheet too) */
+  :where(.rd .rd-shell > .rd-workspace, .rd[data-course-navigation=topbar] .rd-shell, .rd .rd-roomhost > .rd-roomlayer, .rd .t-acc-panel, .rd .rd-utility-body, .rd .rv-panel) > :where(*) { scrollbar-color: color-mix(in srgb, var(--rd-ink) 38%, transparent) transparent; }
+  /* The page's own bar is the slip the module column and Split's sides have: a kraft tab on a pencil line. It was the
+     system's white bar, half of it past the window's edge over a scene. */
+  .rd { --rd-bar-ink: #2B2A27; --rd-bar-slip: #E4C79F; --rd-bar-line: #C9C5BA; }
+  .rd[data-theme=dark] { --rd-bar-ink: #D2C8B2; --rd-bar-slip: #7A5C3E; --rd-bar-line: #5D5A50; }
+  .rd :is(.rd-shell > .rd-workspace, .rd-roomhost > .rd-roomlayer, .t-acc-panel, .rd-utility-body, .rv-panel)::-webkit-scrollbar, .rd[data-course-navigation=topbar] .rd-shell::-webkit-scrollbar { width: 10px; height: 10px; }
+  .rd :is(.rd-shell > .rd-workspace, .rd-roomhost > .rd-roomlayer, .t-acc-panel, .rd-utility-body, .rv-panel)::-webkit-scrollbar-button, .rd[data-course-navigation=topbar] .rd-shell::-webkit-scrollbar-button { display: none; }
+  .rd :is(.rd-shell > .rd-workspace, .rd-roomhost > .rd-roomlayer, .t-acc-panel, .rd-utility-body, .rv-panel)::-webkit-scrollbar-track, .rd[data-course-navigation=topbar] .rd-shell::-webkit-scrollbar-track { background: linear-gradient(var(--rd-bar-line), var(--rd-bar-line)) 50% 0 / 1.5px 100% no-repeat; }
+  .rd :is(.rd-shell > .rd-workspace, .rd-roomhost > .rd-roomlayer, .t-acc-panel, .rd-utility-body, .rv-panel)::-webkit-scrollbar-thumb, .rd[data-course-navigation=topbar] .rd-shell::-webkit-scrollbar-thumb { min-height: 34px; border: 1.5px solid var(--rd-bar-ink); border-radius: 4px 5px 4px 5px; background: linear-gradient(var(--rd-bar-ink), var(--rd-bar-ink)) 50% calc(50% - 4px) / 4px 1px no-repeat, linear-gradient(var(--rd-bar-ink), var(--rd-bar-ink)) 50% 50% / 4px 1px no-repeat, linear-gradient(var(--rd-bar-ink), var(--rd-bar-ink)) 50% calc(50% + 4px) / 4px 1px no-repeat, var(--rd-bar-slip); }
+  .rd :is(.rd-shell > .rd-workspace, .rd-roomhost > .rd-roomlayer, .t-acc-panel, .rd-utility-body, .rv-panel)::-webkit-scrollbar-thumb:hover, .rd[data-course-navigation=topbar] .rd-shell::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--rd-bar-slip) 84%, var(--rd-bar-ink)); }
 }
+@supports not selector(::-webkit-scrollbar) {
+  .rd :is(.rd-shell > .rd-workspace, .rd-roomhost > .rd-roomlayer), .rd[data-course-navigation=topbar] .rd-shell, .rd .ch-settings-dock > .t-acc-panel { scrollbar-width: thin; }
+}
+/* A scene widens the page's box by 26px a side so its frames have room; the page keeps 24px there, 20px up to 1400px, so the
+   page's scroll bar stood partly past the window's edge. On that side the box ends with the window; what is in it stays put. */
+@media (min-width:801px){:host(:not([data-chd-side])) .rd.rd[data-theme-kit]:not([data-toolbox=open]) .rd-workspace{margin-right:-20px!important;padding-right:20px!important}}
+@media (min-width:1401px){:host(:not([data-chd-side])) .rd.rd[data-theme-kit]:not([data-toolbox=open]) .rd-workspace{margin-right:-24px!important;padding-right:24px!important}}
 /* ----------------------------------------------------------------- no space going to waste
    The views and the days share a row, selected or not: a selection never takes room in it (selection.css hangs it over
    the row). Asking the row whether its selection slot was empty switched it to a grid with a selection area, so the row,
-   the desk and every theme's band grew and shrank with each selection (owner, 2026-11-16). */
+   the desk and every theme's band grew and shrank with each selection. */
 .rd[data-workspace] .rd-workspace-heading { margin-bottom: 8px; }
 .rd[data-workspace=work] .rd-desk-toolbar.rd-desk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
 .rd[data-workspace=work] .rd-desk-toolbar > .rd-week { justify-self: start; }
@@ -2726,7 +2968,7 @@
 .rd[data-rv-drawer=open]::after { display: none; }
 .rd[data-rv-drawer=open] .rd-dock { translate: -50% calc(100% - var(--rd-dock-headroom,80px) + 22px); transition: translate .24s var(--rd-settle, cubic-bezier(.3,.7,.25,1)); }
 /* Grades: on a wide window the short list of courses stays beside the long list of scored work */
-@media (min-width: 1401px) { .rd .rd-grade-layout:not(.rd-grade-layout--with-strips) > .rd-grade-sheet:first-child { position: sticky; top: 8px; } }
+@media (min-width: 1401px) { .rd .rd-grade-layout:not(.rd-grade-layout--with-strips) > .rd-page-heading + .rd-grade-sheet { position: sticky; top: 8px; } }
 /* ----------------------------------------------------------------- one type scale
    A page's title, its section titles and their sub-titles read the same on every page. */
 .rd.rd .rd-page-heading h1, .rd.rd .rd-hub > .rd-page-heading h2, .rd.rd .rd-materials-header h2, .rd.rd .gi-head h1, .rd.rd .rv-head h2 { font: 550 clamp(25px, 1.1vw + 12px, 30px)/1.16 var(--rd-display); letter-spacing: -.02em; }
@@ -2780,6 +3022,11 @@
 }
 
 .rd .rd-assignment { content-visibility: auto; contain-intrinsic-size: auto 92px; }
+/* The chosen row is always laid out: motion.js sizes the selection surface from it in the same task as the render, and a
+   row just put in the page is still skipped then (92px + padding = 115px). When the list kept its size (one row swapped for
+   another of the same height) no resize came to correct it, and the surface stayed 115px tall over a 68px row, past the
+   panel's bottom. */
+.rd .rd-assignment--selected { content-visibility: visible; }
 
 .rd [data-art-wait] { visibility: hidden !important; }
 
@@ -2789,7 +3036,8 @@
 .rd .rd-filter[data-pressing] { color: var(--rd-ink); background: color-mix(in srgb, #F6DE9A 38%, transparent); }
 .rd .rd-filter[data-pressing] > .rd-n { color: var(--rd-ink-2); }
 .rd .rd-dock[data-look=cards] .rd-dock-it[data-pressing] .rd-dock-card { translate: 0 -5px; }
-.rd .rd-utility-dialog.rd-deadline-dialog { width: min(560px, calc(100vw - 32px)); max-height: min(80vh, 720px); padding: 22px 24px 20px; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 14px / 0 stretch; border-radius: 14px; background: var(--rd-surface) padding-box; box-shadow: none; filter: drop-shadow(6px 7px 0 rgb(43 42 39 / .16)); overflow: auto; }
+/* (Split: the modal card is centred on the side the page has; --desk-l/r/t/b are its insets, desk-shell.js; 0 without the desk) */
+.rd .rd-utility-dialog.rd-deadline-dialog { inset: var(--desk-t, 0px) var(--desk-r, 0px) var(--desk-b, 0px) var(--desk-l, 0px); width: min(560px, calc(100vw - 32px - var(--desk-l, 0px) - var(--desk-r, 0px))); max-height: min(80vh, 720px); padding: 22px 24px 20px; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 14px / 0 stretch; border-radius: 14px; background: var(--rd-surface) padding-box; box-shadow: none; filter: drop-shadow(6px 7px 0 rgb(43 42 39 / .16)); overflow: auto; }
 .rd .rd-deadline-dialog .rd-deadline-head { display: flex; align-items: center; gap: 12px; margin: 0 40px 14px 2px; }
 .rd .rd-deadline-dialog .rd-deadline-head h2 { margin: 0; font: 600 22px/1.25 var(--rd-display, Literata, Georgia, serif); letter-spacing: -.012em; color: var(--rd-ink); }
 .rd .rd-deadline-dialog .rd-deadline-new { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 4px; background: #C96442; color: #FFFDF8; font: 600 11.5px/1 var(--rd-ui-font, system-ui, sans-serif); letter-spacing: .02em; rotate: -2.5deg; box-shadow: 2px 2px 0 rgb(43 42 39 / .2); }
@@ -2825,8 +3073,8 @@
 .rd:is([data-input=keyboard], [data-motion-style=still]) .rd-toolbar .rd-refresh-button[aria-busy=true] > .rd-tb-ic { animation: none; }
 @media (prefers-reduced-motion: reduce) { .rd .rd-toolbar .rd-refresh-button[aria-busy=true] > .rd-tb-ic { animation: none; } }
 
-/* ----------------------------------------------------------------- Home bits (4.2, roadmap item 6)
-   The owner: "Bring the plain bits into the art". Home's plain bits in the house look, built from pieces already drawn;
+/* ----------------------------------------------------------------- Home bits (4.2)
+   Home's plain bits in the house look, built from pieces already drawn;
    each names an art slot (home-bits.js SLOTS) that a drawing fills later without a code change. A scene or a Market theme
    keeps the look it gives the chips and the Bookmarks bar (the rules that begin with the paper-look selector); the drawn controls are drawings
    in every look, as the top bar's are.
@@ -2872,7 +3120,7 @@
 .rd:not([data-theme-kit]):not([data-rd-data-theme]) .ch-handin-chip.rd-bit-chip { height: 20px; padding: 0 8px 0 15px; font-weight: 600; }
 .rd:not([data-theme-kit]):not([data-rd-data-theme]) .ch-handin-chip.rd-bit-chip::before, .rd:not([data-theme-kit]):not([data-rd-data-theme]) .ch-handin-chip.rd-bit-chip::after { border-width: 10px 7px 10px 11px; -webkit-mask-box-image-width: 10px 7px 10px 11px; mask-border-width: 10px 7px 10px 11px; }
 .rd:not([data-theme-kit]):not([data-rd-data-theme]) .ch-handin-chip.rd-bit-chip[data-chip-art]::before { border-image-width: 10px 7px 10px 11px; }
-/* 3. The Bookmarks bar keeps what it is and does (a revamp waits for the owner's details); its look: each bookmark a paper
+/* 3. The Bookmarks bar keeps what it is and does (a revamp waits); its look: each bookmark a paper
    slip with the planner card's soft pen edge and its course's wash at the left (the bookmark-slip slot, once drawn, gives
    the edges: cut 12, the middle stays paper), the count a kraft tag in the top bar's count shape, and a pen line for the
    divider after it (the top bar search's pen line, stood upright). */
@@ -2885,7 +3133,17 @@
 .rd:not([data-theme-kit]):not([data-rd-data-theme])[data-workspace=work] .rd-desk-toolbar > .rd-bookmarks::after { content: ""; position: absolute; top: 50%; right: 0; width: 30px; height: 5px; translate: 50% -50%; rotate: 90deg; background: var(--rd-ink); opacity: .5; pointer-events: none; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 5' preserveAspectRatio='none'%3E%3Cpath d='M1 3c40-1.6 90 .6 134-.4s100 1.2 134-.6' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 5' preserveAspectRatio='none'%3E%3Cpath d='M1 3c40-1.6 90 .6 134-.4s100 1.2 134-.6' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 @media (max-width: 859.98px) { .rd:not([data-theme-kit]):not([data-rd-data-theme])[data-workspace=work] .rd-desk-toolbar > .rd-bookmarks::after { content: none; } }
 
-/* ----------------------------------------------------------------- pages-42: Materials and Messages, drawn (2026-11-22)
+/* In a narrow side of Split the page slides aside whole, its far edge under the strap for as long as the menu is out: squeezed by
+   the menu's width its rows were cut (the last tools, My plan, Sunday), and the whole page was laid out anew on the way.
+   (the move is the menu's own, scene-themes.css and canvas-nav.css: these keep step with it, so that no width changes) */
+@media (max-width: 620px) {
+  :host([data-chd-side]) .rd.rd:not([data-theme-kit]) { width: calc(100% + var(--chn-push, 0px)); transition: width 260ms cubic-bezier(.25, .8, .3, 1); }
+  :host([data-chd-side]) .rd.rd[data-theme-kit] > .rd-toolbar, :host([data-chd-side]) .rd.rd[data-theme-kit] > .rd-warning, :host([data-chd-side]) .rd.rd[data-theme-kit] > .rd-shell, :host([data-chd-side]) .rd.rd[data-theme-kit] > .rd-status { margin-right:calc(-1 * var(--chn-push,0px)); transition:margin-left 260ms cubic-bezier(.25,.8,.3,1),margin-right 260ms cubic-bezier(.25,.8,.3,1); }
+  :host([data-chd-side]) .rd.rd:not([data-theme-kit])[data-motion-style=off], :host([data-chd-side]) .rd.rd:not([data-theme-kit])[data-motion-style=still] { transition: none; }
+  :host([data-chd-side]) .rd.rd[data-theme-kit][data-motion-style=off] > .rd-toolbar, :host([data-chd-side]) .rd.rd[data-theme-kit][data-motion-style=off] > .rd-warning, :host([data-chd-side]) .rd.rd[data-theme-kit][data-motion-style=off] > .rd-shell, :host([data-chd-side]) .rd.rd[data-theme-kit][data-motion-style=off] > .rd-status, :host([data-chd-side]) .rd.rd[data-theme-kit][data-motion-style=still] > .rd-toolbar, :host([data-chd-side]) .rd.rd[data-theme-kit][data-motion-style=still] > .rd-warning, :host([data-chd-side]) .rd.rd[data-theme-kit][data-motion-style=still] > .rd-shell, :host([data-chd-side]) .rd.rd[data-theme-kit][data-motion-style=still] > .rd-status { transition:none; }
+}
+@media (max-width: 620px) and (prefers-reduced-motion: reduce) { :host([data-chd-side]) .rd.rd:not([data-theme-kit]), :host([data-chd-side]) .rd.rd[data-theme-kit] > .rd-toolbar, :host([data-chd-side]) .rd.rd[data-theme-kit] > .rd-warning, :host([data-chd-side]) .rd.rd[data-theme-kit] > .rd-shell, :host([data-chd-side]) .rd.rd[data-theme-kit] > .rd-status { transition:none; } }
+/* ----------------------------------------------------------------- pages-42: Materials and Messages, drawn
    Materials is the course's shelf: its small drawing and colour at the head, every item named by a kraft paper tag (the
    punched study tags' drawing, section "Saved study aids"), the list on a drawn sheet with the course's colour as its
    offset wash, the shelves as the pen-chip segment. Messages is the post room: the Messages tab's own drawing at the
@@ -2952,6 +3210,10 @@
 .rd .rd-materials .rd-material-list.rd-shelf-sheet, .rd .rd-materials .rd-material-page { box-sizing: border-box; border: 2px solid transparent; border-image: var(--rd-pen-soft) 30 / 13px / 0 stretch; border-radius: 13px; background: var(--rd-surface) padding-box; box-shadow: 4px 5px 0 color-mix(in srgb, var(--rd-course, var(--rd-accent)) 24%, transparent); }
 .rd .rd-materials .rd-material-list.rd-shelf-sheet { padding: 12px 18px 10px; }
 .rd .rd-materials .rd-material-page { border-image-source: var(--rd-pen-line); }
+/* (its head stays at the top as the page scrolls: it stands 2px inside the pen's line, which it used to paint over) */
+.rd .rd-materials .rd-material-page > .rd-section-heading { top: -20px; margin: -20px -20px 14px; padding: 16px 20px 12px; border-radius: 10px 10px 0 0; }
+.rd .rd-materials .rd-material-page .rd-material-title-block h2 { font-family: var(--rd-display); font-size: 20px; font-weight: 600; }
+@media (max-width: 580px) { .rd .rd-materials .rd-material-page > .rd-section-heading { top: -14px; margin: -14px -14px 12px; padding: 14px 14px 10px; } }
 .rd[data-theme=dark] .rd-materials :is(.rd-material-list.rd-shelf-sheet, .rd-material-page) { box-shadow: 4px 5px 0 color-mix(in srgb, var(--rd-course, var(--rd-accent)) 30%, #000); }
 .rd .rd-materials .rd-chapter-flow > .rd-chapter:first-child, .rd .rd-materials .rd-chapter-flow > .rd-shelf-group:first-child { padding-top: 6px; border-top: 0; }
 /* a chapter's name wears the course's colour as a soft offset wash, like a highlighter drawn under it */
@@ -2973,6 +3235,7 @@
 .rd .rd-shelf-row:not(.rd-chapter-row) { display: grid; grid-template-columns: 80px minmax(0, 1fr) auto auto; align-items: center; gap: 0 12px; min-height: 50px; }
 .rd .rd-shelf-row:not(.rd-chapter-row) > .rd-file-tag { grid-column: 1; grid-row: 1 / span 2; }
 .rd .rd-shelf-row:not(.rd-chapter-row) > .rd-row-open { grid-column: 2 / 4; grid-row: 1; }
+.rd .rd-shelf-row[data-bare]:not(.rd-chapter-row) > .rd-row-open { grid-column: 2; grid-row: 1 / span 2; }
 .rd .rd-shelf-row:not(.rd-chapter-row) > .rd-row-date { grid-column: 4; grid-row: 1; }
 .rd .rd-shelf-row:not(.rd-chapter-row) > .rd-row-kind { grid-column: 2; grid-row: 2; justify-self: start; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; line-height: 20px; }
 .rd .rd-shelf-row:not(.rd-chapter-row) > .rd-material-actions { grid-column: 3 / 5; grid-row: 2; justify-self: end; margin-right: -6px; }
@@ -2984,6 +3247,12 @@
 .rd .rd-shelf-row.rd-chapter-row > .rd-file-tag { align-self: center; }
 /* the two-page spread (1180px lists and up, section 9.1): a row or a short group never breaks across the columns */
 .rd .rd-materials .rd-chapter-flow .rd-shelf-row, .rd .rd-materials .rd-chapter-flow > .rd-shelf-group { break-inside: avoid; }
+@container material-list (min-width: 1180px) {
+  .rd .rd-materials .rd-chapter-flow:has(> :nth-child(2)) { margin-top: -10px; clip-path: inset(1px -100vmax -100vmax); }
+  .rd .rd-materials .rd-chapter-flow:has(> .rd-chapter:first-child + *) { margin-top: -19px; }
+  .rd .rd-materials .rd-chapter-flow:has(> :nth-child(2)) > .rd-chapter:first-child { padding-top: 24px; border-top: 1px solid var(--rd-line); }
+  .rd .rd-materials .rd-chapter-flow:has(> :nth-child(2)) > .rd-shelf-group:first-child { padding-top: 14px; border-top: 1px solid var(--rd-line); }
+}
 @container material-list (max-width: 620px) {
   .rd .rd-shelf-row:not(.rd-chapter-row) { grid-template-columns: 70px minmax(0, 1fr) auto auto; }
   .rd .rd-shelf-row:not(.rd-chapter-row) > .rd-file-tag { width: 70px; }
@@ -3023,10 +3292,15 @@
 .rd .rd-post-open .rd-message-copy { display: grid; gap: 2px; min-width: 0; }
 .rd .rd-post-open .rd-message-copy > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 450; line-height: 1.4; color: var(--rd-ink); }
 .rd .rd-post-row[data-unread=true] .rd-message-copy > strong { font-weight: var(--rd-strong, 650); }
-.rd .rd-post-open .rd-message-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 0 5px; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12.5px; line-height: 18px; color: var(--rd-muted); }
-.rd .rd-post-open .rd-message-line > .rd-announcement-meta { flex: none; color: var(--rd-course-ink, var(--rd-muted)); font-weight: 550; }
-.rd .rd-post-open .rd-message-line > .rd-post-people { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rd .rd-post-open .rd-message-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12.5px; line-height: 18px; color: var(--rd-muted); }
+.rd .rd-post-open .rd-message-line > .rd-announcement-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--rd-course-ink, var(--rd-muted)); font-weight: 550; }
+.rd .rd-post-open .rd-message-line > .rd-post-people { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rd .rd-post-open .rd-message-line > .rd-post-count { flex: none; font-variant-numeric: lining-nums tabular-nums; }
+/* (what does not fit goes to a second line, whole; the dot belongs to the item after it, and falls outside the line at its start) */
+.rd .rd-post-open .rd-message-line > span[aria-hidden=true] { display: none; }
+.rd .rd-post-open .rd-message-line > .rd-announcement-meta, .rd .rd-post-open .rd-message-line > .rd-post-people, .rd .rd-post-open .rd-message-line > .rd-post-count { position: relative; left: -12px; max-width: 100%; box-sizing: border-box; padding-left: 12px; }
+.rd .rd-post-open .rd-message-line > .rd-announcement-meta::before, .rd .rd-post-open .rd-message-line > .rd-post-people::before, .rd .rd-post-open .rd-message-line > .rd-post-count::before { content: '\00b7'; position: absolute; left: 4px; color: var(--rd-muted); font-weight: 400; }
+.rd .rd-post-open .rd-message-line > .rd-file-tag { margin-left: -4px; }
 
 .rd .rd-post-open .rd-message-line:empty { display: none; }
 .rd .rd-post-open .rd-message-copy > .rd-message-excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 18px; color: var(--rd-faint); }
@@ -3034,10 +3308,10 @@
 .rd .rd-post-empty { padding: 26px 8px; }
 
 /* The conversation: a drawn sheet with the course's offset wash; its head (course, subject, Reply) stays at the top. */
-.rd .rd-thread-pane { position: sticky; top: 0; box-sizing: border-box; min-width: 0; max-height: calc(100dvh - min(var(--rd-rail-top, 150px), 45dvh) - var(--rd-status-h, 56px) - 16px); overflow: auto; overscroll-behavior: auto; padding: 0 22px 16px; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 14px / 0 stretch; border-radius: 14px; background: var(--rd-surface) padding-box; box-shadow: 4px 5px 0 color-mix(in srgb, var(--rd-course, var(--rd-accent)) 24%, transparent); scrollbar-width: thin; }
+.rd .rd-thread-pane { position: sticky; top: 0; box-sizing: border-box; min-width: 0; max-height: calc(100dvh - min(var(--rd-rail-top, 150px), 45dvh) - var(--rd-status-h, 56px) - 16px); overflow: auto; overscroll-behavior: auto; padding: 2px 22px 16px; border: 2px solid transparent; border-image: var(--rd-pen-line) 30 / 14px / 0 stretch; border-radius: 14px; background: var(--rd-surface) padding-box; box-shadow: 4px 5px 0 color-mix(in srgb, var(--rd-course, var(--rd-accent)) 24%, transparent); scrollbar-width: thin; }
 .rd .rd-thread-pane[data-scrolls=true] { overscroll-behavior: contain; }
 .rd[data-theme=dark] .rd-thread-pane { box-shadow: 4px 5px 0 color-mix(in srgb, var(--rd-course, var(--rd-accent)) 30%, #000); }
-.rd .rd-thread-head { position: sticky; top: 0; z-index: 2; margin: 0 -4px; padding: 16px 4px 12px; border-bottom: 1px solid var(--rd-line); background: var(--rd-surface); }
+.rd .rd-thread-head { position: sticky; top: 2px; z-index: 2; margin: 0 -4px; padding: 14px 4px 12px; border-bottom: 1px solid var(--rd-line); background: var(--rd-surface); }
 .rd .rd-thread-course { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 0 6px; font-size: 12.5px; line-height: 1.4; color: var(--rd-muted); }
 .rd .rd-thread-course > .rd-mini { flex: none; width: 30px; height: 30px; margin-block: -5px; }
 .rd .rd-thread-course > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3072,6 +3346,10 @@
 .rd .rd-thread-pane--idle .rd-post-art .rd-tb-ic { width: 76px; height: 76px; }
 .rd .rd-thread-idle { margin: 8px 0 0; font: 600 19px/1.25 var(--rd-display); color: var(--rd-ink); }
 .rd .rd-thread-hint { margin: 0; font-size: 13px; color: var(--rd-muted); }
+/* no messages at all: the mailbox alone, in the whole width */
+.rd .rd-post-columns[data-empty=true] { grid-template-columns: minmax(0, 1fr); }
+.rd .rd-post-columns[data-empty=true] .rd-post-list { display: none; }
+.rd .rd-post-columns[data-empty=true] .rd-thread-pane--idle { display: grid; }
 /* a narrow page: the open conversation takes the list's place, with the way back at its head */
 @container work-area (max-width: 819.98px) {
   .rd .rd-inbox[data-open=true] .rd-post-list { display: none; }
@@ -3079,10 +3357,15 @@
   .rd .rd-thread-pane { position: static; max-height: none; overflow: visible; }
   .rd .rd-thread-back { display: inline-flex; }
 }
+/* themes: reading text keeps the reading ink (a theme turns every paragraph to its secondary one) ... */
+.rd.rd[data-theme-kit] :is(.rd-rich-text, .rd-message-body) p { color: inherit !important; }
+.rd.rd[data-theme-kit] .rd-letter:not(.rd-letter--preview) > p { color: var(--rd-ink-2) !important; }
+/* ... and the small words here are read too: the secondary ink, where a light theme's faint one is too pale */
+.rd.rd.rd[data-theme-kit] :is(.rd-message-copy > .rd-message-excerpt, .rd-post-open > time, .rd-letter > header, .rd-shelf-row .rd-row-where, .rd-shelf-row .rd-row-date) { color: var(--rd-muted); }
 /* motion: new rows, groups, letters and a newly opened conversation fade where they rest (11.3); keys and Off are immediate */
 .rd .rd-thread-pane, .rd .rd-letter, .rd .rd-post-row, .rd .rd-post-group { animation: rd-fade 190ms var(--rd-fade) backwards; }
-.rd[data-kb] .rd-thread-pane, .rd[data-kb] .rd-letter, .rd[data-kb] .rd-post-row, .rd[data-kb] .rd-post-group { animation: none !important; }
-/* (pages-42) A tag is paper: its words and outline stay in dark ink on its light paper in every light look, scenes included
+.rd[data-kb] .rd-thread-pane, .rd[data-kb] .rd-letter, .rd[data-kb] .rd-post-row, .rd[data-kb] .rd-post-group { animation-duration: 0s !important; }
+/* A tag is paper: its words and outline stay in dark ink on its light paper in every light look, scenes included
    (a scene may lighten --rd-ink for its dark sky); the chosen Dark keeps its own dark papers and light ink. */
 .rd:not([data-theme=dark]) .rd-file-tag { color: #2B2A27; }
 .rd:not([data-theme=dark]) .rd-file-tag::after { background: #2B2A27; }
@@ -3091,3 +3374,182 @@
 /* The course's ink is made for paper: on the chosen Dark and on a scene's sky a course's name reads in the light ink; its colour stays in its drawing and wash. */
 .rd[data-theme=dark] .rd-post-open .rd-message-line > .rd-announcement-meta, .rd[data-theme=dark] .rd-post-group-head > span[title], .rd[data-theme=dark] .rd-thread-who > b, .rd[data-theme=dark] .rd-shelf .rd-chapter-no,
 .rd[data-scene-theme]:not([data-scene-theme=""]) .rd-post-open .rd-message-line > .rd-announcement-meta, .rd[data-scene-theme]:not([data-scene-theme=""]) .rd-post-group-head > span[title], .rd[data-scene-theme]:not([data-scene-theme=""]) .rd-thread-who > b, .rd[data-scene-theme]:not([data-scene-theme=""]) .rd-shelf .rd-chapter-no { color: var(--rd-ink-2); }
+
+/* 17. "Canvas dashboard" in the window's bottom right corner (dashboard-view.js cornerButton: in the
+   bottom right corner, in step with the Canvas Harness button). It is the twin of the Canvas Harness button that stands there on Canvas's own
+   pages (content.js #reserve-companion-dock): the same anchor, height, shape, pen frame and type, so going there and
+   back never moves the button from under the pointer. Its colours follow the page (Dark, a scene). The course dock gives up room
+   beside it (dashboard.js room()) and Biscuit never stands under it (pets.js); an open Tools or Make it yours panel
+   covers that corner, so the button waits behind it (hidden, out of the Tab order) until the panel closes. */
+/* (Split: a Home in full screen, the Focus room, has the whole screen; the desk's insets are not its own there) */
+.rd:fullscreen { --desk-l: 0px; --desk-r: 0px; --desk-t: 0px; --desk-b: 0px; }
+/* (Split: --desk-r and --desk-b are the side's insets from the window's edges, desk-shell.js; 0 without the desk) */
+.rd > .rd-corner-button { position: fixed; right: calc(16px + var(--desk-r, 0px)); bottom: calc(16px + var(--desk-b, 0px)); z-index: 30; display: inline-flex; align-items: center; gap: 7px; box-sizing: border-box; width: auto; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 8px 16px 8px 11px; border: 0; border-radius: 14px; background: #FAF9F5; color: #141413; box-shadow: 2px 3px 0 #E3D9C6; font: 600 13.5px Literata, Georgia, serif; letter-spacing: normal; white-space: nowrap; cursor: pointer; transition: transform 120ms cubic-bezier(.25,.1,.25,1), box-shadow 120ms cubic-bezier(.25,.1,.25,1), background-color 140ms; }
+.rd > .rd-corner-button::after { content: ""; position: absolute; inset: -5px; border: 14px solid transparent; pointer-events: none; background: color-mix(in srgb, #A9522F 70%, var(--rd-ink, #141413)); -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Cpath fill=%27none%27 stroke=%27%23000%27 stroke-width=%273%27 stroke-linecap=%27round%27 d=%27M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8%27/%3E%3C/svg%3E") 30 30 30 30 stretch; }
+.rd > .rd-corner-button:hover { transform: translateY(-1px); background: #FFFDF8; box-shadow: 2px 4px 0 #E3D9C6; }
+.rd > .rd-corner-button:active { transform: translateY(2px); background: #F1ECE0; box-shadow: 0 1px 0 #E3D9C6; }
+.rd > .rd-corner-button:focus-visible { outline: 3px solid #C96442; outline-offset: 4px; }
+.rd > .rd-corner-button > .rd-tb-ic { width: 22px; height: 22px; flex: none; overflow: visible; }
+.rd > .rd-corner-button > .rd-tb-ic .k { fill: none; stroke: #2B2A27; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.rd[data-theme=dark] > .rd-corner-button, .rd[data-theme-kit] > .rd-corner-button { background: var(--rd-surface); color: var(--rd-ink); box-shadow: 2px 3px 0 color-mix(in srgb, #000 16%, var(--rd-bg)); }
+.rd[data-theme=dark] > .rd-corner-button:hover, .rd[data-theme-kit] > .rd-corner-button:hover { background: color-mix(in srgb, var(--rd-ink) 5%, var(--rd-surface)); box-shadow: 2px 4px 0 color-mix(in srgb, #000 16%, var(--rd-bg)); }
+.rd[data-theme=dark] > .rd-corner-button:active, .rd[data-theme-kit] > .rd-corner-button:active { background: var(--rd-tint); box-shadow: 0 1px 0 color-mix(in srgb, #000 16%, var(--rd-bg)); }
+.rd[data-theme=dark] > .rd-corner-button > .rd-tb-ic .k, .rd[data-theme-kit] > .rd-corner-button > .rd-tb-ic .k { stroke: var(--rd-ink); }
+.rd[data-theme=dark] > .rd-corner-button:focus-visible { outline-color: #D97757; }
+.rd[data-theme=dark] > .rd-corner-button > .rd-tb-ic .w { opacity: .82; }
+.rd[data-toolbox=open] > .rd-corner-button, .rd[data-settings=open]:not([data-studio]) > .rd-corner-button { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .rd > .rd-corner-button { transition: none; } }
+.rd:is([data-motion-style=off], [data-motion-style=still]) > .rd-corner-button { transition: none; }
+@media (forced-colors: active) { .rd > .rd-corner-button { border: 1px solid ButtonText; padding: 7px 15px 7px 10px; } .rd > .rd-corner-button::after, .rd.rd.rd > .rd-corner-button > .rd-tb-ic .w { display: none; } .rd.rd.rd > .rd-corner-button > .rd-tb-ic .k { stroke: ButtonText; } }
+@media print { .rd > .rd-corner-button { display: none; } }
+/* (at the end of a page that scrolls, its last row stands clear of the corner button) */
+.rd:is([data-workspace=materials], [data-workspace=hub], [data-workspace=inbox]):not([data-course-navigation=dock]) > .rd-shell { padding-bottom: 28px; }
+/* (Split: the side's strap carries it, so it never lies over the side's own controls; desk-shell.js, multitask-bus.js faceOf) */
+:host([data-chd-side]) .rd.rd > .rd-corner-button { display: none; }
+/* (a side between 801 and 900 px has no rail: its status line was a deep clear strip under the cards, in an ink a scene
+   hides; the bar's refresh button says the same, and screen readers still hear the line) */
+:host([data-chd-side]) .rd.rd .rd-status { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (min-width: 801px) and (max-width: 900px) { :host([data-chd-side]) .rd.rd:not([data-course-navigation=topbar], [data-course-navigation=dock]) .rd-shell > .rd-workspace { height: calc(100dvh - min(var(--rd-rail-top, 150px), 45dvh)); margin-bottom: calc(-1 * var(--rd-status-h, 56px)); } }
+/* A side of Split is short of height, so its heading is two lines: the greeting, the course menu and the search, then the
+   date and the chips. The banner's drawing stays at the right end, behind them. The first card then stands in the upper
+   half of the side instead of its lower half. */
+@media (max-width: 899.98px) {
+  :host([data-chd-side]) .rd.rd[data-workspace] .rd-workspace-heading { position: relative; display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 14px; min-height: 76px !important; margin: 0 0 8px; padding: 0 !important; isolation: isolate; }
+  :host([data-chd-side]) .rd.rd[data-workspace] .rd-workspace-heading > .rd-course-heading { display: contents !important; }
+  :host([data-chd-side]) .rd.rd .rd-course-heading::before, :host([data-chd-side]) .rd.rd .rd-course-heading::after { content: none !important; }
+  :host([data-chd-side]) .rd.rd .rd-course-heading > h1 { order: 1; position: static !important; flex: 0 1 auto !important; width: auto !important; min-width: 0; max-width: 100% !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: hidden; clip: auto !important; clip-path: none !important; white-space: nowrap; text-overflow: ellipsis; font-size: 24px !important; line-height: 1.35 !important; }
+  :host([data-chd-side]) .rd.rd .rd-course-heading > :is(h1, .rd-course-select)::before { content: none !important; }
+  :host([data-chd-side]) .rd.rd .rd-course-heading > .rd-course-select { order: 2; align-items: center; flex: 0 1 auto !important; height: 34px; min-height: 0; margin: 0 !important; padding: 6px 0 0 !important; translate: none; }
+  :host([data-chd-side]) .rd.rd[data-workspace] .rd-course-heading .rd-course-select select { height: 30px; min-height: 0; padding-block: 0; font-size: 17px !important; }
+  /* (one line of writing: the greeting and the menu share a baseline) */
+  :host([data-chd-side]) .rd.rd .rd-course-heading:has(> h1:not([title])) > :is(h1, .rd-course-select) { align-self: baseline; translate: 0 3px; }
+  :host([data-chd-side]) .rd.rd .rd-course-heading > h1:not([title]) ~ .rd-course-select { height: auto; padding: 0 !important; }
+  :host([data-chd-side]) .rd.rd .rd-workspace-heading > .rd-work-search { order: 3; flex: 1 1 160px; align-self: center; width: auto; min-width: 0; max-width: none; min-height: 0; height: 34px; margin: 0; }
+  :host([data-chd-side]) .rd.rd .rd-course-heading > p { order: 4; flex: 1 0 100% !important; min-width: 0; margin: 0 !important; }
+  /* the course's drawn name is too tall for the two lines: its name is written */
+  :host([data-chd-side]) .rd.rd .rd-course-heading > .rd-title-art { display: none !important; }
+  :host([data-chd-side]) .rd.rd .rd-workspace-heading > .rd-banner-own { display: none !important; }
+  :host([data-chd-side]) .rd.rd[data-workspace] .rd-course-heading > .rd-heading-art { --rd-art-h: 76px; display: none; position: absolute !important; inset: 0 0 0 auto !important; z-index: -1; width: auto; height: auto !important; margin: 0; overflow: hidden; }
+  :host([data-chd-side]) .rd.rd .rd-work-search input:placeholder-shown { text-overflow: ellipsis; }
+  /* a heading with nothing to press under it is not worth a row */
+}
+/* (up to 600px the round button opens the course list, so there is no course menu beside the greeting) */
+@media (min-width: 600.02px) and (max-width: 899.98px) { :host([data-chd-side]) .rd.rd:not([data-course-navigation=topbar]) .rd-course-heading > .rd-course-select { display: flex; } }
+/* (a course chosen: its name stands once, as the menu that changes it; screen readers keep the heading) */
+@media (min-width: 600.02px) and (max-width: 899.98px) {
+  :host([data-chd-side]) .rd.rd:not([data-course-navigation=topbar]) .rd-course-heading:has(> .rd-course-select) > h1[title] { position: absolute !important; width: 1px !important; height: 1px !important; clip-path: inset(50%) !important; }
+  :host([data-chd-side]) .rd.rd[data-workspace]:not([data-course-navigation=topbar]) .rd-course-heading > h1[title] ~ .rd-course-select select { position: relative; left: -4px; height: 34px; padding-left: 0; font-family: var(--rd-display); font-weight: var(--rd-title-w); font-size: 24px !important; line-height: 1.35; }
+}
+/* (a narrower side has no free end for the drawing: there it would lie behind the chips. A theme's own band is the
+   heading's art, so under a theme only your own banner keeps room) */
+@media (max-width: 759.98px) { :host([data-chd-side]) .rd.rd[data-workspace] .rd-course-heading > .rd-heading-art:has(> .ch-custom-banner) { display: none !important; } }
+@media (min-width: 760px) and (max-width: 899.98px) {
+  :host([data-chd-side]) .rd.rd:not([data-theme-kit]) .rd-course-heading > .rd-heading-art:not(:empty), :host([data-chd-side]) .rd.rd .rd-course-heading > .rd-heading-art:has(> .ch-custom-banner) { display: flex !important; align-items: flex-end; justify-content: flex-end; width: 152px; }
+  :host([data-chd-side]) .rd.rd:not([data-theme-kit]) .rd-workspace-heading:has(> .rd-course-heading > .rd-heading-art:not(:empty)) { padding-right: 162px !important; }
+  :host([data-chd-side]) .rd.rd .rd-course-heading > .rd-heading-art:has(> :is(.rd-art[data-wide], .ch-custom-banner)) { width: 27%; border-radius: 12px; }
+  :host([data-chd-side]) .rd.rd:not([data-theme-kit]) .rd-workspace-heading:has(> .rd-course-heading > .rd-heading-art > .rd-art[data-wide]), :host([data-chd-side]) .rd.rd .rd-workspace-heading:has(> .rd-course-heading > .rd-heading-art > .ch-custom-banner) { padding-right: 28.5% !important; }
+  :host([data-chd-side]) .rd.rd .rd-heading-art > :is(.rd-art[data-wide], .ch-custom-banner) { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 100% 50%; }
+  :host([data-chd-side]) .rd.rd .rd-heading-art:has(> .rd-art[data-wide])::before { content: none !important; }
+}
+/* narrow: the search takes the rest of the first line or a line of its own, and Edit Home is its drawing at the end of the days */
+@media (max-width: 639.98px) {
+  :host([data-chd-side]) .rd.rd .rd-workspace-heading > .rd-work-search { max-width: none; }
+  :host([data-chd-side]) .rd.rd .rd-desk-toolbar { column-gap: 8px; }
+  :host([data-chd-side]) .rd.rd .rd-desk-toolbar > .rd-list-toolbar { flex: 1 1 100%; }
+  :host([data-chd-side]) .rd.rd .rd-desk-toolbar > .rd-week { flex: 1 1 0; min-width: 0; }
+  :host([data-chd-side]) .rd.rd .rd-arrange-guide { flex: none; }
+  :host([data-chd-side]) .rd.rd .rd-arrange-guide .rd-bit-ctl > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* A side of a phone's width (two sides in a window of 984px, three in a wide one), and a narrow page with the courses in the
+   dock: the tabs are one row of drawings that all show, as on the whole page, then the tools. The row of names scrolled
+   sideways behind a bar of its own. */
+@media (max-width: 600px) {
+  :host([data-chd-side]) .rd.rd { --rd-sheet-top: 118px; }
+  :is(:host([data-chd-side]) .rd.rd, .rd.rd[data-course-navigation=dock]) .rd-toolbar.rd-toolbar { flex-wrap: wrap; justify-content: flex-start; gap: 6px 8px; margin-bottom: 8px; }
+  :is(:host([data-chd-side]) .rd.rd, .rd.rd[data-course-navigation=dock]) .rd-toolbar.rd-toolbar > .rd-workspace-tabs { display: flex; order: -1; flex: 1 0 100%; width: 100%; max-width: 100%; box-sizing: border-box; flex-wrap: nowrap; justify-content: space-between; gap: 2px; overflow: visible; scrollbar-width: none; }
+  :is(:host([data-chd-side]) .rd.rd, .rd.rd[data-course-navigation=dock]) .rd-toolbar .rd-workspace-tabs > .t-tab { position: relative; flex: 1 1 0; min-width: 0; height: 34px; padding: 0 2px; justify-content: center; }
+  :is(:host([data-chd-side]) .rd.rd, .rd.rd[data-course-navigation=dock]) .rd-toolbar .rd-workspace-tab > span:not(.rd-n):not(.rd-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :is(:host([data-chd-side]) .rd.rd, .rd.rd[data-course-navigation=dock]) .rd-toolbar .rd-workspace-tabs > .t-tab[aria-selected=true]::after { left: 50%; right: auto; width: 30px; margin-left: -15px; }
+  :is(:host([data-chd-side]) .rd.rd, .rd.rd[data-course-navigation=dock]) .rd-toolbar.rd-toolbar > .rd-tools { flex: 1 1 0; min-width: 0; justify-content: space-between; box-sizing: border-box; }
+  :is(:host([data-chd-side]) .rd.rd, .rd.rd[data-course-navigation=dock]) .rd-tools :is(.rd-icon-button, .rd-button:not(.rd-grade-switch)) { width: 34px; min-width: 34px; height: 34px; min-height: 34px; }
+  :is(:host([data-chd-side]) .rd.rd, .rd.rd[data-course-navigation=dock]) .rd-tools .rd-grade-switch { height: 34px; min-height: 34px; }
+  /* the greeting and the search share a line; the four views stand whole beside More views, and the week's seven days too
+     (a day's count stands small at its number's shoulder) */
+  :host([data-chd-side]) .rd.rd .rd-workspace-heading > .rd-work-search { flex: 1 1 150px; }
+  :host([data-chd-side]) .rd.rd[data-workspace=work] .rd-filter-group { gap: 0; justify-content: space-between; mask-image: none; }
+  :host([data-chd-side]) .rd.rd[data-workspace=work] .rd-filter:not([aria-pressed=true]) { background: none; }
+  :host([data-chd-side]) .rd.rd[data-workspace=work] .rd-filter { padding: 0 5px; }
+  :host([data-chd-side]) .rd.rd .rd-desk-toolbar .rd-filter > * + * { margin-left: 4px; }
+  :host([data-chd-side]) .rd.rd .rd-desk-toolbar > .rd-week { justify-content: space-between; mask-image: none; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter { flex: 1 1 auto; padding: 0 2px; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter > * + * { margin-left: 3px; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter small { margin-left: 1px; font-size: 11px; translate: 0 -5px; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter small:not(:empty)::before { content: none; }
+  /* the rows are the page's own rows, ruled apart, not a phone's cards (under a scene those had its stitches inside a box) */
+  :host([data-chd-side]) .rd.rd[data-workspace=work] .rd-assignment { margin: 0; padding: 11px 12px 12px; border-radius: var(--rd-r-pick); background: linear-gradient(var(--rd-line), var(--rd-line)) 12px 0 / calc(100% - 24px) 1px no-repeat; box-shadow: none; }
+  :host([data-chd-side]) .rd.rd[data-workspace=work] :is(.rd-date-group + .rd-assignment, .rd-assignment-list > .rd-assignment:first-child, .rd-assignment--selected, .rd-assignment--selected + .rd-assignment, .rd-assignment:hover) { background-image: none; }
+  :host([data-chd-side]) .rd.rd[data-workspace=work] .rd-assignment--selected { background-color: var(--rd-surface); box-shadow: inset 0 0 0 1px var(--rd-control-line); }
+  /* the list's own Add reminder stands at its head, so no second one floats over the rows */
+  :host([data-chd-side]) .rd.rd .rd-phone-composer { display: none; }
+  /* with the round button that opens the course list, the tools are drawings alone, and the button is their size */
+  :host([data-chd-side]) .rd.rd .rd-toolbar.rd-toolbar > .rd-tools { overflow: visible; }
+  :host([data-chd-side]) .rd.rd:not([data-course-navigation=dock]) .rd-tools .rd-tb-tool > span:not(.rd-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :host([data-chd-side]) .rd.rd .rd-toolbar.rd-toolbar > .rd-drawer-button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; box-shadow: none; background: none; }
+  /* a heading's way to Canvas stays on its line */
+  :host([data-chd-side]) .rd.rd .rd-sheet-heading { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+  :host([data-chd-side]) .rd.rd .rd-sheet-heading > .rd-source-actions { flex: 0 1 auto; justify-content: flex-end; }
+  /* Grades: the way to Canvas's gradebooks stands at the title's right, as on the other pages */
+  :host([data-chd-side]) .rd.rd .rd-grade-layout > .rd-page-heading { flex-flow: row nowrap; align-items: flex-start; }
+  :host([data-chd-side]) .rd.rd .rd-grade-layout > .rd-page-heading > div:first-child { flex: 1 1 0; min-width: 0; }
+}
+/* The smallest side (400px: the strap drawn to its end in a window of 984px). The tools are drawings alone, so the last of
+   them stay on the bar (Make it yours and Refresh lay past its end); the four views keep their counts, the five of
+   Assignments only the chosen one's; the week is a calendar's strip, each day's name over its number, and as it begins with
+   today the date is not said once more above it (nor above the Planner, whose own strip has it: on a row of its own there
+   it left the Planner too little room, and the page slid down past its heading). */
+@media (max-width: 440px) {
+  :host([data-chd-side]) .rd.rd .rd-tools .rd-tb-tool > span:not(.rd-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :host([data-chd-side]) .rd.rd:is([data-workspace=work], [data-workspace=plan]) .rd-course-heading > p > .rd-heading-date { display: none; }
+  :host([data-chd-side]) .rd.rd[data-workspace=work] .rd-filter { padding: 0 3px; }
+  :host([data-chd-side]) .rd.rd .rd-desk-toolbar .rd-filter > * + * { margin-left: 3px; }
+  :host([data-chd-side]) .rd.rd .rd-filter-group:has(> :nth-child(5)) > .rd-filter:not([aria-pressed=true]) > .rd-n { display: none; }
+  :host([data-chd-side]) .rd.rd[data-workspace=work] .rd-more-views > select { padding: 0 20px 0 10px; }
+  :host([data-chd-side]) .rd.rd[data-workspace=work] .rd-more-views::after { right: 9px; }
+  :host([data-chd-side]) .rd.rd .rd-arrange-guide .rd-bit-ctl { padding-inline: 8px; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter { display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; flex: 1 1 0; min-width: 0; height: 42px; min-height: 42px; padding: 0 0 3px; line-height: 1.2; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter > * + * { margin-left: 0; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter > span { font-size: 11.5px; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter small { position: absolute; left: calc(50% + 10px); bottom: 12px; margin: 0; line-height: 1; translate: none; }
+  :host([data-chd-side]) .rd.rd .rd-week .rd-day-filter[data-heavy=true]::after { left: calc(50% - 12px); right: calc(50% - 12px); bottom: 1px; }
+  /* Messages and Materials: the title and its line whole, the ways to Canvas under them; a course's name breaks between words */
+  :host([data-chd-side]) .rd.rd .rd-post-head, :host([data-chd-side]) .rd.rd .rd-materials-header { flex-flow: row wrap; gap: 8px 12px; }
+  :host([data-chd-side]) .rd.rd :is(.rd-post-head, .rd-materials-header) > div:not(.rd-heading-actions) { flex: 1 1 calc(100% - 76px); min-width: 0; }
+  :host([data-chd-side]) .rd.rd :is(.rd-post-head, .rd-materials-header) > .rd-heading-actions { flex: none; width: auto; margin-left: auto; }
+  :host([data-chd-side]) .rd.rd .rd-grade-table :is(thead th, tbody th, td) { padding-inline: 5px; }
+  :host([data-chd-side]) .rd.rd .rd-grade-table th .rd-grade-open { gap: 6px; }
+  :host([data-chd-side]) .rd.rd .rd-grade-table th :is(a, .rd-grade-open) > span { overflow-wrap: normal; word-break: normal; }
+  /* (Soul Passage fixes its rows' heights and its signs' places itself: its week and its labels take the same shape) */
+  :host([data-chd-side]) .rd.rd.rd.rd.rd.rd.rd.rd[data-theme-kit=train]:is([data-workspace=work], [data-workspace=plan]) .rd-course-heading > p > .rd-heading-date { display: none !important; }
+  :host([data-chd-side]) .rd.rd.rd.rd.rd.rd.rd.rd[data-theme-kit=train] .rd-desk-toolbar > .rd-week { height: auto !important; padding: 5px 4px !important; }
+  :host([data-chd-side]) .rd.rd.rd.rd.rd.rd.rd.rd[data-theme-kit=train] .rd-week .rd-day-filter { height: 40px !important; line-height: 1.2 !important; }
+  :host([data-chd-side]) .rd.rd.rd.rd.rd.rd.rd.rd[data-theme-kit=train] .rd-week .rd-day-filter::after { top: auto !important; bottom: 0 !important; }
+  :host([data-chd-side]) .rd.rd.rd.rd.rd.rd.rd.rd[data-theme-kit=train] .rd-more-views > select { padding: 0 22px 0 12px !important; }
+  :host([data-chd-side]) .rd.rd.rd.rd.rd.rd.rd.rd[data-theme-kit=train] .rd-filter-group { padding: 5px 4px !important; gap: 0 !important; }
+  :host([data-chd-side]) .rd.rd.rd.rd.rd.rd.rd.rd[data-theme-kit=train] .rd-arrange-guide > div:not(:empty) { padding: 0 2px !important; }
+}
+/* Up to 900px the status line is the page's last line (above that the rail's foot carries it): it ends 10px above the
+   button, so at the page's end the button never lies on its words. */
+@media (max-width: 900px) { .rd .rd-status { padding-bottom: 48px; } }
+@media (max-width: 600px) { .rd:not([data-course-navigation=dock]) .rd-status { padding-bottom: 0; } }
+/* Phones: the drawer ends with "Canvas dashboard" (drawerNav), so the corner stays empty; with the courses on the dock
+   there is no drawer, and the corner keeps the button as its drawing alone (its name stays for screen readers). */
+@media (max-width: 600px) {
+  .rd:not([data-course-navigation=dock]) > .rd-corner-button { display: none; }
+  .rd[data-course-navigation=dock] > .rd-corner-button { gap: 0; padding: 8px; }
+  .rd[data-course-navigation=dock] > .rd-corner-button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* Late work says so in the red pen under every scene too: the rule with which a scene gives dates their own ink
+   ([class*=due], in each scene's sheet) took it from them, so "1 day late" read like any other date. */
+.rd.rd.rd.rd.rd.rd.rd[data-theme-kit] :is(.rd-due, .rd-rail-next, .rd-reader-facts span:first-child)[data-tone=overdue],
+.rd.rd.rd.rd.rd.rd.rd[data-theme-kit] .rd-rail-next[data-tone=overdue] b { color: var(--rd-danger) !important; }

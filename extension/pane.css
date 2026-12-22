@@ -1,0 +1,6 @@
+/* Multitask (the desk): a pane hides Canvas's own chrome (spec §7.1). Put into a verified pane by the worker
+   (insertCSS); pane-gate.js writes the same rules into a style element at document_start so nothing flashes
+   (tests/pane-gate.test.cjs keeps the two the same). The top page has the menus, the crumbs and the slip once;
+   each side has its own Canvas Harness dock. */
+#header,#left-side,.ic-app-nav-toggle-and-crumbs,#footer,#reserve-update-slip{display:none!important}
+#wrapper{margin-left:0!important}

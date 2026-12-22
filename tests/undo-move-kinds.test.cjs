@@ -1,10 +1,10 @@
 'use strict';
 require('../extension/site.js');
-// Roadmap item 6 (owner, 2026-11): "Check that Undo move actually works". Every kind of move, the way the student makes
+// Undo move must really work. Every kind of move, the way the student makes
 // it: a module's menu (widgets.js click, as Home runs it) and a drag (the change the gestures save), then Undo move (the
 // change the Undo move control saves, workspace-gestures.js 'arrange-undo' -> {type:'undo'}). Undo move is offered only
 // while there is something to undo (dashboard.js hasLayoutUndo = settings.workspaceUndo).
-// What is NOT a move, and so leaves Undo move as it is: picking a width alone (the owner's open decision since 4.0.165,
+// What is NOT a move, and so leaves Undo move as it is: picking a width alone (an open decision,
 // unchanged here) and Pin / Unpin.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const A=require('../extension/workspace-arrange.js');
@@ -29,7 +29,7 @@ test('a module moved from its menu (Top / Bottom / Left / Right): Undo move give
   h.click('module-dock','week',edge);assert.notDeepEqual(h.place(),before,edge);assert.equal(h.canUndo(),true,'Undo move is offered');
   assert.equal(h.undo(),true);assert.deepEqual(h.place(),before,edge);assert.equal(h.canUndo(),false,'then it is gone');h.destroy();
  }
- // Top for a module under Help puts it above Help, as carrying it to the desk's top edge does (owner, 2026-11-23: the
+ // Top for a module under Help puts it above Help, as carrying it to the desk's top edge does (the
  // menu matches the drag; until then the menu's row went in under Help and this press changed nothing).
  const h=home();h.click('widget-add','week');const added=h.place();assert.deepEqual(A.leaves(added.layout).slice(0,2),['help','week']);
  h.click('module-dock','week','top');const above=h.place();assert.deepEqual(A.leaves(above.layout).slice(0,2),['week','help'],'above Help');

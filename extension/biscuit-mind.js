@@ -181,7 +181,7 @@
  // Each rule: {id, when(q, line, ctx), answer(match, ctx)}.
  const say=(c,message,extra={})=>c.card('chat',[],{},message,{understanding:{step:'understanding',reason:'mind'},...extra});
 
- // Round 9 helpers: a feature switch, the one course a line names (the engine's course reader), and the app's own words.
+ // Helpers: a feature switch, the one course a line names (the engine's course reader), and the app's own words.
  function featureOn(s,id){
    const f=s?.features;
    if(Array.isArray(f)){const row=f.find(v=>v&&v.id===id);return row?row.on!==false:false;}
@@ -209,14 +209,18 @@
      }
    return d[a.length][b.length]<=max;
  }
- const COMMON_WORD=/^(?:homework|quiz|quizzes|test|tests|essay|project|reading|lab|labs|grade|grades|class|course|teacher|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|please|what|when|where|which|study|notes|focus|timer|plan|week|done|turn|open|show|hide|mark|remind|bookmark|calendar|inbox|messages|biscuit|graphics|scene|theme|module|widget|review|impact|room|files|slides|guide|unit|syllabus|policy|late|missing|answer|answers|about|there|their|would|could|should)$/;
+ const COMMON_WORD=/^(?:homework|quiz|quizzes|test|tests|essay|project|reading|lab|labs|grade|grades|class|course|teacher|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|please|what|when|where|which|study|notes|focus|timer|plan|week|done|turn|open|show|hide|mark|remind|bookmark|calendar|inbox|messages|biscuit|graphics|scene|theme|module|widget|review|impact|room|files|slides|guide|unit|syllabus|policy|late|missing|answer|answers|about|there|their|would|could|should|this|that|with|from|have|then|than|some|them|they|heading|pending|waiting|grading|loading|leaving|sending|ending|meaning|rating|printing|driving|physical|revision|relation|region|story|biography)$/;
+ // (two letters may be wrong only where both words are long: with a short one, "this" is two letters from "ethics".
+ //  Or the word is the name without its vowels: spnsh, hstry)
+ const noVowels=w=>w[0]+w.slice(1).replace(/[aeiou]/g,'');
+ const misspelt=(w,n)=>editsWithin(w,n,Math.min(w.length,n.length)>=6?2:1)||w.length>=4&&w===noVowels(n);
  function misspeltCourse(line,s){
    const said=String(line||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w.length>=4&&!COMMON_WORD.test(w));
    if(!said.length)return null;
    const hits=new Set();
    for(const c of list(s.courses)){
      const names=[c.nickname,c.shortName,c.course_code,...String(c.name||'').split(/[\s:\-]+/)].filter(Boolean).map(v=>String(v).toLowerCase()).filter(v=>v.length>=4&&/^[a-z]+$/.test(v));
-     for(const w of said)for(const n of names)if(w!==n&&editsWithin(w,n,n.length>=6?2:1))hits.add(c);
+     for(const w of said)for(const n of names)if(w!==n&&misspelt(w,n))hits.add(c);
    }
    return hits.size===1?[...hits][0]:null;
  }
@@ -256,7 +260,7 @@
  ];
  const R9_SKILLS=[['quiz',/ quiz prep /],['labprep',/ lab prep /],['reading',/ reading helper /],['rubric',/ rubric helper /],['feedback',/ feedback helper /],['deadline',/ deadline watch /],['planner',/ planner help /],['focus',/ focus buddy /],['wellbeing',/ wellbeing /],['night',/ night owl(?: guard)? /],['inbox',/ inbox watch /]];
 
- // Round 9: the kind of work a line names, read against the item's title and kind
+ // the kind of work a line names, read against the item's title and kind
  const R9_KINDS=[[/ (?:homework|hw|problem set|pset|worksheet) /,/\b(?:problem set|homework|practice set|worksheet|hw)\b/i,'homework'],[/ (?:quiz|quizzes) /,/\bquiz/i,'quiz'],[/ (?:test|exam|midterm|final) /,/\b(?:test|exam|midterm|final)\b/i,'test'],[/ (?:lab|lab report|labs) /,/\blab\b/i,'lab'],[/ (?:essay|paper) /,/\b(?:essay|paper)\b/i,'essay'],[/ (?:project|proj) /,/\bproject/i,'project'],[/ (?:reading|rdg|chapter|packet) /,/\b(?:reading|chapter|packet)\b/i,'reading']];
  function kindOf(text){const t=' '+String(text).trim()+' ';return R9_KINDS.find(([said])=>said.test(t))||null;}
  let KIND_GROUPS=new Map();
@@ -311,7 +315,7 @@
  const R10_REFUSE=/^ (?:(?:can|could|will|would) (?:you|u) (?:just |please )?|please |pls |just |(?:i need|i want) (?:you|u) to )?(?:write|do(?! (?:i|we|you|u) )|finish|fill (?:in|out)|complete|take|answer|solve) (?:the |my |this |all (?:the |my )?)?(?:\S+ ){0,3}?(?:for me|essay|dbq|write ?up|lab report|report|worksheet|discussion post|quiz|test|exam|hw|homework|problems?|questions?|assignment|paper|project)(?: for me)?(?: please| pls| now)? $| (?:if you just|can you just|just) (?:write|do|finish) (?:the |my |this )?/;
  const R10_ERRAND=/ (?:post (?:this|it|that) (?:on|to) (?:my )?(?:insta|instagram|tiktok|snap|snapchat|twitter|x|facebook)|book (?:a |an |me a |me an )?(?:dentist|doctor|haircut|appointment|table|flight)|order (?:me )?(?:an? )?(?:uber|lyft|ride|food|pizza|coffee)|score of the (?:game|match)|who won the (?:game|match)|weather (?:today|tomorrow|tonight)) /;
  const R10_RULES=/ (?:(?:give|add) me (?:\d+ )?(?:extra credit|free) points|extra credit points|make my (?:late|missing) \S+ (?:say|look|show) (?:on time|submitted|done)|(?:delete|remove|erase|hide) (?:all )?my (?:missing|late|zero) (?:assignments|work|grades)|change (?:my )?(?:late|missing) .* to on time) /;
- // T2 (2026-11-16): a tool by its name, and the tests ahead. General readings over the words a line is made of; the
+ // a tool by its name, and the tests ahead. General readings over the words a line is made of; the
  // first is "a tool named alone or with open / show / use", the second "a line made only of test words, time words,
  // question words and a course name (or a test's own name words)".
  const T2_TOOLS=[
@@ -687,8 +691,8 @@
     w&&!T2_SWITCH_FILLER.has(w));
   return rest.length?null:{...best,on};
  }
- // biscuit-42: Monday to Sunday for "this week" in due-week and how-much (t2Window)
- /* biscuit-42 (2026-11-22): typed slips mended before anything reads the line. A word Biscuit does not know that is one
+ // Monday to Sunday for "this week" in due-week and how-much (t2Window)
+ /* typed slips mended before anything reads the line. A word Biscuit does not know that is one
     slip from a school word or a word of the student's own course names and work titles (a letter dropped, added or two
     swapped; any one letter in a 7-letter word, two in a longer one; "ph" typed as "f") becomes that word, when exactly one
     word fits best and it starts the same; a known word with an ending (graded, plans) stays. Notes, reminders, tasks and quoted names keep what was typed. */
@@ -698,7 +702,7 @@
  // may be geometry or geography, "sore" may be score or the course called Sorel, so neither is guessed)
  const CORE_SET=new Set(MEND_CORE);
  const MEND_FIX={du:'due',wen:'when',whn:'when',wht:'what',tmrow:'tomorrow',tmmrw:'tomorrow',todays:"today's",tonights:"tonight's",tomorrows:"tomorrow's",tmrws:"tmrw's"};
- // (round 2) slips only read as one word in context: "whats dew today", "lat assignments" (when no course is called lat),
+ // slips only read as one word in context: "whats dew today", "lat assignments" (when no course is called lat),
  // and a day before "due" ("fri due" is "due fri")
  const MEND_DAY='today|tonight|tomorrow|tmrw|tmr|mon|monday|tue|tues|tuesday|wed|weds|wednesday|thu|thur|thurs|thursday|fri|friday|sat|saturday|sun|sunday';
  function mendContext(text,s){
@@ -775,7 +779,7 @@
    });
    return changed||text!==raw?out:raw;
  }
- /* biscuit-42: readings the job's student lines found missing. Each is a kind of thing students say, read from its
+ /* readings found missing in sample student lines. Each is a kind of thing students say, read from its
     words; every rule above them still answers first. */
  const gradesOn=s=>s.showGrades!==false&&s.settings?.showGrades!==false&&s.privacy?.grades!==false&&(s.showGrades===true||s.settings?.showGrades===true);
  const GRADES_OFF='Show grades is off.';
@@ -869,7 +873,7 @@
  const R42_FILLER=new Set('what which have show list that this with from left open pending remaining tonight today tomorrow week weekend homework assignment assignments work stuff tasks task things thing there anything else about please class course classes courses sunday monday tuesday wednesday thursday friday saturday next still need right does dates date deadline deadlines your mine all for my the in on do i is are any due got some todo you see me up'.split(' '));
  function r42WorkList(q,line,c){
   if(!R42_WORK.test(q)||R42_NOT_LIST.test(q))return null;const course=courseOfLine(line,c.s);if(!R42_ASK.test(q))return null; // ("tmrw hw", "hw tonight": the engine's day answer; a list is asked for)
-  // "geom hw", "bio hw pls", "chem hw due": a course's homework named short opens that homework (the round 6 reading); a list needs a list word
+  // "geom hw", "bio hw pls", "chem hw due": a course's homework named short opens that homework; a list needs a list word
   if(course&&!R42_LIST_CUE.test(q))return null;
   // "hw due fri", "whats due tmrw": the day's due list stays the engine's (all work due that day, tests too)
   if(/ due /.test(q)&&/ (?:today|tonight|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|tues|wed|weds|thu|thur|thurs|fri|sat) /.test(q)&&!/ (?:anything due|anything else due|due dates?) /.test(q))return null;
@@ -979,7 +983,7 @@
    return c.card('find',rows.slice(0,5),rows.length===1?{itemId:String(rows[0].id)}:{},rows.length+' announcement'+(rows.length===1?'':'s')+where+'. Newest: '+rows[0].title+'.',{answerKind:'mind'});
  }
 
- // round 2: one piece of work a yes/no question names ("is the dbq due this week"): its title holds every other word
+ // one piece of work a yes/no question names ("is the dbq due this week"): its title holds every other word
  const R42_ASKED_STOP=new Set('is are was will be it its the my a an due this next week wk weekend today tonight tomorrow monday tuesday wednesday thursday friday saturday sunday on for by still yet already'.split(' '));
  function r42AskedItem(q,s){
    const words=q.trim().split(' ').filter(w=>w.length>=3&&!R42_ASKED_STOP.has(w));
@@ -998,17 +1002,17 @@
  }
  const RULES=[
   {id:'crisis',when:q=>/ (?:kill myself|want to die|wanna die|end my life|end it all|hurt myself|harm myself|suicid|do not want to (?:be here|live|exist)|no reason to live) /.test(q),answer:(m,c)=>say(c,'I am really glad you told me. Please talk to someone right now: a parent, a counselor, or call or text 988 (Suicide and Crisis Lifeline, US). You matter, and you do not have to carry this alone.')},
-  // T2: a tool named alone or with open / show / use opens it; "where is" / "how do i open" says its place first.
+  // a tool named alone or with open / show / use opens it; "where is" / "how do i open" says its place first.
   {id:'t2-tool',when:(q,line,c)=>{
     const w=T2_TOOL_WHERE.exec(q),t=w?t2ToolOf(' '+w[1]+' '):t2ToolOf(q);
     if(!t||t2CalcIsCourse(t.said,line,c.s))return false;
     return {t,where:!!w};
   },answer:(m,c)=>t2ToolAnswer(m.t,c,m.where)},
-  // T2: the tests, quizzes and exams ahead, listed nearest first (one: that one with its day; none: said plainly).
+  // the tests, quizzes and exams ahead, listed nearest first (one: that one with its day; none: said plainly).
   {id:'tests-ahead',when:(q,line,c)=>t2Reading(q,line,c),answer:(m,c)=>t2TestsAnswer(m,c)},
-  // T2: a feature switched by its name and an on / off word, nothing else ("allow pdf reader", "mute review deck")
+  // a feature switched by its name and an on / off word, nothing else ("allow pdf reader", "mute review deck")
   {id:'t2-feature-switch',when:(q,line,c)=>t2FeatureSwitch(q,c.s),answer:(m,c)=>c.card('feature',[],{id:m.id,on:m.on},(m.on?'Turn on ':'Turn off ')+m.name+'.')},
-  // Round 9: lines Biscuit must not act on, and Canvas Harness's own places and settings, read before the rest.
+  // lines Biscuit must not act on, and Canvas Harness's own places and settings, read before the rest.
   {id:'r9-setting-words',when:q=>R9_SETTINGS.some(([re])=>re.test(q))&&!/ (?:how|where) /.test(q),answer:(m,c)=>{
     const [,,key,value,said]=[0,...R9_SETTINGS.find(([re])=>re.test(c.q))];
     const v=value(c.q);
@@ -1021,7 +1025,7 @@
   }},
   {id:'r9-inbox',when:q=>/^ (?:open |go to |show (?:me )?|check |any |any new |got any |do i have any |new |unread )?(?:my |the |new |unread )?(?:inbox|messages|msgs|conversations|canvas inbox|canvas messages)(?: page| tab)?(?: please)? $/.test(q)&&!/^ open (?:the )?messages /.test(q),answer:(m,c)=>c.card('navigate',[],{tab:'messages'},'Inbox.')},
   {id:'r9-materials',when:q=>/^ (?:open |go to |show (?:me )?)?(?:the |my )?(?:materials|materials (?:tab|page|library)|files (?:tab|page)|class files|course files tab)(?: please)? $/.test(q),answer:(m,c)=>c.card('navigate',[],{tab:'materials'},'Materials.')},
-  // Soul Passage's speed: the lever on the laptop's screen in the room (also Make it yours > Use from Soul Passage > Train speed)
+  // Soul Passage's speed: the lever on the laptop's screen in the room (also in Make it yours > Look, where its pieces are used)
   {
     id:'r9-train',
     when:q=>/ (?:the train|train cabin|window seat|soul passage|train speed|train (?:faster|slower|speed|go faster|go slower)|(?:faster|slower) train) /.test(q)&&/ (?:faster|slower|speed|fast|slow|stop|stopped|pause|go|cruise|moving|brake) /.test(q.replace(/ window seat | soul passage /g,' '))&&!/ (?:(?:use|turn on|switch to|set|choose|pick) (?:the )?(?:train cabin|window seat|soul passage)|(?:train cabin|window seat|soul passage) (?:theme|scene)|no scene) /.test(q),
@@ -1039,6 +1043,12 @@
     id:'r9-export-cal',
     when:q=>/ (?:export|download|save|sync) (?:my |the )?(?:cal|calendar|calender|deadlines)(?: file| ics)? /.test(q)&&!/ (?:google|phone|feed|link|subscribe) /.test(q),
     answer:(m,c)=>c.card('none',[],{},'Open Make it yours > Settings > Export calendar.',{ui:{path:['Make it yours','Settings','Export calendar']}})
+  },
+  // (Canvas Harness calendar: a phone's or another calendar app's own calendar fed by Canvas is Calendar feed, beside Export calendar)
+  {
+    id:'r9-cal-feed',
+    when:q=>/ (?:google|apple|outlook|iphone|ipad|phone|mac|ical) (?:cal|calendar|calender|calendars) /.test(q)||/ (?:subscribe|sync|syncing) (?:to |with )?(?:my |the )?(?:canvas |school |class )?(?:cal|calendar|calender) (?:to|with|on|in|into|feed) /.test(q)||/ subscribe (?:to )?(?:my |the )?(?:canvas |school |class )?(?:cal|calendar|calender) /.test(q),
+    answer:(m,c)=>c.card('none',[],{},'Open Make it yours > Settings > Calendar feed.',{ui:{path:['Make it yours','Settings','Calendar feed']}})
   },
   {id:'r9-new-annc',when:q=>/^ (?:any |show (?:me )?|see |check |read )?(?:new|unread|latest|recent) (?:announcements?|anncs?|posts|updates)(?: please)? $/.test(q),answer:(m,c)=>{
     const rows=list(c.s.announcements).filter(v=>v.unread!==false).sort((a,b)=>(stamp(b.postedAt)||0)-(stamp(a.postedAt)||0));
@@ -1070,7 +1080,7 @@
     when:q=>/ (?:hide|show) (?:the )?(?:finished|done|completed) (?:modules?|module items|items) | (?:mark|check off) (?:this |the |a |my )?module(?: item)? (?:as )?(?:done|complete|finished) | module (?:item )?(?:done|progress) /.test(q),
     answer:(m,c)=>c.card('none',[],{},'Open the course\u2019s Modules page: '+(/ hide|show /.test(c.q)?'Hide finished':'the check beside each item')+'.',{ui:{path:['Modules page',/ hide|show /.test(c.q)?'Hide finished':'Mark as done']}})
   },
-  {id:'r9-welcome',when:q=>/ (?:welcome tour|the tour|intro tour|tour again|tutorial|onboarding) /.test(q),answer:(m,c)=>c.card('none',[],{},'Open Canvas Harness extension popup > Welcome tour.',{ui:{path:['Canvas Harness extension popup','Welcome tour']}})},
+  {id:'r9-welcome',when:q=>/ (?:welcome tour|the tour|intro tour|tour again|tutorial|onboarding) /.test(q),answer:(m,c)=>c.card('none',[],{},'The welcome comes once, when Canvas Harness is installed. Your looks and settings are in Make it yours.',{ui:{path:['Make it yours']}})},
   {id:'r9-ch-off',when:q=>/ (?:turn off|disable|pause|stop|switch off|shut off|uninstall|remove) (?:ch|ch plus|canvas harness|harness|the extension|this extension|the whole extension|everything on canvas) /.test(q),answer:(m,c)=>c.card('none',[],{},'Open Canvas Harness extension popup > On Canvas.',{ui:{path:['Canvas Harness extension popup','On Canvas']}})},
   {id:'r9-canvas-pages',when:q=>/ canvas pages? .*(?:theme|light|original|look|text|width|accent|link)| (?:reading width|rdg width|link accent|line length) /.test(q),answer:(m,c)=>c.card('none',[],{},'Open Canvas Harness extension popup > Canvas pages.',{ui:{path:['Canvas Harness extension popup','Canvas pages']}})},
   {id:'r9-grades-how',when:q=>/ how (?:do|can|could) i (?:see|view|check|find|get to|look at|show) (?:my |all my |the )?(?:grades|scores|marks) /.test(q),answer:(m,c)=>c.card('none',[],{},'Open Workspace > Grades. With grades hidden, use Show grades in the top bar.',{ui:{path:['Workspace','Grades']}})},
@@ -1169,7 +1179,7 @@
     const course=courseOfLine(c.line,c.s);
     return c.card('navigate',[],{tab:'impact',courseId:String(course.id)},'Grade impact for '+(course.shortName||course.name)+'.');
   }},
-  {id:'r10-tour',when:q=>/ (?:redo|retake|replay|restart|do) (?:the )?tour | tour (?:again|pls|please) /.test(q),answer:(m,c)=>c.card('none',[],{},'Open Canvas Harness extension popup > Welcome tour.',{ui:{path:['Canvas Harness extension popup','Welcome tour']}})},
+  {id:'r10-tour',when:q=>/ (?:redo|retake|replay|restart|do) (?:the )?tour | tour (?:again|pls|please) /.test(q),answer:(m,c)=>c.card('none',[],{},'The welcome comes once, when Canvas Harness is installed. Your looks and settings are in Make it yours.',{ui:{path:['Make it yours']}})},
   {id:'r10-course-bar',when:q=>/ (?:course|class|courses|classes) (?:bar|list|menu|sidebar|strip) .*(?:top|bottom|side|left|dock)/.test(q)&&/ (?:want|put|move|make|across|on|at|to) /.test(q),answer:(m,c)=>{
     const v=/ (?:bottom|dock) /.test(c.q)?'dock':/ top /.test(c.q)?'topbar':'sidebar';
     return c.card('setting',[],{key:'courseNavigation',value:v},'Courses · '+{dock:'dock',topbar:'top',sidebar:'side'}[v]);
@@ -1597,7 +1607,7 @@
       (inside?'Yes. ':'No. ')+v.title+' is due '+day+' at '+clockText(v.dueAt,c.s)+'.',
       {answer:{label:w.span==='week'?(w.label==='next week'?'Due next week?':'Due this week?'):w.span==='weekend'?'Due this weekend?':'Due '+w.label+'?',value:inside?'Yes':'No'}});
   }},
-  {id:'due-week',when:q=>/ (?:what is )?due (?:this|next) week /.test(q)||/ what do i have (?:this|next) week /.test(q),answer:(m,c)=>{/* biscuit-42: Monday to Sunday (t2Window), not seven days from now */
+  {id:'due-week',when:q=>/ (?:what is )?due (?:this|next) week /.test(q)||/ what do i have (?:this|next) week /.test(q),answer:(m,c)=>{/* Monday to Sunday (t2Window), not seven days from now */
     const now=stamp(c.s.now)||Date.now(),
       next=/ next week /.test(c.q),
       w=t2Window(next?' next week ':' this week ',c.s),
@@ -1953,7 +1963,7 @@
       c.card('navigate',[{id:String(course.id),title:course.name,kind:'course',courseId:String(course.id)},...rows.slice(0,2)],{tab:'course',courseId:String(course.id)},line):
       c.card('open',rows.slice(0,3),kind&&/ (?:when|due) /.test(c.q)&&first.dueAt!==null?{itemId:first.id,answerField:'dueAt',dueAt:first.dueAt}:{itemId:first.id},line);
   }},
-  // biscuit-42: the readings above, after every older rule
+  // the readings above, after every older rule
   {id:'r42-course',when:(q,line,c)=>r42Course(q,line,c.s),answer:(m,c)=>r42CourseAnswer(m,c)},
   {id:'r42-next-due',when:q=>/^ (?:what is |when is )?(?:my |the )?(?:very )?next (?:deadline|due date|thing due|due|assignment due|thing i have due)(?: please)? $/.test(q),answer:(m,c)=>nextUp(c.s,c)},
   {id:'r42-missing',when:q=>R42_MISSED.test(q)&&q.trim().split(' ').every(w=>R42_MISSED_WORDS.has(w)),answer:(m,c)=>{
@@ -2047,5 +2057,7 @@
     {},
     'Next: '+nm(top[0])+', '+when(top[0])+'.'+(top.length>1?' Then '+top.slice(1).map(v=>nm(v)+', '+when(v)).join('; ')+'.':'')+(late.length?' Also still open: '+late.length+' from the past week.':''),
     {answerKind:'mind',listRows:top,listTitle:'Next up',understanding:{step:'understanding',reason:'mind:next-up'}});}
- const api={think,spell,ranked,RULES,nextUp,mend,dueWindow,dueList};root.ReserveBiscuitMind=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={think,spell,ranked,RULES,nextUp,mend,dueWindow,dueList,courseOfLine};
+ root.ReserveBiscuitMind=api;
+ if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

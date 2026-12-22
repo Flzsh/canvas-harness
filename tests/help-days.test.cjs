@@ -1,6 +1,6 @@
 'use strict';
-// Help days and ranking (owner, 2026-10-28: "I should be able to know each day's AI content, the cards are also ranked
-// in importance order"): every saved day can be seen again from the band, and each day's cards come most important first.
+// Help days and ranking (each day's AI content can be seen again, and the cards are ranked
+// in importance order): every saved day can be seen again from the band, and each day's cards come most important first.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const Band=require('../extension/study-band.js'),UI=require('../extension/study-ui.js'),Writes=require('../extension/study-writes.js'),Results=require('../extension/ai-results.js');
 const {dom,storage,descendants}=require('./study-fixture.cjs');
@@ -171,7 +171,7 @@ test('only the most important card of the day carries the drawn pennant, named f
  const one=band({a:help('Alone',{data:{size:'s'}})});await one.view.loaded;assert.equal(all(one.host,'ch-band-top').length,0,'one card needs no mark');
 });
 
-// Review 2026-10-28: pages keep the importance order; a run started from a card stays on that card's day.
+// Review: pages keep the importance order; a run started from a card stays on that card's day.
 test('a card from a lower band never moves ahead of a more important one to fill a page; one of the same band may fill a hole',()=>{
  const card=(h,id,due,size)=>on(h,id,'1'+id,{data:{kind:'examples',size,grid:4}}),facts=[item('1','11','HW 1',now+1*D),item('2','12','HW 2',now+2*D),item('3','13','HW 3',now+10*D)];
  const pages=Band.pack(Band.stacksFrom(Band.cardsFrom({a:card('Due in 1 day','1',0,'m'),b:card('Due in 2 days','2',0,'l'),c:card('Due in 10 days','3',0,'m')},{now,zone,facts})));

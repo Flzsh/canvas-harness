@@ -115,5 +115,18 @@
    panel's frame by --rd-panel-grow), so a row of modules reads as one row of panels */
 .rd[data-theme-kit] .rd-main.rd-desk > .rd-widget::before{bottom:calc(-18px - var(--rd-panel-grow,0px))!important}
 /* the dock's cards: the frame's wide border left the card's inner paper as a bar across the words; the frame's own fill
-   is the card (2026-11-06) */
+   is the card */
 .rd[data-theme-kit] .rd-dock-card>.rd-frame::before{display:none!important}
+/* Course drawings off: the All courses name moved to the card's edge and its first letter stood on this frame's
+   left line. It stands in line with the course names: 24px in the side list, 26px in the top bar (as Walls and
+   Wisteria already did in the side list). Only where the frame is drawn: Rounded and Minimal have none. */
+.rd[data-theme-kit][data-course-navigation=sidebar][data-show-course-icons=false]:not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail > .rd-rail-all:has(> .rd-frame){padding-left:24px!important}
+.rd[data-theme-kit][data-course-navigation=topbar][data-show-course-icons=false]:not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail > .rd-rail-all:has(> .rd-frame){padding-left:26px!important}
+/* The course list: the line is drawn 4 to 12 px inside the frame's box, where a card's name, its count and what is due stand; the box stands outside the card, so the line lies on the card's edge and crosses no word. The cards stand apart for it, and none is shorter than its small picture. */
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-frame:not(.ch-custom-frame){inset:-8px!important}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]):not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail :is(.rd-rail-all,.rd-rail-course){margin-top:5px!important;margin-bottom:5px!important}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course:has(> .rd-frame){min-height:52px!important}
+/* More views stands on the scene beside the views, so it has their paper: its words were the scene's own colour */
+.rd[data-theme-kit] .rd-more-views > select{background:rgba(4,46,84,.72);box-shadow:inset 0 0 0 1px rgba(150,235,255,.28);color:#D6EEF6}
+.rd[data-theme-kit] .rd-more-views > select:hover{background:#0B4670;color:#F0FBFF}
+.rd[data-theme-kit] .rd-more-views option{background:#0B4670;color:#F0FBFF}

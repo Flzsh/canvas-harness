@@ -1,5 +1,5 @@
 'use strict';
-// Roadmap item 8, its safety part (4.2): on an assignment's own pages (instructions, submitting, submission details,
+// (4.2) Multitask's safety part: on an assignment's own pages (instructions, submitting, submission details,
 // feedback) a switch turns Canvas Harness off there. Off means off on that page: nothing of ours drawn but the switch itself, nothing
 // asked of Canvas, nothing reloads (the worker is still asked once: the add-ons' files come and stay asleep); back on, it comes back
 // at once. Kept per assignment in Canvas's own site storage.
@@ -197,6 +197,13 @@ test('pressing it switches this assignment off and the page follows at once; pre
 test('not shown while "On Canvas" is off everywhere, or where Canvas Harness has nothing of its own on the page; never off a hand-in page or in a frame',()=>{
  const off=page({local:storage([['reserve:off','1']])});assert.equal(off.host(),null,'On Canvas off: nothing of Canvas Harness on the page, not even the switch hidden (4.1.0: off leaves Canvas pages alone)');
  const lite=page({features:{OFFHINT:'reserve:off',chosen:{enabled:['dashboard','planner']},refresh(){},onApply(){}}});assert.equal(lite.host().hidden,true);
+ // Canvas's pages in the dark is something of Canvas Harness's own on the page too: with nothing else on, the switch is there while
+ // Dark is the choice (its first-frame hint), so a darkened hand-in page can always be handed back to Canvas
+ const look={OFFHINT:'reserve:off',chosen:{enabled:['dashboard','native-appearance']},refresh(){},onApply(){}},dark=()=>storage([['reserve:dark-pages','dark']]);
+ assert.equal(page({features:look}).host().hidden,true,'in the light Canvas Harness has nothing on the page');
+ assert.equal(page({features:look,local:dark()}).host().hidden,false,'in the dark the page is Canvas Harness\'s too');
+ assert.equal(page({features:{...look,chosen:{enabled:['dashboard']}},local:dark()}).host().hidden,true,'not while its feature is off');
+ assert.equal(page({features:look,local:storage([['reserve:dark-pages','light']])}).host().hidden,true);
  const offHere=page({local:storage([[KEY,JSON.stringify({'7/12':1})]]),features:{OFFHINT:'reserve:off',chosen:{enabled:['dashboard']},refresh(){},onApply(){}}});assert.equal(offHere.host().hidden,false,'while off here it is always the way back');assert.equal(offHere.button.getAttribute('aria-checked'),'false');
  const broken=page({features:false});assert.equal(broken.host().hidden,false,'with the selection missing (something broke) the switch still works');
  broken.button.listeners.click();assert.equal(broken.ctx.ReserveSite.pageOff(),true);
@@ -219,6 +226,7 @@ test('not shown while "On Canvas" is off everywhere, or where Canvas Harness has
 
 test('the manifest loads the switch with the page-start group, in the top frame only, and site.js before the selection',()=>{
  const manifest=JSON.parse(read('manifest.json')),group=manifest.content_scripts.find(g=>g.js.includes('page-switch.js'));
- assert.deepEqual(group.js,['site.js','features.js','startup-art.js','startup.js','page-switch.js']);assert.equal(group.all_frames,false);assert.equal(group.run_at,'document_start');
+ // (4.3.0: the first run's page-start file rides here too, after the start-up cover's)
+ assert.deepEqual(group.js,['site.js','features.js','startup-art.js','startup.js','first-run.js','page-switch.js']);assert.equal(group.all_frames,false);assert.equal(group.run_at,'document_start');
  assert.ok(F.core.js.includes('page-switch.js'));assert.ok(!F.resolve().js.includes('page-switch.js'),'never registered as an add-on');
 });

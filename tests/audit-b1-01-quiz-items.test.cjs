@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{req,NOW,mount,settle}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-01: Canvas practice quizzes and surveys (no assignment of their own: Canvas Harness lists them as quiz-N) could not be
 // bookmarked, planned, noted or marked done; the save failed with "Invalid task record in backup."
 test('B1-01 storage keeps a local record (bookmark, plan, done) for a practice quiz item quiz-N',async()=>{

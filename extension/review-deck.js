@@ -75,7 +75,8 @@
     failed=false,
     quiet=false,
     fileSequence=0,
-    importRevision=0;
+    importRevision=0,
+    lastAdded={course:'personal',twoWay:false};
   let paste={text:'',course:'personal',twoWay:false,format:'auto',preview:null},schedule=null;
   // The room and its motion. None of this is data: it is the drawn place, kept between renders, and what should move next.
   const doc=container?.ownerDocument||root.document,win=doc?.defaultView||root;
@@ -90,7 +91,7 @@
     session=null;
     schedule=null;
     drawer=false;
-    query=appliedQuery='';
+    query=appliedQuery='';lastAdded={course:'personal',twoWay:false};
     status='';
     flights=[];
     moments=[];
@@ -156,7 +157,9 @@
     }
   }
   function editor(){
-    if(!editors.has(activeEditor))editors.set(activeEditor,{edit:'',front:'',back:'',course:filter==='all'?'personal':filter,twoWay:false,base:'',revision:0});
+    if(!editors.has(activeEditor))editors.set(activeEditor,{edit:'',front:'',back:'',course:filter==='all'?lastAdded.course:filter,twoWay:lastAdded.twoWay,base:'',revision:0});
+    // (the form is drawn before it is opened: until something is written in it, it follows the course on show)
+    const d=editors.get(activeEditor);if(!d.edit&&!d.revision&&filter!=='all')d.course=filter;
     return editors.get(activeEditor);
   }
   const fmt=value=>{const t=String(value??'');return (root.ReserveMath?.hasMath?.(t)&&root.ReserveMath?.renderText?root.ReserveMath.renderText(t):E(t)).replace(/\n/g,'<br>');};
@@ -352,8 +355,11 @@
   function listView(d,day){
    const q=appliedQuery.trim().toLowerCase(),
      list=d.cards.filter(c=>(filter==='all'||c.c===filter)&&(!q||(c.f+' '+c.b).toLowerCase().includes(q))),
-     ready=new Set(M.queue(d,day,{tests:tests(day),course:filter}).map(e=>e.id));
-   const row=(c,i)=>{const id=E(c.id),open=rowMenu===c.id;return `<li class="rv-row" data-rd-key="review-card-${id}" style="${courseColor(c.c)?`--rv-course:${E(courseColor(c.c))}`:''}"><span class="rv-row-card" aria-hidden="true">${frame('paper',60+i%7,480)}</span><div class="rv-row-f rd-rich-text">${fmt(c.f)}</div>${c.b?`<div class="rv-row-b rd-rich-text">${fmt(c.b)}</div>`:''}<p class="rv-row-meta">${E(courseName(c.c))} · ${c.paused?'Paused':ready.has(c.id)?'Due':c.s.f.box?'Due '+E(dayWord(c.s.f.due,day)||c.s.f.due):'New'}${c.two?' · Two-way':''}</p><div class="rv-row-act">`
+     ready=new Set(M.queue(d,day,{tests:tests(day),course:filter}).map(e=>e.id)),caps=M.activeTests(d,day,tests(day));
+   // the day a card comes back: never after its course's test, and the nearer of a two-way card's sides (a back that has
+   // not been asked yet comes the day after its front)
+   const back=c=>{const cap=caps[c.c],at=s=>cap&&s.due>cap?cap:s.due;return [at(c.s.f),c.two?c.s.b?.box?at(c.s.b):M.addDays(day,1):''].filter(Boolean).sort()[0];};
+   const row=(c,i)=>{const id=E(c.id),open=rowMenu===c.id;return `<li class="rv-row" data-rd-key="review-card-${id}" style="${courseColor(c.c)?`--rv-course:${E(courseColor(c.c))}`:''}"><span class="rv-row-card" aria-hidden="true">${frame('paper',60+i%7,480)}</span><div class="rv-row-f rd-rich-text">${fmt(c.f)}</div>${c.b?`<div class="rv-row-b rd-rich-text">${fmt(c.b)}</div>`:''}<p class="rv-row-meta">${E(courseName(c.c))} · ${c.paused?'Paused':ready.has(c.id)?'Due':c.s.f.box?'Due '+E(dayWord(back(c),day)||back(c)):'New'}${c.two?' · Two-way':''}</p><div class="rv-row-act">`
     +tag('button',`type="button" class="rv-rowpencil" data-rd-key="rv-rowpencil-${id}" data-rd-action="review-deck-edit" data-id="${id}" aria-label="Edit card"${busy?' disabled':''}`,`<span class="rv-pencil-art" aria-hidden="true">${art('pencil')}</span>`)
     +tag('button',`type="button" class="rv-rowtag" data-rd-key="rv-rowtag-${id}" data-rd-action="review-deck-rowmenu" data-id="${id}" aria-expanded="${open}" aria-label="More for this card"${busy?' disabled':''}`,`${frame('tag',70+i%5)}<span aria-hidden="true">···</span>`)
     +(open?`<div class="rv-rowmenu" data-rd-key="rv-rowmenu">${btn('pause',c.paused?'Resume':'Pause',{extra:`data-id="${id}"`,kind:'slip'})}${btn('delete',confirmDelete===c.id?'Delete?':'Delete',{extra:`data-id="${id}"`,kind:confirmDelete===c.id?'again':'slip'})}</div>`:'')+`</div></li>`;};
@@ -427,8 +433,8 @@
      const top=list.find(b=>b.due)||list[0];
      body=`<div class="rv-mod-s" data-rd-key="rv-mod-s"><p class="rv-count"><strong>${sum.due}</strong><span>${sum.due?'due today':sum.total?'all done today':'no cards yet'}</span>${sum.due?`<span>about ${sum.minutes} min</span>`:''}</p><div class="rv-mod-row">${top?boxButton(top,0,day,{open:true}):''}${primary}</div></div>`;
     }else{
-     const shown=list.filter(b=>b.cards||b.id==='personal').slice(0,here?4:3);
-     body=`<div class="rv-mod-m" data-rd-key="rv-mod-m"><div class="rv-mod-top"><p class="rv-sub"><strong>${sum.due}</strong> due · ${sum.minutes} min</p>${weekDots(sum)}</div><div class="rv-mod-boxes">${shown.map((b,i)=>boxButton(b,i,day,{open,here})).join('')}${shown.length>2?`<span class="rv-more" aria-hidden="true">${frame('tag',6,70)}<span>+${shown.length-2}</span></span>`:''}</div><div class="rv-mod-foot">${primary}</div></div>`;
+     const boxes=list.filter(b=>b.cards||b.id==='personal'),shown=boxes.slice(0,here?4:3);
+     body=`<div class="rv-mod-m" data-rd-key="rv-mod-m"><div class="rv-mod-top"><p class="rv-sub"><strong>${sum.due}</strong> due · ${sum.minutes} min</p>${weekDots(sum)}</div><div class="rv-mod-boxes">${shown.map((b,i)=>boxButton(b,i,day,{open,here})).join('')}${shown.length>2?`<span class="rv-more" aria-hidden="true">${frame('tag',6,70)}<span>+${boxes.length-2}</span></span>`:''}</div><div class="rv-mod-foot">${primary}</div></div>`;
     }
     schedulePaint();
     return `<div class="rv rv-mod" data-rv-mod data-rd-key="rv-mod" data-rv-size="${size}" data-rv-mode="${studying?finished()?'done':'study':'home'}" aria-busy="${busy}">${body}${statusLine()}${goButton('review')}</div>`;
@@ -700,8 +706,8 @@
     world.removeAttribute('data-rv-heron');
     world.style.removeProperty('--rv-enter-at');
     if(motion()==='off')return;
-    if(arriving){const w=world;arriving.done.then(()=>{if(world===w&&!dead)pulse('data-rv-enter',1700);});return;}
-    pulse('data-rv-enter',1700);
+    if(arriving){const w=world;arriving.done.then(()=>{if(world===w&&!dead)pulse('data-rv-enter',1000);});return;}
+    pulse('data-rv-enter',1000);
   }
   // A moment is an attribute on the room for as long as it plays. Set again while it is still on, it comes off for one
   // drawn frame first, so its animations start over; no forced layout (that used to lay out the whole room mid-click).
@@ -1175,7 +1181,7 @@
    if(error){say(error,true);changed();return false;}
    const day=today(),made=M.makeCard({front:captured.front,back:captured.back,course:captured.course,twoWay:captured.twoWay,today:day});
    if(!made){say('The card could not be made.',true);changed();return false;}
-   const key=activeEditor,midSession=!!captured.edit&&session?.editing===captured.edit,keep=!!captured.edit&&inSession(captured.edit);
+   const key=activeEditor,midSession=!!captured.edit&&session?.editing===captured.edit;
    return transact(d=>{
      if(captured.edit){
        const at=d.cards.findIndex(c=>c.id===captured.edit),old=d.cards[at];
@@ -1185,7 +1191,7 @@
        made.added=old.added;
        made.paused=old.paused;
      // A card fixed during a session keeps its place in the schedule, so the session carries on with it (#64).
-     if(keep||old.f===made.f&&old.b===made.b){made.s.f=old.s.f;if(made.two)made.s.b=old.s.b||M.cleanSide();}d.cards[at]=made;}
+     made.s.f=old.s.f;if(made.two)made.s.b=old.s.b||M.cleanSide();d.cards[at]=made;}
    else{if(d.cards.length>=M.LIMITS.cards)throw Error(`A review deck holds up to ${M.LIMITS.cards} cards.`);d.cards.push(made);}},saved=>{
      if(captured.edit&&session){
        const card=saved.cards.find(c=>c.id===captured.edit);
@@ -1196,7 +1202,7 @@
        else if(captured.edit)draft.base=JSON.stringify(saved.cards.find(c=>c.id===captured.edit));
      }
      if(midSession&&session){session.editing=null;putDown=true;focusNext='[data-rd-key="rv-pencil"]';}
-     moment('filed');say(captured.edit?'Saved.':'Card added.');},{here:midSession});
+     if(!captured.edit)lastAdded={course:captured.course,twoWay:captured.twoWay};moment('filed');say(captured.edit?'Saved.':'Card added.');},{here:midSession});
   }
   async function importCards(){
     const captured={...paste},revision=importRevision;
@@ -1207,7 +1213,7 @@
       const added=p.cards.map(c=>M.makeCard({...c,course:captured.course,twoWay:captured.twoWay,today:today()}));
       if(added.some(c=>!c))throw Error('A card could not be imported.');
       d.cards.push(...added);
-    },()=>{if(importRevision===revision){paste.text='';paste.preview=null;importRevision++;}moment('filed');say('Cards imported.');});
+    },()=>{if(importRevision===revision){paste.text='';paste.preview=null;if(paste.byFile)paste.format='auto';paste.byFile=false;importRevision++;}moment('filed');say('Cards imported.');});
   }
   async function grade(value){
    const s=session,item=current();
@@ -1362,7 +1368,16 @@
     case 'import':await importCards();break;
     case 'search':appliedQuery=query;limit=100;rowMenu='';changed();break;
     case 'filter':
-      if(d.course==='all'||courseId(d.course)){filter=String(d.course);limit=100;confirmDelete='';rowMenu='';focusNext=`[data-rd-key="rv-ctab-${String(d.course).replace(/[^\w-]/g,'')}"]`;changed();}
+      if(d.course==='all'||courseId(d.course)){
+        filter=String(d.course);
+        limit=100;
+        confirmDelete='';
+        rowMenu='';
+        if(schedule&&filter!=='all'){schedule.course=filter;schedule.date=deck().testDates[filter]||'';schedule.revision++;}
+        if(filter!=='all'&&!paste.text)paste.course=filter;
+        focusNext=`[data-rd-key="rv-ctab-${String(d.course).replace(/[^\w-]/g,'')}"]`;
+        changed();
+      }
       break;
     case 'rowmenu':rowMenu=rowMenu===d.id?'':String(d.id||'');confirmDelete='';focusNext=`[data-rd-key="rv-rowtag-${String(d.id||'').replace(/[^\w-]/g,'')}"]`;changed();break;
     case 'more':limit+=100;changed();break;
@@ -1429,14 +1444,12 @@
      if(name==='front'){const box=container?.querySelector?.(`[data-rd-field="${PREFIX}two-way"]`);if(box){const cloze=M.isCloze(d.front);box.disabled=cloze;box.checked=d.twoWay&&!cloze;}}
      return true;
    }
-   if(name==='query'){query=String(v??'');return true;}
+   if(name==='query'){query=String(v??'');if(!query&&appliedQuery){appliedQuery='';limit=100;changed();}return true;}
    if(name==='course'){if(v==='all'||courseId(v)){filter=String(v);limit=100;confirmDelete='';changed();}return true;}
    if(['import-text','import-course','import-format','import-two-way'].includes(name)){
      if(name==='import-course'&&!courseId(v)||name==='import-format'&&!['auto','text','csv','tsv'].includes(v))return true;
      paste[{'import-text':'text','import-course':'course','import-format':'format','import-two-way':'twoWay'}[name]]=name==='import-two-way'?v===true:String(v??'');
-     paste.preview=null;
-     importRevision++;
-     return true;
+     if(name==='import-format')paste.byFile=false;paste.preview=null;importRevision++;return true;
    }
    if(['new-per-day','max-reviews','test-course','test-date'].includes(name)){
      if(!schedule)scheduleView(deck());
@@ -1460,7 +1473,7 @@
      if(p.problems.some(e=>/bytes/.test(e.message)))throw Error(p.problems[0].message);
      paste.text=value;
      paste.preview=p;
-     paste.format=format;
+     paste.byFile=paste.byFile||format!==paste.format;paste.format=format;
      importRevision++;
      say('');
      changed();

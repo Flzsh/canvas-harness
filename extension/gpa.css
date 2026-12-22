@@ -54,7 +54,7 @@
 .ch-gpa .ch-gpa__input { appearance: auto; display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 32px; margin: 0; padding: 5px 7px; border: 1px solid var(--gpa-control-line); border-radius: 7px; background: var(--gpa-surface); color: var(--gpa-ink); font-size: 12px; line-height: 1.4; font-weight: 400; box-shadow: none; transition: border-color 160ms ease, background-color 160ms ease; }
 .ch-gpa .ch-gpa__input[aria-invalid="true"] { border-color: var(--rd-danger, #A62639); }
 .ch-gpa__check { display: flex; align-items: flex-start; gap: 7px; min-width: 0; color: var(--gpa-ink); font-size: 12px; cursor: pointer; }
-.rd .ch-gpa input.ch-gpa__checkbox { appearance: auto; flex: 0 0 15px; width: 15px; max-width: 15px; height: 15px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--gpa-accent); }
+.rd .ch-gpa input.ch-gpa__checkbox { margin: 0; }
 .ch-gpa .ch-gpa__hint { margin: 7px 0; color: var(--gpa-muted); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
 .ch-gpa .ch-gpa__notice { margin: 10px 0; padding: 9px 10px; border-left: 2px solid var(--gpa-accent); border-radius: 0 7px 7px 0; background: var(--gpa-soft); font-size: 11px; overflow-wrap: anywhere; }
 .ch-gpa .ch-gpa__what-if { color: var(--gpa-accent); margin: 7px 0; font-size: 11px; }

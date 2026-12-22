@@ -735,7 +735,7 @@
         ...(e.location_name?{where:plain(e.location_name,80)}:{}),
         ...(e.description?{about:headTail(plain(e.description,4000),300)}:{})
       }));
-  // Only messages shown to be by the course's teachers or TAs are kept (owner, 4.0 privacy): a classmate's message never
+  // Only messages shown to be by the course's teachers or TAs are kept (the 4.0 privacy rule): a classmate's message never
   // reaches the AI, not even with the name taken out.
   const messages=array(context.conversations).filter(c=>c&&c.workflow_state!=='archived').flatMap(c=>{
    const cid=/^course_(\d+)$/.exec(String(c.context_code||''))?.[1];if(!courseIds.has(cid))return [];
@@ -1155,7 +1155,7 @@
        if(controller.signal.aborted)throw Error('aborted');
        const {done,value}=await reader.read();
        if(done)break;
-       if(!(value instanceof Uint8Array))throw Error('unavailable');
+       if(!ArrayBuffer.isView(value))throw Error('unavailable');
        length+=value.byteLength;
        if(length>MAX_BYTES)throw Error('oversize');
        chunks.push(value);

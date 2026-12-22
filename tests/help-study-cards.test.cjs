@@ -1,5 +1,5 @@
 'use strict';
-// The Help card is the help itself (owner, 2026-10-25): a test gets a study sheet beside practice, homework a worked
+// The Help card is the help itself: a test gets a study sheet beside practice, homework a worked
 // example of a similar problem; one card per assignment; a study card opens in full.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const Band=require('../extension/study-band.js'),UI=require('../extension/study-ui.js'),Study=require('../extension/study-prompts.js');
@@ -22,7 +22,7 @@ test('the reader accepts a study card and an example in Ask and Prepare replies 
 test('the instructions ask for the help itself and not a plan',()=>{
  const at={now:Date.parse('2026-10-25T16:00:00Z'),timeZone:'America/New_York'},ask=Study.buildAsk({question:'Help me get ready for this test.',brief:'Courses: Chemistry',...at});
  assert.match(ask,/"study"/);assert.match(ask,/worked example of a similar problem/);assert.match(ask,/No "finish the worksheet"|no "finish the worksheet"/);assert.match(ask,/Do not number practice questions or steps: the card numbers them/);
- // Owner, 2026-10-28: all maths as LaTeX (the old "x², never ^ or _" line produced unreadable plain-text maths).
+ // All maths as LaTeX (the old "x², never ^ or _" line produced unreadable plain-text maths).
  assert.match(ask,/Mathematics is always LaTeX, never plain text/);assert.doesNotMatch(ask,/never \^ or _/);
  // Daily help: Prepare picks what to make; each deliverable prompt asks for the help itself.
  const pick=Study.buildPrepare({brief:'Courses: Chemistry',...at});assert.match(pick,/"picks"/);for(const make of Study.DELIVER_KINDS)assert.match(pick,new RegExp('"'+make+'"'));assert.doesNotMatch(pick,/"cards"/);

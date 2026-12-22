@@ -1,5 +1,5 @@
-/* Canvas Harness: the "Make it yours" panel (adapted from the public Canvas Harness). Six tabs, one place for each thing (4.2, roadmap item 5: "order and
-   categories"): Scenes (scenes and installed themes), Look (light or dark, colours, paper, your own banner, course cards, outline, type,
+/* Canvas Harness: the "Make it yours" panel (adapted from the public Canvas Harness). Six tabs, one place for each thing (4.2: in order and
+   by category): Scenes (scenes and installed themes), Look (light or dark, colours, paper, your own banner, course cards, outline, type,
    motion, graphics), Home (how Home is laid out), Courses (the list and each course's artwork), Companion, Settings (Canvas's own pages,
    preferences, backups, files, features). Every choice is a picture and a name; changes apply at once and save on this device.
    Original creator: Flzsh. */
@@ -7,6 +7,15 @@
  'use strict';
  const E=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const enabled=id=>!globalThis.ReserveFeatures||globalThis.ReserveFeatures.enabled(id);
+ // A build whose Make it yours keeps a look's own adjustments has activeLook (dashboard.js keepsLooks). Without it a
+ // control that only writes into a look's own layer is not offered: the parts a scene lends and its own motion, the
+ // colours under a scene or a theme pack, a mode the theme pack has no colours for, the outline of modules the look
+ // frames itself, a pack companion's name and poses.
+ const keepsLooks=()=>typeof root.ReserveMakeYourOwn?.activeLook==='function';
+ const SCENES=['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter'];
+ // (the look that is on frames Home's modules itself: a built-in scene, or a theme pack with a module frame. The Edit
+ //  Home tray asks this too, widgets.js)
+ const ownModuleFrames=c=>{const s=c?.s||{};return enabled('scene-themes')&&SCENES.includes(s.sceneTheme)||!!(s.makeYourOwn?.theme&&c?.makeOwn?.theme?.frames?.panel);};
  const tabs=()=>enabled('customization')?TABS.filter(([key])=>key!=='pet'||enabled('pony')):[['features','Features'],['settings','Settings']];
  // Older names still open the tab that now holds them: the all-in-one view, Artwork and Features.
  const ALIASES={all:'look',art:'courses',features:'settings',more:'settings'};
@@ -70,13 +79,13 @@
   gfxxhigh:svg('<path d="M6 40c8-.4 13-11 19-11.600c6 .4 8 7 14 7.400c6 .2 9-8 14-8c5 .2 9 8 13 12.200"/><path d="M6 40.600c20-.6 40-.6 60 0"/><circle cx="53" cy="13" r="4.600"/><path d="M16 15.400c-3.200 .2-3.600-4.200-.4-4.400c.6-3.400 6-3.800 7.200-.8c3.400-.8 4.800 4.400 1.400 5.200c-2.600 .2-5.400 .1-8.200 0z"/><path d="M26 40v-5"/><path class="cz-fill" d="M26 36c-3.600-.2-4.200-5-1.400-6.200c-.2-3.600 4.800-4.400 5.600-1c3.200 .6 3.200 6.800-.6 7.200c-1.200 .2-2.400 .2-3.600 0z"/><path d="M41 11.600c1.200-1 2.200-1 3.200 0c1-1 2-1 3 0M32 18.600c.8-.8 1.600-.8 2.400 0c.8-.8 1.600-.8 2.400 0" opacity=".7"/><path d="M12 39l2.400-3M15 39l2.400-3M47 39l2.400-3M50 39l2.400-3M53 39l2.400-3" opacity=".55"/><path d="M63 9v4M61 11h4" class="cz-accent"/>'),
   off:svg(R(14,10,44,28)+'<path d="M24 24h24"/>')
  });
- // Megapack (4.2, megapack engine 1): Soul Passage's pictures and data come down from the Market. The lead's drawings, as they
+ // Megapack (4.2, megapack engine 1): Soul Passage's pictures and data come down from the Market. The drawings, as they
  // came: the tag with the arrow into a tray for "not on this computer", and the filling line (a pencil track; the clay line
  // uncovered from the left by --mp-p, 0-100) for "coming down".
  const MP_ART=Object.freeze({markGet:"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 34 34\" aria-hidden=\"true\"><g transform=\"rotate(-4 17 17)\"><path fill=\"#141413\" opacity=\"0.14\" transform=\"translate(2 2.4)\" d=\"M7.2 4.5 Q16.8 3.4 21.9 3.8 Q27.1 4.1 28.4 5.4 Q29.7 6.8 30.3 12.0 Q30.9 17.2 30.3 22.0 Q29.7 26.9 28.3 28.6 Q26.8 30.2 21.8 30.4 Q16.9 30.7 12.0 30.3 Q7.2 29.8 5.6 28.3 Q4.0 26.8 3.8 21.8 Q3.5 16.8 3.9 12.1 Q4.2 7.3 5.7 5.9 Q7.2 4.5 12.0 4.0 L16.8 3.4\"/><path fill=\"#FFFDF8\" d=\"M7.2 4.5 Q16.8 3.4 21.9 3.8 Q27.1 4.1 28.4 5.4 Q29.7 6.8 30.3 12.0 Q30.9 17.2 30.3 22.0 Q29.7 26.9 28.3 28.6 Q26.8 30.2 21.8 30.4 Q16.9 30.7 12.0 30.3 Q7.2 29.8 5.6 28.3 Q4.0 26.8 3.8 21.8 Q3.5 16.8 3.9 12.1 Q4.2 7.3 5.7 5.9 Q7.2 4.5 12.0 4.0 L16.8 3.4\"/><path fill=\"none\" stroke=\"#141413\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6.9 4.4 Q16.9 3.1 22.0 3.6 Q27.1 4.0 28.4 5.6 Q29.7 7.2 30.2 12.1 Q30.8 17.0 30.4 22.0 Q30.0 27.0 28.3 28.5 Q26.7 30.0 21.7 30.4 Q16.7 30.9 12.0 30.3 Q7.3 29.7 5.6 28.3 Q4.0 26.8 3.8 21.9 Q3.6 16.9 4.0 12.0 Q4.3 7.1 5.6 5.8 Q6.9 4.4 11.9 3.8 L16.9 3.1\"/><path fill=\"#D4A27F\" opacity=\".55\" transform=\"translate(1 1.2)\" d=\"M9.2 21.0 Q9.3 26.0 16.9 26.0 Q24.5 26.0 24.7 23.5 Q25.0 21.0 23.0 21.2 Q21.0 21.4 17.1 21.3 Q13.2 21.3 11.2 21.1 Q9.2 21.0 9.2 23.5 L9.3 26.0\"/><path fill=\"none\" stroke=\"#A9522F\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M17.1 8.1 Q17.0 14.0 17.0 17.1 L16.9 20.1\"/><path fill=\"none\" stroke=\"#A9522F\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M11.7 15.1 Q17.0 20.5 19.8 17.9 L22.6 15.3\"/><path fill=\"none\" stroke=\"#141413\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9.2 20.6 Q9.4 26.0 13.3 26.0 Q17.2 26.0 21.0 26.0 Q24.8 26.0 24.9 23.4 L24.9 20.7\"/></g></svg>",
   lineTrack:"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 8\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path fill=\"none\" stroke=\"#141413\" stroke-opacity=\".22\" stroke-width=\"1.6\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\" d=\"M1.8 4.7 Q18.1 3.6 26.1 4.2 Q34.1 4.8 42.1 4.3 Q50.1 3.9 58.1 4.5 Q66.2 5.1 74.2 4.4 Q82.2 3.6 90.0 4.0 L97.9 4.3\"/></svg>",
   lineDone:"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 8\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path fill=\"none\" stroke=\"#A9522F\" stroke-width=\"3.2\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\" d=\"M1.8 4.7 Q18.1 3.6 26.1 4.2 Q34.1 4.8 42.1 4.3 Q50.1 3.9 58.1 4.5 Q66.2 5.1 74.2 4.4 Q82.2 3.6 90.0 4.0 L97.9 4.3\"/></svg>"});
- // Soul Passage's Adjust (4.2): the lead's drawings as they came, the
+ // Soul Passage's Adjust (4.2): the drawings as they came, the
  // inside of the picker's own small drawing (svg(), 72 x 48): the lever's four stops, the seven lands and Today, Now and five lights.
  const MP_ADJUST=Object.freeze({speed:Object.freeze(["<path class=\"cz-soft\" d=\"M24 13Q35.9 12.6 47.9 13Q59.9 13.4 61.1 14.5Q62.3 15.5 62.5 21.7Q62.8 27.9 62.6 34.4Q62.4 41 61.3 42Q60.2 43 48.1 43.2Q35.9 43.4 23.9 43.2Q12 42.9 10.8 41.8Q9.6 40.7 9.4 34.4Q9.1 28.1 9.4 21.8Q9.6 15.5 10.8 14.4Q12.1 13.4 24 13z\"/><path d=\"M27.5 31.4L27.6 24.8L33.5 24.7L33.6 31.3z\"/><path d=\"M38.4 31.4L38.7 21.1L44.5 21.1L44.6 31.4z\"/><path d=\"M49.6 31.5L49.6 17.2L55.3 17.2L55.6 31.5z\"/><path class=\"cz-fill\" d=\"M16.4 31.5L16.7 27.9L22.4 27.7L22.5 31.4z\"/><path opacity=\"0.7\" d=\"M25.9 35.2Q36.1 35 46.2 35.2Q56.3 35.4 57.2 36.3Q58.1 37.2 57.3 38.1Q56.4 39.1 46.2 39.2Q36 39.2 25.8 39.1Q15.7 39.1 14.8 38.1Q13.9 37.1 14.8 36.2Q15.6 35.4 25.9 35.2z\"/><path class=\"cz-fill\" d=\"M21.9 35.2Q21.2 34.2 20 34.2Q18.7 34.1 17.7 34.8Q16.7 35.4 16.5 36.8Q16.4 38.2 17.1 39.1Q17.8 40.1 19.1 40.3Q20.5 40.5 21.4 39.7Q22.3 38.8 22.5 37.5Q22.7 36.2 21.9 35.2z\"/>",
     "<path class=\"cz-soft\" d=\"M24 13Q35.9 12.6 47.9 13Q59.9 13.4 61.1 14.5Q62.3 15.5 62.5 21.7Q62.8 27.9 62.6 34.4Q62.4 41 61.3 42Q60.2 43 48.1 43.2Q35.9 43.4 23.9 43.2Q12 42.9 10.8 41.8Q9.6 40.7 9.4 34.4Q9.1 28.1 9.4 21.8Q9.6 15.5 10.8 14.4Q12.1 13.4 24 13z\"/><path d=\"M16.5 31.4L16.6 27.8L22.5 27.7L22.6 31.3z\"/><path d=\"M38.4 31.4L38.7 21.1L44.5 21.1L44.6 31.4z\"/><path d=\"M49.6 31.5L49.6 17.2L55.3 17.2L55.6 31.5z\"/><path class=\"cz-fill\" d=\"M27.5 31.3L27.7 24.9L33.3 24.8L33.4 31.5z\"/><path opacity=\"0.7\" d=\"M25.9 35.2Q36.1 35 46.2 35.2Q56.3 35.4 57.2 36.3Q58.1 37.2 57.3 38.1Q56.4 39.1 46.2 39.2Q36 39.2 25.8 39.1Q15.7 39.1 14.8 38.1Q13.9 37.1 14.8 36.2Q15.6 35.4 25.9 35.2z\"/><path class=\"cz-fill\" d=\"M32.9 35.2Q32.2 34.2 30.9 34.1Q29.7 34 28.6 34.8Q27.6 35.6 27.5 36.8Q27.4 38 28.1 39Q28.8 40.1 30 40.3Q31.3 40.5 32.4 39.6Q33.5 38.8 33.6 37.5Q33.7 36.2 32.9 35.2z\"/>",
@@ -98,7 +107,7 @@
     sunset:"<path class=\"cz-fill\" d=\"M54.4 33.4Q53.8 30.4 52.8 29Q51.9 27.6 50.5 26.7Q49.1 25.8 47.6 25.4Q46.1 25 44.5 25.5Q42.8 26 41.4 26.8Q40 27.7 39.1 29Q38.3 30.3 37.9 31.9L37.5 33.5\"/><path d=\"M7.2 34.4Q20.7 34.3 28.5 34.3Q36.2 34.4 43.5 34.1Q50.8 33.9 57.8 33.9L64.8 34\"/><path opacity=\"0.6\" d=\"M55 27.1L57.6 25.7M45.8 22.4L46 19.6M37.2 27.1L34.5 25.4\"/><path class=\"cz-accent\" d=\"M37.9 37.7Q45.8 37.2 49.9 37.5L54 37.8M41.2 40.9L50.5 41\"/><path opacity=\"0.45\" d=\"M10 38.6L24 38.4M13.8 42.2L20.1 42\"/>",
     dusk:"<path d=\"M7.2 35.1Q20.9 35.2 28.3 35.4Q35.7 35.5 43.3 35.3Q51 35 58 35.3L65 35.6\"/><path opacity=\"0.45\" d=\"M57.2 33.2Q55.6 29.3 54 28Q52.4 26.7 50.1 26.2Q47.8 25.8 45.9 26.2Q43.9 26.6 42.3 28Q40.6 29.3 39.7 31.3L38.8 33.2\"/><path class=\"cz-accent\" opacity=\"0.7\" d=\"M52.9 34.3Q51.6 31.8 50.4 31.1Q49.3 30.3 47.9 30.4Q46.5 30.5 45.4 31.2Q44.3 31.8 43.6 33L43 34.2\"/><path class=\"cz-soft\" d=\"M23.7 10.8Q22.3 10.2 21 10.2Q19.7 10.3 18.5 10.9Q17.3 11.4 16.3 12.6Q15.4 13.7 15.1 15.1Q14.8 16.5 15.1 17.7Q15.3 19 16.3 20.2Q17.3 21.4 18.3 22Q19.4 22.6 20.9 22.6Q22.4 22.7 23.7 21.9Q25 21.1 23.9 21.1Q22.8 21.2 21.8 20.6Q20.8 20.1 20.3 19.2Q19.8 18.3 19.5 17.4Q19.2 16.5 19.4 15.5Q19.6 14.5 20.2 13.5Q20.8 12.5 21.7 12Q22.7 11.5 23.8 11.4Q25 11.3 23.7 10.8z\"/><path class=\"cz-accent\" d=\"M41.8 12.7L46.1 12.8M43.9 10.5L44.2 14.8\"/><path opacity=\"0.7\" d=\"M56.4 21L59.6 21.2M58.1 19.4L58.1 22.5\"/><path opacity=\"0.45\" d=\"M12.1 39.2L27.9 39.2M40.1 39.6L56.2 39.4\"/>",
     night:"<path class=\"cz-fill\" d=\"M32.9 11.6Q31.2 10.7 29 10.6Q26.9 10.5 25 11.5Q23.1 12.5 21.8 14.2Q20.5 16 20 17.9Q19.5 19.9 19.9 21.9Q20.3 23.9 21.6 25.7Q23 27.5 24.9 28.4Q26.8 29.2 28.9 29.4Q30.9 29.5 33 28.5Q35.1 27.6 33.3 27.5Q31.5 27.5 30.2 26.5Q28.9 25.6 27.9 24.4Q26.8 23.2 26.4 21.5Q25.9 19.8 26.4 18.3Q26.8 16.7 27.7 15.5Q28.7 14.2 30.2 13.4Q31.6 12.6 33.2 12.6Q34.7 12.6 32.9 11.6z\"/><path class=\"cz-accent\" d=\"M47.5 11.7L52.6 11.5M50.1 9.1L50.2 14.1\"/><path opacity=\"0.75\" d=\"M57 25L60.1 25.1M58.6 23.3L58.8 26.6M44.3 30.6L47.4 30.6M46.2 28.9L45.8 32.1M11.7 11.8L14.7 11.8M12.9 10.5L12.9 13.6\"/><path opacity=\"0.6\" d=\"M7 40.5Q21.2 40 28.5 40.1Q35.8 40.3 43.5 40.2Q51.2 40.1 58.1 40.3L65 40.5\"/><path opacity=\"0.4\" d=\"M20.1 43.4L31.8 43.3M41.8 43.2L49.8 43.4\"/>"})});
- // their values, in the record's own (reserve:train-preview: its day, '' today or 0-6; its hour). (4.2.2: the deep sea, once Thursday's in odd weeks, is gone)
+ // their values, in the record's own (reserve:train-preview: its day, '' today or 0-6; its hour). (the deep sea, once Thursday's in odd weeks, is gone)
  const MP_LANDS=Object.freeze([['','Today','today'],['1','Mirror sea','mirror'],['2','Rain village','rain'],['3','Above the clouds','clouds'],['4','Canal street','canal'],['5','City of arches','arches'],['6','Factory','factory'],['0','Forest of giants','forest']]);
  const MP_TIMES=Object.freeze([['','Now','now'],['8','Morning','morning'],['12.5','Noon','noon'],['17','Sunset','sunset'],['21','Dusk','dusk'],['1','Night','night']]);
  function render(c){
@@ -123,7 +132,8 @@
   const allowedTabs=tabs(),
     asked=ALIASES[c.customizeTab]||c.customizeTab||'look',
     tab=allowedTabs.some(([key])=>key===asked)?asked:allowedTabs.some(([key])=>key==='look')?'look':allowedTabs[0][0],
-    on=key=>tab===key;
+    bench=root.ReserveFirstRun?.settings,every=bench?.every===true,
+    on=key=>every||tab===key;
   const button=(action,label,extra='',cls='rd-button')=>`<button type="button" class="${cls}" data-rd-action="${action}" ${extra}>${label}</button>`;
   // A set of picture choices: [value, name, line, drawing, locked]. Choices are a drawing and a name; the line shows only on a locked choice (its level).
   // The tiles are the choice; Advanced tunes one kind of detail at a time, and a tile sets them all back.
@@ -154,7 +164,7 @@
    return group('Start from a layout','Three ready-made pages. Pick one, then change anything below. Modules you added stay.',
      `<div class="cz-presets" role="group" aria-label="Layout presets">${[['studio','Studio','Course news, then your work, then the assignment.'],['study','Study','Your work first; course news last.'],['focus','Focus','Just the work and the assignment, courses along the top.']].map(([key,title,hint])=>button('layout-preset',`<span class="cz-choice-art">${ART[key]}</span><strong>${title}</strong>`,`data-value="${key}" aria-pressed="${Object.entries(root.ReserveCustomization.presets?.[key]||{}).every(([k,v])=>JSON.stringify(s[k])===JSON.stringify(v))}"`,'ch-preset cz-preset')).join('')}</div>`)
    +group('Modules on Home','Add a timer, a clock, notes or your companion beside the three panels, and switch any of them off.',
-    `<div class="cz-row">${button('board-edit','Edit Home…','data-from="settings"','rd-button rd-button-primary')}</div>`)
+    `<div class="cz-row">${button('board-edit','Edit Home…','data-from="settings"','rd-button')}</div>`)
    +group('Order of the three panels','',choices('deskOrder','Panel order',[['context-first','Course first','Course news, work, details.',ART['context-first']],['work-first','Work first','Work, details, course news.',ART['work-first']],['stacked','One column','Everything in one stack.',ART.stacked]]))
    +group('Where your courses are','',choices('courseNavigation','Course navigation',[['sidebar','Down the side','A list that stays beside the page.',ART.sidebar],['topbar','Across the top','A strip of cards; more room for the page.',ART.topbar],['dock','At the bottom','A dock of courses at the bottom of the page.',ART.dock]]))
    // The course dock (3.7): the same controls as its own card (right-click the dock).
@@ -163,7 +173,7 @@
       ['none','None','','<svg viewBox="0 0 64 30" width="64" height="30" aria-hidden="true"><path d="M6.8 23.2c16.6-.4 33.6-.4 50.4 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M14 13.6c2.4-.1 4.8-.1 7.2 0 .1 2.2.1 4.4 0 6.6-2.4.1-4.8.1-7.2 0-.1-2.2-.1-4.4 0-6.6z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M25 13.6c2.4-.1 4.8-.1 7.2 0 .1 2.2.1 4.4 0 6.6-2.4.1-4.8.1-7.2 0-.1-2.2-.1-4.4 0-6.6z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M36 13.6c2.4-.1 4.8-.1 7.2 0 .1 2.2.1 4.4 0 6.6-2.4.1-4.8.1-7.2 0-.1-2.2-.1-4.4 0-6.6z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M47 13.6c2.4-.1 4.8-.1 7.2 0 .1 2.2.1 4.4 0 6.6-2.4.1-4.8.1-7.2 0-.1-2.2-.1-4.4 0-6.6z" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>']])
       +'<h4 class="cz-subhead">Cards</h4>'+choices('dockStyle','Look',[['tiles','Icons','','<svg viewBox="0 0 64 30" width="64" height="30" aria-hidden="true"><path d="M8 10h10v10H8z" fill="#C9D6DF" transform="translate(1 1)"/><path d="M8 9.8c3.4-.2 6.8-.2 10 0 .2 3.4.2 6.8 0 10.2-3.4.2-6.8.2-10 0-.2-3.4-.2-6.8 0-10.2z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M22 10h10v10H22z" fill="#C9D6DF" transform="translate(1 1)"/><path d="M22 9.8c3.4-.2 6.8-.2 10 0 .2 3.4.2 6.8 0 10.2-3.4.2-6.8.2-10 0-.2-3.4-.2-6.8 0-10.2z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M36 10h10v10H36z" fill="#C9D6DF" transform="translate(1 1)"/><path d="M36 9.8c3.4-.2 6.8-.2 10 0 .2 3.4.2 6.8 0 10.2-3.4.2-6.8.2-10 0-.2-3.4-.2-6.8 0-10.2z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M50 10h10v10H50z" fill="#C9D6DF" transform="translate(1 1)"/><path d="M50 9.8c3.4-.2 6.8-.2 10 0 .2 3.4.2 6.8 0 10.2-3.4.2-6.8.2-10 0-.2-3.4-.2-6.8 0-10.2z" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>'],
       ['cards','Cards','','<svg viewBox="0 0 64 30" width="64" height="30" aria-hidden="true"><path d="M6 8h15v14H6z" fill="#EBDBBC" transform="translate(1 1)"/><path d="M6 7.8c5-.2 10-.2 15 0 .2 4.8.2 9.6 0 14.4-5 .2-10 .2-15 0-.2-4.8-.2-9.6 0-14.4zM9 12h8M9 16h6" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M24 8h15v14H24z" fill="#EBDBBC" transform="translate(1 1)"/><path d="M24 7.8c5-.2 10-.2 15 0 .2 4.8.2 9.6 0 14.4-5 .2-10 .2-15 0-.2-4.8-.2-9.6 0-14.4zM27 12h8M27 16h6" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M42 8h15v14H42z" fill="#EBDBBC" transform="translate(1 1)"/><path d="M42 7.8c5-.2 10-.2 15 0 .2 4.8.2 9.6 0 14.4-5 .2-10 .2-15 0-.2-4.8-.2-9.6 0-14.4zM45 12h8M45 16h6" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>']],{cols:2})
-      +`<div class="cz-toggles">${toggle('dockNamesAlways','Names always','',{checked:s.dockNamesAlways===true})}${toggle('dockCounts','Counts','',{checked:s.dockCounts!==false})}${toggle('dockLively','Lively','',{checked:s.dockLively!==false})}${toggle('dockHide','Hide until near','',{checked:s.dockHide===true})}</div>`):'')
+      +`<div class="cz-toggles">${(s.dockStyle||'tiles')==='tiles'?toggle('dockNamesAlways','Names always','',{checked:s.dockNamesAlways===true}):''}${toggle('dockCounts','Counts','',{checked:s.dockCounts!==false})}${toggle('dockLively','Lively','',{checked:s.dockLively!==false})}${toggle('dockHide','Hide until near','',{checked:s.dockHide===true})}</div>`):'')
    +group('Spacing','',choices('density','Spacing',[['comfortable','Roomy','More air between rows.',ART.comfortable],['compact','Compact','More rows on the screen.',ART.dense]],{cols:2}))
    +group('What shows','',`<div class="cz-toggles">${toggle('showCourseStrip','Course list','The courses beside, above or below the page.')}${toggle('showCourseIcons','Course drawings','The small drawing on each course.')}${toggle('showDeadlinePreview','Next deadlines on courses','What is due next, under each course name.')}${toggle('showBookmarks','Bookmarks shelf','The row of bookmarks under the heading.')}${toggle('showCourseInformation','Course information','Announcements, messages and the teacher’s page.')}${toggle('showRecentGrades','Recent scored work','Shown only while Show grades is on.')}${toggle('greeting','Greeting','“Good morning” on All courses, instead of a plain title.',{checked:s.greeting!=='off'}).replace('data-setting="greeting"','data-setting="greeting" data-onoff="true"')}${toggle('quickOpen','Open at once','Leave this off on a shared computer.',{checked:s.quickOpen==='on',warn:true}).replace('data-setting="quickOpen"','data-setting="quickOpen" data-onoff="true"')}</div>`)
    +group('Saved layouts & plans','',picker({kinds:['preset'],presetKinds:['layout','planner'],label:'Saved layouts and plans'}));
@@ -212,14 +222,24 @@
       button('board-frame',`<i data-frame="${value}"></i>${E(name)}`,`role="radio" data-value="${value}" aria-checked="${!(ownTheme?.frames?.panel||sceneActive)||layer.parts?.frames===false||layer.parts?.panel===false?(s.panelFrame||'pen')===value:false}" title="${E(hint)}"`,'rd-frame-choice')).join('');
 
   const night=Math.max(0,Math.min(100,Math.round(Number(s.nightArt)||0))),
-    sceneActive=enabled('scene-themes')&&['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter'].includes(s.sceneTheme),
+    sceneActive=enabled('scene-themes')&&SCENES.includes(s.sceneTheme),
     installedScene=(c.makeOwn?.catalogue||[]).find(row=>
       row.kind==='feature'&&row.sceneTheme!==undefined&&(root.ReservePacks?.isCurrent?root.ReservePacks.isCurrent(row,{settings:s}):row.current));
   const ownTheme=!sceneActive&&s.makeYourOwn?.theme?c.makeOwn?.theme:null,
     ownedPalette=sceneActive||!!s.makeYourOwn?.theme,
     ownerName=s.makeYourOwn?.theme?.name||
       installedScene?.name||
-      ({starry:'Starry Night',sea:'Under the Sea',stars:'Starfield',blueprint:'Blueprint',maple:'Maple Wind',thanksgiving:'Thanksgiving',christmas:'Christmas',train:'Soul Passage',winter:'Maple Frost'})[s.sceneTheme]||
+      ({
+        starry:'Starry Night',
+        sea:'Under the Sea',
+        stars:'Starfield',
+        blueprint:'Blueprint',
+        maple:'Maple Wind',
+        thanksgiving:'Thanksgiving',
+        christmas:'Christmas',
+        train:'Soul Passage',
+        winter:'Maple Frost'
+      })[s.sceneTheme]||
       'The selected theme',
     // (the look the dashboard saves into, dashboard.js lookSelection: an own theme's pack, else the scene's built-in key)
     look=root.ReserveMakeYourOwn?.activeLook?.(c.makeOwn,s)||(key=>({key,layer:key?s.makeYourOwn?.adjustments?.[key]||{}:{}}))(
@@ -263,7 +283,8 @@
     +block('land','Land',MP_LANDS.map(([value,name,art])=>opt(value,name,MP_ADJUST.land[art])),megaLand,3)
     +block('time','Time',MP_TIMES.map(([value,name,art])=>opt(value,name,MP_ADJUST.time[art])),megaTime,3);
   };
-  const parts=()=>look.key?group('Use from '+ownerName,'',`<div class="cz-toggles">${[['background','Background'],['banner','Banner'],['frames','Frames'],['panel','Module frames'],['card','Course frames'],['title','Title font'],['icons','Icons']].map(([key,label])=>part(key,label)).join('')}</div>${trainWorn?adjust():''}${button('make-reset','Reset to how it came',`data-id="${E(look.key)}"`,'rd-text-button')}`):'';
+  // (without a keeper of looks only Soul Passage's own speed, land and light stay here, with its Reset, which puts them back)
+  const parts=()=>!look.key||!keepsLooks()&&!trainWorn?'':group('Use from '+ownerName,'',`${keepsLooks()?`<div class="cz-toggles">${[['background','Background'],['banner','Banner'],['frames','Frames'],['panel','Module frames'],['card','Course frames'],['title','Title font'],['icons','Icons']].map(([key,label])=>part(key,label)).join('')}</div>`:''}${trainWorn?adjust():''}${button('make-reset','Reset to how it came',`data-id="${E(look.key)}"`,'rd-text-button')}`);
   const themeFrame=kind=>{
     const asset=ownTheme?.assets?.[ownTheme.frames?.[kind]?.asset];
     return asset?.svg&&layer.parts?.frames!==false&&layer.parts?.[kind]!==false?`<span class="cz-choice-art"><img src="data:image/svg+xml;charset=utf-8,${E(encodeURIComponent(asset.still||asset.svg))}" alt="${E(ownerName)} ${kind} frame" width="96" height="64"></span>`:'';
@@ -272,7 +293,7 @@
   const poster=scene=>root.chrome?.runtime?.getURL?`<img class="cz-scene-poster" src="${E(root.chrome.runtime.getURL(`themes/${scene}/poster.jpg`))}" alt="" aria-hidden="true" width="160" height="90" loading="lazy">`:ART.still;
   const sceneValue=s.makeYourOwn?.theme?'own:'+s.makeYourOwn.theme.id:installedScene?'installed:'+installedScene.id:s.sceneTheme;
   // Soul Passage's choice, by where its files are. Not on this computer (or the last download failed): a button, the poster
-  // dimmed, the tag at its top right; a press starts the download (megapack-get) and opens the Market at its card. Coming
+  // dimmed, the tag at its top right; a press starts the download (megapack-get), shown on the tile itself. Coming
   // down: the filling line on a paper strip along the poster's foot; pressing again does nothing; its name carries the
   // number (the line itself is not read out). Here: an ordinary choice; it carries Reset once it was changed and Remove
   // once its files were downloaded (none while the package holds them).
@@ -294,7 +315,7 @@
   };
   const sceneChoices=()=>enabled('scene-themes')?group('Scene','',choices('sceneTheme','Scene',[
    ['','None','',swatch('#FAF9F5','#E8E6DC','#3D3D3A')],
-   // sorted into packs (owner 2026-11-09: one long list was hard to find things in; "like holiday pack, seasonal pack"),
+   // sorted into packs (one long list was hard to find things in: a holiday pack, a seasonal pack),
    // still one radio group; new holidays (Christmas, New Year...) join the Holiday pack
    {head:'Holiday pack'},
    ['thanksgiving','Thanksgiving','',poster('thanksgiving')],
@@ -333,12 +354,20 @@
         [
           ['light','Light',ownTheme?ownerName+' colors':'Ivory paper, as always.',modeArt('light','#FAF9F5','#E8E6DC','#3D3D3A'),false],
           ['dark','Dark',ownTheme?ownerName+' colors':'A dark page for the evening.',modeArt('dark','#1F1E1D','#30302E','#E8E6DC'),false]
-        ],
-        {value:ownedMode,cols:2}))
+        ].filter(([mode])=>keepsLooks()||!c.makeOwn?.theme||c.makeOwn.theme.colors?.[mode]),
+        {value:ownedMode,cols:2})+
+        (root.ReserveDarkPages?
+          `<h4 class="cz-subhead">Canvas’s pages</h4>`+
+            choices(
+              'darkPages',
+              'Canvas’s pages',
+              [['light','Canvas’s own','',root.ReserveDarkPages.art('light'),false],['dark','Dark','',root.ReserveDarkPages.art('dark'),false]],
+              {value:root.ReserveDarkPages.value(),cols:2,field:'dark-pages'}):
+          ''))
    +(sceneActive?'':(ownedMode==='dark'?group('Artwork at night','How the drawings look on the dark page: chalk on the board at one end, the paper kept and dimmed at the other.',`<label class="cz-night"><span>Chalk</span><input type="range" min="0" max="100" step="5" data-rd-field="setting" data-setting="nightArt" value="${night}" aria-label="Artwork at night: chalk at 0, paper at 100" aria-valuetext="${night<50?'Chalk':'Paper'}, ${night}%"><span>Paper</span><output>${night}%</output></label>`):''))
-   +group('Accent color','Buttons, links and highlights. Course drawings keep their own colors.',(ownedPalette?colorFields('accent'):'')+`<div class="ch-accent-actions cz-accents" role="group" aria-label="Accent color">${accentButtons()}</div>`)
+   +(look.key&&!keepsLooks()?'':group('Accent color','Buttons, links and highlights. Course drawings keep their own colors.',(ownedPalette?colorFields('accent'):'')+`<div class="ch-accent-actions cz-accents" role="group" aria-label="Accent color">${accentButtons()}</div>`))
    +
-   group(
+   (ownedPalette&&!keepsLooks()?'':group(
      'Page color',
      'A very light tint behind everything. Accent is for buttons; this is for the mood of the page.',
      ownedPalette?
@@ -356,13 +385,13 @@
            ['sand','Sand','',swatch('#FBF7EF','#EADFC8','#B98A3E')],
            ['snow','Snow','',swatch('#FCFCFD','#E4E6EA','#8A8F98')]
          ],
-         {cols:4}))
+         {cols:4})))
    +
    (ownedPalette?
      '':
      group('Paper','',choices('surfaceStyle','Page style',[['paper','Warm paper','Ivory, soft lines.',swatch('#FAF9F5','#E8E6DC','#5E5D59')],['clean','Clean','Cool white, grey lines.',swatch('#F8FAFC','#D8DEE6','#566070')],['contrast','High contrast','Darker text and lines.',swatch('#FFFFFF','#555555','#111111')]])))
    +(enabled('course-art')?bannerGroup()+cards():'')
-   +group('Module outline','How each module on Home is framed.',themeFrame('panel')+`<div class="cz-frames" role="radiogroup" aria-label="Module outline">${frames()}</div>`)
+   +(keepsLooks()||!ownModuleFrames(c)?group('Module outline','How each module on Home is framed.',themeFrame('panel')+`<div class="cz-frames" role="radiogroup" aria-label="Module outline">${frames()}</div>`):'')
    // Type: three named rows (letters, size, reading text) on one grid, so the choices line up.
    +group('Type','',`<h4 class="cz-subhead">Letters</h4>`+choices('font','Interface type',[['system','Modern','',letters('"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif')],['humanist','Humanist','',letters('Calibri,Candara,"Segoe UI",sans-serif')],['serif','Bookish','',letters('Literata,Georgia,serif')]])
      +`<h4 class="cz-subhead">Size</h4>${choices('textSize','Text size',[['standard','Standard','',`<span class="cz-letters cz-small">Aa</span>`],['large','Larger','',`<span class="cz-letters">Aa</span>`]],{cols:3})}<h4 class="cz-subhead">Reading text</h4>${choices('readingFont','Reading text',[['book','Book serif','For teachers’ text.',letters('Literata,Georgia,serif')],['interface','Same as letters','',letters('inherit')],['easy','Easy read','',`<span class="cz-letters" style="font-family:Verdana,Tahoma,sans-serif;letter-spacing:.06em">Aa</span>`]],{cols:3})}`)
@@ -371,7 +400,12 @@
      'Graphics',
      '',
      choices('graphics','Graphics',[['low','Low','',ART.gfxlow],['medium','Medium','',ART.gfxmedium],['high','High','',ART.gfxhigh],['xhigh','Extra high','',ART.gfxxhigh]],{cols:4})+graphicsAdvanced())
-   +group('Motion','',(look.key?`<label class="rd-field"><span>${E(ownerName)} motion</span><select data-rd-field="make-motion" data-id="${E(look.key)}" aria-label="Theme motion">${[['gentle','On'],['off','Off']].map(([key,label])=>`<option value="${key}"${(layer.motion&&layer.motion!=='gentle'?'off':'gentle')===key?' selected':''}>${label}</option>`).join('')}</select></label>`:'')+choices('motion','Motion',[['gentle','Gentle','Things glide and settle.',ART.gentle],['still','Fades only','No sliding, only fades.',ART.still],['off','Off','Nothing moves.',ART.off]])
+   +
+   group(
+     'Motion',
+     '',
+     (look.key&&keepsLooks()?`<label class="rd-field"><span>${E(ownerName)} motion</span><select data-rd-field="make-motion" data-id="${E(look.key)}" aria-label="Theme motion">${[['gentle','On'],['off','Off']].map(([key,label])=>`<option value="${key}"${(layer.motion&&layer.motion!=='gentle'?'off':'gentle')===key?' selected':''}>${label}</option>`).join('')}</select></label>`:'')+
+       choices('motion','Motion',[['gentle','Gentle','Things glide and settle.',ART.gentle],['still','Fades only','No sliding, only fades.',ART.still],['off','Off','Nothing moves.',ART.off]])
      +`<div class="cz-toggles">${toggle('livingArt','Living drawings',s.livingArt==='off'?'The course drawings rest once they are drawn.':s.motion!=='gentle'?'They move only with Gentle motion.':'Once drawn, the course drawings keep moving gently.',{checked:s.livingArt!=='off'}).replace('data-setting="livingArt"','data-setting="livingArt" data-onoff="true"')}</div>`)
    ;
   };
@@ -424,13 +458,19 @@
   };
    const legacyImage=/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(pref.image||'')&&pref.image.length<400000?`<section class="cz-group ch-legacy-image"><h4>Saved course image</h4><img src="${E(pref.image)}" alt="Saved image for ${E(label)}" width="160" loading="lazy"><p class="cz-note">From a file · Current course image</p><label class="rd-button ch-upload">Replace image<input type="file" accept="image/png,image/jpeg,image/webp" data-rd-field="legacy-image" data-id="${E(id)}" aria-label="Replace saved course image"${c.customizeBusy?' disabled':''}></label>${button('legacy-image-remove','Remove image',`data-id="${E(id)}"`,'rd-text-button')}</section>`:'';
    const banner=artAsset(pref.bannerArt);
-   return `<section class="ch-art-controls cz-art" aria-busy="${!!c.customizeBusy}" aria-labelledby="ch-art-title">${enabled('quick-pack')?root.CanvasHarnessQuickUploadUI?.render(c)||'':''}<div class="ch-art-heading"><h3 id="ch-art-title">${id==='theme'?'Theme artwork':'Course artwork'}</h3><label class="rd-field"><span class="rd-sr-only">Customize course</span><select data-rd-field="customize-course" aria-label="Customize course"><option value="all"${id==='all'?' selected':''}>All courses</option><option value="theme"${id==='theme'?' selected':''}>Theme</option>${c.allCourses.map(x=>`<option value="${E(x.id)}"${id===x.id?' selected':''}>${E(x.name)}</option>`).join('')}</select></label></div>${legacyImage}<div class="ch-art-slots">${artwork('banner','Banner')}${frames?artwork('card','Card art')+artwork('background','Page background'):''}${artwork('icon','Icon')}${artwork('border','Frame')}${artwork('title','Title')}</div>${banner?.palette?.length?`<div class="cz-accents" role="group" aria-label="Banner colours">${banner.palette.map(colour=>button('accent',`<i aria-hidden="true" style="background:${E(colour)}"></i><span class="rd-sr-only">${E(colour)}</span>`,`data-accent="${E(colour)}" aria-label="${E(colour)} accent" aria-pressed="${s.accent===colour}"`,'rd-swatch ch-accent-choice')).join('')}</div>`:''}<div class="ch-field-grid">${course&&root.ReserveCourseArt?.choices?select('subjectArt','Drawing',drawings(),'art-setting',pref.subjectArt||''):''}${frames&&pref.bannerArt?'':select('bannerFit','Banner fit',[['contain','Show whole banner'],['cover','Fill banner']], 'art-setting',pref.bannerFit||'contain')+select('bannerPosition','Banner position',[['left','Left'],['center','Center'],['right','Right']], 'art-setting',pref.bannerPosition||'right')}${pref.bannerArt?select('titlePlacement','Course title',[['separate','Separate title drawing'],['banner','In banner']], 'art-setting',pref.titlePlacement||'separate'):''}</div><div class="ch-art-status" aria-live="polite">${E(c.customizeBusy?'Working…':(c.customizeStatus||'').slice(0,180))}</div>${button('course-reset',id==='theme'?'Reset theme artwork':'Reset this course’s artwork',`data-id="${E(id)}"`,'rd-text-button')}</section>${kits()}${unusedArt}`;
+   return `<section class="ch-art-controls cz-art" aria-busy="${!!c.customizeBusy}" aria-labelledby="ch-art-title">${enabled('quick-pack')?root.CanvasHarnessQuickUploadUI?.render(c)||'':''}<div class="ch-art-heading"><h3 id="ch-art-title">${id==='theme'?'Theme artwork':'Course artwork'}</h3><label class="rd-field"><span class="rd-sr-only">Customize course</span><select data-rd-field="customize-course" aria-label="Customize course"><option value="all"${id==='all'?' selected':''}>All courses</option><option value="theme"${id==='theme'?' selected':''}>Theme</option>${c.allCourses.map(x=>`<option value="${E(x.id)}" data-short="${E(x.shortName||x.name)}" data-color="${E(x.color||'')}"${id===x.id?' selected':''}>${E(x.name)}</option>`).join('')}</select></label></div>${legacyImage}<div class="ch-art-slots">${artwork('banner','Banner')}${frames?artwork('card','Card art')+artwork('background','Page background'):''}${artwork('icon','Icon')}${artwork('border','Frame')}${artwork('title','Title')}</div>${banner?.palette?.length?`<div class="cz-accents" role="group" aria-label="Banner colours">${banner.palette.map(colour=>button('accent',`<i aria-hidden="true" style="background:${E(colour)}"></i><span class="rd-sr-only">${E(colour)}</span>`,`data-accent="${E(colour)}" aria-label="${E(colour)} accent" aria-pressed="${s.accent===colour}"`,'rd-swatch ch-accent-choice')).join('')}</div>`:''}<div class="ch-field-grid">${course&&root.ReserveCourseArt?.choices?select('subjectArt','Drawing',drawings(),'art-setting',pref.subjectArt||''):''}${frames&&pref.bannerArt?'':select('bannerFit','Banner fit',[['contain','Whole banner'],['cover','Fill banner']], 'art-setting',pref.bannerFit||'contain')+select('bannerPosition','Banner position',[['left','Left'],['center','Center'],['right','Right']], 'art-setting',pref.bannerPosition||'right')}${pref.bannerArt?select('titlePlacement','Course title',[['separate','Separate title'],['banner','In banner']], 'art-setting',pref.titlePlacement||'separate'):''}</div><div class="ch-art-status" aria-live="polite">${E(c.customizeBusy?'Working…':(c.customizeStatus||'').slice(0,180))}</div>${button('course-reset',id==='theme'?'Reset theme artwork':'Reset this course’s artwork',`data-id="${E(id)}"`,'rd-text-button')}</section>${kits()}${unusedArt}`;
   };
 
   const courses=()=>{
    const visible=new Set(c.courses.map(x=>x.id));
+   // (a shown course moves past the next shown one, dashboard.js: its button is off where no shown course lies that way)
+   const edge=(x,index,step)=>{
+     if(!visible.has(x.id))return step<0?index===0:index===c.allCourses.length-1;
+     for(let i=index+step;i>=0&&i<c.allCourses.length;i+=step)if(visible.has(c.allCourses[i].id))return false;
+     return true;
+   };
    return group('Course list','',
-    `<div class="ch-course-settings cz-courses">${c.allCourses.map((x,index)=>`<div class="ch-course-setting"><label title="Show this course"><input type="checkbox" data-rd-field="course-visible" data-id="${x.id}" aria-label="Show ${E(x.name)}" ${visible.has(x.id)?'checked':''}><span class="rd-sr-only">Show course</span></label><input type="color" data-rd-field="course-color" data-id="${x.id}" aria-label="${E(x.name)} color" value="${E(x.color)}"><input type="text" maxlength="100" data-rd-field="course-name" data-id="${x.id}" aria-label="${E(x.name)} display name" value="${E(x.name)}">${button('course-up','↑',`data-id="${x.id}" aria-label="Move ${E(x.name)} earlier" ${index===0?'disabled':''}`)}${button('course-down','↓',`data-id="${x.id}" aria-label="Move ${E(x.name)} later" ${index===c.allCourses.length-1?'disabled':''}`)}</div>`).join('')}</div>`);
+    `<div class="ch-course-settings cz-courses">${c.allCourses.map((x,index)=>`<div class="ch-course-setting"><label title="Show this course"><input type="checkbox" data-rd-field="course-visible" data-id="${x.id}" data-short="${E(x.shortName||x.name)}" data-color="${E(x.color||'')}" aria-label="Show ${E(x.name)}" ${visible.has(x.id)?'checked':''}><span class="rd-sr-only">Show course</span></label><input type="color" data-rd-field="course-color" data-id="${x.id}" aria-label="${E(x.name)} color" value="${E(x.color)}"><input type="text" maxlength="100" data-rd-field="course-name" data-id="${x.id}" aria-label="${E(x.name)} display name" value="${E(x.name)}">${button('course-up','↑',`data-id="${x.id}" aria-label="Move ${E(x.name)} earlier" ${edge(x,index,-1)?'disabled':''}`)}${button('course-down','↓',`data-id="${x.id}" aria-label="Move ${E(x.name)} later" ${edge(x,index,1)?'disabled':''}`)}</div>`).join('')}</div>`);
   };
 
   // Drawings for the Companion's choices (Make it yours v2): scenes for where it goes and reminders, paint dabs for
@@ -465,7 +505,7 @@
           []).map(key=>
           toggle(key,SK[key].label,'',{checked:pet.skills[key]!==false,field:'pet-skill',data:'key'}).replace('<small></small>','')).join(''),
       routines=pet.routines.map(r=>`<div class="cz-row"><span>${E(r.name)}</span>${button('pet-routine-remove','Remove',`data-id="${E(r.id)}" aria-label="Remove ${E(r.name)}"`,'rd-text-button')}</div>`).join('');
-    return `<div class="cz-pet-hero"><div class="pet" data-pose="${pet.enabled?'stand':'sleep'}" data-face="right" data-gear="${pet.gear}" style="${style}">${drawing}</div><div><label class="rd-field"><span>Name</span><input type="text" maxlength="24" data-rd-field="pet" data-key="name" value="${E(identity.name)}" aria-label="Companion name"></label></div></div>
+    return `<div class="cz-pet-hero"><div class="pet" data-pose="${pet.enabled?'stand':'sleep'}" data-face="right" data-gear="${pet.gear}" style="${style}">${drawing}</div><div>${identity.id&&!keepsLooks()?`<div class="rd-field cz-pet-name"><span>Name</span><strong>${E(identity.name)}</strong></div>`:`<label class="rd-field"><span>Name</span><input type="text" maxlength="24" data-rd-field="pet" data-key="name" value="${E(identity.name)}" aria-label="Companion name"></label>`}</div></div>
 <div class="cz-toggles">${toggle('enabled','Keep '+identity.name,'It keeps you company and tells you what is next. It never nags.',{checked:pet.enabled,field:'pet',data:'key'})}</div>`
     +group('Companion','',button('make-clear',`<span class="cz-choice-art cz-companion-art">${A.drawing({pet:{...pet,name:builtinName}},null,{still:true})}</span><strong>${E(builtinName)}</strong><small>Built-in${identity.id?'':' · Current'}</small>`,`data-id="pet" aria-pressed="${!identity.id}"`,'rd-text-button')+picker({kinds:['pet'],label:'Installed companions'}))
     +
@@ -493,7 +533,7 @@
       +petChoices('gear','Tack',[['full','Collar and blanket','',mini(56,{gear:'full'})],['collar','Collar only','',mini(56,{gear:'collar'})],['none','Bare','',mini(56,{gear:'none'})]],3)))
     +
     group('Size','',petChoices('size','Size',[['small','Small','',mini(40)],['medium','Medium','',mini(52)],['large','Large','',mini(66)]],3))+
-    (poses.length?group('Poses','',`<div class="cz-toggles">${poses.map(pose=>`<label class="cz-toggle"><span>${E(pose[0].toUpperCase()+pose.slice(1))}</span><input type="checkbox" role="switch" data-rd-field="make-pose" data-id="pack:${E(identity.id)}" data-pose="${E(pose)}"${s.makeYourOwn?.adjustments?.['pack:'+identity.id]?.poses?.[pose]!==false?' checked':''}${pose==='stand'?' disabled':''}><i aria-hidden="true"></i></label>`).join('')}</div>`):'')+
+    (poses.length&&keepsLooks()?group('Poses','',`<div class="cz-toggles">${poses.map(pose=>`<label class="cz-toggle"><span>${E(pose[0].toUpperCase()+pose.slice(1))}</span><input type="checkbox" role="switch" data-rd-field="make-pose" data-id="pack:${E(identity.id)}" data-pose="${E(pose)}"${s.makeYourOwn?.adjustments?.['pack:'+identity.id]?.poses?.[pose]!==false?' checked':''}${pose==='stand'?' disabled':''}><i aria-hidden="true"></i></label>`).join('')}</div>`):'')+
     button('pet-reset-learning','Reset what '+identity.name+' learned','','rd-text-button');
   };
 
@@ -613,6 +653,6 @@
    destroy(){if(dead)return;open=false;sync();dead=true;trigger=null;}
   };
  }
- const api={render,createDock,tabs,tabFor,retainClosedContent};root.ReserveCustomizeUI=api;
+ const api={render,createDock,tabs,tabFor,retainClosedContent,keepsLooks,ownModuleFrames};root.ReserveCustomizeUI=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

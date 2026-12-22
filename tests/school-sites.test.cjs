@@ -51,6 +51,13 @@ function registration(h,origin='https://canvas.school.edu',sender={id:h.chrome.r
  const replies=[],held=h.chrome.runtime.onMessage.emit({type:'ch-school-ready',origin},sender,r=>replies.push(r));return {replies,held};
 }
 
+test('a school’s scripts are registered by their names, also where the browser answers its manifest with whole addresses (Firefox)',async()=>{
+ const origin='https://canvas.school.edu',list=async whole=>{const h=background({saved:[origin],granted:[origin+'/*']}),base=h.chrome.runtime.getURL('');
+  if(whole)h.chrome.runtime.getManifest=()=>({...manifest,content_scripts:manifest.content_scripts.map(e=>({...e,js:e.js.map(f=>base+f),...(e.css?{css:e.css.map(f=>base+f)}:{})}))});
+  h.chrome.runtime.onStartup.emit();await tick(40);return JSON.parse(JSON.stringify([...h.registered.values()]));};
+ const plain=await list(false),whole=await list(true);assert.ok(plain.length===manifest.content_scripts.length&&plain[0].js.includes('custom-site.js'));assert.deepEqual(whole,plain);
+});
+
 test('registered custom schools receive the same ordered feature loader and document-scoped Lite modules',async()=>{
  const origin='https://canvas.school.edu',h=background({saved:[origin],granted:[origin+'/*']}),calls=[];
  h.store['reserve:features']={preset:'lite'};
@@ -189,7 +196,7 @@ test('a school\'s own address asks the browser in the same click, for that one s
  const h=school();let asked='';
  const pending=h.School.open('https://canvas.my-college.edu/login',{onAsk:host=>{asked=host;}});
  assert.equal(h.asked.length,1,'the permission request is made before anything is awaited');
- same(h.asked[0],{permissions:['scripting'],origins:['https://canvas.my-college.edu/*']});assert.equal(asked,'canvas.my-college.edu');
+ same(h.asked[0],{origins:['https://canvas.my-college.edu/*']});assert.equal(asked,'canvas.my-college.edu');
  const r=await pending;assert.equal(r.ok,true);assert.equal(h.store['reserve:pendingSite'],'https://canvas.my-college.edu');
  assert.equal(r.origin,'https://canvas.my-college.edu');
  assert.equal(h.opened.length,0,'the background opens it once the site is added');

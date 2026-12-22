@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{mount,settle}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-03: on the Assignments page (All), work already late today made a "Due today" group ahead of "Past due", and the
 // rest of today's work a second "Due today" group after it.
 const work=[

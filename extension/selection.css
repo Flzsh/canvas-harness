@@ -3,10 +3,16 @@
 .rd .rd-selection-bar {display:flex;align-items:center;gap:8px;padding:4px 5px 4px 12px;border:1.6px solid var(--rd-ink);border-radius:13px 11px 14px 10px/11px 14px 10px 13px;background:var(--rd-surface,#fff);box-shadow:2px 3px 0 color-mix(in srgb,var(--rd-ink) 14%,transparent);font-size:13px;white-space:nowrap;animation:rd-selection-in 160ms ease-out}
 .rd .rd-selection-bar>span {font-weight:650}
 .rd .rd-selection-bar>div {display:flex;gap:4px;align-items:center}
-.rd .rd-check-off[data-selected="true"],.rd .rd-source-select[aria-pressed="true"] {background:var(--rd-mark,#a9522f)!important;border-color:var(--rd-mark,#a9522f)!important;color:white!important}
+.rd .rd-check-off[data-selected="true"],.rd .rd-source-select[aria-pressed="true"] {background:var(--rd-mark,#a9522f)!important;border-color:var(--rd-mark,#a9522f)!important;color:var(--rd-on-mark,white)!important}
 .rd .rd-check-off[data-selected="true"] svg {opacity:1!important;transform:none!important}
 .rd .rd-source-select {display:inline-grid;place-items:center;flex:0 0 22px;width:22px;height:22px;min-height:22px;padding:3px;border:1px solid var(--rd-muted,#8a887e);border-radius:50%;background:transparent;color:transparent;vertical-align:middle;cursor:pointer;transition:background-color 140ms,border-color 140ms}
 .rd .rd-source-select svg {width:14px;height:14px}
+/* (a row's own button rules made the box taller than wide, pushed its tick over the edge, and drew the tick on a box
+   that is not ticked. The box is square wherever it stands; its tick is there when it is chosen, and faintly under the pointer) */
+.rd :is(.rd-workspace, .rd-lift-ghost) .rd-source-select.rd-source-select {position:relative;box-sizing:border-box;width:22px;min-width:22px;height:22px!important;min-height:22px!important;padding:2px!important}
+.rd :is(.rd-workspace, .rd-lift-ghost) .rd-source-select.rd-source-select:not([aria-pressed="true"]) {color:transparent!important}
+.rd :is(.rd-workspace, .rd-lift-ghost) .rd-source-select.rd-source-select:not([aria-pressed="true"]):hover {color:color-mix(in srgb,var(--rd-ink,#141413) 46%,transparent)!important}
+.rd .rd-source-select::after {content:"";position:absolute;inset:-5px 0}
 .rd .rd-source-select:focus-visible {outline:2px solid var(--rd-mark,#a9522f);outline-offset:3px}
 .rd .rd-material-actions:has(.rd-source-select) {opacity:1;visibility:visible}
 .rd .rd-teacher-row>.rd-source-select {margin-right:8px}
@@ -15,8 +21,8 @@
 .rd[data-motion="off"] .rd-selection-bar {animation:none}
 .rd[data-motion="off"] .rd-source-select {transition:none}
 
-/* The selection never takes room in the desk's toolbar (owner, 2026-11-16: "when I select a course to either use in ai or
-   archive, the banner theme shrinks then extend for no reason"). Selecting used to turn the row into a grid with a
+/* The selection never takes room in the desk's toolbar (selecting a course, to use it in AI help or to
+   archive it, made the theme's banner shrink and grow again). Selecting used to turn the row into a grid with a
    selection area: the row grew 47 to 60 px while anything was selected or the Archive notice showed, the desk moved down,
    and every theme's band, measured to where the desk starts, grew and shrank with it. The row keeps the one look it has
    with nothing selected; the bar hangs over it, just above its right end, in the heading's lower corner (with the
@@ -42,17 +48,19 @@
  .rd .rd-selection-other>.rd-selection-bar {top:0}
 }
 
-/* ---- The change note (dashboard.js drawNote, dashboard-view.js noteHTML; owner 2026-11-16 "revamp the UI here").
+/* ---- The change note (dashboard.js drawNote, dashboard-view.js noteHTML).
    After Archive or Mark done: what Canvas Harness changed, each thing with its course and day, Put back one, Undo all. It comes as
    one line (so it lies over none of the page's controls); Show opens the list, which folds again when left alone. A paper slip
    in the lower right corner, in the hand of Biscuit's answer cards (ink edge with uneven corners, a drawn offset, no grey
    shadow); an overlay of its own at the dashboard's root, so it never moves the page; its own paper and ink, so it reads
    on any band or scene. In the DOM Undo all comes before the rows (first in the tab order); the grid draws it last. */
-.rd .rd-note {position:fixed;right:20px;bottom:20px;z-index:1090;width:min(348px,calc(100vw - 32px));contain:layout style;color:var(--rd-ink);font:500 13px/1.4 var(--rd-ui-font,system-ui);font-variant-numeric:tabular-nums;--rd-note-pen:cubic-bezier(.45,.05,.25,1)}
-.rd[data-course-navigation=dock] .rd-note {bottom:122px}
+/* (Split: the slip keeps to the side the page has; --desk-l/r/b are its insets from the window's edges, desk-shell.js;
+   0 without the desk) */
+.rd .rd-note {position:fixed;right:calc(20px + var(--desk-r,0px));bottom:calc(20px + var(--desk-b,0px));z-index:1090;width:min(348px,calc(100vw - 32px - var(--desk-l,0px) - var(--desk-r,0px)));contain:layout style;color:var(--rd-ink);font:500 13px/1.4 var(--rd-ui-font,system-ui);font-variant-numeric:tabular-nums;--rd-note-pen:cubic-bezier(.45,.05,.25,1)}
+.rd[data-course-navigation=dock] .rd-note {bottom:calc(122px + var(--desk-b,0px))}
 .rd .rd-note[hidden] {display:none}
 /* while the slip shows, Biscuit and its bubble lie under it (and under the drawers): the slip's words and buttons are never
-   covered and always take the press (the pony stood on Undo and took the press meant for it, 4.0.169) */
+   covered and always take the press (the pony stood on Undo and took the press meant for it) */
 .rd[data-note-on] .pet-layer {z-index:1080}
 .rd .rd-note p,.rd .rd-note ul {margin:0;padding:0}
 .rd .rd-note ul {list-style:none}
@@ -87,7 +95,7 @@
 .rd .rd-note-all {grid-area:all;justify-self:end;display:inline-flex;align-items:center;gap:6px;height:32px;min-height:32px;margin-top:8px;padding:0 14px 0 11px;border-radius:10px 8px 11px 9px/9px 11px 8px 10px;font:650 13px/1 var(--rd-ui-font,system-ui);cursor:pointer;box-shadow:2px 2px 0 color-mix(in srgb,var(--rd-ink) 70%,transparent);transition:translate 90ms,box-shadow 90ms}
 .rd .rd-note-all:active {translate:1px 1px;box-shadow:1px 1px 0 color-mix(in srgb,var(--rd-ink) 70%,transparent)}
 /* folded: one line, Undo all, Show and Close on it */
-.rd .rd-note[data-state=folded] {width:auto;max-width:min(540px,calc(100vw - 32px))}
+.rd .rd-note[data-state=folded] {width:auto;max-width:min(540px,calc(100vw - 32px - var(--desk-l,0px) - var(--desk-r,0px)))}
 .rd .rd-note-one {margin-left:6px;font:500 13px/1.25 var(--rd-ui-font,system-ui);letter-spacing:0;color:var(--rd-muted)}
 .rd .rd-note[data-state=folded] .rd-note-paper {grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"head all open close";column-gap:6px;padding:6px 6px 6px 10px}
 .rd .rd-note[data-state=folded] .rd-note-all {height:28px;min-height:28px;margin:0;padding:0 10px 0 8px}
@@ -95,8 +103,8 @@
 .rd .rd-note[data-state=done] .rd-note-paper {grid-template-areas:"head head"}
 @media (max-width:600px) {
  /* a phone: across the foot of the screen, above the phone's composer bar (as the toast dock sat) */
- .rd .rd-note {left:12px;right:12px;width:auto;bottom:calc(80px + env(safe-area-inset-bottom))}
- .rd .rd-note[data-state=folded] {left:auto;max-width:calc(100vw - 24px)}
+ .rd .rd-note {left:calc(12px + var(--desk-l,0px));right:calc(12px + var(--desk-r,0px));width:auto;bottom:calc(80px + env(safe-area-inset-bottom) + var(--desk-b,0px))}
+ .rd .rd-note[data-state=folded] {left:auto;max-width:calc(100vw - 24px - var(--desk-l,0px) - var(--desk-r,0px))}
 }
 /* -- motion: it rises in, a thing that joins slides in on a wash that fades, the count ticks, folding settles, it drops
    away. Still: fades only. Off, reduced motion and keyboard mode: it just appears and goes (dashboard.js hides it at once) */
@@ -115,4 +123,5 @@
 .rd[data-motion-style=still] .rd-note .rd-note-paper,.rd[data-motion-style=still] .rd-note .rd-note-row,.rd[data-motion-style=still] .rd-note .rd-note-count {animation-name:rd-note-fade!important;animation-duration:140ms!important}
 .rd[data-motion-style=still] .rd-note[data-state=leaving] .rd-note-paper {animation-direction:reverse!important}
 @media (prefers-reduced-motion:reduce) {.rd .rd-note,.rd .rd-note * {animation:none!important;transition:none!important}}
-.rd:is([data-motion-style=off],[data-kb]) .rd-note,.rd:is([data-motion-style=off],[data-kb]) .rd-note * {animation:none!important;transition:none!important}
+.rd[data-motion-style=off] .rd-note,.rd[data-motion-style=off] .rd-note * {animation:none!important;transition:none!important}
+.rd[data-kb] .rd-note,.rd[data-kb] .rd-note * {animation-duration:0s!important;animation-delay:0s!important;transition:none!important}

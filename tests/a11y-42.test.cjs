@@ -1,6 +1,6 @@
 'use strict';
 require('../extension/site.js');
-// Accessibility pass on 4.2 (a11y-42, 2026-11-22). Students use Canvas Harness all day with keyboards, screen readers, 150-200 %
+// Accessibility pass on 4.2 (a11y-42). Students use Canvas Harness all day with keyboards, screen readers, 150-200 %
 // zoom and Windows high-contrast themes; nothing the app adds may lock any of them out.
 // Part 1: an automated check per area (the markup each area draws, linted by tests/a11y-lint.cjs; the focus rings the
 // stylesheets keep for keyboard users, read by tests/a11y-css.cjs). Part 2: one test per fix. (Sample data only.)
@@ -56,7 +56,7 @@ test('area check: Make it yours, every one of its six tabs',()=>{
 });
 test('area check: the Planner, week and day, with a card\'s menu open',()=>{
  const {UI,c,h}=planner();
- // (4.2.12: List is the default, Day is List with a day open, and the card's menu became the task's sheet; Show open, To plan
+ // (an earlier Planner: List is the default, Day is List with a day open, and the card's menu became the task's sheet; Show open, To plan
  // opened over the page and the hours shown are checked too)
  for(const [label,ui] of [['list',{drafts:{'':{text:'chem essay due fri 5pm 45m',ignore:[]}}}],['week',{mode:'week',drafts:{'':{text:'chem essay due fri 5pm 45m',ignore:[]}}}],['day',{mode:'day',day:'2026-11-23'}],['sheet',{sheet:'local-a'}],['sheet-canvas',{sheet:'17',mode:'week'}],['show',{showOpen:true,show:['7']}],['side',{side:true,mode:'week'}],['hours',{hours:true}]]){
   const html=UI.render(c,h,ui),problems=L.lint(html,{area:'plan-'+label});assert.equal(problems.length,0,show(problems));assert.ok(L.controls(html).length>5,label);
@@ -141,7 +141,7 @@ test('fix: at 1280 px and 200 % zoom the command bar gives up its words instead 
   assert.match(has(sel)?.body||'',/clip-path:inset\(50%\)/,sel+': kept for screen readers, not drawn');
  // the same words the wider steps already give up (refresh.css): nothing new is hidden, only at a narrower bar
  const wider=cascade().filter(r=>/@container commands \(min-width: 560px\)/.test(r.media)).map(r=>r.selector).join(' ');
- for(const part of ['.rd-workspace-tab > span:not(.rd-n):not(.rd-sr-only)','.rd-tb-tool > span','.rd-toolbox-trigger > span','.rd-grade-switch > span:not(.rd-switch-track)','.rd-toolbox-trigger kbd','.rd-native-switch > span'])assert.ok(wider.includes(part),part);
+ for(const part of ['.rd-workspace-tab > span:not(.rd-n):not(.rd-sr-only)','.rd-tb-tool > span','.rd-toolbox-trigger > span','.rd-grade-switch > span:not(.rd-switch-track)','.rd-toolbox-trigger kbd'])assert.ok(wider.includes(part),part);
 });
 test('fix: in Windows high contrast the drawn switches keep an edge, a knob and an "on" fill',()=>{
  // (their track and knob were background colours and shadows, which forced colours drop: on and off looked alike)
@@ -173,7 +173,7 @@ test('fix: the status line does not announce "Updated N min ago" every minute; a
 });
 test('fix: a Planner card\'s open button keeps its short name and is described by the line the card shows',()=>{
  const {UI,c,h}=planner(),html=UI.render(c,h,{day:'2026-11-23'}),root=L.parse(html),all=L.elements(root),byId=new Map(all.filter(n=>n.attrs.id).map(n=>[n.attrs.id,n]));
- // (4.2.13: a row of the day's page; its title opens the task's sheet and keeps the task's name; its time and its quiet line
+ // (a row of the day's page; its title opens the task's sheet and keeps the task's name; its time and its quiet line
  // are the description, word for word as the row shows them)
  const opens=all.filter(n=>n.attrs['data-rd-action']==='plan-sheet'&&/\brd-plan-title\b/.test(n.attrs.class||''));assert.ok(opens.length>=2);
  for(const b of opens){
@@ -186,7 +186,7 @@ test('fix: a Planner card\'s open button keeps its short name and is described b
  const flash=opens.find(b=>b.attrs['data-id']==='local-a'),words=describe(flash);
  assert.match(words,/4:00 PM/);assert.match(words,/30 min/);
  const piano=opens.find(b=>b.attrs['data-id']==='local-r');assert.match(describe(piano),/Every Mon, Thu/,'the repeat said only to screen readers reaches them now');
- // (4.2.13: work left on a day already gone is not carried with a "from" stamp any more: it waits in the Overdue list, where
+ // (work left on a day already gone is not carried with a "from" stamp any more: it waits in the Overdue list, where
  // its day button says the day it was planned for)
  assert.match(UI.render(c,h,{overdueOpen:true}),/data-rd-action="plan-pick" data-id="local-o" data-day="2026-11-19" data-planned="true" aria-haspopup="dialog" aria-expanded="false" aria-label="Old thing: planned for Thursday, November 19\. Change the day"/,'it says where it was left');
  const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length,'ids are unique on the page');

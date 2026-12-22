@@ -71,7 +71,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     var courseId=text(raw.courseId);
     if(!/^\d+$/.test(courseId))return [];
     var result=[],seen=new Set();
-    // When each item last changed (pages-42: Materials lists recent first): a file's or page's own date; a module item
+    // When each item last changed (Materials lists recent first): a file's or page's own date; a module item
     // borrows the date of the file or page it points to. Links, tools, quizzes and discussions carry none (null).
     var fileDates=new Map(),pageDates=new Map();
     (Array.isArray(raw.files)?raw.files:[]).forEach(function(file){
@@ -213,7 +213,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     return result;
   }
   function stamp(value){if(value==null||value==='')return null;var ms=Date.parse(value);return Number.isFinite(ms)?new Date(ms).toISOString():null;}
-  // The shelves of Materials (pages-42): Files, Pages and Links are what an item is; quizzes and discussions are
+  // The shelves of Materials: Files, Pages and Links are what an item is; quizzes and discussions are
   // Canvas activities and stand only under Recent and Modules. Assignments never show in Materials.
   function shelfOf(item){
     var kind=text(item?.kind);

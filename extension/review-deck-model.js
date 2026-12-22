@@ -18,11 +18,25 @@
    if(!validDay(result))throw Error('Invalid review day.');
    return result;
  }
+ // A formula has braces of its own, often two in a row: \(\frac{1}{\sqrt{2}}\). They are never a blank's: for the blank rule
+ // they stand as two control marks (text() lets none in). Inside a formula {{this}} is a blank where it stands by itself,
+ // not where it follows _, ^, a brace or a command. storage.js keeps the same rule.
+ const MATHS=/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$/g,BLANK=/\{\{([^{}]+)\}\}/g;
+ const mask=t=>
+   t.length>4200?
+     t:
+     t.replace(
+       MATHS,
+       m=>
+         m.replace(BLANK,(all,w,at)=>/(?:[_^}\]]|\\[A-Za-z]+\*?)\s*$/.test(m.slice(0,at))?all:'\u0003'+w+'\u0004').replace(/\{/g,'\u0001').replace(/\}/g,'\u0002').replace(/\u0003/g,'{{').replace(
+           /\u0004/g,
+           '}}')),
+   unmask=t=>t.replace(/\u0001/g,'{').replace(/\u0002/g,'}');
  function clozeParts(front){
-   const out=[],pattern=/\{\{([^{}]+)\}\}/g;
-   let last=0,m;
-   while((m=pattern.exec(text(front)))){if(m.index>last)out.push({text:text(front).slice(last,m.index)});out.push({hidden:m[1]});last=m.index+m[0].length;}
-   if(last<text(front).length)out.push({text:text(front).slice(last)});
+   const t=mask(text(front)),out=[];
+   let last=0;
+   for(const m of t.matchAll(BLANK)){if(m.index>last)out.push({text:unmask(t.slice(last,m.index))});out.push({hidden:unmask(m[1])});last=m.index+m[0].length;}
+   if(last<t.length)out.push({text:unmask(t.slice(last))});
    return out;
  }
  const isCloze=front=>clozeParts(front).some(p=>p.hidden!==undefined);
@@ -30,8 +44,9 @@
   if(typeof front!=='string'||!text(front).trim())return 'Write the front of the card.';
   if(typeof back!=='string')return 'Write the back as text.';
   if(front.length>LIMITS.side||back.length>LIMITS.side)return `Each side holds up to ${LIMITS.side} characters.`;
-  if(/\{\{|\}\}/.test(text(front).replace(/\{\{([^{}]+)\}\}/g,'')))return 'Close each blank with two braces: {{like this}}.';
-  if(!text(back).trim()&&!isCloze(front))return 'Write the back, or hide words in the front with {{double braces}}.';
+  const open=t=>/\{\{|\}\}/.test(t.replace(BLANK,''));
+  if(open(text(front))&&open(mask(text(front))))return 'Close each blank with two braces: {{like this}}.';
+  if(!text(back).trim()&&!isCloze(front)&&text(front).search(BLANK)<0)return 'Write the back, or hide words in the front with {{double braces}}.';
   return '';
  }
  function cleanSide(value){
@@ -120,9 +135,9 @@
   if(result.format==='text')
     input.split('\n').forEach((raw,i)=>{
       if(!raw.trim())return;
-      const sep=(isCloze(raw)?['\t']:SEPARATORS).find(s=>raw.includes(s));
+      const flat=raw.length>4200?raw:raw.replace(MATHS,m=>'\u0001'.repeat(m.length)),sep=(isCloze(raw)?['\t']:SEPARATORS).find(s=>flat.includes(s));
       if(!sep){rows.push({fields:[raw,''],line:i+1});return;}
-      const at=raw.indexOf(sep);
+      const at=flat.indexOf(sep);
       rows.push({fields:[raw.slice(0,at),raw.slice(at+sep.length)],line:i+1});
     });
   else{

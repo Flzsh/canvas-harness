@@ -1,6 +1,6 @@
 'use strict';
-// Owner, 2026-11-16: "when I select a course to either use in ai or archive, the banner theme shrinks then extend for no
-// reason". Measured in the real dashboard (job X): selecting one item turned the desk's toolbar from its one wrapping row
+// Selecting a course (to use in AI help or to archive) made the banner shrink, then grow again, for no
+// reason. Measured in the real dashboard: selecting one item turned the desk's toolbar from its one wrapping row
 // into a grid with a selection area (refresh.css asked the row `:has(.rd-selection-slot:empty)`), so the row grew 47-60 px,
 // the desk moved down by as much, and every theme's band (scene-themes.js / data-theme.js measureBand: the band reaches
 // where .rd-main starts) grew and shrank with each select / Archive / Undo / Clear. These pin the cause away: nothing in
@@ -60,7 +60,7 @@ test('the band measures the desk, which the slot can no longer move (the cause, 
  assert.match(view,/<div class="rd-selection-slot" data-rd-key="selection-slot">\$\{selectionBar\(\)\}<\/div>/);
 });
 
-// Job F's real-page pass (2026-11-16) saw, once, at 1000 wide with the course dock, the Home title shrink to 1x1 px and the
+// A real-page check saw, once, at 1000 wide with the course dock, the Home title shrink to 1x1 px and the
 // heading grow 18 px as a second item was selected. Not reproduced with the circles themselves (1 to 5 items, 800 / 1000 /
 // 1100 wide, every course layout: nothing moves); the pictures show a course page instead (a drawn course title hides the
 // text title by design), reached when that pointer press landed on the course dock lying over the list's lower rows. This

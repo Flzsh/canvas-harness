@@ -82,7 +82,36 @@ function formatCSS(text){
  }
  // Only outside-string whitespace after rule boundaries was added.
  if(result.replace(/}\n/g,'}')!==text)throw Error('Unexpected CSS formatting change.');
- return result;
+ return wrapPreludes(result);
+}
+// A rule whose selector list alone is longer than a reviewer's line (a long :not(...) of attribute selectors) continues
+// on a new line after a comma. Only a prelude is touched (the text that ends at an opening brace: a selector list or an
+// at-rule's conditions), only on a line that is too long, and never inside a string or a comment. White space after a
+// comma means nothing there, so the rules stay the same rules.
+function wrapPreludes(text){
+ const LIMIT=3500,WRAP=110,starts=[0];
+ for(let i=0;i<text.length;i++)if(text[i]==='\n')starts.push(i+1);
+ const long=starts.map((start,i)=>({start,end:starts[i+1]??text.length})).filter(range=>Buffer.byteLength(text.slice(range.start,range.end))>LIMIT);
+ if(!long.length)return text;
+ const inLong=at=>long.some(range=>at>=range.start&&at<range.end);
+ let quote='',comment=false,escape=false,commas=[];const breaks=[];
+ for(let i=0;i<text.length;i++){
+  const c=text[i],next=text[i+1];
+  if(comment){if(c==='*'&&next==='/'){i++;comment=false;}continue;}
+  if(quote){if(escape)escape=false;else if(c==='\\')escape=true;else if(c===quote)quote='';continue;}
+  if(c==='/'&&next==='*'){i++;comment=true;continue;}
+  if(c==='"'||c==="'"){quote=c;continue;}
+  if(c===','){if(inLong(i))commas.push(i+1);continue;}
+  if(c==='{'){breaks.push(...commas);commas=[];continue;}
+  if(c==='}'||c===';')commas=[];
+ }
+ let result='',from=0,lineStart=0;
+ for(const at of breaks){
+  const before=text.lastIndexOf('\n',at-1)+1;if(before>lineStart)lineStart=before;
+  if(at-lineStart<WRAP)continue;
+  result+=text.slice(from,at)+'\n ';from=at;lineStart=at;
+ }
+ return result+text.slice(from);
 }
 const evidencePath=path.join(root,'dist/readable-source-evidence.json');
 const records=[],previous=fs.existsSync(evidencePath)?JSON.parse(fs.readFileSync(evidencePath,'utf8')).files:[];

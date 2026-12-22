@@ -303,7 +303,10 @@
   // Visits made while a Prepare start is in flight join it; the newest of them gets one trailing start, so a source change
   // is still sent but two starts never race on the same waiting run. The trailing start keeps the request id while the
   // triggerKey is unchanged, so the worker hands back the same run (even a failed one), as two visits at once did before.
+  // (What starts by itself starts once a tab, from the tab's own page: in a side of Split a visit starts nothing. Its own
+  // presses go their usual way: prepareNow, run, settings.)
   async function visit(){
+    if(root.ReserveSite?.pane?.()===true)return;
     if(raw().settings?.way!=='overnight'&&(opts.engine===true||opts.engine!==false&&root.chrome?.runtime?.sendMessage)){
       if(engineVisit){engineAgain=true;return engineVisit;}
       const shared=engineVisit=(async()=>{

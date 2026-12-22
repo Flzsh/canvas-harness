@@ -95,17 +95,19 @@
   width: min(100%,calc(140px * var(--rd-name-w,480) / 240)); height: 140px; max-width: 100%; align-self: flex-start; margin: 0;
  }
 }
-/* Banner sizes: each grows with the page and is capped by the window height too (owner, 2026-10-27). */
+/* Banner sizes: each grows with the page and is capped by the window height too. */
 .rd:not([data-banner-size=compact],[data-banner-size=large]) { --ch-banner-h: min(140px, 12vh); }
 .rd[data-banner-size=compact] { --ch-banner-h: min(80px, 8vh); --rd-band-h: clamp(72px,min(7cqi,8vh),110px); }
 .rd[data-banner-size=large] { --ch-banner-h: min(220px, 20vh); --rd-band-h: clamp(130px,min(17cqi,20vh),300px); }
 /* as specific as refresh.css's rail-art rule, which otherwise keeps the icons showing */
 .rd[data-show-course-icons=false] .rd-course-rail .rd-rail-art,
 .rd[data-show-course-icons=false] .rd-course-rail :is(.rd-rail-title .rd-course-name, .rd-rail-all) > .rd-rail-art { display: none; }
-.rd[data-show-course-icons=false] :is(.rd-assignment-course,.rd-reader-course,.rd-deck-header h2,.rd-message-line,.rd-grade-table) .rd-mini { display: none; }
+.rd[data-show-course-icons=false] :is(.rd-assignment-course,.rd-reader-course,.rd-deck-header h2,.rd-message-line,.rd-grade-table) .rd-mini, .rd[data-show-course-icons=false] :is(.rd-assignment-course,.rd-reader-course,.rd-deck-header h2,.rd-message-line,.rd-grade-table) .tk-mini { display: none; }
 .rd[data-show-course-icons=false] .rd-course-rail .rd-course-name,
 .rd[data-show-course-icons=false] .rd-course-rail .rd-rail-course:has(> .rd-frame) .rd-course-name { padding-left: 14px; }
 .rd[data-show-deadline-preview=false] .rd-rail-text > .rd-rail-next { display: none; }
+/* (the bar's cards carry the same line under the course's name: it goes with the list's) */
+.rd[data-show-deadline-preview=false] .rd-dock-words small { display: none; }
 .rd[data-show-course-information=false] .rd-course-information { display: none !important; }
 .rd[data-course-card-style=rounded] .rd-course-rail .rd-rail-course, .rd[data-course-card-style=rounded] .rd-course-rail .rd-rail-all { border: 1px solid var(--rd-control-line); border-radius: 12px; }
 .rd[data-course-card-style=minimal] .rd-course-rail .rd-rail-course, .rd[data-course-card-style=minimal] .rd-course-rail .rd-rail-all { border: 0; border-bottom: 1px solid var(--rd-line-strong); border-radius: 0; }
@@ -218,10 +220,10 @@
 .rd .rd-main > [data-arrange-key]::before,
 .rd .rd-shell .rd-course-rail > [data-arrange-course]::before {
  content:"";position:absolute;inset:-10px;z-index:-2;pointer-events:none;border-radius:16px;
- opacity:0;background:var(--rd-bg);box-shadow:0 0 0 1px var(--rd-line-strong),0 5px 16px #30281916;
+ opacity:0;background:var(--rd-bg);box-shadow:0 0 0 1px var(--rd-line-strong),3px 4px 0 #30281916;
  transition:opacity 180ms ease-out;transform-origin:center;
 }
-.rd .rd-shell .rd-course-rail > [data-arrange-course]::before {inset:-4px;background:var(--rd-sidebar);box-shadow:0 5px 14px #30281922;}
+.rd .rd-shell .rd-course-rail > [data-arrange-course]::before {inset:-4px;background:var(--rd-sidebar);box-shadow:3px 4px 0 #3028191c;}
 .rd .rd-shell .rd-course-rail > [data-arrange-course] > .rd-frame {transition:inset 220ms ease-out,color 220ms ease-out;}
 .rd[data-arranging=true] .rd-main > [data-arrange-key]:not([data-lifted])::before,
 .rd[data-arranging=true] .rd-shell .rd-course-rail > [data-arrange-course]:not([data-lifted])::before {
@@ -229,7 +231,7 @@
 }
 .rd[data-arranging=true] .rd-shell .rd-course-rail > [data-arrange-course] > .rd-frame {inset:-2px;--f-w:2.1px;--f-wo:1.8px;animation:rd-frame-breathe 1600ms ease-in-out infinite alternate;}
 @keyframes rd-unlocked-breathe {from{scale:1;opacity:.65}to{scale:1.004;opacity:1}}
-@keyframes rd-frame-breathe {from{filter:drop-shadow(0 2px 2px #30281912)}to{filter:drop-shadow(0 4px 5px #30281938)}}
+@keyframes rd-frame-breathe {from{filter:drop-shadow(1px 2px 0 #30281912)}to{filter:drop-shadow(2px 4px 0 #30281926)}}
 .rd .rd-arrange-heading {display:flex;align-items:center;gap:12px;min-width:0;padding:6px 0 10px;border-bottom:1px solid var(--rd-line);margin-bottom:14px;}
 .rd .rd-arrange-heading h2 {margin:0;font:600 15px/1.4 var(--rd-ui-font);color:var(--rd-muted);}
 .rd .rd-arrange-tools {display:inline-flex;flex:none;align-items:center;margin-left:auto;}
@@ -257,19 +259,19 @@
 .rd .rd-arrange-empty p {margin:0;}
 .rd .rd-arrange-empty button {justify-self:start;}
 .rd .rd-arrange-guide {position:relative;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:0 0 10px;color:var(--rd-muted);font:400 12px/1.5 var(--rd-ui-font);min-height:42px;align-items:center;}
-.rd .rd-arrange-guide[data-open=true] > div {padding:3px 5px 3px 12px;border-radius:24px;background:var(--rd-surface-2);box-shadow:0 3px 12px #30281910;animation:rd-move-reveal 160ms ease-out;}
+.rd .rd-arrange-guide[data-open=true] > div {padding:3px 5px 3px 12px;border-radius:24px;background:var(--rd-surface-2);box-shadow:2px 3px 0 #30281918;animation:rd-move-reveal 160ms ease-out;}
 .rd .rd-arrange-guide > div {display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
 .rd .rd-arrange-guide button {min-height:32px;font-size:12px;}
 .rd .rd-toolbar:has(.rd-lift-ghost,.rd-move-hud) {z-index:1600!important;}
-.rd .rd-lift-ghost {position:fixed;z-index:1603;pointer-events:none;overflow:hidden;border-radius:14px;background:var(--rd-bg);box-shadow:0 0 0 1px color-mix(in srgb,var(--rd-line-strong) 65%,transparent),0 8px 16px #30281912,0 28px 65px #30281929;transform-origin:top left;will-change:transform;contain:layout paint;}
+.rd .rd-lift-ghost {position:fixed;z-index:1603;pointer-events:none;overflow:hidden;border-radius:14px;background:var(--rd-bg);box-shadow:0 0 0 1px color-mix(in srgb,var(--rd-line-strong) 65%,transparent),6px 9px 0 #3028191f;transform-origin:top left;will-change:transform;contain:layout paint;}
 .rd .rd-lift-ghost > * {width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;position:relative!important;inset:auto!important;box-sizing:border-box;opacity:1!important;}
-.rd .rd-lift-ghost.rd-lift-course {overflow:visible;contain:layout;box-shadow:0 10px 22px #30281920,0 24px 50px #30281924;background:var(--rd-sidebar);}
+.rd .rd-lift-ghost.rd-lift-course {overflow:visible;contain:layout;box-shadow:5px 8px 0 #30281924;background:var(--rd-sidebar);}
 .rd .rd-lift-ghost.rd-lift-course > .rd-course-rail.rd-lift-rail-context {display:block!important;height:100%!important;min-height:0!important;max-height:none!important;padding:0!important;border:0!important;overflow:visible!important;background:transparent!important;}
 .rd .rd-lift-ghost.rd-lift-course .rd-lift-rail-context > .rd-rail-course {width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box;isolation:isolate;z-index:1;}
 .rd .rd-snap-preview {position:fixed;z-index:1601;box-sizing:border-box;pointer-events:none;border:0;border-radius:14px;background:color-mix(in srgb,var(--rd-accent) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rd-accent) 16%,transparent);animation:rd-move-reveal 120ms ease-out;}
 .rd .rd-snap-preview[data-kind=course] {box-shadow:none;background:color-mix(in srgb,var(--rd-accent) 6%,transparent);}
 .rd .rd-snap-preview[hidden] {display:none!important;}
-/* 4.2 (roadmap 9): the drop place is drawn where the module will land: the modules' own pen line, dashed, in the clay
+/* 4.2: the drop place is drawn where the module will land: the modules' own pen line, dashed, in the clay
    accent, a little of the accent inside, and the place's name on a kraft tag (the banner's tag). */
 .rd .rd-snap-preview:not([data-kind=course]) {background:color-mix(in srgb,var(--rd-accent) 9%,transparent);box-shadow:none;border:16px solid transparent;border-radius:0;
  border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23A9522F' stroke-opacity='.9' stroke-width='2.6' stroke-linecap='round' stroke-dasharray='8 6' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E") 30 / 16px round;background-clip:padding-box;}
@@ -287,7 +289,7 @@
 .rd[data-sizing=corner] {cursor:nwse-resize;}
 .rd .rd-size-mark {position:fixed;z-index:1602;width:14px;height:28px;pointer-events:none;animation:rd-move-reveal 120ms ease-out;}
 .rd .rd-size-mark::before, .rd .rd-size-mark::after {content:"";position:absolute;border-radius:2px;background:color-mix(in srgb,var(--rd-accent) 70%,var(--rd-ink));}
-/* (2026-11-23) drawn: on the edge a small kraft pull tab with a chevron each way (the bar sat on the module's own pen line
+/* drawn: on the edge a small kraft pull tab with a chevron each way (the bar sat on the module's own pen line
    and could not be seen); in the corner three pencil strokes inside the rounded corner, in the theme's own colour. */
 .rd .rd-size-mark[data-edge=edge]::before {left:-4px;top:-3px;width:22px;height:34px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='34' viewBox='0 0 22 34'%3E%3Cpath d='M6.3 2.7c3.3-.7 6.5-.6 9.6.2 2.5.8 3.5 2.7 3.4 5.5-.2 5.7-.1 11.4.1 17.2.1 2.9-1 4.8-3.6 5.5-3.2.7-6.3.7-9.5-.1-2.5-.8-3.6-2.6-3.5-5.4.2-5.8.2-11.6 0-17.4-.1-2.8 1-4.7 3.5-5.5z' fill='%23EBDBBC' stroke='%23141413' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M11 10.4c.2 4.4-.2 8.8.1 13.2' fill='none' stroke='%23141413' stroke-width='1.1' stroke-linecap='round' opacity='.55'/%3E%3Cpath d='M8.1 13.3c-1 1.3-2 2.5-3.1 3.7 1 1.2 2 2.4 3 3.7M13.9 13.3c1 1.3 2 2.5 3.1 3.7-1 1.2-2 2.4-3 3.7' fill='none' stroke='%23A9522F' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(1.5px 2px 0 rgb(20 20 19 / .16));}
 .rd .rd-size-mark[data-edge=edge]::after {display:none;}
@@ -300,7 +302,8 @@
 .rd .rd-course-drag {position:absolute;bottom:4px;right:4px;z-index:3;opacity:0;width:30px;min-width:30px;height:30px;background:var(--rd-bg);}
 .rd .rd-rail-course:hover .rd-course-drag,.rd .rd-course-drag:focus-visible,.rd[data-arranging=true] .rd-course-drag {opacity:1;}
 @media(pointer:coarse){.rd .rd-course-drag {opacity:1;min-width:40px;width:40px;height:40px;}}
-.rd .rd-move-hud {position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1604;max-width:min(630px,calc(100vw - 32px));padding:13px 20px;border-radius:14px;border:1px solid var(--rd-line-strong);background:var(--rd-surface);box-shadow:0 8px 35px #0002;color:var(--rd-ink);font:500 14px/1.4 var(--rd-ui-font);text-align:center;pointer-events:none;animation:rd-move-reveal 160ms ease-out;}
+/* (Split: centred on the side the page has, not the window; --desk-l/r/b are its insets, desk-shell.js; 0 without the desk) */
+.rd .rd-move-hud {position:fixed;left:calc(50% + (var(--desk-l,0px) - var(--desk-r,0px)) / 2);bottom:calc(28px + var(--desk-b,0px));transform:translateX(-50%);z-index:1604;max-width:min(630px,calc(100vw - 32px - var(--desk-l,0px) - var(--desk-r,0px)));padding:13px 20px;border-radius:14px;border:1px solid var(--rd-line-strong);background:var(--rd-surface);box-shadow:3px 4px 0 #0000001f;color:var(--rd-ink);font:500 14px/1.4 var(--rd-ui-font);text-align:center;pointer-events:none;animation:rd-move-reveal 160ms ease-out;}
 @keyframes rd-move-reveal {from{opacity:0}to{opacity:1}}
 .rd .rd-rail-heading[data-arrange-head=rail] {display:flex;align-items:center;gap:6px;}
 .rd .rd-rail-heading .rd-arrange-tools {margin-left:auto;}
@@ -325,10 +328,10 @@
  .rd[data-course-navigation=topbar] .rd-course-drag {background:var(--rd-sidebar);}
  .rd[data-course-navigation=topbar] .rd-course-select {display:none!important;}
 }
-@media(max-width:600px){.rd .rd-arrange-grip {width:44px;min-width:44px;height:44px;}.rd .rd-arrange-guide{gap:6px}.rd .rd-move-hud{bottom:16px;font-size:13px}.rd[data-workspace=work] .rd-main.rd-desk{gap:16px}}
-@media(prefers-reduced-motion:reduce){.rd [data-hold=true]::after{animation:none;transform:none;opacity:.8}.rd [data-arrange-key], .rd [data-arrange-course], .rd .rd-arrange-grip, .rd .rd-snap-preview, .rd .rd-lift-ghost, .rd .rd-move-hud, .rd .rd-arrange-guide {transition:none!important;animation:none!important;}.rd[data-arranging=true] :is(.rd-main > [data-arrange-key],.rd-course-rail > [data-arrange-course]){box-shadow:0 4px 14px #30281918}}
+@media(max-width:600px){.rd .rd-arrange-grip {width:44px;min-width:44px;height:44px;}.rd .rd-arrange-guide{gap:6px}.rd .rd-move-hud{bottom:calc(16px + var(--desk-b,0px));font-size:13px}.rd[data-workspace=work] .rd-main.rd-desk{gap:16px}}
+@media(prefers-reduced-motion:reduce){.rd [data-hold=true]::after{animation:none;transform:none;opacity:.8}.rd [data-arrange-key], .rd [data-arrange-course], .rd .rd-arrange-grip, .rd .rd-snap-preview, .rd .rd-lift-ghost, .rd .rd-move-hud, .rd .rd-arrange-guide {transition:none!important;animation:none!important;}.rd[data-arranging=true] :is(.rd-main > [data-arrange-key],.rd-course-rail > [data-arrange-course]){box-shadow:3px 4px 0 #30281918}}
 .rd:is([data-motion-style=off],[data-motion-style=still]) :is([data-hold=true]::after,[data-arrange-key],[data-arrange-course],.rd-arrange-grip,.rd-snap-preview,.rd-lift-ghost,.rd-move-hud,.rd-arrange-guide){transition:none!important;animation:none!important;}
-.rd:is([data-motion-style=off],[data-motion-style=still])[data-arranging=true] :is(.rd-main > [data-arrange-key],.rd-course-rail > [data-arrange-course]){box-shadow:0 4px 14px #30281918}
+.rd:is([data-motion-style=off],[data-motion-style=still])[data-arranging=true] :is(.rd-main > [data-arrange-key],.rd-course-rail > [data-arrange-course]){box-shadow:3px 4px 0 #30281918}
 .rd:is([data-motion-style=off],[data-motion-style=still]) [data-hold=true]::after{animation:none;clip-path:none;opacity:.8}
 
 /* Hold the actual heading or course to move it. Keep keyboard controls in the
@@ -405,15 +408,18 @@
 .rd .cz-scenes .cz-scene-poster {display:block;width:100%;height:100%;object-fit:cover;}
 /* Christmas: the picker shows the town and its tree (the poster's right end), not the quiet middle of the band */
 .rd .cz-scenes .cz-scene-poster[src*="themes/christmas/"] {object-position:88% 50%;}
-/* Maple Frost: the picker shows the great maple and the low sun (the poster's right end) */
-.rd .cz-scenes .cz-scene-poster[src*="themes/winter/"] {object-position:95% 50%;}
+/* Maple Wind and Maple Frost: the picker shows the great maple and the low sun (the poster's right end) */
+.rd .cz-scenes .cz-scene-poster:is([src*="themes/maple/"],[src*="themes/winter/"]) {object-position:95% 50%;}
 
 /* Local photos share the existing artwork frames. */
 .rd .ch-media { display: block; width: 100%; height: 100%; pointer-events: none; }
 .rd .ch-art-preview > .ch-media { max-width: 100%; max-height: 100%; object-fit: contain; }
 .rd .ch-art-controls[aria-busy=true] { cursor: progress; }
-.rd .ch-kit-list .cz-row { justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
-.rd .ch-kit-list .cz-row > span { flex: 1; overflow-wrap: anywhere; }
+.rd .ch-kit-list .cz-row { justify-content: flex-start; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 8px 0; }
+.rd .ch-kit-list .cz-row > span { flex: 1 1 120px; display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.rd .ch-kit-list .cz-row > span > small { color: var(--rd-muted); }
+.rd .ch-kit-list .cz-row > .ch-pack-preview { flex: 0 0 84px; display: flex; gap: 3px; }
+.rd .ch-kit-list .cz-row > .ch-pack-preview:empty { display: none; }
 
 .rd[data-theme-kit] .rd-course-heading > .rd-heading-art:has(> .ch-custom-banner) { display: block !important; position: relative !important; inset: auto !important; z-index: 0 !important; -webkit-mask-image: none !important; mask-image: none !important; }
 
@@ -441,14 +447,16 @@
 .rd .rd-dock-it:hover .rd-dock-name,.rd .rd-dock-it:focus-visible .rd-dock-name,.rd .rd-dock-it.peek .rd-dock-name{opacity:1;translate:0 0}
 
 /* The separator adds 8px including margins and one extra gap: 28px padding + 8px separator + n gaps.
-   Scroll at the 36px floor. Headroom belongs to the scrollport, while the drawn shelf retains its 9px top padding;
-   it holds the focus label without overflow-y clipping it. */
-.rd .rd-dock {--rd-dock-space:min(var(--rd-dock-available,calc(100vw - 28px)),calc(100vw - 28px));--rd-dock-t:clamp(36px,calc((var(--rd-dock-space) - 36px - var(--rd-dock-n,1) * var(--rd-dock-gap)) / max(1,var(--rd-dock-n,1))),var(--rd-dock-size));--rd-dock-headroom:80px;z-index:20;box-sizing:border-box;width:max-content;max-width:var(--rd-dock-space);margin:0;border:0;background:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-block-start:calc(9px + var(--rd-dock-headroom));scroll-padding-inline:14px;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--rd-dock-neutral) transparent;}
+   The shelf itself no longer scrolls: its courses stand in .rd-dock-row, which scrolls sideways inside it when
+   they cannot all show (dashboard.js dockFit, the arrows further down), so the drawn shelf stays whole. Headroom belongs
+   to that row, while the drawn shelf retains its 9px top padding; it holds the focus label without overflow-y clipping it. */
+.rd .rd-dock {--rd-dock-space:min(var(--rd-dock-available,calc(100vw - 28px)),calc(100vw - 28px));--rd-dock-t:clamp(36px,calc((var(--rd-dock-space) - 36px - var(--rd-dock-n,1) * var(--rd-dock-gap)) / max(1,var(--rd-dock-n,1))),var(--rd-dock-size));--rd-dock-headroom:80px;z-index:20;box-sizing:border-box;width:max-content;max-width:var(--rd-dock-space);margin:0;border:0;background:none;flex-wrap:nowrap;overflow:visible;padding-block-start:0;}
+.rd .rd-dock-row {display:flex;flex:0 1 auto;align-items:flex-end;gap:var(--rd-dock-gap);flex-wrap:nowrap;box-sizing:border-box;min-width:0;margin:0 -8px -10px;padding:calc(9px + var(--rd-dock-headroom)) 8px 10px;overflow-x:auto;overflow-y:hidden;scroll-padding-inline:8px;overscroll-behavior-x:contain;scrollbar-width:none;pointer-events:none;}
 .rd[data-dock-size=small] .rd-dock {--rd-dock-size:44px;}
 .rd[data-dock-size=large] .rd-dock {--rd-dock-size:66px;}
 .rd .rd-dock {pointer-events:none;}
-.rd .rd-dock::before,.rd .rd-dock::after,.rd .rd-dock-ink {inset:var(--rd-dock-headroom) 0 0;min-width:calc(var(--rd-dock-n,1) * (var(--rd-dock-t) + var(--rd-dock-gap)) + 36px);pointer-events:none;}
-.rd .rd-dock::before {right:3px;min-width:calc(var(--rd-dock-n,1) * (var(--rd-dock-t) + var(--rd-dock-gap)) + 33px);}
+.rd .rd-dock::before,.rd .rd-dock::after,.rd .rd-dock-ink {inset:var(--rd-dock-headroom) 0 0;pointer-events:none;}
+.rd .rd-dock::before {right:3px;}
 .rd .rd-dock::after {pointer-events:auto;}
 .rd .rd-dock-it {pointer-events:auto;}
 .rd .rd-dock-it {flex:0 0 var(--rd-dock-t);min-width:var(--rd-dock-t);min-height:var(--rd-dock-t);margin:0;box-sizing:border-box;border-radius:10px;box-shadow:none;color:var(--rd-dock-ink);font:inherit;scroll-margin-inline:120px;}
@@ -485,7 +493,7 @@
  .rd[data-course-navigation=dock][data-drawer=open] .rd-shell::after {display:none;}
 }
 
-/* <x:generated> Course dock 3.7 (gen-dock-css.cjs, owner 2026-10-27): shelves, size and place, motion, cards, its card. */
+/* <x:generated> Course dock 3.7: shelves, size and place, motion, cards, its card. */
 /* Size: the tile follows the size slider (or the shelf's top edge); the drawings grow with it. Place: the middle of the
    workspace plus the shift the dock was dragged to. */
 .rd[data-dock-size] .rd-dock{--rd-dock-size:calc(54px * var(--rd-dock-scale,1))}
@@ -493,10 +501,15 @@
 .rd .rd-dock-tile .rd-mini{height:calc(var(--rd-dock-t) - 8px);max-width:calc(var(--rd-dock-t) - 2px)}
 .rd .rd-dock-tile>:is(.ch-custom-icon,.tk-icon.tk-mini){width:calc(var(--rd-dock-t) - 8px);height:calc(var(--rd-dock-t) - 8px)}
 /* Shelves: kraft (the default), paper, or none at all. Kraft is a real shelf with paper labels in every theme: its
-   labels stay paper with dark ink, and the light shelf keeps dark ink too (owner, 2026-10-27: a dark or scene theme
+   labels stay paper with dark ink, and the light shelf keeps dark ink too (a dark or scene theme
    wrote its pale text onto the white labels). Only a dark page darkens the shelf itself. */
 .rd[data-dock-shelf=kraft] .rd-dock{--rd-dock-shelf:color-mix(in srgb,#D4A27F 40%,#FFFDF8);--rd-dock-paper:#FFFDF8;--rd-dock-ink:#2B2A27;--rd-dock-shelf-ink:#141413;--rd-dock-label-ink:#141413;--rd-dock-label-muted:#5E5D59;--rd-dock-label-late:#B5452E}
 .rd[data-theme=dark][data-dock-shelf=kraft] .rd-dock{--rd-dock-shelf:color-mix(in srgb,#D4A27F 22%,var(--rd-surface));--rd-dock-ink:var(--rd-ink-2);--rd-dock-shelf-ink:var(--rd-ink)}
+/* A card carries the course's drawing as well as its name, and at night the drawing is chalk: on white paper it was gone. So a
+   night card is night paper with light words, as in the side list; with the artwork kept on paper (data-night=paper) it stays paper. */
+.rd[data-theme=dark][data-dock-shelf=kraft]:not([data-theme-kit]):not([data-night=paper]) .rd-dock[data-look=cards]{--rd-dock-paper:color-mix(in srgb,#D4A27F 6%,var(--rd-surface));--rd-dock-label-ink:var(--rd-ink);--rd-dock-label-muted:var(--rd-muted);--rd-dock-label-late:var(--rd-danger,#F08C7E)}
+/* ...and so is the small tile a drawing stands on when the dock shows icons (the name under it stays a paper label). */
+.rd[data-theme=dark][data-dock-shelf=kraft]:not([data-theme-kit]):not([data-night=paper]) .rd-dock-tile{--rd-dock-paper:color-mix(in srgb,#D4A27F 6%,var(--rd-surface))}
 /* A theme kit draws its own cards: they take its page colour and its ink, on any shelf. */
 .rd[data-theme-kit][data-dock-shelf] .rd-dock{--rd-dock-paper:var(--rd-bg);--rd-dock-label-ink:var(--rd-ink);--rd-dock-label-muted:var(--rd-muted);--rd-dock-label-late:var(--rd-danger,#B5452E)}
 /* ...and the course drawing (ink lines) sits on its own small paper patch there, so a dark theme card keeps it visible. */
@@ -534,7 +547,7 @@
 @media (prefers-reduced-motion:reduce){.rd .rd-dock .rd-dock-it, .rd .rd-dock .rd-dock-tile, .rd .rd-dock .rd-dock-name, .rd .rd-dock .rd-dock-seal{animation:none!important;transition:none!important}}
 /* Counts off: the seals are not shown. */
 .rd[data-dock-counts=false] .rd-dock .rd-dock-seal{display:none}
-.rd[data-dock-counts=false] .rd-dock-card{padding-right:12px}
+.rd[data-dock-counts=false] .rd-dock-card{padding-right:10px}
 /* Names always: each course's short name sits under it on the shelf. */
 .rd[data-dock-names-always=true] .rd-dock[data-look=tiles] .rd-dock-it{padding-bottom:16px}
 .rd[data-dock-names-always=true] .rd-dock[data-look=tiles] .rd-dock-name{position:absolute;top:auto;bottom:-2px;max-width:calc(var(--rd-dock-t) + 8px);padding:0;background:none;box-shadow:none;rotate:0deg;opacity:1;translate:0 0;font-size:10.5px;color:var(--rd-dock-ink);animation:none}
@@ -546,40 +559,115 @@
 /* Hide until near: the shelf waits below the window's edge with a strip showing, and rises as the pointer nears. */
 .rd[data-dock-hide=true] .rd-dock{transition:translate .28s cubic-bezier(.3,1.3,.5,1);translate:-50% calc(100% - var(--rd-dock-headroom,80px) - 14px)}
 .rd[data-dock-hide=true] .rd-dock:is([data-near],:focus-within,[data-dragging]){translate:-50% 0}
+/* (its own card is open, so what Size, Shelf and Look do is seen: the dock stays out) */
+.rd[data-dock-hide=true] .rd-dock-menu ~ .rd-dock{translate:-50% 0}
+/* (the studio's canvas is looking at the bar, studio-desk.js: it stays out for as long) */
+:host([data-rd-look~=rd-dock]) .rd[data-dock-hide=true] .rd-dock{translate:-50% 0}
 .rd[data-dock-hide=true][data-course-navigation=dock][data-courses=true] .rd-shell>.rd-workspace{padding-bottom:calc(36px + env(safe-area-inset-bottom))}
 /* Cards: each course in a mini of its own frame from the course list, its drawing, its name and what is due next;
    the count stands inside the card. */
-.rd .rd-dock[data-look=cards]{--rd-dock-gap:10px}
-/* Cards keep their own width (up to 300 px) and shrink, down to 120 px, only when the row would not fit the window;
-   past that the row scrolls sideways (never off-screen, never a second row over the page). */
-.rd .rd-dock[data-look=cards]{flex-wrap:nowrap;width:max-content;max-width:min(calc(100vw - 32px),calc(var(--rd-dock-available,100vw) - 16px));box-sizing:border-box;overflow-x:auto;scrollbar-width:none}
-.rd .rd-dock[data-look=cards] .rd-dock-it{flex:0 1 auto;width:auto;min-width:min-content;max-width:max(136px,min(300px,calc((var(--rd-dock-space) - 44px) / max(1,var(--rd-dock-n,1)) - var(--rd-dock-gap))))}
-.rd .rd-dock[data-look=cards] .rd-dock-it:has(.rd-dock-all){flex-shrink:0}
+/* Every card is as wide as the others: the tile and 126px when there is room, narrower down to 116px so that
+   all the courses show (dashboard.js dockFit writes --rd-dock-cw on the dock); past that the row scrolls between its arrows,
+   never off-screen and never a second row over the page. The drawing gives way first, from 44px down to 40px: the
+   frames are drawn round a 40px drawing and their art reaches about 50px in (--rd-text-x, 51-56px, in the course list),
+   so the words always start past it, never over a frame's arc. Then the name: it wraps by whole words to two lines
+   (dockWords' soft hyphens break a long word, with its hyphen shown) and only the end of its second line may end in
+   an ellipsis. */
+.rd .rd-dock[data-look=cards]{--rd-dock-gap:8px;--rd-dock-t:var(--rd-dock-size);--rd-dock-art:clamp(40px,calc(var(--rd-dock-cw,180px) - 104px),calc(var(--rd-dock-t) - 10px))}
+.rd .rd-dock[data-look=cards][data-grades]{--rd-dock-art:clamp(40px,calc(var(--rd-dock-cw,180px) - 96px),calc(var(--rd-dock-t) - 14px));--rd-dock-gw:calc(var(--rd-dock-art) - 6px);--rd-dock-gfs:clamp(10px,calc(var(--rd-dock-art) * .29),13.5px)}
+.rd .rd-dock[data-look=cards]{flex-wrap:nowrap;width:max-content;max-width:min(calc(100vw - 32px),calc(var(--rd-dock-available,100vw) - 16px));box-sizing:border-box}
+.rd .rd-dock[data-look=cards] .rd-dock-it{flex:0 0 var(--rd-dock-cw,180px);width:var(--rd-dock-cw,180px);min-width:0;max-width:none}
+.rd .rd-dock[data-look=cards] .rd-dock-sep{margin-inline:calc(-1 * (var(--rd-dock-gap) + 2px) / 2)}
 .rd .rd-dock[data-look=cards] .rd-dock-card{width:100%;box-sizing:border-box}
-.rd .rd-dock-card{position:relative;isolation:isolate;min-width:136px;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(min-content,auto);align-items:center;gap:8px;height:calc(var(--rd-dock-t) + 6px);max-width:300px;padding:5px 12px 5px 8px;rotate:-.6deg}
+.rd .rd-dock-card{position:relative;isolation:isolate;box-sizing:border-box;display:grid;grid-template-columns:var(--rd-dock-art,40px) minmax(0,1fr);align-items:center;column-gap:6px;height:max(calc(var(--rd-dock-t) + 8px),56px);padding:5px 10px 5px 7px;rotate:-.6deg}
 .rd .rd-dock-it:nth-of-type(2n) .rd-dock-card{rotate:.7deg}
-.rd .rd-dock-card:has(.rd-dock-seal){padding-right:12px}
+
 .rd .rd-dock-card>.rd-frame{position:absolute;inset:0;z-index:-1;color:var(--rd-course,#9A8F7A);--f-wash:.55}
 .rd .rd-dock-card>.rd-frame::before{content:"";position:absolute;inset:3px;z-index:-1;border-radius:9px;background:var(--rd-dock-paper)}
-.rd .rd-dock-card .rd-dock-tile{width:calc(var(--rd-dock-t) - 10px);height:calc(var(--rd-dock-t) - 10px)}
+/* A card keeps its frame's short-card marks at every height. The marks a frame adds once it is 66px tall
+   (data-min, refresh.css's rd-frame container) stand by the right edge in some frames (math's vector triangle,
+   literature's tag, counseling's mark), where a card's words end; with grades on or the bar made bigger they sat
+   under the name's last letters and its ellipsis. */
+.rd .rd-dock-card>.rd-frame [data-min]{display:none}
+.rd .rd-dock-card .rd-dock-tile{width:var(--rd-dock-art,40px);height:var(--rd-dock-art,40px)}
 .rd .rd-dock-card .rd-dock-tile::before,.rd .rd-dock-card .rd-dock-tile::after{display:none}
-.rd .rd-dock-card .rd-dock-tile .rd-mini{height:calc(var(--rd-dock-t) - 14px)}
+.rd .rd-dock-card .rd-dock-tile .rd-mini{height:calc(var(--rd-dock-art,40px) - 4px);max-width:var(--rd-dock-art,40px)}
+.rd .rd-dock-card .rd-dock-tile>:is(.ch-custom-icon,.tk-icon.tk-mini){width:calc(var(--rd-dock-art,40px) - 4px);height:calc(var(--rd-dock-art,40px) - 4px)}
 .rd .rd-dock-words{display:grid;min-width:0;text-align:left;color:var(--rd-dock-label-ink,var(--rd-ink))}
 /* A theme sets its text to inherit (.rd[data-theme-kit] :is(span,b,small...)); the label keeps its own ink. */
 .rd .rd-dock-it .rd-dock-words{color:var(--rd-dock-label-ink,var(--rd-ink))}
 .rd .rd-dock-it .rd-dock-words small{color:var(--rd-dock-label-muted,var(--rd-muted))}
 .rd .rd-dock-it .rd-dock-words small[data-late]{color:var(--rd-dock-label-late,var(--rd-danger,#B5452E))}
-.rd .rd-dock-words b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:650 12.5px/1.16 var(--rd-ui-font,"Segoe UI",system-ui);overflow:hidden;overflow-wrap:normal;word-break:normal}
-/* A long single word gets the room it needs, a little smaller, and never breaks in the middle. */
-.rd .rd-dock-words b[data-long=true]{font-size:11.5px;letter-spacing:-.012em}
-.rd .rd-dock-words small{font:500 11.5px/1.3 var(--rd-ui-font,"Segoe UI",system-ui);color:var(--rd-dock-label-muted,var(--rd-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd .rd-dock-words b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:650 12.5px/1.16 var(--rd-ui-font,"Segoe UI",system-ui);font-size:clamp(11px,calc(var(--rd-dock-cw,200px) / 10 - .7px),12.5px);hyphens:manual;overflow:hidden;overflow-wrap:normal;word-break:normal}
+.rd .rd-dock-words small{font:500 11.5px/1.2 var(--rd-ui-font,"Segoe UI",system-ui);color:var(--rd-dock-label-muted,var(--rd-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rd .rd-dock-words small[data-late]{color:var(--rd-dock-label-late,var(--rd-danger,#B5452E));font-weight:650}
-.rd .rd-dock-card .rd-dock-seal{top:-6px;right:-5px}
+/* What is due next, then when. The title gives way; when it is due never does, and a narrow card says only that. */
+.rd .rd-dock-words{container-type:inline-size}
+.rd .rd-dock-words small:has(.rd-dock-when){display:flex;text-overflow:clip}
+.rd .rd-dock-words small i{font-style:normal;color:inherit}
+.rd .rd-dock-words .rd-dock-what{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rd .rd-dock-words .rd-dock-when{flex:0 0 auto}
+.rd .rd-dock-words .rd-dock-when::before{content:" · ";white-space:pre}
+/* (a narrow column of words: a long name has a third line there, the card's height has the room) */
+@container (max-width:72px){.rd .rd-dock-words b{-webkit-line-clamp:3}}
+@container (max-width:92px){.rd .rd-dock-words .rd-dock-what{display:none}.rd .rd-dock-words .rd-dock-when{text-transform:capitalize}.rd .rd-dock-words .rd-dock-when::before{content:none}}
+.rd .rd-dock-card .rd-dock-seal{top:-8px;right:-7px}
 .rd[data-dock-lively=true] .rd-dock-it:is(:hover,:focus-visible) .rd-dock-card{translate:0 -5px;rotate:-1.6deg;transition:translate .26s cubic-bezier(.3,1.7,.5,1),rotate .26s}
 .rd[data-dock-lively=true] .rd-dock-it:is(:hover,:focus-visible) .rd-dock-card .rd-dock-tile{translate:none;rotate:none}
 .rd .rd-dock[data-look=cards] .rd-dock-it.on::after{width:60%;bottom:-10px}
+/* Show grades: each course's grade is written under its drawing, the course list's number over a drawn line
+   (dashboard-view.js gradeMark), in the dock's own inks, sized with the dock. Under the drawing, so it takes nothing from
+   the name or what is due next: a card or icon grows by the grade's height instead, the same at every width and with any
+   number of courses. "All courses" has none and only keeps the shelf's height. */
+.rd .rd-dock[data-grades]{--rd-dock-gfs:clamp(10px,calc(var(--rd-dock-t) * .25),15px);--rd-dock-gw:min(46px,calc(var(--rd-dock-t) - 10px));--rd-dock-gh:calc(var(--rd-dock-gfs) * 1.2 + 1px + var(--rd-dock-gw) * 7 / 46)}
+/* The same height at a full-size tile (54px at the dock's scale), for what lies outside the dock and must clear it: the end of
+   the page (responsive-layout.css), the page's fade above the shelf and the dock's own card (below). */
+.rd[data-show-grades=true]{--rd-dock-grade-room:calc(clamp(10px,calc(13.5px * var(--rd-dock-scale,1)),15px) * 1.2 + 1px + min(46px,calc(54px * var(--rd-dock-scale,1) - 10px)) * 7 / 46)}
+@media (min-height: 560px){.rd[data-show-grades=true][data-course-navigation=dock][data-courses=true]:not([data-dock-hide=true]) > .rd-shell:not([data-in-room])::before{height:calc(122px + var(--rd-dock-grade-room))}}
+.rd .rd-dock-gm{display:grid;justify-items:center;align-content:start;gap:1px;min-width:0;pointer-events:none;color:var(--rd-dock-shelf-ink,var(--rd-dock-ink))}
+.rd .rd-dock-it .rd-dock-gm .rd-grade-n{font-family:var(--rd-display,Georgia,serif);font-size:var(--rd-dock-gfs);font-weight:600;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;color:inherit;font-variant-numeric:lining-nums tabular-nums}
+.rd .rd-dock-it .rd-dock-gm .rd-grade-mark{width:var(--rd-dock-gw);height:auto}
+.rd .rd-dock-it .rd-dock-gm .rd-grade-track{stroke:color-mix(in srgb,currentColor 24%,transparent)}
+/* (the line's filled part in the dock is that ink too, not the course's colour: the course list keeps its own, widgets.css) */
+.rd .rd-dock-it .rd-dock-gm .rd-grade-ink{stroke:currentColor}
+/* Cards: the drawing and its grade make the card's first column; the words stand beside both, as before. */
+.rd .rd-dock[data-grades] .rd-dock-card{grid-template-rows:var(--rd-dock-art,40px) calc(var(--rd-dock-gh) + 2px);row-gap:0;align-content:center;height:calc(var(--rd-dock-art,40px) + 12px + var(--rd-dock-gh))}
+.rd .rd-dock[data-grades] .rd-dock-card .rd-dock-tile{grid-area:1/1;width:var(--rd-dock-art,40px);height:var(--rd-dock-art,40px)}
+.rd .rd-dock[data-grades] .rd-dock-card .rd-dock-all{grid-row:1/3}
+.rd .rd-dock[data-grades] .rd-dock-card .rd-dock-words{grid-area:1/2/3/3}
+.rd .rd-dock-it .rd-dock-card .rd-dock-gm{grid-area:2/1;align-self:start;color:var(--rd-dock-label-ink,var(--rd-ink))}
+/* Nothing is laid behind the figure (a grade needs no colour of its own): no patch of
+   paper, no wash. The number stands straight on the card in the card's own ink, and a course's frame that draws into that
+   corner (a ruler's arc, a vine) passes behind it as two ink strokes cross. */
+/* Icons: the grade sits under the icon (under its name when names show), every icon keeping the same room. */
+.rd .rd-dock[data-look=tiles][data-grades] .rd-dock-it{padding-bottom:var(--rd-dock-gh)}
+.rd .rd-dock[data-look=tiles] .rd-dock-gm{position:absolute;left:-4px;right:-4px;top:var(--rd-dock-t)}
+/* (under an icon the grade stands on the shelf, not on a card: it takes the ink of the course's name there, as heavy a rule
+   as the name's, so a scene's own "every span inherits" rule, (0,2,1), no longer hands it the scene's pale page ink on the
+   light kraft shelf) */
+.rd .rd-dock-it > .rd-dock-gm{color:var(--rd-dock-shelf-ink,var(--rd-ink,#141413))}
+.rd[data-dock-names-always=true] .rd-dock[data-look=tiles] .rd-dock-it > .rd-dock-gm{color:var(--rd-dock-ink)}
+.rd[data-dock-names-always=true] .rd-dock[data-look=tiles][data-grades] .rd-dock-it{padding-bottom:calc(16px + var(--rd-dock-gh))}
+.rd[data-dock-names-always=true] .rd-dock[data-look=tiles][data-grades] .rd-dock-name{bottom:var(--rd-dock-gh)}
+.rd[data-dock-names-always=true] .rd-dock[data-look=tiles] .rd-dock-gm{top:calc(var(--rd-dock-t) + 16px)}
+/* The grade's link to Canvas (the course list's): a link cannot sit inside the course's button, so it stands just before
+   it in the row and lies over the drawn grade, taking no room (its negative margin gives back its width and the gap). It
+   has no look of its own; pointing at it is pointing at the course, so the course answers as it would. */
+.rd .rd-dock-grade[hidden]{display:none}
+.rd .rd-dock-grade{position:relative;z-index:4;flex:0 0 auto;align-self:flex-end;box-sizing:border-box;min-width:0;border-radius:6px;pointer-events:auto}
+.rd .rd-dock[data-look=tiles] .rd-dock-grade{width:var(--rd-dock-t);height:var(--rd-dock-gh);margin:0 calc(-1 * (var(--rd-dock-t) + var(--rd-dock-gap))) 0 0}
+.rd .rd-dock[data-look=cards] .rd-dock-grade{width:var(--rd-dock-art,40px);height:calc(var(--rd-dock-gh) + 8px);margin:0 calc(-1 * (var(--rd-dock-art,40px) + 7px + var(--rd-dock-gap))) 4px 7px}
+.rd .rd-dock-grade:focus-visible{outline:2px solid var(--rd-mark,var(--rd-accent));outline-offset:1px}
+.rd .rd-dock-grade:hover + .rd-dock-it{z-index:3}
+.rd .rd-dock-grade:hover + .rd-dock-it .rd-grade-ink{stroke-width:3.2}
+.rd .rd-dock-grade:hover + .rd-dock-it .rd-dock-name{opacity:1;translate:0 0}
+.rd[data-dock-lively=true] .rd-dock-grade:hover + .rd-dock-it .rd-dock-tile{translate:0 -8px;rotate:-4deg}
+.rd[data-dock-lively=true] .rd-dock-grade:hover + .rd-dock-it:nth-of-type(2n) .rd-dock-tile{rotate:3deg}
+.rd[data-dock-lively=true] .rd-dock-grade:hover + .rd-dock-it .rd-dock-card{translate:0 -5px;rotate:-1.6deg;transition:translate .26s cubic-bezier(.3,1.7,.5,1),rotate .26s}
+.rd[data-dock-lively=true] .rd-dock-grade:hover + .rd-dock-it .rd-dock-card .rd-dock-tile{translate:none;rotate:none}
 /* Its card (right-click the dock): size slider, shelf and look pictures, switches. */
 .rd .rd-dock-menu{position:fixed;z-index:21;left:calc(var(--rd-dock-center,50%) + var(--rd-dock-shift,0px));bottom:calc(var(--rd-dock-t,54px) + 44px);translate:-50% 0;box-sizing:border-box;width:300px;max-width:min(calc(100vw - 24px),calc(var(--rd-dock-available,100vw) - 16px));padding:16px 18px 16px;isolation:isolate;color:var(--rd-ink);font:13px/1.35 var(--rd-ui-font,"Segoe UI",system-ui);animation:rd-dock-pop .22s cubic-bezier(.3,1.5,.5,1)}
+.rd[data-show-grades=true] .rd-dock-menu{bottom:calc(var(--rd-dock-t,54px) + 44px + var(--rd-dock-grade-room))}
 .rd .rd-dock-menu::before{content:"";position:absolute;inset:4px;z-index:-2;border-radius:12px;background:var(--rd-dock-shelf,#F3E9DA);translate:3px 3px}
 .rd .rd-dock-menu::after{content:"";position:absolute;inset:0;z-index:-1;border:15px solid transparent;background:var(--rd-ink);-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'90'%20height%3D'90'%20viewBox%3D'0%200%2090%2090'%3E%3Cpath%20d%3D'M24%206.2C34%205.4%2056%206.6%2066%205.8C77%205.6%2084.6%2012%2084.4%2024C85%2036%2083.8%2054%2084.6%2066C84.8%2077.6%2078%2084.6%2066%2084.4C54%2085%2036%2083.8%2024%2084.6C12.4%2084.8%205.4%2078%205.6%2066C5%2054%206.2%2036%205.4%2024C5.2%2012.6%2011.6%206%2021.4%206.4C24%206.3%2027%205.6%2029.6%204.8'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.4'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 30 30 30 30 stretch}
 .rd .rd-dock-menu{background:var(--rd-surface);border-radius:14px}
@@ -609,7 +697,42 @@
 .rd .rd-dock-switch:has(input:checked) i::after{translate:18px 0}
 .rd .rd-dock-switch:has(input:focus-visible){outline:2px solid var(--rd-mark,var(--rd-accent));outline-offset:2px;border-radius:6px}
 /* </x:generated> */
-/* 4.2 (roadmap item 5): your own banner. In Look, beside the banner size: the course-artwork drawing and its name on a
+/* The fit (dashboard.js dockFit, which reads the shelf padding a scene gives the bar) sets the icons' size
+   (--rd-dock-tt; the formula below until it has run) as it sets the cards'. More courses than fit: data-over and
+   --rd-dock-vis, the width of the whole courses in view. The row is exactly that wide, an arrow stands on each side of
+   it in the bar's own flow, and it rests on a whole course (scroll snap), so none stands cut at the edge. The
+   separator then lies in a gap, as it always does between cards. */
+.rd .rd-dock[data-look=tiles]{--rd-dock-t:var(--rd-dock-tt,clamp(36px,calc((var(--rd-dock-space) - 36px - var(--rd-dock-n,1) * var(--rd-dock-gap)) / max(1,var(--rd-dock-n,1))),var(--rd-dock-size)))}
+.rd .rd-dock[data-over]{max-width:none}
+.rd .rd-dock[data-over] .rd-dock-row{flex:0 0 auto;width:calc(var(--rd-dock-vis,0px) + 16px);margin-inline:0;scroll-snap-type:x mandatory}
+.rd .rd-dock[data-over] .rd-dock-it{scroll-snap-align:start;scroll-margin-inline:0}
+.rd .rd-dock[data-over] .rd-dock-row>[data-out]{clip-path:inset(50%)}
+.rd .rd-dock[data-over][data-look=tiles] .rd-dock-sep{margin-inline:calc(-1 * (var(--rd-dock-gap) + 2px) / 2)}
+/* An icon's name, which would stand cut at the row's edge, is written over the middle of the bar instead (the bar holds
+   it: contain:layout makes it the box of a fixed child, and the row does not clip what it does not hold). */
+.rd:not([data-dock-names-always=true]) .rd-dock[data-over][data-look=tiles] .rd-dock-name{position:fixed;left:0;right:0;bottom:calc(100% - var(--rd-dock-headroom) + 1px);width:max-content;max-width:calc(100% - 28px);margin-inline:auto;justify-self:auto}
+/* The arrows: a paper tab on the shelf, the count of courses waiting that way and a drawn chevron, in the shelf's own
+   paper and inks (the pair the shelf is drawn in, so it reads in every scene and shelf: a scene's card paper may be a
+   picture, its page ink light; spelled .rd-dock>, it outranks a scene's [data-theme-kit] :is(button,...){color:inherit});
+   pressed, the chevron turns clay. Hidden where no course waits. */
+.rd .rd-dock-more{position:relative;z-index:2;flex:0 0 24px;align-self:stretch;width:24px;box-sizing:border-box;display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:3px;margin:calc(var(--rd-dock-headroom) + 9px) 0 0;padding:0;border:0;border-radius:6px;background:none;font:650 12px/1 var(--rd-ui-font,"Segoe UI",system-ui);font-variant-numeric:tabular-nums;cursor:pointer;pointer-events:auto;isolation:isolate;-webkit-tap-highlight-color:transparent}
+.rd .rd-dock>.rd-dock-more{color:var(--rd-dock-shelf-ink,var(--rd-dock-ink))}
+.rd .rd-dock-more[hidden]{display:none}
+.rd .rd-dock[data-over] .rd-dock-more[hidden]{display:grid;visibility:hidden}
+/* At either end its arrow stays on the shelf, pale: the courses stand between two ends and not beside an empty stretch. */
+.rd .rd-dock[data-over] .rd-dock-more[hidden] .rd-dock-more-tab, .rd .rd-dock[data-over] .rd-dock-more[hidden] .rd-dock-more-art{visibility:visible;opacity:.28;pointer-events:none}
+.rd .rd-dock-more-tab{position:absolute;inset:0;z-index:-1;width:100%;height:100%;overflow:visible;pointer-events:none}
+.rd .rd-dock-more-tab .shade{fill:var(--rd-dock-label-shadow)}
+.rd .rd-dock-more-tab .wash{fill:var(--rd-dock-shelf)}
+.rd .rd-dock-more-tab .line{fill:none;stroke:var(--rd-dock-ink);stroke-width:1.4px;stroke-linejoin:round}
+.rd .rd-dock-more-n{display:block;min-height:12px;color:inherit}
+.rd .rd-dock-more-art{display:block;width:13px;height:15px;overflow:visible}
+.rd .rd-dock-more-art path{fill:none;stroke:currentColor;stroke-width:2.1px;stroke-linecap:round;stroke-linejoin:round}
+.rd .rd-dock-more:hover .rd-dock-more-tab{translate:0 -1px}
+.rd .rd-dock-more:active .rd-dock-more-tab{translate:0 1px}
+.rd .rd-dock-more:active .rd-dock-more-art{color:var(--rd-accent,#A9522F)}
+.rd .rd-dock-more:focus-visible{outline:2px solid var(--rd-mark,var(--rd-accent));outline-offset:2px}
+/* 4.2: your own banner. In Look, beside the banner size: the course-artwork drawing and its name on a
    button, Paste, and once there is one, Adjust (Courses > Course artwork, at the banner) and Use default. On Home, the same
    upload on the banner itself: a kraft tag in its corner, quiet until the banner is pointed at or the tag has focus. */
 .rd .cz-own-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px}

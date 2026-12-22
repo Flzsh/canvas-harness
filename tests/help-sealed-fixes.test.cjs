@@ -1,5 +1,5 @@
 'use strict';
-// Fixes from the sealed live test (2026-10-28: 12 real ChatGPT replies, graded). Every fix is general: the format rules
+// Fixes from the sealed live test (12 real ChatGPT replies, graded). Every fix is general: the format rules
 // carry no subject, text or language, the parser keeps the AI's words (it may drop a bad optional part, never the card),
 // and the card shows what the AI wrote. Case material appears only here, in the tests.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');

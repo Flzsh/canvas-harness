@@ -180,6 +180,8 @@
   if(typeof input.id!=='string'||!uuid.test(input.id))fail('Invalid local kit id.');
   return {id:input.id,name:nameOf(input.name),appearance:cleanAppearance(input.appearance),...settings(input)};
  }
+ // (bytes to cut into pieces: ours in Firefox too, site.js)
+ const ours=value=>root.ReserveSite?.ours?root.ReserveSite.ours(value):value;
  function encode64(value){
   if(typeof Buffer==='function')return Buffer.from(value.buffer,value.byteOffset,value.byteLength).toString('base64');
   let out='';for(let i=0;i<value.length;i+=24576)out+=root.btoa(String.fromCharCode.apply(null,value.subarray(i,i+24576)));return out;
@@ -224,7 +226,7 @@
  async function exportKit(value,mediaStore){
   const kit=cleanKit(value),saved=await verifiedMedia(kit.appearance,mediaStore),{doc,sources}=preflight(kit,saved);
   for(const source of sources){
-   const original=source.bytes||new Uint8Array(await source.blob.arrayBuffer());if(original.length!==source.length)fail('Media blob byte size changed during export.');
+   const original=source.bytes||new Uint8Array(ours(await source.blob.arrayBuffer()));if(original.length!==source.length)fail('Media blob byte size changed during export.');
    source.target.sha256=await sha256(original);source.target.data=encode64(original);
   }
   const blob=new Blob([JSON.stringify(doc)],{type:'application/json'});if(blob.size>limits.fileBytes)fail('Encoded kit JSON exceeds the 40 MB file byte limit.');return blob;

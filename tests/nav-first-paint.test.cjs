@@ -12,7 +12,7 @@ test('feature lifecycle clears a stale navigation hint even when navigation neve
  vm.runInContext(fs.readFileSync(require.resolve('../extension/features.js'),'utf8'),env);assert.equal(values.has('reserve:navEarly'),false);
  values.set('reserve:navEarly','drawer');env.ReserveFeatures.apply({preset:'custom',custom:['dashboard']});assert.equal(values.has('reserve:navEarly'),false);
 });
-// Since 3.9.3 / Preview 6 the three rooms are on in Full and in the default Custom selection (owner, 2026-11-05); Lite leaves them out.
+// Since 3.9.3 / Preview 6 the three rooms are on in Full and in the default Custom selection; Lite leaves them out.
 test('Extras are on in Full and default Custom, out of Lite, and load when chosen',()=>{
  for(const prefs of [undefined,'full','lite',{preset:'custom'}])for(const id of ['focus-room','review-deck','grade-impact']){
   const feature=Features.catalogue.find(entry=>entry.id===id),selection=Features.resolve(prefs),on=prefs!=='lite';assert.equal(feature.group,'Extras');assert.equal(selection.enabled.includes(id),on);for(const file of feature.files.js)assert.equal(selection.js.includes(file),on);

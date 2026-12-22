@@ -98,7 +98,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         const points=typeof x.points==='number'&&Number.isFinite(x.points)&&x.points>0&&x.points<=10000?Math.round(x.points*100)/100:0;
         if(!id||seen.has(id)||!group||!points)continue;seen.add(id);
         const name=typeof x.name==='string'?x.name.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,60):'',
-          score=typeof x.score==='number'&&Number.isFinite(x.score)&&x.score>=0&&x.score<=1?Math.round(x.score*1e4)/1e4:null;
+          score=typeof x.score==='number'&&Number.isFinite(x.score)&&x.score>=0&&x.score<=1?Math.round(x.score*1e7)/1e7:null;
         list.push({id,group,points,name,score});
       }
       if(list.length){out.pretend[course]=list;courses++;}
@@ -169,7 +169,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     return new Date(value).toISOString();
   }
   function lock(key,fn) {
-    if(root.navigator?.locks) return root.navigator.locks.request(key,fn);
+    const locks=root.ReserveSite?.locks?.(root.navigator)??root.navigator?.locks;
+    if(locks) return locks.request(key,fn);
     const operation=(queues.get(key)||Promise.resolve()).catch(()=>{}).then(fn);
     queues.set(key,operation);operation.finally(()=>{if(queues.get(key)===operation)queues.delete(key);}).catch(()=>{});return operation;
   }
@@ -339,6 +340,18 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(value.first&&value.last&&value.first>value.last)bad();
       return {box:integer(value.box,0,7,0),due:value.due||'',lapses:integer(value.lapses,0,100000,0),first:value.first||'',last:value.last||''};
     };
+    // (the blanks of a card, with a formula's own braces left out: review-deck-model.js keeps the same rule)
+    const MATHS=/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$/g,BLANK=/\{\{([^{}]+)\}\}/g;
+    const mask=t=>
+      t.length>4200?
+        t:
+        t.replace(
+          MATHS,
+          m=>
+            m.replace(BLANK,(all,w,at)=>/(?:[_^}\]]|\\[A-Za-z]+\*?)\s*$/.test(m.slice(0,at))?all:'\u0003'+w+'\u0004').replace(/\{/g,'\u0001').replace(/\}/g,'\u0002').replace(/\u0003/g,'{{').replace(
+              /\u0004/g,
+              '}}')),
+      open=t=>/\{\{|\}\}/.test(t.replace(BLANK,''));
     const ids=new Set(),cards=(value.cards||[]).map(card=>{
       if(!isRecord(card)||
         typeof card.id!=='string'||
@@ -352,8 +365,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         card.s!==undefined&&!isRecord(card.s)||
         card.added!==undefined&&card.added!==''&&!day(card.added))
         bad();
-      ids.add(card.id);const f=words(card.f),b=words(card.b||''),cloze=/\{\{([^{}]+)\}\}/.test(f),two=card.two===true&&!cloze;
-      if(!f||!b&&!cloze||/\{\{|\}\}/.test(f.replace(/\{\{([^{}]+)\}\}/g,'')))bad();
+      ids.add(card.id);const f=words(card.f),b=words(card.b||''),cloze=f.search(BLANK)>=0,own=mask(f),two=card.two===true&&own.search(BLANK)<0;
+      if(!f||!b&&!cloze&&own.search(BLANK)<0||open(f)&&open(own))bad();
       return {id:card.id,c:card.c,f,b,two,added:card.added||'',paused:card.paused===true,s:{f:side(card.s?.f),...(two?{b:side(card.s?.b)}:{})}};
     });
     const testDates={};
@@ -643,9 +656,22 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       (async()=>{
         await (typeof ready==='function'?ready():ready);
         let url;try{url=new URL(sender?.url);}catch{}
-        const prefix='reserve:v1:'+url?.origin+':';
-        if(dead||sender?.id!==runtime.id||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||!url||url.username||url.password||
-          !root.ReserveSite?.supported(url.href)||typeof message.key!=='string'||!message.key.startsWith(prefix)||!/^\d+$/.test(message.key.slice(prefix.length))||
+        // Multitask: a pane of the desk writes as its top page does. The top frame is checked as ever, by its address; a pane
+        // only by this clause: a document the worker verified (pane-worker.js) in a tab on a Canvas site, and on that tab's
+        // own origin. Chrome and Edge name a pane's frame "about:blank" for its whole life (by its first document): there the
+        // origin the browser gives must be the tab's. Where the browser names the frame by its address, that address must
+        // be on the tab's origin (and an origin given beside it must agree). Then the key must be that tab origin's. A
+        // frame of another site in the tab is refused.
+        const panes=root.ReservePaneFrames,framed=Number.isInteger(sender?.frameId)&&sender.frameId>0;
+        let tab=null;if(framed)try{tab=new URL(sender.tab?.url);}catch{}
+        const blank=/^about:blank(?:[?#]|$)/i.test(String(sender?.url||''));
+        const onTab=blank?typeof sender.origin==='string'&&sender.origin===tab?.origin:
+          !!url&&!!tab&&url.origin===tab.origin&&!url.username&&!url.password&&(sender.origin===undefined||sender.origin===tab.origin);
+        const pane=framed&&!!panes&&!!tab&&onTab&&!tab.username&&!tab.password&&
+          root.ReserveSite?.supported(tab.href)===true&&(await panes.ready,panes.has(sender)===true);
+        const from=pane?tab:url,prefix='reserve:v1:'+from?.origin+':';
+        if(dead||sender?.id!==runtime.id||sender.frameId!==0&&!pane||!Number.isInteger(sender.tab?.id)||!from||from.username||from.password||
+          !root.ReserveSite?.supported(from.href)||typeof message.key!=='string'||!message.key.startsWith(prefix)||!/^\d+$/.test(message.key.slice(prefix.length))||
           !isRecord(message.value)||message.before!=null&&!isRecord(message.before)||bytes(message.value)>4000000)throw Error('Invalid account write.');
         return lock('account-write:'+message.key,async()=>{
           if(dead)throw Error('Account writer is closed.');
@@ -833,7 +859,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     function get(){return clone(current);}
     // A view failing after a successful write must not turn persistence into a
     // rejected transaction. Give each listener its own snapshot and isolation.
-    function notify(){for(const listener of listeners){try{const result=listener(get());if(result&&typeof result.then==='function')Promise.resolve(result).catch(()=>{});}catch{}}}
+    // (elsewhere: the change was saved by another copy, not by this store)
+    function notify(elsewhere=false){
+      for(const listener of listeners){try{const result=listener(get(),elsewhere);if(result&&typeof result.then==='function')Promise.resolve(result).catch(()=>{});}catch{}}
+    }
     function edits(before,after,path=[]){
       const out=[];
       for(const name of new Set([...Object.keys(before),...Object.keys(after)])){
@@ -911,7 +940,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       lock(key,async()=>{
         if(destroyed)return;
         const previous=current,next=await readData();
-        if(!destroyed){current=next;if(!same(current,previous))notify();}
+        if(!destroyed){current=next;if(!same(current,previous))notify(true);}
       }).catch(()=>{});
     };
     const reloadAppearance=()=>{
@@ -919,7 +948,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       lock(key,async()=>{
         if(destroyed)return;
         const next=await appearance.read(adapter),before=appearance.fromData(current);
-        if(!destroyed&&!same(next,before)){current=appearance.apply({...current,settings:{...current.settings},pet:{...current.pet}},next);notify();}
+        if(!destroyed&&!same(next,before)){current=appearance.apply({...current,settings:{...current.settings},pet:{...current.pet}},next);notify(true);}
       }).catch(()=>{});
     };
     const unsubscribe=adapter.subscribe?.(key,reload),unsubscribeAppearance=adapter.subscribe?.(appearance.KEY,reloadAppearance);

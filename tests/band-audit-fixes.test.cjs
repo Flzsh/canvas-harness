@@ -1,5 +1,5 @@
 'use strict';
-// Band audit U3 (2026-11-18) fixes: a later band level can grow the pack without failing this version's install
+// Band audit U3 fixes: a later band level can grow the pack without failing this version's install
 // (minBand holds what it cannot read beside the band too); an asset only the band named is dropped, not an error,
 // whatever the reader did with the part naming it; a dark look made only of keys this version does not know is left
 // out, not a failed install; what the reader passes over inside keep/focus/shade/fade/edge/pivot is noted; note paths

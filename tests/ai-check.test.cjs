@@ -19,6 +19,6 @@ test('a reply without the word says so, and names the chosen AI',async()=>{
  const {run}=await drive('Sure, how can I help?','claude');assert.equal(run.state,'unchanged');assert.equal(run.progress,'Claude answered, but not in the form cards need');
 });
 test('a stop on the way shows the same reason and action a card run would',async()=>{
- const {run}=await drive(()=>({status:'needs-you',needsYou:{reason:'Allow access to your AI website',action:'Review settings'}}));
- assert.equal(run.state,'needs-you');assert.equal(run.needsYou.action,'Review settings');
+ const {run}=await drive(()=>({status:'needs-you',needsYou:{reason:'ChatGPT is not allowed yet',action:'Allow access'}}));
+ assert.equal(run.state,'needs-you');assert.equal(run.needsYou.action,'Allow access');
 });

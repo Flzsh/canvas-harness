@@ -1,5 +1,5 @@
 'use strict';
-// Job biscuit-42, round 2: set C, 100 new lines on the second invented student (world-c.cjs, Wednesday 16 Dec 2026,
+// biscuit-42, round 2: set C, 100 new lines on the second invented student (world-c.cjs, Wednesday 16 Dec 2026,
 // 8:20 PM), written before any round 2 change and sealed by hash; never used to tune. 40 short lines (3 words or fewer),
 // typos, slang and mixed case. Labels: what a right answer must show; anything wrong shown fails.
 const fs = require('node:fs'), path = require('node:path');

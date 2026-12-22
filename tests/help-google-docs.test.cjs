@@ -1,5 +1,5 @@
 'use strict';
-// Owner, 2026-10-26: "For google docs, read them for github and paste for extension". Help reads a Google Doc an
+// Help reads a Google Doc an
 // assignment links with the student's own Google session (GitHub installs, docs.google.com allowed); store installs
 // and docs it cannot open stay on the card as unread so the student can paste them.
 const {test}=require('node:test'),assert=require('node:assert/strict');

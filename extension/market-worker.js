@@ -33,7 +33,6 @@
  // Megapacks (megapack.js): asked by the student's Canvas page (the picker and Biscuit, with the account they belong to,
  // checked as every Canvas request is; state and Remove need none), by the popup, and by the Market page's bridge
  // (megapack-get with the row it read, and state), whose account is the one its tab was opened for.
- const MEGAPACK_PAGE='https://flzsh.github.io/canvas-harness-packs/megapack.html';
  async function megapack(message,sender){
   const M=root.ReserveMegapack;if(!M)throw Error('Megapacks are unavailable.');
   const fromMarket=market(sender),
@@ -55,15 +54,7 @@
   if(fromCanvas){owner=root.ReserveMarketSite.owner(message.owner);await account(owner);}
   else if(fromMarket){owner=await root.ReserveMarketSite.bound(sender.tab.id);await account(owner);}
   const result=await M.get(message.id,{...(fromMarket?{entry:message.entry}:{}),account:owner});
-  // from Canvas: the Market opens at the card's own page beside the Canvas tab that asked, bound to that account as the
-  // popup's "Open the market" binds its tab
-  if(fromCanvas&&result.started){
-   try{
-    const tab=await chrome.tabs.create({url:'about:blank',active:true,...(Number.isInteger(sender.tab.windowId)?{windowId:sender.tab.windowId}:{}),openerTabId:sender.tab.id});
-    try{await root.ReserveMarketSite.bind(tab.id,owner);}catch{}
-    await chrome.tabs.update(tab.id,{url:MEGAPACK_PAGE});
-   }catch{}
-  }
+  // (no page opens: the scene's own tile in Make it yours shows the download)
   return {ok:true,state:result.state};
  }
  chrome.runtime.onMessage.addListener((message,sender,reply)=>{

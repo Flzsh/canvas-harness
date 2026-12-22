@@ -1,6 +1,6 @@
 'use strict';
 require('../extension/site.js');
-// Roadmap item 6 (owner, 2026-11): "Bring the plain bits into the art". extension/home-bits.js: the greeting table (which
+// The plain bits brought into the art. extension/home-bits.js: the greeting table (which
 // variant shows when, under a fixed clock), one line per visit, the one chip component, the drawn Edit Home / Undo move
 // controls, and the art slots that a drawing fills later without a code change (scripts/bits-art.cjs).
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');

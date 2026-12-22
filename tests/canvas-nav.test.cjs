@@ -64,9 +64,9 @@ test('the bar sits against the window’s edge with its pen line on three sides,
  assert.match(css,/\.ic-app-header__secondary-navigation \{ background: none !important; padding-bottom: calc\(var\(--chn-bottom, 12px\) \+ 10px\); \}/,'the collapse arrow stays above the bar’s bottom line');
 });
 
-// The user (2026-10-15): the bar is used now and then, so it hides off the left edge, comes out as a shorter card in the
+// The bar is used now and then, so it hides off the left edge, comes out as a shorter card in the
 // middle of the edge when the pointer reaches the edge, and Canvas's page takes the whole width meanwhile.
-// The user (2026-10-15): three ways to have it. Full height; out from the left edge, moving the page aside so it covers
+// Three ways to have it. Full height; out from the left edge, moving the page aside so it covers
 // nothing; or across the top, in the free stretch of the dashboard's toolbar (a strip across the page elsewhere).
 test('the layouts: drawer by default (it moves the page aside), full height, or across the top',()=>{
  const css=read('canvas-nav.css'),js=read('canvas-nav.js');
@@ -79,7 +79,7 @@ test('the layouts: drawer by default (it moves the page aside), full height, or 
  assert.doesNotMatch(js,/page\.style\.transform/,'the page is never shifted past the window\u2019s edge');
  for(const hook of ["edge.addEventListener('pointerenter',open,{signal})","header.addEventListener('pointerleave',()=>close(),{signal})","header.addEventListener('focusin',open,{signal})",'trayOpen()'])assert.ok(js.includes(hook),hook);
  // across the top: in the toolbar while it fits (names beside, then under), else a strip that folds the last items
- // into More (2026-11-16: one bar, one height; the logo is never dropped, a name only at the narrowest)
+ // into More (one bar, one height; the logo is never dropped, a name only at the narrowest)
  assert.match(js,/for\(const kind of \['full','stack'\]\)/);assert.match(js,/for\(const kind of \['stack','icons'\]\)/);
  assert.match(js,/html\.dataset\.chnPlace='toolbar';/);assert.match(js,/html\.dataset\.chnPlace='strip';/);
  assert.match(css,/html\.chn-nav\[data-chn-layout=top\]\[data-chn-place=strip\] #wrapper \{ margin-top: 62px !important; \}/);
@@ -87,7 +87,7 @@ test('the layouts: drawer by default (it moves the page aside), full height, or 
  assert.doesNotMatch(css,/data-chn-fit=bare/,'the school\u2019s logo stays in every fit');
 });
 
-// The user (2026-10-15) could not find the choice in the toolbar popup: it is in Make it yours too, and any change
+// A student could not find the choice in the toolbar popup: it is in Make it yours too, and any change
 // applies to every open Canvas page at once, with no motion while it switches.
 test('Make it yours offers the four menu bar choices, stored where the popup keeps it, and open pages switch at once',()=>{
  const ui=compact(read('customize-ui.js')),dash=compact(read('dashboard.js')),js=compact(read('canvas-nav.js')),css=read('canvas-nav.css');
@@ -99,7 +99,7 @@ test('Make it yours offers the four menu bar choices, stored where the popup kee
  assert.match(css,/html\.chn-nav\[data-chn-switching\] #header, html\.chn-nav\[data-chn-switching\] #header \*, html\.chn-nav\[data-chn-switching\] #wrapper \{ transition: none !important; animation: none !important; \}/);
 });
 
-// Seen on a real Canvas (2026-10-16): Canvas makes the logo's container full width and lets the navigation grow, which in a
+// Seen on a real Canvas: Canvas makes the logo's container full width and lets the navigation grow, which in a
 // row pushed the whole menu past the bar's end. Both take their own width across the top, and the fit counts any spill.
 test('across the top, the logo and the navigation take only their own width, and the fit counts anything that spills',()=>{
  const css=read('canvas-nav.css'),js=read('canvas-nav.js');
@@ -136,12 +136,14 @@ test('on the dashboard the bar’s two edges are both read before either is writ
  const src=read('canvas-nav.js'),from=src.indexOf('const sync=()=>{',src.indexOf('function followWorkspace'));
  assert.ok(from>0,'followWorkspace has its sync step');
  const body=src.slice(from,src.indexOf('const later=',from));
- const make=new Function('rd','root','html','stopped','readPalette','applyPalette','store','saved','PALETTE','lastPalette',body+'return sync;');
+ const make=new Function('rd','root','html','stopped','readPalette','applyPalette','store','saved','PALETTE','lastPalette','header',body+'return sync;');
  const run=({top=62,bottom=786,scrollY=0,innerHeight=800,shown=true}={})=>{
   const log=[],box=(name,rect)=>({getClientRects:()=>{log.push('read '+name);return shown?[rect]:[];},getBoundingClientRect:()=>{log.push('read '+name);return rect;}});
   const parts={'.rd-toolbar':box('bar',{top,bottom:top+40}),'.rd-course-rail':box('rail',{top:120,bottom})};
-  const html={dataset:{},style:{setProperty:(k,v)=>log.push('write '+k+' '+v)}};
-  make({querySelector:q=>parts[q]||null},{scrollY,innerHeight},html,false,()=>({}),()=>{},{set:()=>Promise.resolve()},{},'p','{}')();
+  // (on the menu, which alone reads them: on <html> they would style every element of the page anew)
+  const html={dataset:{},style:{setProperty:k=>log.push('write html '+k)}},kept={},header={style:{getPropertyValue:k=>kept[k]||'',setProperty:(k,v)=>{kept[k]=v;log.push('write '+k+' '+v);}}};
+  const sync=make({querySelector:q=>parts[q]||null},{scrollY,innerHeight},html,false,()=>({}),()=>{},{set:()=>Promise.resolve()},{},'p','{}',header);
+  sync();const once=log.length;if(once>4){sync();assert.ok(!log.slice(once).some(l=>l.startsWith('write')),'the same value is not written again');log.length=once;}
   return log;
  };
  const log=run(),firstWrite=log.findIndex(l=>l.startsWith('write'));
@@ -164,9 +166,9 @@ test('on the dashboard the bar follows the workspace’s font, surface, scene an
  const root={scrollY:0,innerHeight:800,setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval(){},setTimeout:fn=>{timers.push(fn);return timers.length;},
   ResizeObserver:class{constructor(fn){this.fn=fn;this.els=[];sizes.push(this);}observe(el){this.els.push(el);}disconnect(){this.els=[];this.off=true;}}};
  class MO{constructor(fn){this.fn=fn;observers.push(this);}observe(el,options){this.el=el;this.options=options;}disconnect(){}}
- const make=new Function('root','workspace','MutationObserver','listen','readPalette','applyPalette','store','saved','PALETTE','html',
+ const make=new Function('root','workspace','MutationObserver','listen','readPalette','applyPalette','store','saved','PALETTE','html','header',
   'let stopped=false,lastPalette="",workspaceTimer,workspaceObserver,workspaceSizes=null,workspaceQueued=0;'+src.slice(from,to)+'return followWorkspace;');
- make(root,()=>rd,MO,(target,type,fn)=>{events[type]=fn;},()=>({font}),p=>applied.push(p.font),{set:()=>Promise.resolve()},{},'p',{dataset:{},style:{setProperty:(k,v)=>writes.push(k+' '+v)}})();
+ make(root,()=>rd,MO,(target,type,fn)=>{events[type]=fn;},()=>({font}),p=>applied.push(p.font),{set:()=>Promise.resolve()},{},'p',{dataset:{},style:{setProperty:k=>writes.push('html '+k)}},{style:{getPropertyValue:()=>'',setProperty:(k,v)=>writes.push(k+' '+v)}})();
  const flush=()=>{while(timers.length)timers.shift()();};
  intervals[0]();assert.deepEqual(applied,['Segoe UI']);assert.deepEqual(writes,[],'a hidden host has nothing to measure yet');
  const filter=observers[0].options.attributeFilter;
@@ -179,17 +181,17 @@ test('on the dashboard the bar follows the workspace’s font, surface, scene an
  root.scrollY=300;events.scroll();assert.equal(timers.length,0,'scrolling down does nothing');root.scrollY=0;events.scroll();assert.equal(timers.length,1,'back at the top it measures again');
 });
 
-// Diagnosis of 4.0.164 (problem 6): with the drawer open beside a scene, Canvas's whole page was pushed right and a plain column
+// Diagnosis of an earlier build (problem 6): with the drawer open beside a scene, Canvas's whole page was pushed right and a plain column
 // showed where the scene could not reach. Now <html> is marked while the dashboard wears a theme kit; then the drawer leaves
 // Canvas's page where it is and the dashboard's own content moves aside instead, the scene running on under the menu card.
 test('beside a scene the drawer moves only the dashboard\'s content, and the scene runs on under the menu card',()=>{
  const src=read('canvas-nav.js'),from=src.indexOf('const sync=()=>{',src.indexOf('function followWorkspace'));
  const body=src.slice(from,src.indexOf('const later=',from));
- const make=new Function('rd','root','html','stopped','readPalette','applyPalette','store','saved','PALETTE','lastPalette',body+'return sync;');
+ const make=new Function('rd','root','html','stopped','readPalette','applyPalette','store','saved','PALETTE','lastPalette','header',body+'return sync;');
  const html={dataset:{},style:{setProperty(){}}},writes=[];let kit='train';
  const marks=new Proxy(html.dataset,{set:(o,k,v)=>{writes.push('set '+k);o[k]=v;return true;},deleteProperty:(o,k)=>{writes.push('delete '+k);delete o[k];return true;}});html.dataset=marks;
  const rd={get dataset(){return kit?{themeKit:kit}:{};},querySelector:()=>null};
- const sync=make(rd,{scrollY:0,innerHeight:800},html,false,()=>({}),()=>{},{set:()=>Promise.resolve()},{},'p','{}');
+ const sync=make(rd,{scrollY:0,innerHeight:800},html,false,()=>({}),()=>{},{set:()=>Promise.resolve()},{},'p','{}',null);
  sync();assert.equal(html.dataset.chnScene,'','a dashboard in a scene marks the page');sync();assert.deepEqual(writes,['set chnScene'],'written once, not again while it stays');
  kit='';sync();assert.equal('chnScene' in html.dataset,false,'no scene, no mark');assert.deepEqual(writes,['set chnScene','delete chnScene']);
  // the stylesheets: Canvas's page stays when marked; the push reaches the dashboard's content, never the scene's layers
@@ -205,9 +207,17 @@ test('beside a scene the drawer moves only the dashboard\'s content, and the sce
  assert.match(scene,/@media \(prefers-reduced-motion: reduce\) \{ \.rd\[data-theme-kit\] > \.rd-toolbar,[^{]* \{ transition:none; \} \}/);
 });
 
-// 2026-11-16 (owner: "fix the aesthetic issue of top sidebar, and also other form of sidebar, in different display
-// resolution it easily bugged out"): one bar, one height; nothing leaves its outline; the current page is a pad and a
+// The bar across the top, and the bar in its other forms, looked wrong and broke at some display
+// resolutions: one bar, one height; nothing leaves its outline; the current page is a pad and a
 // stroke inside its item; a badge sits inside its item; items that do not fit fold into More.
+test('a pointer that only touched the window’s edge puts the drawer away again; a finger leaves it out',()=>{
+ const js=read('canvas-nav.js');
+ assert.match(js,/edge\.addEventListener\('pointerleave',ev=>\{if\(ev\.pointerType!=='touch'\)close\(\);\},\{signal\}\);/);
+ assert.match(js,/if\(header\.matches\(':hover'\)\|\|header\.contains\(doc\.activeElement\)\|\|trayOpen\(\)/,'it stays while the pointer went on to the bar');
+ // in a narrow side of Split the page keeps its own width and slides aside whole
+ assert.match(read('refresh.css'),/@media \(max-width: 620px\) \{\s*:host\(\[data-chd-side\]\) \.rd\.rd:not\(\[data-theme-kit\]\) \{ width: calc\(100% \+ var\(--chn-push, 0px\)\)/);
+});
+
 test('the current page is a tinted pad and a drawn stroke inside its item, and a badge sits inside its item',()=>{
  const css=read('canvas-nav.css'),js=read('canvas-nav.js');
  assert.doesNotMatch(js,/insertAdjacentHTML\('afterbegin',frame\)|class="chn-frames"/,'no frame is added to Canvas\'s links');
@@ -226,7 +236,7 @@ test('the current page is a tinted pad and a drawn stroke inside its item, and a
 
 test('across the top the bar is one height in every fit, and a narrower one folds the last items into More',()=>{
  const css=read('canvas-nav.css'),js=read('canvas-nav.js');
- assert.match(css,/html\.chn-nav\[data-chn-layout=top\] #header \{\n --chn-top: 0px; --chn-bottom: 0px; --chn-logo-h: 36px;\n position: absolute !important;[^}]* height: 48px !important;/);
+ assert.match(css,/html\.chn-nav\[data-chn-layout=top\] #header \{\n --chn-top: 0px !important; --chn-bottom: 0px !important; --chn-logo-h: 36px;\n position: absolute !important;[^}]* height: 48px !important;/);
  for(const rule of css.split('}'))if(/\[data-chn-fit=/.test(rule)&&/(^|\s)#header\s*\{/.test(rule))assert.doesNotMatch(rule,/height:/,'no fit changes the bar\'s height');
  assert.match(js,/for\(const kind of \['full','stack'\]\)\{header\.dataset\.chnFit=kind;fold\(header,0\);if\(wide\(\)<=width\)return true;\}/,'names beside, then names under');
  assert.match(js,/for\(const kind of \['stack','icons'\]\)\{header\.dataset\.chnFit=kind;for\(let k=1;k<=n-2;k\+\+\)\{fold\(header,k\);/,'then More, names dropped only at the narrowest');

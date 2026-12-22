@@ -8,9 +8,9 @@
  const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
  const BAND_LIMITS = Object.freeze({height:330,s:50,m:110,l:180,cards:3,tools:3,headline:8});
  const KIND_WORDS = Object.freeze({study:480,example:280,test:3200,reading:1600,translate:3200,examples:1800,outline:1400});
- // How card text is written (owner, 2026-10-28: cards "extremely text heavy", equations "not in LaTeX form", plain grey
+ // How card text is written (cards were text heavy, equations not typeset, plain grey
  // prose nobody reads). The renderer draws this markup; the format is described with placeholders only, never a
- // subject example (owner, 2026-10-25). The JSON forms are shown, so every TeX backslash appears doubled.
+ // subject example. The JSON forms are shown, so every TeX backslash appears doubled.
  const TEX_RULE = String.raw`Mathematics is always LaTeX, never plain text: inline between single dollar signs $...$, a line on its own between $$...$$. That covers fractions $\\frac{a}{b}$, powers and subscripts $x^{2}$ and $a_{n}$, roots $\\sqrt{x}$, Greek letters $\\theta$, products $a \\cdot b$ and $a \\times b$, $\\det A$ and matrices $$\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}$$. Chemical formulas and equations too: $\\mathrm{X_{2}Y}(g)$, arrows $\\rightarrow$ and $\\rightleftharpoons$, charges $\\mathrm{Z}^{2+}$. Never write maths with ^, _, * for times, a slash fraction or a bracketed matrix such as [a b; c d] outside the dollar signs; a plain number with its unit in a sentence may stay text. The rule holds in every field, the choices of a multiple-choice question included. The reply is JSON, so every backslash is written twice, exactly as above (\\frac, and \\\\ for a matrix row break); a single backslash breaks the reply. Titles and headlines stay plain words, without maths. Never use $ for money: write the currency as a word. Code, commands, program variables and spreadsheet formulas go between backticks, never between dollar signs.`;
  const STEP_RULE = answerLine => `How each line reads (CH lays the text out as an outline the eye can scan; walls of prose make students stop reading):
 - A step is one line: a lead of 2 to 5 words in **bold**, then one short sentence of at most 15 words besides its maths, as "**<lead>** <sentence>". One idea per step.
@@ -26,7 +26,7 @@ ${answerLine ? answerLine + '\n' : ''}- A step or an answer never restates the p
  if(['today','plan','day-plan'].includes(kind)||kind==='outline'&&Array.isArray(data?.sections)&&data.sections.length>=4)return 'l';
   return 'm';
  }
- // Help band sizes in quarters of the band (owner, 2026-10-28): s, m, l, xl take 1/4, 2/4, 3/4, 4/4. Cards in this
+ // Help band sizes in quarters of the band: s, m, l, xl take 1/4, 2/4, 3/4, 4/4. Cards in this
  // vocabulary carry grid:4; older saved cards have no grid and their s/m/l are thirds (the layout maps them up).
  // The legacy Tools-panel frame (bandPrompt) still asks for thirds. Contract: the Help card markup (math-render.js).
  const SIZES=Object.freeze(['s','m','l','xl']),QUARTER_WORDS=Object.freeze({s:45,m:90,l:135,xl:180});
@@ -383,8 +383,8 @@ ${CLOSE}`;
  // ---- Prepare and Ask templates ----
  // Prepare: the daily check-in across the whole Canvas. The student asked nothing; the tutor decides where real help
  // saves the most work and what to make. Canvas Harness then reads each pick's own materials and asks for the help
- // itself, one turn per pick (owner, 2026-10-25: cards that tell a student what to do "do not help at all").
- // Kept short on purpose: ChatGPT (2026-10-25) stalls when a reply must carry per-item "src" fields or "v" keys.
+ // itself, one turn per pick (cards that only tell a student what to do do not help).
+ // Kept short on purpose: ChatGPT stalls when a reply must carry per-item "src" fields or "v" keys.
  // PREPARE_KINDS are still read: an older reply, or one that answers with cards anyway.
  const PREPARE_KINDS = ['study', 'example', 'reading', 'summary', 'ask', 'steps'];
  const PREPARE = c => `You are a tutor inside Canvas Harness, a study tool for a ${c.level} student. Like a friend who is good at every subject and checks their Canvas each morning, decide where real help today saves them the most work. They did not ask a question.
@@ -414,7 +414,7 @@ Reply with only this JSON inside one \`\`\`json code block, with nothing before 
 ${c.material}`;
  // Ask: the student's own question (from the Help band, a card follow-up or a card button), answered as 1-3 cards
  // from today's Canvas brief. Same wire as Prepare: JSON in one code block, no "v" or "src" keys.
- // A card is the help itself (owner, 2026-10-25: to-do lists "did not help at all"): a test gets a study sheet and
+ // A card is the help itself (to-do lists did not help): a test gets a study sheet and
  // practice, homework a worked example of a similar problem; plans only when asked for.
  const ASK_KINDS = ['study', 'example', 'ask', 'reading', 'practice', 'outline', 'summary', 'steps'];
  const ASK_CARD_SHAPES = `{"kind":"study","size":"xl","importance":1,"headline":"","title":"","ref":"","minutes":40,"sheet":[{"heading":"<at most 6 words>","facts":[{"label":"<optional, at most 6 words>","text":"<the formula, rule or fact itself, at most 20 words>","note":"<optional, at most 12 words>"}]}],"tip":"<the most common mistake, at most 20 words>","practice":[{"q":"<at most 200 characters>","answer":"<the result alone, with units>","why":"<the working, at most 15 words>"}],"gaps":[]}
@@ -618,7 +618,7 @@ ${c.material}`;
   const i = String(text).indexOf('{'), j = String(text).lastIndexOf('}');
   return i >= 0 && j > i ? String(text).slice(i, j + 1) : i>=0&&/"kind"\s*:/.test(String(text).slice(i))?String(text).slice(i):null;
  }
- // TeX in JSON strings (owner, 2026-10-28: all maths in LaTeX). The instructions ask for doubled backslashes; a reply
+ // TeX in JSON strings (all maths in LaTeX). The instructions ask for doubled backslashes; a reply
  // that forgets is restored to exactly the characters the AI typed, never reworded: a backslash that cannot start a
  // JSON escape (\( \[ \c \s \m ...) is kept as a backslash, and \b \f \r \n \t that begin a TeX command (\frac, \beta,
  // \right, \nu, \text, \times ...) are kept as TeX instead of turning into control characters. \\ \" \/ \uXXXX and

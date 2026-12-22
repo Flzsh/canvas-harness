@@ -81,8 +81,10 @@
       // Explicit heights still win; switching tools restores the normal automatic height.
       const adaptive = b.narrow && !prefs.height && dialog.dataset.tool === 'ai' ? {...prefs,height:b.maxHeight} : prefs;
       const next = resolveSize(adaptive, view);
-      container.style.setProperty('--rd-dock-width', next.width + 'px');
-      container.style.setProperty('--rd-dock-height', next.height + 'px');
+      // Written on the dashboard root, so every element below inherits them: a write that changes nothing would still
+      // restyle the whole page. dashboard.js writes the first values as it mounts, before the first paint.
+      for (const [name, value] of [['--rd-dock-width', next.width + 'px'], ['--rd-dock-height', next.height + 'px']])
+        if (container.style.getPropertyValue(name) !== value) container.style.setProperty(name, value);
       for (const axis of ['width','height']) {
         const handle = handles[axis], title = axis === 'width' ? 'Width' : 'Height';
         handle.setAttribute('aria-valuemin', String(b['min' + title]));

@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{mount,settle}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-05: with one course chosen, opening another course's item (a Planner card, the Clock module's next due) switched
 // the list to "All dated" and closed the reader on a different item instead of showing the one asked for.
 test('B1-05 a preview of another course\'s item opens it instead of switching the list and closing the reader',async()=>{

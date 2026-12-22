@@ -60,8 +60,8 @@
  const duration=(value,fallback)=>value===undefined?fallback:Number.isFinite(value)&&value>0&&Number.isFinite(value*60000)?value:null;
  const validDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
  // Keeps a module the student placed or resized in the list of modules Home must keep (toolbox.agentPins), so an AI
- // action that tidies Home leaves it alone. Ported from the development build (widgets.js), where the size menu and Pin call it; the
- // public file called it without defining it, so Narrow / Normal / Wide failed with "pinModule is not defined".
+ // action that tidies Home leaves it alone. The size menu and Pin call it; this file once called it
+ // without defining it, so Narrow / Normal / Wide failed with "pinModule is not defined".
  function pinModule(data,key,on=true){
    if(!Arrange()?.isKey(key))return false;
    const pins=new Set(Array.isArray(data.toolbox?.agentPins)?data.toolbox.agentPins.filter(id=>Arrange().isKey(id)):[]),before=pins.has(key);
@@ -82,6 +82,31 @@
   if(m<1)return 'now';if(m<60)return `${m} min`;
   const h=Math.floor(m/60);if(h<24)return m%60&&h<6?`${h} h ${m%60} min`:`${h} h`;
   const d=Math.round(h/24);return `${d} day${d===1?'':'s'}`;
+ }
+ // (Split: the room the page has: its side less the pencil rail; the window without the desk)
+ const DESK_RAIL=12;
+ function pageRoom(win,g){
+  const vw=win?.innerWidth||1280,vh=win?.innerHeight||800;let c=null;
+  // (a page in full screen, the Focus room, has the whole screen: the desk is not seen there)
+  if(win?.document?.fullscreenElement)return {l:0,t:0,r:vw,b:vh};
+  try{const d=g?.ReserveMultitaskDesk;c=d?.active===true?d.tabRoom?.():null;}catch{c=null;}
+  if(!c||!(c.width>0&&c.height>0))return {l:0,t:0,r:vw,b:vh};
+  return {l:Math.max(0,c.x),t:Math.max(0,c.y),r:Math.min(vw,c.x+c.width-DESK_RAIL),b:Math.min(vh,c.y+c.height)};
+ }
+ // The room the PDF reader leaves when it is docked beside Home (pdf-host.js: its panel's data-room, l,t,r,b) for a card
+ // w px wide; none while the reader is hidden or in its full view, when that room is too narrow for the card, or in full
+ // screen (the Focus room: the reader is not seen there)
+ function readerRoom(doc,w){
+  if(doc?.fullscreenElement)return null;
+  try{
+    const p=doc?.getElementById?.('reserve-pdf-host'),r=p&&!p.hidden&&!p.classList?.contains?.('is-full')?String(p.dataset?.room||'').split(',').map(Number):[];
+    return r.length===4&&r.every(Number.isFinite)&&r[2]-r[0]>w+16?{l:r[0],t:r[1],r:r[2],b:r[3]}:null;
+  }catch{return null;}
+ }
+ // (a widget menu: under its button when it fits, else above it; all four edges kept 8-10 px inside the room)
+ function menuSpot(r,w,h,room){
+  const below=r.bottom+6+h<=room.b-8,want=below?r.bottom+6:r.top-h-6;
+  return {left:Math.max(room.l+10,Math.min(room.r-w-10,r.right-w)),top:Math.max(room.t+10,Math.min(room.b-h-8,want))};
  }
  function plan(c,h){
   if(c.__plan)return c.__plan;
@@ -149,7 +174,7 @@ ${board.waiting.length||board.overdue.length?`<p class="rd-widget-note">${[board
      focus:mine.focus,
      now:c.now,
      size:c.s.moduleSize?.timer||'m',
-     task:R.pickTask(mine.focus,plan(c,h).list,c.courses,v=>h.formatDate(v,c.s.timeZone,{weekday:'short',hour:'numeric',minute:'2-digit'}),c.now)
+     task:R.pickTask(mine.focus,plan(c,h).list,c.courses,(v,far)=>h.formatDate(v,c.s.timeZone,far?{weekday:'short',month:'short',day:'numeric'}:{weekday:'short',hour:'numeric',minute:'2-digit'}),c.now)
    });
    // like Review and Grade impact: a short title and the drawn corner arrows that grow the module into its room, so the
    // head never wraps on a narrow module
@@ -193,12 +218,15 @@ ${next?action('preview',`<small>Next due in <b data-rd-countdown data-due="${Dat
  function gallery(c,h){
   if(!enabled('planner')||!Arrange())return '';
   const {E}=h,A=Arrange(),on=new Set(A.snapshot(c.s).order),frame=c.s.panelFrame||'pen';
+  // (the Outline is not offered while the look that is on frames the modules itself and this build keeps no look of its
+  //  own: the choice would be saved and not seen, customize-ui.js ownModuleFrames)
+  const UI=root.ReserveCustomizeUI,outline=enabled('customization')&&!(UI?.keepsLooks&&!UI.keepsLooks()&&UI.ownModuleFrames(c));
   const help=enabled('ai')?`<li class="rd-gallery-card" data-on="${c.s.showHelp!==false}" data-rd-key="gallery-help">${glyph('help',c)}<div><strong>Help</strong></div><button type="button" class="rd-gswitch" role="switch" data-rd-action="help-toggle" aria-checked="${c.s.showHelp!==false}" aria-label="Help"><i></i></button></li>`:'';
   const card=key=>{const shown=key==='context'?c.s.showCourseInformation!==false:on.has(key),fixed=!A.removable(key);
-    return `<li class="rd-gallery-card" data-on="${shown}" data-rd-key="gallery-${key}">${glyph(key,c)}<div><strong>${E(A.LABELS[key])}</strong>${INFO[key]?.hint?`<p>${E(INFO[key].hint)}</p>`:''}</div>${fixed?'<span class="rd-gallery-fixed">Always on</span>':`<button type="button" class="rd-gswitch" role="switch" data-rd-action="${shown?'widget-remove':'widget-add'}" data-widget="${key}" aria-checked="${shown}" aria-label="${shown?'Remove':'Add'} ${E(A.LABELS[key])}"><i></i></button>`}</li>`;};
+    return `<li class="rd-gallery-card" data-on="${shown}" data-rd-key="gallery-${key}">${glyph(key,c)}<div><strong>${E(A.LABELS[key])}</strong>${INFO[key]?.hint?`<p>${E(INFO[key].hint)}</p>`:''}</div>${fixed?'<span class="rd-gallery-fixed">Always on</span>':`<button type="button" class="rd-gswitch" role="switch" data-rd-action="${shown?'widget-remove':'widget-add'}" data-widget="${key}" aria-checked="${shown}" aria-label="${E(A.LABELS[key])}"><i></i></button>`}</li>`;};
   return `<section class="rd-gallery" data-rd-key="gallery" aria-label="Edit Home"><header><div><h2>Edit Home</h2><p>Switch modules on or off here. To move one, hold its heading until the circle closes, then drag it beside or below another.</p></div><button type="button" class="rd-button rd-button-primary" data-rd-action="board-edit">Done</button></header>
 <ul class="rd-gallery-list">${help}${['context',...A.EXTRA].filter(available).map(card).join('')}</ul>
-${enabled('customization')?`<div class="rd-gallery-frames" role="radiogroup" aria-label="Module outline"><span>Outline</span>${FRAMES.map(([value,name,hint])=>`<button type="button" class="rd-frame-choice" role="radio" data-rd-action="board-frame" data-value="${value}" aria-checked="${frame===value}" title="${E(hint)}"><i data-frame="${value}"></i>${E(name)}</button>`).join('')}</div>`:''}</section>`;
+${outline?`<div class="rd-gallery-frames" role="radiogroup" aria-label="Module outline"><span>Outline</span>${FRAMES.map(([value,name,hint])=>`<button type="button" class="rd-frame-choice" role="radio" data-rd-action="board-frame" data-value="${value}" aria-checked="${frame===value}" title="${E(hint)}"><i data-frame="${value}"></i>${E(name)}</button>`).join('')}</div>`:''}</section>`;
  }
 
   function create({
@@ -236,7 +264,8 @@ ${enabled('customization')?`<div class="rd-gallery-frames" role="radiogroup" ari
     bookmark=null,
     notePlan=null,
     noteDone=null,
-    noteAdded=null
+    noteAdded=null,
+    noteGone=null
   }){
   if(!enabled('planner')&&!(enabled('ai')&&enabled('tools'))||root.ReserveSite?.vanillaPage(root.location))return null;
   let dead=false,editing=false,settingsTab='layout',clockTimer=0,timerTick=0,notesTimer=0,pets=null,lastDone=null,focusSettlement=null;
@@ -321,36 +350,6 @@ ${enabled('customization')?`<div class="rd-gallery-frames" role="radiogroup" ari
     if(homeKey){if(Object.keys(request).some(key=>key!=='tab'))return clarify('Open this Home module without an additional course or destination.');return openHomeModule(homeKey);}
     const feature={planner:'planner',messages:'course-hub','course-hub':'course-hub',materials:'materials',grades:'grades'}[request.tab]||'dashboard';
     return on(feature)?navigate?opened(navigate(request)):false:unavailable(root.ReserveFeatures?.catalogue?.find(f=>f.id===feature)?.name||feature);
-  }
-  async function openHomeModule(key){
-    const A=Arrange(),guidance='Open Home > '+(A?.LABELS?.[key]||key)+'.';
-    if(!on('dashboard'))return unavailable('Dashboard');
-    if(!on('planner')||!available(key))return unavailable('Planner');
-    if(typeof navigate!=='function'||!A?.snapshot||!A?.isExtra(key))return clarify(guidance);
-    const shown=A.snapshot(store.get().settings).order.includes(key);
-    if(!shown&&!on('customization'))return unavailable('Appearance editor');
-    if(!shown&&!on('arrange'))return unavailable('Arrange the workspace');
-    let destination,restoreLayout=null;
-    const undo=async()=>{
-      if(restoreLayout){const restored=await restoreLayout();if(restored===false||restored?.ok===false)return restored;}
-      return destination?.undo?destination.undo():true;
-    };
-   try{
-     destination=await navigate({tab:'home'});
-     if(destination===false||destination?.ok===false)return destination?.ok===false?destination:clarify(guidance);
-     if(!shown){
-       const journal={changes:[]},saved=await capture(journal,()=>moduleCommand({key,action:'show'}));
-       restoreLayout=changed(journal);
-       if(saved===false||saved?.ok===false){await undo();return saved?.ok===false?saved:clarify('The Home module could not save. '+guidance);}
-     }
-     rerender();
-     const node=container.querySelector('[data-rd-key="widget-'+key+'"]'),
-       visible=on('planner')&&available(key)&&A.snapshot(store.get().settings).order.includes(key)&&node&&!node.hidden&&(!node.getClientRects||node.getClientRects().length>0);
-     if(!visible){const restored=await undo();return clarify((restored===false||restored?.ok===false?'Newer layout changes were kept. ':'')+guidance+' The requested module was not visible.');}
-     node.scrollIntoView?.({behavior:'auto',block:'nearest'});
-     if(node.focus){if(!node.hasAttribute?.('tabindex'))node.setAttribute?.('tabindex','-1');node.focus({preventScroll:true});}
-     return {ok:true,message:'Opened '+A.LABELS[key]+' on Home.',undo};
-   }catch{try{await undo();}catch{}return clarify('The Home module could not open. '+guidance);}
   }
   async function openHomeModule(key){
     const A=Arrange(),guidance='Open Home > '+(A?.label(key)||key)+'.';
@@ -470,10 +469,10 @@ ${enabled('customization')?`<div class="rd-gallery-frames" role="radiogroup" ari
     // AI help is switched on only from its notice; while locked, Biscuit does not know it
     if(request.id==='ai'&&(request.on||!F.aiUnlocked?.()))return request.on&&F.aiUnlocked?.()?{ok:false,message:'AI help is on.'}:notHere;
    const saved=(await root.chrome.storage.local.get(F.KEY))[F.KEY],before=F.normalize(saved);
-   let next=request.id?D.toggleFeatures(before,request.id,request.on):F.normalize({preset:request.preset});
+   let next=request.id?D.toggleFeatures(before,request.id,request.on):F.forSave({...before,preset:request.preset});
    if(!F.resolve(next).enabled.includes('pony')){
      if(request.id)return {ok:false,message:'That would turn '+(root.ReservePetArt?.identity?.(store.get())?.name||'Biscuit')+' off too. Use its switch in Make it yours, under Settings.'};
-    next=F.normalize({preset:'custom',custom:[...F.resolve(next).enabled,'pony']});
+    next=D.toggleFeatures(next,'pony',true);
    }
    validate?.();next=(await D.saveFeatures(next))||next;requestedFeatures=F.resolve(next).enabled;
     return {
@@ -483,8 +482,8 @@ ${enabled('customization')?`<div class="rd-gallery-frames" role="radiogroup" ari
       undo:async()=>{
       const current=F.normalize((await root.chrome.storage.local.get(F.KEY))[F.KEY]);
       if(JSON.stringify(current)!==JSON.stringify(next))return {ok:false,message:'Features have changed since then. Your newer choices are kept.'};
-      await D.saveFeatures(before);
-      requestedFeatures=F.resolve(before).enabled;
+      const back=F.forSave(before);await D.saveFeatures(back);
+      requestedFeatures=F.resolve(back).enabled;
       return {ok:true,message:'Undone. Reload Canvas to apply.',reload:true};
     }};
   }
@@ -677,6 +676,7 @@ ${enabled('customization')?`<div class="rd-gallery-frames" role="radiogroup" ari
     save,
     rerender,
     getContext:()=>({...ctx(),personal:store.get()}),
+    getPlace:()=>({}),
     studyStore,
     studyScope,
     env:root
@@ -685,11 +685,48 @@ ${enabled('customization')?`<div class="rd-gallery-frames" role="radiogroup" ari
   const openWork=(request={},data=store.get())=>
     livePlan(data).filter(e=>!e.done&&(!request.itemId||e.id===String(request.itemId))&&(!request.courseId||e.courseId===String(request.courseId))).sort((a,b)=>
       (Date.parse(a.dueAt)||Infinity)-(Date.parse(b.dueAt)||Infinity));
-  const planner=root.ReservePlannerUI?.create({container,store,save,rerender,getContext,helpers,view:id=>preview(id),notePlan,noteDone,noteAdded})||null;
+  const planner=root.ReservePlannerUI?.create({container,store,save,rerender,getContext,helpers,view:id=>preview(id),notePlan,noteDone,noteAdded,noteGone})||null;
+  // The rows of the list the Focus room's tag opens (focus-room.js dueList, dueMarkup): the Planner's own entries, said
+  // as Up next says them (dashboard-view.js dueWords, deadlineTone), the course's small drawing, and for the unfolded row
+  // what is already loaded: the date and time, points, its state, the instructions' first lines (plainExcerpt, the
+  // cleaning Up next uses) and its Canvas page. Work of the student's own (a Planner task) lists too, as Up next does.
+  function dueRows(){
+   const R=root.ReserveFocusRoom,V=root.ReserveDashboardView;if(!R?.dueList)return [];
+   const c=ctx(),
+     h=helpers(),
+     tz=c.s.timeZone,
+     now=Date.now(),
+     {list,today}=plan(c,h),
+     byId=new Map((c.items||[]).map(x=>[String(x.id),x])),
+     art=enabled('course-art')&&root.ReserveCourseArt;
+   const {late,next}=R.dueList(list,{now,today,dayOf:v=>h.dayKey(v,tz)});
+   return [...late,...next].map(e=>{
+    const item=byId.get(e.id)||{id:e.id,name:e.title,dueAt:e.dueAt,personal:e.personal,courseId:e.courseId},
+      course=c.courseMap?.get?.(String(e.courseId))||(c.courses||[]).find(x=>String(x.id)===String(e.courseId))||null;
+    const state=item.personal?'Personal reminder':item.redoRequested?'Redo requested':item.missing?'Missing':'Not handed in';
+    let url='';try{url=item.personal?'':h.assignmentLink?.(item)||e.url||'';}catch{url=e.url||'';}
+    return {
+      id:e.id,
+      title:e.title,
+      dueAt:e.dueAt,
+      due:V?.dueWords?V.dueWords(item,{now,today,timeZone:tz,dayKey:h.dayKey,formatDate:h.formatDate,done:false,sayDay:true,sayLateDay:true}):'',
+      dueSr:h.dueText?.(item,c)||'',
+      tone:V?.deadlineTone?V.deadlineTone(item,now,false):'none',
+     course:course?.shortName||course?.name||e.course||'',
+     art:course?.id&&art?.mini?art.mini(course,{place:'row'}):'',
+     when:h.formatDate(e.dueAt,tz,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),
+     points:Number.isFinite(e.points)?e.points:null,state,stateTone:/Missing|Redo/.test(state)?'danger':'neutral',excerpt:V?.plainExcerpt?V.plainExcerpt(item.description,240):'',url};
+   });
+  }
   const room=enabled('focus-room')?root.ReserveFocusRoom?.create({container,store,task:()=>{
     const c=ctx(),h=helpers();
-    return root.ReserveFocusRoom.pickTask(store.get().focus,plan(c,h).list,c.courses,v=>h.formatDate(v,c.s.timeZone,{weekday:'short',hour:'numeric',minute:'2-digit'}),Date.now());
-  }}):null;
+    return root.ReserveFocusRoom.pickTask(
+      store.get().focus,
+      plan(c,h).list,
+      c.courses,
+      (v,far)=>h.formatDate(v,c.s.timeZone,far?{weekday:'short',month:'short',day:'numeric'}:{weekday:'short',hour:'numeric',minute:'2-digit'}),
+      Date.now());
+  },due:dueRows}):null;
   // Size and place: the menu behind a module's three dots. It is built on demand and floats over the page.
   let menu=null,menuKey='';
   function closeMenu(refocus=false){
@@ -711,12 +748,17 @@ ${enabled('customization')?`<div class="rd-gallery-frames" role="radiogroup" ari
 <button type="button" class="rd-mm-reset" role="menuitem" data-rd-action="module-reset" data-widget="${key}">Reset this widget</button>
 ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" data-rd-action="widget-remove" data-widget="${key}">Remove from Home</button>`:''}`;
    container.append(menu);menuKey=key;button.setAttribute('aria-expanded','true');
-   const r=button.getBoundingClientRect(),w=menu.offsetWidth||252,h=menu.offsetHeight||240,below=r.bottom+6+h<=win.innerHeight-8;
-   menu.style.left=Math.max(10,Math.min(win.innerWidth-w-10,r.right-w))+'px';menu.style.top=Math.max(10,below?r.bottom+6:r.top-h-6)+'px';
+   const mw=menu.offsetWidth||252,room=pageRoom(win,root),q=readerRoom(win?.document,mw);
+   // (with the PDF reader docked beside Home, the room it leaves: the menu never stands under the reader)
+   if(q){room.l=Math.max(room.l,q.l);room.t=Math.max(room.t,q.t);room.r=Math.min(room.r,q.r);room.b=Math.min(room.b,q.b);}
+   const spot=menuSpot(button.getBoundingClientRect(),mw,menu.offsetHeight||240,room);
+   menu.style.left=spot.left+'px';menu.style.top=spot.top+'px';
    (menu.querySelector('[aria-checked="true"]')||menu.querySelector('button'))?.focus({preventScroll:true});
   }
+  // (Split's side changed size: the menu closes, the focus stays where it is)
+  const sideMoved=()=>closeMenu();
   const outside=event=>{if(menu&&!event.composedPath().some(node=>node===menu||node?.classList?.contains?.('rd-arrange-more')))closeMenu();};
-  container.ownerDocument.addEventListener('pointerdown',outside,true);win.addEventListener('resize',closeMenu);
+  container.ownerDocument.addEventListener('pointerdown',outside,true);win.addEventListener('resize',closeMenu);win.addEventListener('chd-desk-room',sideMoved);
   function sanitizePet(value,visible,depth=0){
     if(depth>16)return undefined;
     if(Array.isArray(value))return value.map(v=>sanitizePet(v,visible,depth+1)).filter(v=>v!==undefined);
@@ -768,7 +810,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
        }));
    return {
      ...extra,
-     newWork:c.newWorkIds||[],
+     newWork:c.newWorkIds||[],studio:on('customization')&&root.ReserveBiscuitReplies?.studioOpens?.()===true,
      biscuitPlan:data.toolbox?.biscuitPlan,
      companion:{name:root.ReservePetArt?.identity?.(store.get(),getCustomPet())?.name},
      catalogue:getCatalogue(),
@@ -1606,64 +1648,33 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      label=items.length?`Due ${from}${to!==from?` to ${to}`:''}: ${items.slice(0,4).map(e=>`${e.title}${e.course?` (${e.course})`:''}`).join('; ')}${items.length>4?`; +${items.length-4} more`:''}.`:`Nothing due ${from}${to!==from?` to ${to}`:''}.`;
    pets?.say?.(label);planner?.goto(from);go('plan');return label;
   }
-  function reminderStamp(value){
-    if(typeof value==='number')return Number.isFinite(value)&&value>0&&value<=8640000000000000?value:null;
-    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value)||!validDay(value.slice(0,10)))return null;
-    const at=Date.parse(value);
-    return Number.isFinite(at)&&at>0&&at<=8640000000000000?at:null;
-  }
-  function reminderOperation(request){
-   const {operation}=request;
-   if(!['create','edit','reschedule','delete','cancel','undo-cancel'].includes(operation))return clarify('Choose create, edit, reschedule, delete, cancel, or Undo for a reminder.');
-   if(operation==='undo-cancel')return undoMutation('reminder',request,['cancel','delete']);
-   const creating=operation==='create',targetId=creating?newId():mutationId(request.targetId);
-   if(!targetId)return clarify('Which reminder should I change?');
-   const title=request.title,hasTitle=title!==undefined,hasAt=request.at!==undefined,at=hasAt?reminderStamp(request.at):null;
-   if(creating&&!hasTitle||hasTitle&&(typeof title!=='string'||!title.trim()||title.length>200||/[\u0000-\u001f\u007f]/.test(title)))return clarify('Choose a reminder title of 1 to 200 characters.');
-   if((creating||operation==='reschedule')&&!hasAt||hasAt&&(at===null||at<=Date.now()))return clarify('What future date and time should the reminder use?');
-   if(operation==='edit'&&!hasTitle&&!hasAt)return clarify('What reminder title or time should change?');
-   if(request.courseId!==undefined&&!ctx().courses.some(row=>String(row.id)===String(request.courseId)))return clarify('Choose an existing course for this reminder.');
-   return localMutation('reminder',operation,data=>{
-     const rows=(data.pet?.reminders||[]).filter(row=>String(row.id)===targetId),tasks=(data.customTasks||[]).filter(row=>String(row.id)===targetId);
-     if(!creating&&rows.length!==1||tasks.length>1)return clarify('Choose one existing reminder ID.');
-     if(creating&&(rows.length||tasks.length))return clarify('That reminder ID is already in use. Try again.');
-     if(hasAt&&at<=Date.now())return clarify('That reminder time has passed. Choose a future time.');
-    if(creating){
-      if((data.pet?.reminders||[]).length>=20||(data.customTasks||[]).length>=1000)return clarify('Reminders is full. Remove a reminder first.');
-      const now=Date.now(),day=helpers().dayKey(at,ctx().s.timeZone);
-      data.customTasks||=[];
-      data.tasks||={};
-      Plan().addTask({name:title,day},{courseId:request.courseId===undefined?'personal':String(request.courseId),id:targetId,nowISO:new Date(now).toISOString()})(data);
-      data.customTasks.find(row=>row.id===targetId).dueAt=new Date(at).toISOString();
-      data.pet={...data.pet,reminders:[...(data.pet?.reminders||[]),{id:targetId,text:title,at,createdAt:now}]};
-      return {ok:true,targetId,after:copy(data.pet.reminders.find(v=>String(v.id)===targetId)),message:'Created the local reminder.'};
-    }
-    const row=rows[0],task=tasks[0],original={reminder:copy(row),task:copy(task),local:copy(data.tasks?.[targetId])};
-    if(task&&Date.parse(task.createdAt)!==row.createdAt)return clarify('The linked personal task has changed. Open this reminder to review it first.');
-    if(request.courseId!==undefined&&task&&String(task.courseId)!==String(request.courseId))return clarify('That reminder belongs to another course. Choose its current course.');
-    if(['delete','cancel'].includes(operation)){
-      if(operation==='delete'&&data.toolbox?.biscuitPlan?.blocks?.some(block=>block.itemId===targetId))return clarify('Remove this reminder task from its local study plan before deleting it.');
-      data.pet.reminders=data.pet.reminders.filter(item=>item!==row);
-      if(operation==='delete'&&task){data.customTasks=data.customTasks.filter(item=>item!==task);delete data.tasks[targetId];}
-      return {ok:true,targetId,original,before:copy(original.reminder),message:operation==='cancel'?'Cancelled reminder delivery. Its personal task is kept.':'Deleted the selected local reminder.'};
-    }
-    if(hasTitle){row.text=title;if(task)task.name=title;}
-    if(hasAt){
-      row.at=at;
-      delete row.delivered;
-      if(task){
-        task.dueAt=new Date(at).toISOString();
-        const local=localTask(data,targetId);
-        local.plannedDate=helpers().dayKey(at,ctx().s.timeZone);
-        if(Object.hasOwn(local,'plannedTime')){
-          const p=root.CanvasHarnessAgentClock?.calendar?.(ctx().s.timeZone)(at);
-          if(!p)return clarify('The account clock is unavailable. Reload Canvas.');
-          local.plannedTime=String(Math.floor(p.minute/60)).padStart(2,'0')+':'+String(p.minute%60).padStart(2,'0');
-        }
-      }
-    }
-    return {ok:true,targetId,original,before:copy(original.reminder),after:copy(row),message:operation==='reschedule'?'Rescheduled the selected reminder.':'Saved the selected reminder.'};
-   });
+  // The pet's "quiz me", "reading guide", "lab checklist", "rubric" and "fix list": the first open work of that sort, handed to the same
+  // study drawing its own row would open. Nothing without the AI feature.
+  function studyWork(request={}){
+   const kind={quiz:'practice',lab:'lab',reading:'reading',notes:'notes',rubric:'rubric',fix:'fixes'}[request.action];
+   if(!kind||!enabled('ai'))return false;
+   const source=new Map(ctx().items.map(x=>[String(x.id),x])),
+     fixes=kind==='fixes'
+       ?new Set((root.ReservePonyBrain?.evaluate(petInfo(),store.get().pet?.brain).suggestions||[]).filter(x=>x.kind==='fixes').map(x=>String(x.data.itemId)))
+       :null;
+   const work=kind==='fixes'
+     ?livePlan().filter(e=>(!request.itemId||e.id===String(request.itemId))&&(!request.courseId||e.courseId===String(request.courseId)))
+     :openWork(request);
+   const fits=e=>{
+     if(request.itemId&&kind!=='fixes')return true;
+     const x=source.get(e.id)||{},name=x.name||'',tag=x.kind;
+     if(kind==='practice')return ['quiz','practice','test'].includes(tag)||(x.submissionTypes||[]).includes('online_quiz')||/\b(quiz|test|exam)\b/i.test(name);
+     if(kind==='lab')return tag==='lab'||/\blab(?:oratory)?\b/i.test(name);
+     if(kind==='reading')return tag==='reading'||/\b(read|reading|chapter)\b/i.test(name);
+     if(kind==='notes'){
+       const facts=root.CanvasHarnessStudyKind?.classify(x);
+       return facts?.notes===true&&(['quiz','test'].includes(facts.kind)||facts.aid==='practice');
+     }
+     if(kind==='rubric')return tag==='rubric'||x.rubric?.length>0||/\b(essays?|projects?|posters?|presentations?|reports?)\b/i.test(name);
+     return fixes.has(e.id);
+   };
+   const item=work.find(fits);
+   return item?openStudy(kind,{itemId:item.id}):false;
   }
   function reminderStamp(value){
     if(typeof value==='number')return Number.isFinite(value)&&value>0&&value<=8640000000000000?value:null;
@@ -1826,6 +1837,20 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     return next;
   };
   function afterFocus(ok){if(ok){startTick();sync();tick();}return ok;}
+  // "Focus on this" (the list the room's tag opens): the room takes that work the way it holds a session's work
+  // (focus.itemId, focus-room.js pickTask). A session that is on (running, paused or a break) goes on with it; with none,
+  // one starts at the room's own length, as the room's Start does. Then the room opens (or stays open, the list closed).
+  function focusOn(id){
+   const work=openWork({itemId:id})[0],inRoom=!!room?.isOpen?.(),from=container.querySelector('[data-fr-act="due"][aria-expanded="true"]')||container.querySelector('[data-fr-mod] .fr-mod-tag');
+   if(!work){room?.closeDue?.(inRoom);return false;}
+   room?.closeDue?.(inRoom);let ok=false;
+   return save(data=>{
+     const now=Date.now(),f=focusState(data.focus,now),pick={itemId:work.id,courseId:work.courseId||null};
+     data.focus=f.active?{...data.focus,...pick}:{...freshFocus(data.focus,data.focus?.focusMinutes||f.minutes,now),...pick,fromPony:false};
+     ok=true;
+   })
+    .then(saved=>{const done=afterFocus(saved&&ok);if(done&&room&&!room.isOpen())void room.open(from);return done;});
+  }
   function settleTimer(){
    if(focusSettlement)return focusSettlement;
    const f=store.get().focus,C=root.ReserveCore;
@@ -2080,6 +2105,9 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      return ok&&(planned||!scoped&&(!!mode||range));
    });
   }
+  const word=(node,name,value)=>{
+    if(node&&node.getAttribute?.(name)!==value)node.setAttribute?.(name,value);
+  },put=(node,key,value)=>{if(node[key]!==value)node[key]=value;};
   function focusControls(){
    const f=focusState(store.get().focus,Date.now()),doc=container.ownerDocument;
    for(let node of container.querySelectorAll('[data-rd-focus-clock]')){
@@ -2093,9 +2121,9 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
       node.replaceWith(button);
       node=button;
     }
-    const label=f.phase==='break'?'break':'focus';node.disabled=!f.active;node.setAttribute?.('aria-label',f.running?`Pause ${label} timer`:f.paused?`Resume ${label} timer`:'Focus timer');
-    if(f.active){node.textContent=mmss(f.left);node.hidden=false;}else if(node.textContent!=='Done')node.hidden=true;
-    node.parentElement?.setAttribute?.('aria-label',f.running?`Planner, ${label} session running`:f.paused?`Planner, ${label} session paused`:'Planner');
+    const label=f.phase==='break'?'break':'focus';put(node,'disabled',!f.active);word(node,'aria-label',f.running?`Pause ${label} timer`:f.paused?`Resume ${label} timer`:'Focus timer');
+    if(f.active){put(node,'textContent',mmss(f.left));put(node,'hidden',false);}else if(node.textContent!=='Done')put(node,'hidden',true);
+    word(node.parentElement,'aria-label',f.running?`Planner, ${label} session running`:f.paused?`Planner, ${label} session paused`:'Planner');
     let controls=node.parentElement?.querySelector?.('[data-rd-focus-controls]');
     if(!controls&&doc?.createElement&&node.after){
       controls=doc.createElement('small');
@@ -2114,11 +2142,11 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
       node.after(controls);
     }
     if(controls){
-      controls.hidden=!f.active;
+      put(controls,'hidden',!f.active);
       for(const button of controls.querySelectorAll('[data-rd-action="focus-control"]')){
-        if(['pause','resume'].includes(button.dataset.focusAction)){button.dataset.focusAction=f.running?'pause':'resume';button.textContent=f.running?'Pause':'Resume';}
-        button.disabled=!f.active;
-        button.setAttribute('aria-label',button.dataset.focusAction==='adjust'?`${Number(button.dataset.minutes)<0?'Remove':'Add'} 5 minutes`:`${button.textContent} ${label} timer`);
+        if(['pause','resume'].includes(button.dataset.focusAction)){put(button.dataset,'focusAction',f.running?'pause':'resume');put(button,'textContent',f.running?'Pause':'Resume');}
+        put(button,'disabled',!f.active);
+        word(button,'aria-label',button.dataset.focusAction==='adjust'?`${Number(button.dataset.minutes)<0?'Remove':'Add'} 5 minutes`:`${button.textContent} ${label} timer`);
       }
     }
    }
@@ -2156,7 +2184,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    // The countdown ticks here too: the dashboard no longer redraws Home every minute (dashboard.js updateFreshness).
    if(container.querySelector('[data-rd-clock],[data-rd-countdown]')){if(!clockTimer)clockTimer=setInterval(clock,15000);}else if(clockTimer){clearInterval(clockTimer);clockTimer=0;}
    room?.sync();agentHome?.sync();ensureExecutor();ensurePets();pets?.sync();pets?.setFocus(running,data.focus);focusControls();
-   // (4.2.13) the Planner measures the room it has (it never makes the page scroll) and places its sheet and cards
+   // the Planner measures the room it has (it never makes the page scroll) and places its sheet and cards
    planner?.sync?.();
    if(data.focus?.phase&&running&&Date.now()>=data.focus.endsAt)void settleTimer().catch(()=>{});
    // Dashboard syncFocus follows sync in the same render. Restore a paused clock after its running-only update.
@@ -2191,6 +2219,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    if(planner?.click(event))return true;
    const button=event.target.closest?.('[data-rd-action]');if(!button||dead)return false;
    const action=button.dataset.rdAction,key=button.dataset.widget,A=Arrange();
+   if(action==='due-focus'){if(enabled('focus-room'))void focusOn(button.dataset.id);return true;}
    if(action==='help-toggle'){save(data=>{A.change(data.settings,{type:'help',value:data.settings.showHelp===false});});return true;}
    if(action==='notes-help'){helpWith?.({page:'notes',selectedText:drafts.notes??store.get().toolbox?.scratchpad??''});return true;}
    if(action==='hidden-courses'){settingsTab='courses';return false;}
@@ -2300,7 +2329,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
        }
        if(event.key==='Tab'){const items=[...menu.querySelectorAll('button')],i=items.indexOf(at);if(event.shiftKey?i<=0:i>=items.length-1){closeMenu(true);return false;}}
      }
-   }/* (a11y-42) the size-and-place menu is a menu: arrows move in it; Tab still walks its items, and past either end it closes onto its button and the key goes on from there */
+   }/* the size-and-place menu is a menu: arrows move in it; Tab still walks its items, and past either end it closes onto its button and the key goes on from there */
    // Keys are heard on the document, where a shadow root hides the real target.
    const target=event.composedPath?.()[0]||event.target;
    if(event.key==='Enter'&&target?.dataset?.rdField==='plan-quick'){event.preventDefault();quickAdd(target);return true;}
@@ -2314,7 +2343,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     const status=container.querySelector('[data-rd-notes-status]');if(status)status.textContent='Saving…';
     notesTimer=setTimeout(flushNotes,700);return true;
    }
-   // (4.2.12) the quick add and the Planner's sheet: what is typed stays a draft there until the field is left
+   // the quick add and the Planner's sheet: what is typed stays a draft there until the field is left
    if(field==='plan-quick'){planner?.input?.(event);return true;}
    if(String(field||'').startsWith('plan-')&&planner?.input?.(event))return true;
    return false;
@@ -2366,6 +2395,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     closeMenu();
     container.ownerDocument.removeEventListener('pointerdown',outside,true);
     win.removeEventListener('resize',closeMenu);
+    win.removeEventListener('chd-desk-room',sideMoved);
     clearInterval(clockTimer);
     clearInterval(timerTick);
     flushNotes();
@@ -2395,6 +2425,6 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      if(editing){editing=false;rerender();}
    }};
  }
- const api={INFO,FRAMES,glyph,render,gallery,create,focusState,howLong,nextDue,plan,pinModule};
+ const api={INFO,FRAMES,glyph,render,gallery,create,focusState,howLong,nextDue,plan,pinModule,pageRoom,readerRoom,menuSpot};
  root.ReserveWidgets=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

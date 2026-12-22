@@ -1,5 +1,5 @@
 'use strict';
-// Job biscuit-42: are any of the new lines already in Biscuit's training, validation or docs data? (exact after folding case and punctuation)
+// biscuit-42: are any of the new lines already in Biscuit's training, validation or docs data? (exact after folding case and punctuation)
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const mine = [...require('./set-a.json').lines, ...require('./set-b.json').lines, ...require('./set-c.json').lines];

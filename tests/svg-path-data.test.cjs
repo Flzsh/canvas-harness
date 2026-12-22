@@ -1,6 +1,6 @@
 'use strict';
 // Every literal SVG path in the shipped drawings must be valid path data: a browser stops drawing a path at the first
-// error and logs "<path> attribute d: Expected number" (seen 2026-11-14 from motion.js on the Chemistry scene, whose
+// error and logs "<path> attribute d: Expected number" (seen from motion.js on the Chemistry scene, whose
 // path "M624 99c4 1 8 1 12 0MM691 166..." had a doubled M, so the rest of that path was never drawn).
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const EXT=path.join(__dirname,'..','extension');

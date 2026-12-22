@@ -9,14 +9,17 @@ const read=file=>fs.readFileSync(path.join(__dirname,'../extension',file),'utf8'
 const flush=async()=>{for(let i=0;i<60;i++)await Promise.resolve();};
 const pct=tile=>{const line=tile.querySelector('.mp-line');return line.style['--mp-p']||/--mp-p:(\d+)/.exec(line.getAttribute('style')||'')?.[1];};
 const sha=text=>crypto.createHash('sha256').update(text,'utf8').digest('hex');
-// The lead's drawings (megapack-art.json), used as they came: their hashes.
+// The drawings (megapack-art.json), used as they came: their hashes.
 const ART={markGet:'b36eaf7f01865ac3f2782e5eb98d9d751fae5d4652f7662556d3a803516dc869',lineTrack:'2ee2f441ad835d2a7b81f4160ab564e4f61d723d84fdeaf71b29b2a86d12a8e3',lineDone:'85256221b65d8de47ac8e0141fd2b4bf48994f79bd80e297621a489cdb06b700'};
 const LINE_CSS='.mp-line{position:relative;display:block;height:9px;container-type:inline-size}.mp-line svg{position:absolute;left:0;top:0;width:100cqw;height:100%;display:block}.mp-done{position:absolute;left:0;top:0;height:100%;width:calc(var(--mp-p,0) * 1%);overflow:hidden;transition:width .4s ease-out}';
 
 // ---- the picker drawn on its own (Make it yours > Look), as customization-scenes.test.cjs draws it
+// (a build whose Make it yours keeps a look's own adjustments: the layer the look's own controls write into)
+const KEEPER=(state,s)=>{const own=s.makeYourOwn||{},id=!s.sceneTheme&&own.theme?.id,key=id?'pack:'+id:s.sceneTheme?'builtin:scene:'+s.sceneTheme:null;return {key,layer:own.adjustments?.[key]||{}};};
 function look(megapack,settings={},{runtime=true}={}){
  const env=vm.createContext({console,ReserveFeatures:{enabled:()=>true},...(runtime?{chrome:{runtime:{getURL:file=>'chrome-extension://test/'+file}}}:{})});
  for(const file of ['workspace-arrange.js','customization-model.js','make-your-own.js','customize-ui.js'])vm.runInContext(read(file),env,{filename:file});
+ env.ReserveMakeYourOwn.activeLook=KEEPER;
  const input={s:settings,allCourses:[],courses:[],customizeOpen:true,customizeTab:'scenes',...(megapack===undefined?{}:{megapack})},before=JSON.stringify(input);
  const doc=createDOM('<html><body>'+env.ReserveCustomizeUI.render(input)+'</body></html>');assert.equal(JSON.stringify(input),before,'drawing changes nothing it was given');
  const group=doc.querySelector('[role="radiogroup"][aria-label="Scene"]');assert.ok(group);
@@ -49,7 +52,7 @@ test('here (packaged, or not asked yet): an ordinary choice exactly like the oth
  assert.equal(doc.querySelector('[data-rd-action="make-clear"]').textContent,'Use default theme');assert.equal(doc.querySelector('[data-rd-action="megapack-remove"]'),null);
 });
 
-test('not on this machine (and failed): a button, not a radio, with the lead\'s tag; its name says download',()=>{
+test('not on this machine (and failed): a button, not a radio, with its drawn tag; its name says download',()=>{
  for(const megapack of [{state:'none',pace:2},{state:'failed',reason:'The download stopped.',pace:2}]){
   const {group,tile}=look(megapack);
   assert.equal(tile.tagName,'BUTTON');assert.equal(tile.getAttribute('type'),'button');assert.equal(tile.dataset.rdAction,'megapack-get');assert.equal(tile.dataset.mp,'none');
@@ -61,7 +64,7 @@ test('not on this machine (and failed): a button, not a radio, with the lead\'s 
  }
 });
 
-test('coming down: the lead\'s filling line on a paper strip, --mp-p from done/total, pressing does nothing, quiet line',()=>{
+test('coming down: the drawn filling line on a paper strip, --mp-p from done/total, pressing does nothing, quiet line',()=>{
  const {tile}=look({state:'getting',done:11793315,total:33695184,pace:2});
  assert.equal(tile.tagName,'BUTTON');assert.equal(tile.dataset.mp,'getting');assert.equal(tile.getAttribute('aria-disabled'),'true','a press does nothing (and focus stays)');
  assert.equal(tile.getAttribute('aria-label'),'Soul Passage, 35 percent');
@@ -72,7 +75,7 @@ test('coming down: the lead\'s filling line on a paper strip, --mp-p from done/t
  const full=look({state:'getting',done:33695184,total:33695184,pace:2}).tile;assert.equal(full.getAttribute('aria-label'),'Soul Passage, 100 percent');assert.ok(full.hasAttribute('data-mp-full'));
 });
 
-test('the drawings are the lead\'s, as they came, and the line keeps its own rules',()=>{
+test('the drawings are as they came, and the line keeps its own rules',()=>{
  const source=read('customize-ui.js'),art=JSON.parse('{'+/const MP_ART=Object\.freeze\(\{([\s\S]*?)\}\);/.exec(source)[1].replace(/(markGet|lineTrack|lineDone):/g,'"$1":')+'}');
  for(const [key,hash]of Object.entries(ART))assert.equal(sha(art[key]),hash,key+' unchanged');
  const none=look({state:'none',pace:2}).env,getting=look({state:'getting',done:1,total:2,pace:2}).env;
@@ -168,7 +171,7 @@ function mounted(t,{state,get,settings={},owner=true,pets=false}={}){
  return {...f,sent,stored,uses,resets,said,asked,tile,press,change,close,settle,get companion(){return companion;},listeners};
 }
 
-// (4.2, roadmap item 5: the scenes moved from Look to Scenes; the picker asks when Scenes opens)
+// (4.2: the scenes moved from Look to Scenes; the picker asks when Scenes opens)
 test('the picker asks when Scenes opens, not before; a press sends megapack-get once and shows the line at once',async t=>{
  let answer={ok:true,state:'none'};const h=mounted(t,{state:()=>answer,get:()=>{answer={ok:true,state:'getting',done:0,total:33695184};return {ok:true,state:'getting'};}});await h.settle();
  assert.equal(h.asked('megapack-state'),0,'nothing asked while the panel is shut');

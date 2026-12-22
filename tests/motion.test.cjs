@@ -458,3 +458,15 @@ test('course and assignment changes fade in place in 220ms; stable course inform
  assert.equal(first.cancelled,true,'a fast reader change cancels its earlier content entrance');
  s.motion.destroy();
 }));
+
+// (moved from the old welcome tour's suite in 4.3.0: the drawings' clock and loops are every page's)
+test('the source motion API exposes a 24 fps scene clock and authored seamless loop frames',()=>{
+ assert.equal(Motion.art.filmFps.scene,24);
+ const group={getAttribute:name=>({'data-loop':'sway','data-amp':'5','data-period':'3'}[name]??null)};
+ const spec=Motion.loopSpec(group,3);
+ const frames=Motion.loopFrames(spec);
+ assert.equal(spec.type,'sway');assert.equal(spec.period,3);
+ assert.equal(frames[0].offset,0);assert.equal(frames.at(-1).offset,1);
+ assert.equal(frames[0].transform,frames.at(-1).transform,'a living loop rejoins its rest pose');
+ assert.ok(frames.some(frame=>frame.transform!==frames[0].transform),'a loop has actual motion');
+});

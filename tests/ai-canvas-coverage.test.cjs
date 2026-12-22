@@ -1,5 +1,5 @@
 'use strict';
-// What the wide Canvas benchmark (2026-10-23) found missing, pinned one by one: tag meaning kept as text, lock reasons,
+// What the wide Canvas benchmark found missing, pinned one by one: tag meaning kept as text, lock reasons,
 // optional work, module rules, the syllabus, calendar events, big work further out and peer reviews still to give.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 globalThis.ReserveUI||={escapeHTML:s=>String(s)};

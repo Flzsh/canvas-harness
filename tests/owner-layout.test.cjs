@@ -73,7 +73,7 @@ test('topbar scrolls the heading, the strip and Home as one page, never inside a
   assert.match(css, /data-course-navigation=dock/, 'dock rules are added while the existing topbar assertions remain');
 });
 
-// 4.0.165 (job A): dock and top bar lay rows out from the modules' measured heights, as the sidebar does. Their CSS had
+// The dock and top bar lay rows out from the modules' measured heights, as the sidebar does. Their CSS had
 // already made the fitted fraction rows automatic (responsive-layout.css), where a stacked module waited for its tall neighbour.
 test('topbar keeps a stacked Home arrangement in place as content grows and cleans up its observers', () => {
   const f = fixture();

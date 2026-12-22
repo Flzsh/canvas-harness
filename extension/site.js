@@ -70,6 +70,42 @@
   try{if(keys.length)root.localStorage.setItem(PAGE_OFF,JSON.stringify(list));else root.localStorage.removeItem(PAGE_OFF);}catch{return false;}
   return pageOff(value)===!!off;
  }
- const api=Object.freeze({supported,customSite,trustSites,canvasPage,vanillaPage,origin,timeZone,PAGE_OFF,pageKey,pageOff,setPageOff});root.ReserveSite=api;
+ // Firefox runs a content script in a world of its own beside the page's, and gives it exportFunction. There the page's own
+ // things (its locks, what its database answers) are not ours to mix with; in Chrome, and on this extension's own pages, they
+ // are, and both helpers give back the plain thing itself.
+ // locks(): the page's Web Locks. In Firefox a lock asked for from a content script fails ("Permission denied to access property
+ // 'then'": the page may not look at a promise of ours) and is let go at once, while the work still runs. So the page gets a
+ // function of its own to call and a promise of its own to wait for, over when the work is; what the work answers or throws
+ // comes straight back.
+ function locks(navigator=root.navigator){
+  const own=navigator?.locks,give=root.exportFunction;
+  if(!own||typeof give!=='function')return own;
+  return {request(name,options,work){
+   if(typeof options==='function'){work=options;options=undefined;}
+   return new Promise((resolve,reject)=>{
+    const held=give(lock=>{
+     let over;
+     const until=new root.window.Promise(give(done=>{over=done;},root.window));
+     Promise.resolve().then(()=>work(lock)).then(resolve,reject).then(()=>over());
+     return until;
+    },root.window);
+    (options===undefined?own.request(name,held):own.request(name,options,held)).catch(reject);
+   });
+  }};
+ }
+ // ours(): a record or bytes the page's own APIs answered, to keep, change or cut: in Firefox a copy that is ours. A file in it
+ // (a Blob) stays the page's, which is fine as it is: cloning one there would give these scripts a Blob kind of their own, and
+ // no file of the page's would be a Blob to them any more.
+ function ours(value){
+  if(typeof root.exportFunction!=='function'||!value||typeof value!=='object')return value;
+  if(Array.isArray(value))return Array.from(value,row=>ours(row));
+  const kind=Object.prototype.toString.call(value);
+  if(kind==='[object Object]')return Object.fromEntries(Object.keys(value).map(key=>[key,ours(value[key])]));
+  return kind==='[object ArrayBuffer]'?structuredClone(value):value;
+ }
+ // Multitask (the desk): this document is a pane of the desk that the worker checked (pane-gate.js, pane-worker.js)
+ function pane(){try{return root.top!==(root.window||root)&&root.ReservePaneGate?.verified===true;}catch{return false;}}
+ const api=Object.freeze({supported,customSite,trustSites,canvasPage,vanillaPage,origin,timeZone,PAGE_OFF,pageKey,pageOff,setPageOff,locks,ours,pane});
+ root.ReserveSite=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

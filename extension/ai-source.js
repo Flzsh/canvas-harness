@@ -932,7 +932,7 @@
     throw Error('Only text PDFs and plain-text files can be included. Open other documents in Canvas.');
    }catch(error){
     if(controller.signal.aborted)throw Error('File reading was cancelled or took too long.');
-    if(error instanceof TypeError)throw Error('Canvas redirected or blocked this download. Download it in Canvas and attach the small PDF here.');
+    if(error?.name==='TypeError')throw Error('Canvas redirected or blocked this download. Download it in Canvas and attach the small PDF here.');
     throw error;
    }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
   }
@@ -1249,7 +1249,8 @@
       return;
     }
   }
-  if(!root.CanvasHarnessOvernight)return;
+  // (the prep folder is looked at once a tab, by its own page)
+  if(!root.CanvasHarnessOvernight||root.ReserveSite?.pane?.()===true)return;
   const source=create({getContext:()=>({items:snapshot.assignments||[],courses:snapshot.courses||[],courseId:'all'}),store,client,user,parsePDF:async bytes=>{
     return overnightRequest(source.summary().scopeKey,'pdf',{base64:base64(bytes)});
   }});
@@ -1281,7 +1282,45 @@
      prefillRecovery=null;
    const agent=pdfHandoff?null:root.CanvasHarnessAgentClient?.ensure({getContext,store,client,user,demo});
    let engineHelp=null,prefillEngine=null,engineHelpSeq=0;
+   // The AI page wears the tool it stands in. Where a theme painted the dashboard, the tool's own paper, ink, lines and accent
+   // go to it with the catalog, each as one plain colour; on the plain page nothing goes (the AI page has its own two looks).
+   let lookRaw='',lookNow=null,lookPen=null,wornFrom,wornLook,worn;
+   function pageLook(){
+    const page=pdfHandoff?null:container.closest?.('.rd');
+    if(!page?.hasAttribute||!page.hasAttribute('data-theme-kit')&&!page.hasAttribute('data-rd-data-theme')){lookRaw='';return lookNow=null;}
+    try{
+     const style=root.getComputedStyle(container),read=name=>style.getPropertyValue(name).trim(),
+      names=[root.getComputedStyle(container.closest('.rd-utility-dialog')||page).backgroundColor,read('--rd-surface'),read('--rd-ink'),read('--rd-muted'),read('--rd-line-strong'),read('--rd-accent')],
+      raw=names.join('|');
+     if(raw===lookRaw)return lookNow;lookRaw=raw;lookNow=null;
+     lookPen??=Object.assign(root.document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
+     const mix=(...layers)=>{
+       lookPen.clearRect(0,0,1,1);
+       for(const layer of layers){lookPen.fillStyle='#0000';lookPen.fillStyle=layer;lookPen.fillRect(0,0,1,1);}
+       return [...lookPen.getImageData(0,0,1,1).data].slice(0,3);
+     },
+      hex=rgb=>'#'+rgb.map(n=>Math.round(n).toString(16).padStart(2,'0')).join(''),between=(a,b,part)=>a.map((n,i)=>n+(b[i]-n)*part),
+      paper=mix('#fff',names[1],names[0]),ground=hex(paper),ink=mix(ground,names[2]);
+     return lookNow={
+       paper:ground,
+       surface:hex(mix(ground,names[1])),
+       soft:hex(between(paper,ink,.07)),
+       ink:hex(ink),
+       muted:hex(mix(ground,names[3])),
+       line:hex(mix(ground,names[4])),
+       accent:hex(mix(ground,names[5]))
+     };
+    }catch{return lookNow=null;}
+   }
    const withPrefill=data=>{
+     const ready=prefilled(data),look=pageLook();
+     if(!look)return ready;
+     if(ready===wornFrom&&look===wornLook)return worn;
+     wornFrom=ready;
+     wornLook=look;
+     return worn={...ready,look};
+   };
+   const prefilled=data=>{
     if(study&&study.scopeKey!==data.scopeKey)study=null;
     if(aid&&aid.scopeKey!==data.scopeKey)aid=null;
     const bringAnswers=pdfHandoff?store.get?.()?.toolbox?.aiBringAnswers!==false:data.bringAnswers;
@@ -1306,7 +1345,7 @@
     prefillBringAnswers=bringAnswers;
     prefillLevel=level;
     prefillAgent=agentSignature;
-    if(agentState)data={...data,agent:agentState};
+    if(agentState)data={...data,agent:engineHelp?.action?{...agentState,status:''}:agentState};
      if(pdfHandoff)data={...data,bringAnswers,level};
     if(study){
       const active=data.sources.find(s=>s.kind==='assignment'&&String(s.assignmentId)===study.itemId)||null;
@@ -1315,7 +1354,7 @@
     if(recovery&&recovery.scope===data.scopeKey.split('|').slice(0,2).join('|'))data={...data,prepareReply:recovery};
     if(agentLogSeq)data={...data,agentLog:{id:String(agentLogSeq)}};
     if(aid)data={...data,openAid:{id:aid.id,key:aid.key,...(aid.missed?{missed:true}:{})}};
-    if(engineHelp)data={...data,engineHelp:{id:engineHelp.id,status:engineHelp.status}};
+    if(engineHelp)data={...data,engineHelp:{id:engineHelp.id,status:engineHelp.status,...(engineHelp.action?{action:engineHelp.action}:{})}};
     if(question?.fromBand&&(!data.helpContext?.requested||question.scopeKey!==data.scopeKey))return prefillData=data;
     if(question?.handoff){
      const h=question.handoff,
@@ -1355,6 +1394,12 @@
      else if(action==='overnight')result=await prepare(source,true);
      else if(action==='load-course')result=withPrefill(await source.loadCourse(message.courseId));
     else if(action==='collect')result=await source.collect(message);
+    else if(action==='help-access'){
+     if(preview||!engineHelp?.runId||engineHelp.action!=='Allow access')throw Error('Press Help with this again.');
+     const reply=await runtime.sendMessage({target:'ch-ai-engine',op:'open',scopeKey:engineScope(),runId:engineHelp.runId});
+     if(!reply?.ok)throw Error(reply?.error||'The access page could not open.');
+     helpLook=engineHelp.runId;result={opened:true};
+    }
     else if(action==='study-tool'){
      if(preview||pdfHandoff||!source.studyTool)throw Error('Study tools need an open Canvas Harness workspace.');
      result=await source.studyTool({scopeKey:message.scopeKey,tool:message.tool});
@@ -1406,13 +1451,21 @@
    }catch(error){send({id,ok:false,error:String(error.message||'Context could not be loaded.')});}
   }
   function onPreview(event){if(preview&&event.origin===root.location.origin&&event.source===frame.contentWindow&&event.data?.type==='ch-ai-request')request(event.data.request);}
+  // In a side of Split this panel and its source keep a line of their own to the worker (background.js sideName), so the
+  // tab's own panel and another side's are never mixed with it. Its name is made for this mount and told to this panel's
+  // window alone, when it asks: never in its address, which the page can read.
+  const side=runtime?.id&&root.ReserveSite?.pane?.()===true?root.crypto.randomUUID():'',panelOrigin=side?runtime.getURL('').replace(/\/$/,''):'';
+  function onSide(event){
+    if(!dead&&event.source===frame.contentWindow&&event.origin===panelOrigin&&event.data?.type==='ch-ai-side-ask')frame.contentWindow.postMessage({type:'ch-ai-side',name:side},panelOrigin);
+  }
+  if(side)root.addEventListener('message',onSide);
   frame=document.createElement('iframe');frame.className='rd-ai-frame';frame.title='AI study workspace';frame.referrerPolicy='no-referrer';
   frame.src=runtime?.id?runtime.getURL('ai-panel.html'):new URL('../extension/ai-panel.html?preview=1',root.location.href).href;
   if(preview)root.addEventListener('message',onPreview);
   function connect(){
    if(dead||port||!runtime?.id)return;
    try{
-    const next=runtime.connect({name:'ch-ai-source'});port=next;lastSignature='';lastHeartbeat=Date.now();
+    const next=runtime.connect({name:side?'ch-ai-source/'+side:'ch-ai-source'});port=next;lastSignature='';lastHeartbeat=Date.now();
     next.onMessage.addListener(message=>{if(port===next&&message.kind==='source-request')request(message);});
     next.onDisconnect.addListener(()=>{if(port===next){port=null;lastSignature='';}});
    }catch{port=null;}
@@ -1449,7 +1502,15 @@
   }
   frame.addEventListener('load',()=>{lastSignature='';update();});
   // Metadata only. Requests fetch text explicitly; no chat or credentials cross into this document.
-  const visibility=()=>{if(!visible())stopPolling();else if(!timer)update();};
+  // Back from the access page: the help that waited for it goes on by itself, once for each press.
+  let helpLook='';
+  const lookAgain=()=>{
+   if(dead||!helpLook||root.document.visibilityState==='hidden')return;
+   const runId=helpLook;helpLook='';
+   if(engineHelp?.runId!==runId||engineHelp.action!=='Allow access')return;
+   Promise.resolve(runtime.sendMessage({target:'ch-ai-engine',op:'resume',scopeKey:engineScope(),runId,look:true})).catch(()=>{});
+  };
+  const visibility=()=>{lookAgain();if(!visible())stopPolling();else if(!timer)update();};
   root.document.addEventListener?.('visibilitychange',visibility);
   // Toolbox panels stay mounted when switched, collapsed or closed. Observe
   // just this ancestry (including shadow hosts), without watching page content.
@@ -1462,7 +1523,7 @@
     const run=message?.target==='ch-ai-run'&&(!sender?.id||sender.id===runtime?.id)?message.run:null;
     if(dead||!engineHelp?.runId||!run||run.id!==engineHelp.runId)return;
    if(run.state==='cards-ready'){engineHelp=null;aid={id:String(++aidSeq),key:'ask:'+run.id+':0',scopeKey:source.summary().scopeKey};}
-   else engineHelp={...engineHelp,status:run.needsYou?.reason||run.progress||'Working'};update();}
+   else engineHelp={...engineHelp,status:run.needsYou?.reason||run.progress||'Working',action:run.needsYou?.action==='Allow access'?'Allow access':''};update();}
   runtime?.onMessage?.addListener?.(onEngineRun);
   function helpItem(options={}){
    const itemId=String(options.itemId||'');if(dead||pdfHandoff||quizTaking()||!runtime?.sendMessage||!/^[\w:.-]{1,60}$/.test(itemId))return false;
@@ -1568,6 +1629,7 @@
      observer?.disconnect();
      root.document.removeEventListener?.('visibilitychange',visibility);
      root.removeEventListener('message',onPreview);
+     if(side)root.removeEventListener('message',onSide);
      source.destroy();
      port?.disconnect();
      frame.remove();

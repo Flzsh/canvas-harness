@@ -174,8 +174,8 @@
   if(state.bytes.has(id))return state.bytes.get(id);
   const asset=state.data.assets.get(id),encoded=asset.data;
   if(encoded.length%4||!(/^[A-Za-z0-9+/]*={0,2}$/).test(encoded))invalid('base64 asset '+id);
-  const decode=state.win.atob||global.atob;if(typeof decode!=='function')invalid('base64 decoding unavailable');
-  const binary=decode(encoded);state.byteCount+=binary.length;if(state.byteCount>MAX_BYTES)invalid('asset size limit');
+  const decoder=state.win.atob?state.win:global;if(typeof decoder.atob!=='function')invalid('base64 decoding unavailable');
+  const binary=decoder.atob(encoded);state.byteCount+=binary.length;if(state.byteCount>MAX_BYTES)invalid('asset size limit');
   const bytes=new Uint8Array(binary.length);for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
   const text=asset.svg??binary,
     animated=videoTypes.has(asset.type)||
@@ -202,6 +202,17 @@
   const blob=new state.Blob([useStill?resource.still:resource.live],{type:resource.asset.type}),url=state.URL.createObjectURL(blob);state.urls.add(url);
   if(typeof url!=='string'||!/^blob:[A-Za-z0-9:/_.-]+$/.test(url))invalid('unsafe object URL');
   state.urlCache.set(key,url);return url;
+ }
+ // A frame's picture is named inside a style sheet. In Firefox a sheet written by a content script is the add-on's own and may
+ // not open an address of the page's (blob:), so every frame stayed empty; there the picture itself stands in the sheet.
+ // (exportFunction: Firefox's content scripts have it, Chrome's never.)
+ function frameURL(state,id){
+  if(typeof global.exportFunction!=='function')return assetURL(state,id,true);
+  const resource=readAsset(state,id);if(resource.animated&&!resource.still)invalid('animated asset needs a still copy: '+id);
+  const picture=typeof resource.still==='string'?resource.still:resource.live;
+  return typeof picture==='string'?
+    'data:'+resource.asset.type+','+encodeURIComponent(picture).replace(/['()]/g,c=>'%'+c.charCodeAt(0).toString(16)):
+    'data:'+resource.asset.type+';base64,'+resource.asset.data;
  }
  function sourceFor(state,value){
   const resource=readAsset(state,value.asset),
@@ -235,7 +246,7 @@
   const slice=frame.slice.join(' '),width=frame.slice.map(n=>n+'px').join(' ');
   return selector.split(',').map(s=>scope+' '+s.trim()).join(',')+'{border-style:solid!important;border-color:transparent!important;border-width:1px!important;border-image-source:url("'+frame.url+'")!important;border-image-slice:'+slice+'!important;border-image-width:'+width+'!important;border-image-outset:0!important;border-image-repeat:stretch!important;}';
  }
- // THE BAND (owner, 2026-11-07: "revamp them, add detail, and fill the band"). A theme's band is painted the way the
+ // THE BAND (a theme fills it, with detail). A theme's band is painted the way the
  // packaged scenes paint their sky (scene-themes.js measureBand, themes/<id>/theme.css .tk-sky): across the whole top of
  // the dashboard, as tall as the strip above the first module plus 28px, cropped to it (cover) at the theme's focus
  // (default: its right end, so a narrower window crops from the left), faded in over the left quarter and out into the
@@ -456,10 +467,12 @@
   bandEdge(state,entry,{background:layers.join(','),copies});
   return {art:{x:f.x,y:f.y,w:f.w,h:f.h},seen};
  }
+ // the words that head the page: the heading, or the course menu where that stands for it (a side of Split, a narrow window)
+ function headline(rd){const h=rd.querySelector('.rd-workspace-heading h1'),r=h?.getBoundingClientRect?.();return r&&r.width<2&&rd.querySelector('.rd-course-heading>.rd-course-select select')||h;}
  // the greeting's box in the band: pieces thin out under it, and text "auto" reads the picture there
  function bandQuiet(state){
   const rd=state.container,base=rd.getBoundingClientRect?.();if(!base)return null;let box=null;
-  for(const el of [rd.querySelector('.rd-workspace-heading h1'),rd.querySelector('.rd-workspace-heading .rd-heading-date')]){
+  for(const el of [headline(rd),rd.querySelector('.rd-workspace-heading .rd-heading-date')]){
    if(!el)continue;let r=null;try{const range=state.doc.createRange?.();if(range){range.selectNodeContents(el);r=range.getBoundingClientRect?.();}}catch{r=null;}
    if(!r||!(r.width>0&&r.height>0))r=el.getBoundingClientRect?.();if(!r||!(r.width>0&&r.height>0))continue;
    box=box?{l:Math.min(box.l,r.left),t:Math.min(box.t,r.top),r:Math.max(box.r,r.right),b:Math.max(box.b,r.bottom)}:{l:r.left,t:r.top,r:r.right,b:r.bottom};
@@ -474,6 +487,8 @@
   if(tone){
    const ink=tone==='light'?'#FBF8F1':'#1F1D1A',back=tone==='light'?'#15130F':'#FFFDF8';
    out.push(scope+' :is(.rd-workspace-heading,.rd-course-heading) :is(h1,.rd-heading-date,.rd-heading-detail){color:'+ink+'!important;text-shadow:0 1px 2px '+rgba(back,.8)+',0 0 18px '+rgba(back,.85)+'!important;}');
+   // (the course switch under the greeting, a narrow window or half of the desk, takes the greeting's tone; its opened list is the browser's own light box)
+   out.push(scope+' .rd-course-heading .rd-course-select select{color:'+ink+'!important;text-shadow:0 1px 2px '+rgba(back,.8)+',0 0 18px '+rgba(back,.85)+'!important;}'+scope+' .rd-course-heading .rd-course-select option{color:#1F1D1A!important;text-shadow:none!important;}');
    if(!shade)shade={color:back,strength:.6};
   }
   if(shade){
@@ -867,10 +882,16 @@
     });
   if(state.iconSources.length){
    const topbar=rd.getAttribute('data-course-navigation')==='topbar',navigation=el=>!!el.closest('.rd-dock')||topbar&&!!el.closest('.rd-course-rail');
-   const arts=[...rd.querySelectorAll('.rd-rail-art')].filter(el=>!navigation(el)&&![...el.querySelectorAll('img,video,picture')].some(img=>!img.classList.contains('rd-data-theme-icon')));
-   const smalls=[...rd.querySelectorAll('svg.rd-mini')].filter(el=>!el.closest('.rd-rail-art')&&!navigation(el));
+   // (one course, one picture, as in the scenes; what is being carried is a copy and keeps the picture it was copied with)
+   const known=(rd.getAttribute('data-courses-known')||'').split(',');
+   const courseOf=el=>el.getAttribute('data-art-course')||el.closest('[data-arrange-course]')?.getAttribute('data-arrange-course')||'';
+   const dealtTo=(el,index)=>{const key=courseOf(el),at=key?known.indexOf(key):-1;return at<0?index:at+1;};
+   const arts=[...rd.querySelectorAll('.rd-rail-art')].filter(el=>
+     !el.closest('.rd-lift-ghost')&&!navigation(el)&&![...el.querySelectorAll('img,video,picture')].some(img=>!img.classList.contains('rd-data-theme-icon')));
+   const smalls=[...rd.querySelectorAll('svg.rd-mini')].filter(el=>!el.closest('.rd-lift-ghost,.rd-rail-art')&&!navigation(el));
    function motif(el,index,mini){
-    const source=state.iconSources[(mini?(el.closest('.rd-empty-art')?2:index+3):index)%state.iconSources.length],entry=mediaNode(state,source,'icon');entry.marker=motifMarker;
+    const source=state.iconSources[(mini?(el.closest('.rd-empty-art')?2:dealtTo(el,index+3)):dealtTo(el,index))%state.iconSources.length],entry=mediaNode(state,source,'icon');
+    entry.marker=motifMarker;
     if(mini){
       entry.node.className+=' rd-data-theme-mini';
       const box=el.getBoundingClientRect?.();
@@ -879,8 +900,8 @@
     return entry;
    }
    reconcile(state,state.icons,arts,(el,index)=>motif(el,index,false));reconcile(state,state.minis,smalls,(el,index)=>motif(el,index,true));
-   arts.forEach((el,index)=>{state.icons.get(el).source=state.iconSources[index%state.iconSources.length];});
-   smalls.forEach((el,index)=>{state.minis.get(el).source=state.iconSources[(el.closest('.rd-empty-art')?2:index+3)%state.iconSources.length];});
+   arts.forEach((el,index)=>{state.icons.get(el).source=state.iconSources[dealtTo(el,index)%state.iconSources.length];});
+   smalls.forEach((el,index)=>{state.minis.get(el).source=state.iconSources[(el.closest('.rd-empty-art')?2:dealtTo(el,index+3))%state.iconSources.length];});
   }
   for(const entry of state.media){layoutEntry(state,entry);if(entry.source.animated&&entry.intersecting===null)entry.intersecting=inViewport(state,entry.node);}
   syncMotion(state);
@@ -903,8 +924,11 @@
      state.disposers.push(()=>{state.bandResize.disconnect();state.bandWatched.clear();});
    }
    // a band that follows the time of day looks at the clock once a minute; no other band has a timer
-   const every=state.win.setInterval||global.setInterval,stop=state.win.clearInterval||global.clearInterval;
-   if(K&&state.bandTimed&&typeof every==='function'){const id=every(()=>{if(!state.dead)try{bandUpdate(state);}catch{}},60000);state.disposers.push(()=>stop?.(id));}
+   const clock=state.win.setInterval?state.win:global;
+   if(K&&state.bandTimed&&typeof clock.setInterval==='function'){
+     const id=clock.setInterval(()=>{if(!state.dead)try{bandUpdate(state);}catch{}},60000);
+     state.disposers.push(()=>clock.clearInterval?.(id));
+   }
   }
   if(!state.animated)return;
   const sync=()=>syncMotion(state),win=state.win;state.reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -995,7 +1019,7 @@
     state.bandMore=new Map();state.bandImages=new Map();state.bandTimed=!!K?.timed(data.band);state.bandPieces=!!(K&&Pieces&&(bandRich(data.band)||state.bandTimed));
    }
    else if(data.banner)state.bannerSource=sourceFor(state,data.banner);
-   for(const kind of ['panel','card'])if(data.frames[kind])state.frames[kind]={...data.frames[kind],url:assetURL(state,data.frames[kind].asset,true)};
+   for(const kind of ['panel','card'])if(data.frames[kind])state.frames[kind]={...data.frames[kind],url:frameURL(state,data.frames[kind].asset)};
    state.iconSources=data.icons.map(asset=>sourceFor(state,{asset}));
    if(data.title){
      const font=readAsset(state,data.title.asset),Face=win.FontFace||global.FontFace;

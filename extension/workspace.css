@@ -108,7 +108,7 @@
  .rd-utility-body{padding:20px;flex:1}.rd-utility-foot{padding:10px 16px;flex-shrink:0}.rd-quick-kind{display:none}.rd-quick-main{gap:9px}.rd-utility-dialog[data-tool=quick] .rd-utility-body{padding:10px}.rd .rd-quick-search input{font-size:14px}.rd-quick-search kbd{display:none}.rd .rd-utility-dialog .rd-button{min-height:40px}.rd-utility-dialog .rd-icon-button{min-height:40px}
 }
 @media(max-width:480px){.rd-tools{flex-wrap:wrap}.rd-tools .rd-grade-switch{margin-right:auto}.rd .rd-utility-body{padding:18px}.rd .rd-quick-search{padding-inline:4px}.rd .rd-quick-main{padding:10px 8px}.rd-quick-main strong{font-size:12px}.rd .rd-utility-dialog .rd-field{margin-bottom:14px}}
-.rd[data-input=keyboard] .rd-utility-dialog{animation:none!important}
+.rd[data-input=keyboard] .rd-utility-dialog{animation-duration:0s!important}
 @media(prefers-reduced-motion:reduce){.rd .rd-utility-dialog{animation:none!important}}
 
 /* Source-linked reminders share the reading pane and its motion/focus behavior. */
@@ -272,22 +272,23 @@
  .rd[data-workspace=work] .rd-demo{display:none}
  .rd[data-workspace=work] .rd-tools .rd-icon-button{width:32px;min-width:32px}
 }
-/* A persistent utility dock shares space with the page; it never dims it. */
-.rd .rd-utility-dialog[data-docked=true]{position:fixed;inset:auto 16px 16px auto;width:var(--rd-dock-width);height:var(--rd-dock-height,calc(100dvh - 32px));max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);margin:0;border-radius:14px;z-index:1100;box-shadow:0 12px 40px #10182814,0 2px 8px #1018280a}
+/* A persistent utility dock shares space with the page; it never dims it. With Split on it keeps to the part of the window
+   the page has (desk-shell.js sets --desk-l/r/t/b on html, the side's insets from the window's edges; 0 without the desk). */
+.rd .rd-utility-dialog[data-docked=true]{position:fixed;inset:auto calc(16px + var(--desk-r,0px)) calc(16px + var(--desk-b,0px)) auto;width:var(--rd-dock-width);height:var(--rd-dock-height,calc(100dvh - 32px - var(--desk-t,0px) - var(--desk-b,0px)));max-height:calc(100dvh - 32px - var(--desk-t,0px) - var(--desk-b,0px));max-width:calc(100vw - 32px - var(--desk-l,0px) - var(--desk-r,0px));margin:0;border-radius:14px;z-index:1100;box-shadow:0 12px 40px #10182814,0 2px 8px #1018280a}
 .rd-utility-dialog[data-docked=true] .rd-utility-shell{display:flex;flex-direction:column;height:100%;max-height:100%;min-height:0}
 .rd-utility-dialog[data-docked=true] .rd-utility-heading{padding:16px 18px;flex-shrink:0;gap:12px}
 .rd .rd-utility-dialog[data-docked=true] .rd-utility-heading h2{font-size:19px;margin-top:2px;letter-spacing:-.4px}
 .rd-utility-dialog[data-docked=true] .rd-utility-nav{flex-direction:row;flex-shrink:0;border:0;border-bottom:1px solid var(--rd-line);padding:7px;gap:3px;overflow-x:auto;scrollbar-width:thin}
 .rd-utility-dialog[data-docked=true] .rd-utility-body{padding:18px;min-height:0;flex:1;scrollbar-gutter:auto}
 .rd-utility-dialog[data-docked=true] .rd-utility-foot{padding:10px 16px;flex-shrink:0;gap:12px}
-.rd .rd-utility-dialog[data-docked=true][data-collapsed=true]{inset:auto 16px 16px auto;height:auto;width:260px}
+.rd .rd-utility-dialog[data-docked=true][data-collapsed=true]{inset:auto calc(16px + var(--desk-r,0px)) calc(16px + var(--desk-b,0px)) auto;height:auto;width:260px}
 .rd-utility-dialog[data-collapsed=true] .rd-utility-nav, .rd-utility-dialog[data-collapsed=true] .rd-utility-body, .rd-utility-dialog[data-collapsed=true] .rd-utility-foot{display:none}
 .rd-utility-dialog[data-collapsed=true] .rd-utility-heading{border-bottom:0;padding:12px 14px}
 @media(max-width:900px){
- .rd .rd-utility-dialog[data-docked=true]{inset:auto 12px 12px;width:calc(100vw - 24px);height:var(--rd-dock-height,46dvh);max-height:75dvh;min-height:240px}
+ .rd .rd-utility-dialog[data-docked=true]{inset:auto calc(12px + var(--desk-r,0px)) calc(12px + var(--desk-b,0px)) calc(12px + var(--desk-l,0px));width:calc(100vw - 24px - var(--desk-l,0px) - var(--desk-r,0px));height:var(--rd-dock-height,46dvh);max-height:75dvh;min-height:240px}
  .rd-utility-dialog[data-docked=true] .rd-utility-heading{padding:10px 14px}
  .rd-utility-dialog[data-docked=true] .rd-utility-foot{min-height:30px;padding-block:6px}
- .rd .rd-utility-dialog[data-docked=true][data-collapsed=true]{min-height:0;width:240px;inset:auto 12px 12px auto}
+ .rd .rd-utility-dialog[data-docked=true][data-collapsed=true]{min-height:0;width:240px;inset:auto calc(12px + var(--desk-r,0px)) calc(12px + var(--desk-b,0px)) auto}
 }
 .rd[data-input=keyboard]:not(.rd-native-tools){transition:none}
 @media(prefers-reduced-motion:reduce){.rd:not(.rd-native-tools){transition:none}.rd .rd-utility-dialog[data-docked=true][open]{animation:none}}
@@ -377,7 +378,7 @@
 .rd .rd-utility-dialog[data-docked=true] .rd-utility-heading h2{font-size:18px;margin:0}
 .rd-utility-dialog[data-docked=true] .rd-utility-body{display:flex;overflow:hidden;padding:14px;flex:1;min-height:0}
 .rd-tool-panel:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
-.rd-tool-panel[data-tool-panel=calculator]:not([hidden]){overflow:hidden}
+.rd-tool-panel:is([data-tool-panel=calculator],[data-tool-panel=quick]):not([hidden]){overflow:hidden}/* (each has a list or a panel of its own that scrolls: never two bars) */
 .rd-calculator-modes{flex-shrink:0;flex-wrap:nowrap;gap:3px;padding:3px;background:var(--rd-bg);border-radius:8px;margin:0 0 10px}
 .rd .rd-calculator-modes .rd-button{flex:1;min-height:31px;font-size:12px;border-color:transparent;background:transparent;border-radius:5px;box-shadow:none;padding:6px}
 .rd .rd-calculator-modes .rd-button[aria-pressed=true]{border-color:var(--rd-line);background:var(--rd-surface);color:var(--rd-accent);box-shadow:0 1px 2px #10182806}
@@ -431,7 +432,8 @@
 .rd .rd-material-actions button{min-height:32px;font-size:12px}
 @media(max-width:900px){.rd .rd-shell{display:block}.rd .rd-course-updates{padding:18px}.rd .rd-page-heading h1,.rd .rd-materials-header h2{font-size:24px}}
 
-@media(max-width:900px){.rd .rd-utility-dialog[data-docked=true]:not([data-collapsed=true]){width:calc(100% - 24px);max-width:none;min-height:min(240px,75dvh)}}
+/* (Split: as wide as the side the page has, less its 12 px margins; --desk-l/r are 0 without the desk) */
+@media(max-width:900px){.rd .rd-utility-dialog[data-docked=true]:not([data-collapsed=true]){width:calc(100% - 24px - var(--desk-l,0px) - var(--desk-r,0px));max-width:none;min-height:min(240px,75dvh)}}
 
 @media(max-width:900px){.rd .rd-mobile-course{display:flex;max-width:100%;margin-bottom:18px}}
 

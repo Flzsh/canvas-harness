@@ -34,7 +34,7 @@ test('handin renders escaped labels, recoverable undo and all four reasons',()=>
  // Inline styles carry only the course colour; drawings are inline svg, never scripts or images.
  for(const style of html.match(/style="[^"]*"/g)||[])assert.match(style,/^style="--rd-course:[^;"]+;--rd-course-ink:[^;"]+"$/);assert.doesNotMatch(html,/<img|\son\w+=/);
 });
-// Owner, 2026-10-27: "the UI and aesthetic is so bad now". The module is drawn like Up next; these pin its markup.
+// The module is drawn like Up next; these pin its markup.
 test('handin rows read like Up next: course drawing and colour, name, course · due time and a late / today chip',()=>{
  const course={id:'7',name:'Marine Biology',shortName:'BioDesign',color:'#2E7D5B'},c={...context([item(1,'2026-10-19T03:59:00Z'),item(2,'2026-10-22T03:59:00Z'),item(3,'2026-10-22T20:00:00Z'),item(4,'2026-10-24T03:59:00Z'),item(5,'2026-10-29T03:59:00Z'),item(6,'2026-10-10T03:59:00Z',{missing:true})]),courseMap:new Map([['7',course]])};
  // Course art is off here: the suite runs in one process and an earlier file may have loaded course-art.js, so the
@@ -46,7 +46,7 @@ test('handin rows read like Up next: course drawing and colour, name, course · 
  assert.equal(rows.length,6);assert.match(html,/^<div class="ch-handin">/);
  // Section labels: the name and the count apart (no "·" glued into one bold line), in the order of urgency.
  assert.deepEqual([...html.matchAll(/<h3 class="ch-handin-label"><span>([^<]+)<\/span> <b>(\d+)<\/b><\/h3>/g)].map(m=>m[1]+' '+m[2]),['Missing in Canvas 1','Overdue 1','Due this week 3','Due next week 1']);
- // (4.2, roadmap item 6: the chip is Home's one chip component, home-bits.js: the same tone and words, plus its kind;
+ // (4.2: the chip is Home's one chip component, home-bits.js: the same tone and words, plus its kind;
  // late and missing are the Overdue kind)
  const kinds={danger:'overdue',warn:'today',info:'tomorrow'};
  const row=id=>rows.find(r=>r.includes(`data-rd-key="handin-${id}"`)),chip=id=>{const m=row(id).match(/<span class="ch-handin-chip rd-bit-chip" data-tone="(\w+)" data-chip="(\w+)">([^<]+)<\/span>/);if(!m)return null;assert.equal(m[2],kinds[m[1]],'the chip kind follows its tone');return [m[1],m[3]];};
@@ -108,7 +108,7 @@ test('handin has a drawing in its module heading and in Edit Home, with the draw
  const module=W.render('handin',{...context([item(1,'2026-10-23')]),s:{...settings,timeZone:'America/New_York'}},helpers);
  assert.match(module,/<header class="rd-arrange-heading rd-widget-head" data-arrange-head="handin"><svg class="rd-widget-glyph"/);assert.match(module,/<h2>To hand in<\/h2>/);assert.match(module,/<div class="rd-widget-body"><div class="ch-handin">/);
  const card=W.gallery({s:settings},{E}).match(/<li[^>]*data-rd-key="gallery-handin"[\s\S]*?<\/li>/)[0];
- assert.match(card,/<svg class="rd-widget-glyph"/);assert.match(card,/<button type="button" class="rd-gswitch" role="switch" data-rd-action="widget-remove" data-widget="handin" aria-checked="true" aria-label="Remove To hand in"><i><\/i><\/button>/);
+ assert.match(card,/<svg class="rd-widget-glyph"/);assert.match(card,/<button type="button" class="rd-gswitch" role="switch" data-rd-action="widget-remove" data-widget="handin" aria-checked="true" aria-label="To hand in"><i><\/i><\/button>/);
 });
 test('handin completion reasons stay account bound and roundtrip in backups with shared undo',async()=>{
  const data=new Map(),adapter={read:async key=>structuredClone(data.get(key)),write:async(key,value)=>data.set(key,structuredClone(value))},a=Storage.createStore({accountId:'1',adapter}),b=Storage.createStore({accountId:'2',adapter});await a.load();await b.load();

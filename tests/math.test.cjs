@@ -109,7 +109,7 @@ test('plain text for rows, excerpts and search: the delimiters and commands go, 
  assert.equal(M.plain(T`\[E = mc^2\] and $$\ce{H2O}$$`),'E = mc² and H₂O');
  // The assignment row's excerpt (dashboard-view.js) uses both helpers.
  const view=compact(fs.readFileSync(path.join(__dirname,'../extension/dashboard-view.js'),'utf8'));
- assert.match(view,/const excerpt=item=>\{const M=enabled\('math'\)&&root\.ReserveMath,text=String\(M\?M\.equationTeX\(item\.description\|\|''\):item\.description\|\|''\)/);assert.match(view,/return \(M\?M\.plain\(text\)\.replace\(\/\\s\+\/g,' '\):text\)\.slice\(0,170\);/);
+ assert.match(view,/function plainExcerpt\(html,max=170\)\{const M=enabled\('math'\)&&root\.ReserveMath,text=String\(M\?M\.equationTeX\(html\|\|''\):html\|\|''\)/);assert.match(view,/return \(M\?M\.plain\(text\)\.replace\(\/\\s\+\/g,' '\):text\)\.slice\(0,max\);/);assert.match(view,/const excerpt=item=>plainExcerpt\(item\.description,170\);/);
 });
 
 test('the sanitizer renders mathematics in text, from equation images and from MathML, and nowhere inside code',()=>{
@@ -121,13 +121,13 @@ test('the sanitizer renders mathematics in text, from equation images and from M
   el('PRE',{},[el('CODE',{},[text(T`print("\(x\)")`)])]),el('math',{},[el('mi',{onclick:'x'},[text('z')])]),el('svg',{},[el('script',{},[text('alert(1)')]),el('text',{},[text('drawn')])]),el('P',{},[el('IMG',{class:'equation_image','data-equation-content':T`\frac{`})])];
  const out=run(nodes());
  assert.ok(out.startsWith(`<p>Know that ${M.html(DOT)} &amp; more</p>`),'TeX in a text node');
- assert.ok(out.includes(`<p>${M.html(PROJ)}</p>`),'an equation image is rendered from its TeX; any other image is still dropped');
+ assert.match(out,/<p>.*<img src="https:\/\/[^"\/]+\/files\/1\/preview" alt="a photo" loading="lazy" decoding="async"><\/p>/s);assert.ok(out.includes(`<p>${M.html(PROJ)}<img `),'an equation image is rendered from its TeX; a picture kept on the same Canvas is shown, with its words');
  assert.ok(out.includes(T`<pre><code>print(&quot;\(x\)&quot;)</code></pre>`),'code is left exactly as written');
  assert.ok(out.includes('<math class="rd-math"><mi>z</mi></math>'),'MathML through the whitelist');
  assert.doesNotMatch(out,/alert|drawn|<svg|onclick/,'an svg is dropped whole, whatever the case of its tag name');
  assert.ok(out.endsWith(T`<p><code class="rd-math-raw">\frac{</code></p>`),'an equation image whose TeX cannot be read shows the TeX');
- // Without math.js the sanitizer is what it was: text escaped, images and MathML dropped to their text.
- const before=run(nodes(),false);assert.ok(before.startsWith(T`<p>Know that \(`+DOT.replace(/&/g,'&amp;')+T`\) &amp; more</p><p></p>`));assert.doesNotMatch(before,/<math|<img|alert|<svg/);
+ // Without math.js the sanitizer is what it was: text escaped, pictures of the same Canvas shown (an equation is one), MathML dropped to its text.
+ const before=run(nodes(),false);assert.ok(before.startsWith(T`<p>Know that \(`+DOT.replace(/&/g,'&amp;')+T`\) &amp; more</p><p><img src="`));assert.match(before,/\/equation_images\/1"/);assert.doesNotMatch(before,/<math|alert|<svg/);
 });
 
 test('math.js ships as a content script before ui-utils.js, in the preview pages too; the page styles it without a new stylesheet',()=>{

@@ -128,8 +128,8 @@
   },destroy(){dead=true;++revision;++hydration;unsubscribe?.();state.draft=null;state.theme=state.pet=null;}};
  }
  /* Megapacks (4.2, megapack engine 1): a scene whose pictures and data come down from the Market. The worker downloads
-    them (megapack.js); a Canvas page only asks it: megapack-state, megapack-get (which also opens the Market at the card's
-    own page) and megapack-remove. Soul Passage (the scene train) is the one there is. state(), get() and remove() answer
+    them (megapack.js); a Canvas page only asks it: megapack-state, megapack-get and
+    megapack-remove. Soul Passage (the scene train) is the one there is. state(), get() and remove() answer
     null where there is no extension runtime (a preview, a test), else the worker's answer ({ok:false, reason} when it refused). */
  const MEGAPACK=Object.freeze({
    id:'soul-passage',
@@ -168,7 +168,7 @@
   },
   // The land and the light (the scene's own record of them, reserve:train-preview: {day 0-6, hour}; none = today's
   // land at the clock's hour). In the picker's values: land '' (Today) or '0'-'6'; time '' (Now) or the hour ('8', '12.5', '17',
-  // '21', '1'). sight() reads a record, view() writes one. A record from before 4.2.2 may also say week 1|2 for Thursday: week 1
+  // '21', '1'). sight() reads a record, view() writes one. An older record may also say week 1|2 for Thursday: week 1
   // was the deep sea, which is gone, so it reads as Today (its light is kept); week 2 was the glass city, Thursday's land now.
   sight(record){
    const r=record&&typeof record==='object'?record:{},day=Number.isInteger(r.day)&&r.day>=0&&r.day<=6?r.day:null,hour=Number.isFinite(r.hour)&&r.hour>=0&&r.hour<24?r.hour:null;
@@ -193,5 +193,16 @@
    return {ok:true,state:'getting',message:'Getting Soul Passage from the Market. It goes on once it is here.'};
   }
  });
- const api={render,preview,picker,create,megapack};root.ReserveMakeYourOwn=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ // A small picture of something kept as a kit (a course's own art): up to three of its pieces, for its row in Courses.
+ function assetPreview(value,kind='banner'){
+  const asset=root.ReserveMediaFrame?.asset?.(value)||value?.asset||value;if(!asset)return '';
+  if(asset.mediaId)return root.ReserveMedia?.render?.(asset,{kind,className:'ch-art-image',fit:'contain',motion:false})||'';
+  return root.ReserveCustomArt?.render?.(asset,{kind:kind==='frame'?'border':kind,motion:false,fit:'contain',className:'ch-art-image'})||image(asset);
+ }
+ function thumbnail(row){
+  if(row?.kind!=='kit')return '';
+  return ['bannerArt','cardArt','iconArt','borderArt','titleArt','backgroundArt'].filter(k=>row.kit?.appearance?.[k]).slice(0,3)
+   .map(k=>assetPreview(row.kit.appearance[k],k==='borderArt'?'frame':k.slice(0,-3))).join('');
+ }
+ const api={render,preview,picker,thumbnail,create,megapack};root.ReserveMakeYourOwn=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

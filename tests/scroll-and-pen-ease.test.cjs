@@ -1,4 +1,4 @@
-// Two owner-reported bugs (2026-11-03): the page would not scroll with the wheel over Home's assignment card, and the
+// Two reported bugs: the page would not scroll with the wheel over Home's assignment card, and the
 // Review card flip (with every animation eased by --rd-pen) never played because the name was reused for an image.
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');

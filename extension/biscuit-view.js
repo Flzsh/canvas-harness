@@ -1,4 +1,4 @@
-/* Draws one Biscuit answer (biscuit-answer.js) inside his bubble (2026-11-14). One renderer for every kind; HTML only from
+/* Draws one Biscuit answer (biscuit-answer.js) inside his bubble. One renderer for every kind; HTML only from
    escaped text. pets.js owns the clicks: every control carries data-ba-* and the answer's own act ids. The look is pet.css
    "Biscuit answers": the bubble's paper and ink, Literata titles, CH's clay for the one main act, course colours on names. */
 (function(root){

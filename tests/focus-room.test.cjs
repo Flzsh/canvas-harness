@@ -7,7 +7,7 @@ const settle=async()=>{for(let i=0;i<20;i++)await new Promise(setImmediate);};
 const TASK={title:'Equilibrium worksheet',course:'Chemistry',due:'Fri 11:59 PM',color:'#9CCB8E'};
 const running=(left,minutes=25,sessions=2)=>({minutes,remaining:minutes*60,elapsed:0,endsAt:Date.now()+left*1000,sessions});
 
-function fixture({idle=null,on=true,quiz=false,reject=false,reduce=false,motion='gentle',theme='light',kit='',market='',kitBg='#1F4F8F',focus=running(600),pony=true}={}){
+function fixture({idle=null,on=true,quiz=false,reject=false,reduce=false,motion='gentle',theme='light',kit='',market='',kitBg='#1F4F8F',focus=running(600),pony=true,due=null}={}){
  const document=createDOM(`<html><body><div class="rd" data-theme="${theme}" data-motion-style="${motion}"${kit?` data-theme-kit="${kit}"`:''}${market?` data-rd-data-theme="${market}"`:''}><main class="rd-shell"><section class="rd-widget"><header class="rd-widget-head"><h2>Focus</h2><button type="button" data-rd-action="room-open">Room ↗</button></header><div class="rd-widget-body" id="body"></div></section></main><div class="tk-starframes"></div></div></body></html>`);
  const Element=document.createElement('div').constructor;Object.defineProperty(Element.prototype,'ownerDocument',{configurable:true,get:()=>document});
  const docEvents={};document.fullscreenElement=null;document.visibilityState='visible';
@@ -27,7 +27,7 @@ function fixture({idle=null,on=true,quiz=false,reject=false,reduce=false,motion=
  const orig=Element.prototype.animate;Element.prototype.animate=function(frames,options){animations.push({node:this,frames,options});return orig.call(this,frames,options);};
  const F=env.ReserveFocusRoom;F.prefs.place='lake';
  const store={owner:{accountId:'7'},get:()=>structuredClone(data)};
- const room=F.create({container,store,task:()=>TASK});
+ const room=F.create({container,store,task:()=>TASK,...(due?{due}:{})});
  const body=document.getElementById('body');
  const renderModule=(size='m')=>{body.innerHTML=F.module({focus:data.focus,now:Date.now(),task:TASK,size});return body.querySelector('[data-fr-mod]');};
  return {F,room,document,container,shell,stars,data,animations,body,renderModule,env,docEvents,Element,
@@ -125,7 +125,19 @@ test('focus returns to whichever control opened the room (the toolbar or Tools),
  tool.focus();await f.room.open(tool);f.room.keydown({key:'Escape',target:f.panel,preventDefault(){}});await settle();assert.equal(f.document.activeElement,tool);
  const now=Date.parse('2026-10-28T12:00:00Z'),entries=[{id:'1',title:'Old lab',dueAt:'2026-10-20T12:00:00Z',courseId:'7',course:'Chemistry',done:true},{id:'2',title:'Gas laws',dueAt:'2026-10-30T12:00:00Z',courseId:'7',course:'Chemistry',color:'#5B8BD9'},{id:'3',title:'Essay',dueAt:'2026-11-02T12:00:00Z',courseId:'9'}];
  const next=f.F.pickTask({},entries,[],v=>'Fri',now);assert.deepEqual({...next},{title:'Gas laws',course:'Chemistry',due:'Fri',color:'#5B8BD9'});
- assert.equal(f.F.pickTask({itemId:'3'},entries,[{id:'9',shortName:'English'}],null,now).course,'English','the item the session is for wins');
+ assert.equal(f.F.pickTask({itemId:'3',endsAt:now+6e5},entries,[{id:'9',shortName:'English'}],null,now).course,'English','the item the session is for wins while it runs');
+ const pick=(focus,list,fmt=null)=>f.F.pickTask(focus,list,[],fmt,now);
+ // (a session of a month ago once kept its work on the tag) over, or paused half a day ago: the work that is due next
+ for(const focus of [{itemId:'3'},{itemId:'3',endsAt:now-1},{itemId:'3',pausedAt:now-13*36e5}])assert.equal(pick(focus,entries).title,'Gas laws');
+ assert.equal(pick({itemId:'3',pausedAt:now-36e5},entries).title,'Essay','a pause holds it');
+ assert.equal(pick({itemId:'1',endsAt:now+6e5},entries).title,'Gas laws','done work is never on the tag');
+ // nothing due next: the latest late one, up to a week; an older one never; then an own task without a day
+ const late=(id,days)=>({id,title:'Late '+id,dueAt:new Date(now-days*864e5).toISOString(),courseId:'7'});
+ assert.equal(pick({},[late('20',30),late('21',6),late('22',2)]).title,'Late 22');assert.equal(pick({},[late('20',30)]),null);
+ assert.equal(pick({},[late('20',30),{id:'44',title:'Undated reading'},{id:'local-1',title:'Own task'}]).title,'Own task');
+ // the day is named by its date when it is past or more than six days off
+ const far=(id,ms)=>pick({},[{id,title:'X',dueAt:new Date(now+ms).toISOString()}],(v,off)=>off?'date':'day').due;
+ assert.deepEqual([far('1',864e5),far('2',9*864e5),far('3',-864e5)],['day','date','date']);
  assert.equal(f.F.pickTask({},[],[],null,now),null);f.done();
 });
 
@@ -388,7 +400,7 @@ test('a hidden page pauses the room',async()=>{
  f.document.visibilityState='visible';f.docEvents.visibilitychange();assert.equal(f.panel.hasAttribute('data-hidden'),false);f.done();
 });
 
-test('round 3: the seal row keeps one height in every mode, the seal\'s word fits its ring, the column keeps above the ridge, the glitter keeps to open water',async()=>{
+test('the seal row keeps one height in every mode, the seal\'s word fits its ring, the column keeps above the ridge, the glitter keeps to open water',async()=>{
  const A=require('../extension/focus-room-art.js');
  for(const focus of [{minutes:25,remaining:1500,endsAt:null,sessions:0},running(600),{minutes:25,remaining:0,elapsed:1500,endsAt:null,sessions:1,completedAt:Date.now()-2000,completedMinutes:25}]){
   const f=fixture({focus});await f.room.open();const c=f.panel.querySelector('.fr-controls'),center=f.panel.querySelector('.fr-center');
@@ -413,3 +425,168 @@ test('the page gets its own layering back after a fold, a double restore and a q
  f.done();
 });
 
+// The tag's list (top bar): late by a week at most and not handed in, the latest first, then the next five.
+test('the tag lists work late by seven days at most (latest first), then the next five due (soonest first)',()=>{
+ const fx=fixture(),{F}=fx;const now=Date.parse('2026-12-03T18:00:00Z'),day=n=>new Date(now+n*864e5).toISOString(),dayOf=v=>String(v).slice(0,10),today='2026-12-03';
+ const e=(id,n,more={})=>({id,title:'Work '+id,dueAt:day(n),done:false,...more});
+ const list=[e('late8',-8),e('late7',-7),e('late2',-2),e('late1h',-1/24),e('doneLate',-1,{done:true}),e('n1',1),e('n2',2),e('n3',3),e('n4',4),e('n5',5),e('n6',6),e('nodate',0,{dueAt:null}),e('doneNext',.5,{done:true})];
+ const {late,next}=F.dueList(list,{now,dayOf,today});
+ assert.deepEqual(late.map(x=>x.id),['late1h','late2','late7'],'eight days late never shows; handed-in work never shows');
+ assert.deepEqual(next.map(x=>x.id),['n1','n2','n3','n4','n5'],'five at most, the soonest first');
+ assert.equal(JSON.stringify(F.dueList([],{now})),'{"late":[],"next":[]}');
+ const rows=[{id:'1',title:'Lab <report>',due:'2 days late',dueSr:'Due Dec 1',tone:'overdue',course:'Chemistry',when:'Tue, Dec 1, 11:59 PM',points:20,state:'Missing',stateTone:'danger',excerpt:'Write up the titration.',url:'/courses/1/assignments/1'},{id:'2',title:'Essay',due:'Tomorrow · 9:00 AM',tone:'soon',course:'English',state:'Not handed in',url:''}];
+ const html=F.dueMarkup(rows,'1');
+ assert.match(html,/<ul class="rd-worklist-rows">/);assert.equal((html.match(/class="rd-worklist-row"/g)||[]).length,2);
+ assert.match(html,/<span class="rd-assignment-title">Lab &lt;report&gt;<\/span><time class="rd-due" data-tone="overdue"><span aria-hidden="true">2 days late<\/span><span class="rd-sr-only">Due Dec 1<\/span><\/time>/,'Up next\'s title, due words and tone');
+ assert.match(html,/data-id="1" aria-expanded="true"[\s\S]*?id="rd-worklist-more-1">/,'the open row unfolds');assert.match(html,/id="rd-worklist-more-2" hidden>/,'one row open at a time');
+ assert.match(html,/20 pts[\s\S]*rd-state-tag" data-tone="danger">Missing/);assert.match(html,/rd-assignment-excerpt">Write up the titration\./);
+ assert.match(html,/data-rd-action="due-focus" data-id="1">Focus on this<\/button><a class="rd-button rd-button--outline" href="\/courses\/1\/assignments\/1">Open in Canvas<\/a>/);
+ assert.doesNotMatch(html.split('rd-worklist-more-2')[1],/Open in Canvas/,'no Canvas page, no link');assert.doesNotMatch(html,/rd-button--primary/,'no clay on an unpressed action');
+ assert.equal(F.dueMarkup([]),'<p class="rd-worklist-empty">Nothing is overdue or coming up.</p>');
+ fx.done();
+});
+test('pressing the tag opens the list in the Add a task card\'s shell; arrows, Enter, Escape; the room off means no list',async()=>{
+ const rows=[{id:'a',title:'First',due:'Today · 5:00 PM',tone:'soon',course:'Chemistry',state:'Not handed in',url:'/a'},{id:'b',title:'Second',due:'Fri · 9:00 AM',tone:'later',course:'History',state:'Not handed in',url:'/b'}];
+ const f=fixture({due:()=>rows}),mod=f.renderModule('m'),tag=mod.querySelector('.fr-mod-tag'),ev=(target,more={})=>({target,composedPath:()=>[target],preventDefault(){this.prevented=true;},...more});
+ assert.equal(tag.tagName,'BUTTON');assert.equal(tag.getAttribute('data-fr-act'),'due');assert.equal(tag.getAttribute('aria-expanded'),'false');
+ assert.equal(f.room.click(ev(tag)),true);
+ const pop=f.container.querySelector('.rd-worklist');assert.ok(pop,'the list opens');assert.equal(pop.className,'rd-plan-addpop rd-worklist');assert.equal(pop.getAttribute('role'),'dialog');assert.ok(pop.hasAttribute('data-rd-keep'),'kept through renders');
+ assert.equal(tag.getAttribute('aria-expanded'),'true');const [r1,r2]=pop.querySelectorAll('.rd-worklist-open');assert.equal(f.document.activeElement,r1,'the first row takes focus');
+ assert.equal(f.room.keydown(ev(r1,{key:'ArrowDown'})),true);assert.equal(f.document.activeElement,r2);assert.equal(f.room.keydown(ev(r2,{key:'ArrowDown'})),true);assert.equal(f.document.activeElement,r1,'the arrows go round');
+ assert.equal(f.room.keydown(ev(r1,{key:'n'})),true,'a one-key shortcut never acts from inside the list');
+ f.room.click(ev(r2));assert.equal(r2.getAttribute('aria-expanded'),'true');assert.equal(pop.querySelector('#rd-worklist-more-b').hidden,false);
+ f.room.click(ev(r1));assert.equal(r1.getAttribute('aria-expanded'),'true');assert.equal(r2.getAttribute('aria-expanded'),'false');assert.equal(pop.querySelector('#rd-worklist-more-b').hidden,true,'one open at a time');
+ assert.equal(f.room.keydown(ev(r1,{key:'Escape'})),true);assert.equal(f.container.querySelector('.rd-worklist'),null,'Escape closes it');
+ assert.equal(tag.getAttribute('aria-expanded'),'false');assert.equal(f.document.activeElement,tag,'and goes back to the tag');
+ f.room.click(ev(tag));assert.ok(f.container.querySelector('.rd-worklist'));f.room.click(ev(tag));assert.equal(f.container.querySelector('.rd-worklist'),null,'the tag again closes it');
+ f.done();
+ const off=fixture({on:false,due:()=>rows}),t2=off.renderModule('m').querySelector('.fr-mod-tag');assert.equal(off.room.click(ev(t2)),false);assert.equal(off.container.querySelector('.rd-worklist'),null,'the room switched off: no list');off.done();
+});
+
+test('the work-due list also opens from the top bar\'s Due tool and follows it when the bar is drawn again',async()=>{
+ const rows=[{id:'a',title:'First',due:'Today · 5:00 PM',tone:'soon',course:'Chemistry',state:'Not handed in',url:'/a'},{id:'b',title:'Second',due:'Fri · 9:00 AM',tone:'later',course:'History',state:'Not handed in',url:'/b'}];
+ const f=fixture({due:()=>rows}),ev=(target,more={})=>({target,composedPath:()=>[target],preventDefault(){this.prevented=true;},...more});
+ const card=f.renderModule('m').querySelector('.fr-mod-tag'),bar=f.document.createElement('header');bar.className='rd-toolbar';
+ const draw=()=>{bar.innerHTML='<div class="rd-tools"><button type="button" class="rd-text-button rd-tb-tool rd-tb-worklist" data-fr-act="due" aria-haspopup="dialog" aria-expanded="false" aria-label="Work due"><span>Due</span></button></div>';return bar.querySelector('[data-fr-act="due"]');};
+ f.container.append(bar);let tool=draw();
+ assert.equal(f.room.click(ev(tool)),true);const pop=f.container.querySelector('.rd-worklist');assert.ok(pop,'the list opens from the bar');assert.strictEqual(pop.parentElement,f.container,'on the page, not inside the bar');
+ assert.equal(tool.getAttribute('aria-expanded'),'true');assert.equal(tool.getAttribute('aria-controls'),'rd-worklist');assert.equal(card.getAttribute('aria-expanded'),'false','the card\'s own tag is not its opener');
+ // The bar is drawn again (every render makes a new tool): the list stays, and the new tool is its opener.
+ tool=draw();f.room.sync();assert.strictEqual(f.container.querySelector('.rd-worklist'),pop);assert.equal(tool.getAttribute('aria-expanded'),'true');assert.equal(tool.getAttribute('aria-controls'),'rd-worklist');assert.equal(card.getAttribute('aria-expanded'),'false');
+ // Escape closes it and focus goes back to the bar's tool; the tool pressed twice opens and closes.
+ assert.equal(f.room.keydown(ev(pop.querySelector('.rd-worklist-open'),{key:'Escape'})),true);assert.equal(f.container.querySelector('.rd-worklist'),null);assert.equal(tool.getAttribute('aria-expanded'),'false');assert.strictEqual(f.document.activeElement,tool);
+ f.room.click(ev(tool));assert.ok(f.container.querySelector('.rd-worklist'));f.room.click(ev(tool));assert.equal(f.container.querySelector('.rd-worklist'),null);
+ // From the card's tag the opener is the card's tag, as before.
+ f.room.click(ev(card));assert.equal(card.getAttribute('aria-expanded'),'true');assert.equal(tool.getAttribute('aria-expanded'),'false');f.room.sync();assert.equal(card.getAttribute('aria-expanded'),'true');
+ f.done();
+});
+
+test("Esc on the work-due list while its tool has left the bar: the Focus room tool beside it takes the focus",async()=>{
+ const rows=[{id:'a',title:'First',due:'Today · 5:00 PM',tone:'soon',course:'Chemistry',state:'Not handed in',url:'/a'}];
+ const f=fixture({due:()=>rows}),ev=(target,more={})=>({target,composedPath:()=>[target],preventDefault(){},...more});
+ const bar=f.document.createElement('header');bar.className='rd-toolbar';
+ bar.innerHTML='<div class="rd-tools"><button type="button" class="rd-text-button rd-tb-tool" data-rd-action="room-open"><span>Focus room</span></button><button type="button" class="rd-text-button rd-tb-tool rd-tb-worklist" data-fr-act="due" aria-haspopup="dialog" aria-expanded="false" aria-label="Work due"><span>Due</span></button></div>';
+ f.container.append(bar);const tool=bar.querySelector('[data-fr-act="due"]'),room=bar.querySelector('[data-rd-action="room-open"]');
+ // (the bar's last step: with no room left, Due is drawn only while its list is open)
+ tool.getClientRects=()=>tool.getAttribute('aria-expanded')==='true'?[{}]:[];
+ assert.equal(f.room.click(ev(tool)),true);const pop=f.container.querySelector('.rd-worklist');assert.ok(pop);
+ assert.equal(f.room.keydown(ev(pop.querySelector('.rd-worklist-open'),{key:'Escape'})),true);assert.equal(f.container.querySelector('.rd-worklist'),null);
+ assert.equal(tool.getAttribute('aria-expanded'),'false');assert.strictEqual(f.document.activeElement,room);
+ // With room on the bar the tool itself takes the focus, as before.
+ tool.getClientRects=()=>[{}];f.room.click(ev(tool));f.room.keydown(ev(f.container.querySelector('.rd-worklist .rd-worklist-open'),{key:'Escape'}));assert.strictEqual(f.document.activeElement,tool);
+ f.done();
+});
+
+test('under a scene kit the Due list keeps the tone of each due text: late work does not read like work due later',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const widgets=fs.readFileSync(path.join(__dirname,'../extension/widgets.css'),'utf8');
+ // the kits' rule (the same line in every kit, the downloaded ones too) gives every class holding "due" one colour, !important
+ for(const kit of ['train','starry','maple']){const kitCss=fs.readFileSync(path.join(__dirname,'../extension/themes/'+kit+'/theme.css'),'utf8');
+  assert.match(kitCss,/\.rd\[data-theme-kit\] :is\([^{]*\[class\*=due\][^{]*\)\{color:#?[\w(), ]+!important\}/);}
+ // the list's own rule: by id (it outranks the kit's classes), every tone, the kit's own --tone, !important
+ const m=widgets.match(/\.rd\[data-theme-kit\] #rd-worklist \.rd-worklist-row \.rd-due\[data-tone\] \{color:color-mix\(in srgb,var\(--tone,var\(--rd-ink-2\)\) 82%,var\(--rd-ink\)\) !important;\}/);
+ assert.ok(m,'the rule stands in widgets.css');
+ // and the list is the element with that id, its rows carry the tone
+ const room=fs.readFileSync(path.join(__dirname,'../extension/focus-room.js'),'utf8');
+ assert.match(room,/pop\.className='rd-plan-addpop rd-worklist';\s*pop\.id='rd-worklist';/);assert.match(room,/<time class="rd-due" data-tone="\$\{esc\(r\.tone\|\|'none'\)\}"/);
+});
+
+
+test('Split: the Due list from the bar stays inside the side the page has (the desk\'s room, less its rail); no desk, the window as before',()=>{
+ const rows=[{id:'a',title:'First',due:'Today · 5:00 PM',tone:'soon',course:'Chemistry',state:'Not handed in',url:'/a'},{id:'b',title:'Second',due:'Fri · 9:00 AM',tone:'later',course:'History',state:'Not handed in',url:'/b'}];
+ const f=fixture({due:()=>rows}),ev=(target,more={})=>({target,composedPath:()=>[target],preventDefault(){},...more});
+ const bar=f.document.createElement('header');bar.className='rd-toolbar';
+ bar.innerHTML='<div class="rd-tools"><button type="button" class="rd-text-button rd-tb-tool rd-tb-worklist" data-fr-act="due" aria-haspopup="dialog" aria-expanded="false" aria-label="Work due"><span>Due</span></button></div>';
+ f.container.append(bar);const tool=bar.querySelector('[data-fr-act="due"]');
+ // the tool near the right end of a 601 px side's bar (the list is 400 px wide, offsetWidth unknown here)
+ tool.getBoundingClientRect=()=>({left:520,right:572,top:24,bottom:56,width:52,height:32});
+ const place=()=>{const p=f.container.querySelector('.rd-worklist');return p?[p.style.left,p.style.top,p.style.maxHeight]:null;};
+ // no desk: the window (1440 px) holds it under its tool, exactly as before
+ assert.equal(f.room.click(ev(tool)),true);assert.deepEqual(place(),['520px','62px','830px']);
+ f.room.click(ev(tool));assert.equal(place(),null);
+ // a desk that is not up (or has no room yet) changes nothing
+ f.env.ReserveMultitaskDesk={active:false,tabRoom:()=>({x:0,y:64,width:601,height:836})};
+ f.room.click(ev(tool));assert.deepEqual(place(),['520px','62px','830px']);f.room.click(ev(tool));
+ f.env.ReserveMultitaskDesk={active:true,tabRoom:()=>null};
+ f.room.click(ev(tool));assert.deepEqual(place(),['520px','62px','830px']);f.room.click(ev(tool));
+ // Split on, the page the left side (601 px under a 64 px strip): the list's right edge stands 8 px left of the desk's
+ // 12 px rail at the side's right edge (601 - 12 - 8 - 400 = 181), and it never rises into the strip
+ const desk={active:true,room:{x:0,y:64,width:601,height:836},tabRoom(){return {...this.room};}};f.env.ReserveMultitaskDesk=desk;
+ f.room.click(ev(tool));assert.deepEqual(place(),['181px','62px','830px']);
+ // the side changes with no resize of the window (a divider dragged): the list follows on the desk's word
+ desk.room={x:0,y:64,width:846,height:836};f.room.sync();assert.deepEqual(place(),['426px','62px','830px']);
+ desk.room={x:0,y:64,width:846,height:836};tool.getBoundingClientRect=()=>({left:300,right:352,top:24,bottom:56,width:52,height:32});f.room.sync();assert.deepEqual(place(),['300px','62px','830px'],'a tool with room to its right keeps the list under it');
+ f.room.click(ev(tool));
+ // the page the RIGHT side: never left of the side's own left edge
+ desk.room={x:617,y:64,width:1090,height:836};tool.getBoundingClientRect=()=>({left:560,right:612,top:24,bottom:56,width:52,height:32});
+ f.room.click(ev(tool));assert.equal(place()[0],'625px');f.room.click(ev(tool));
+ // a short side: the list scrolls inside what is left under its tool, and never stands above the side's top
+ desk.room={x:0,y:64,width:601,height:300};tool.getBoundingClientRect=()=>({left:520,right:572,top:80,bottom:112,width:52,height:32});
+ f.room.click(ev(tool));const [,top,max]=place();assert.ok(parseFloat(top)>=64+8,'below the strip ('+top+')');assert.ok(parseFloat(top)+parseFloat(max)<=364-8+0.5,'inside the side\'s bottom ('+top+' + '+max+')');
+ f.room.click(ev(tool));
+ // the helper alone: the window, or the side less the rail
+ assert.deepEqual({...f.F.pageRoom({innerWidth:1707,innerHeight:900},{})},{l:0,t:0,r:1707,b:900});
+ assert.deepEqual({...f.F.pageRoom({innerWidth:1707,innerHeight:900},{ReserveMultitaskDesk:{active:true,tabRoom:()=>({x:0,y:64,width:601,height:836})}})},{l:0,t:64,r:589,b:900});
+ // the room in full screen: the whole screen, the desk not seen
+ assert.deepEqual({...f.F.pageRoom({innerWidth:1707,innerHeight:900,document:{fullscreenElement:{}}},{ReserveMultitaskDesk:{active:true,tabRoom:()=>({x:0,y:64,width:601,height:836})}})},{l:0,t:0,r:1707,b:900});
+ f.done();
+});
+
+test('the Due list beside the PDF reader docked by Home (Split off): it stands in the room the reader leaves, never under it',()=>{
+ const rows=[{id:'a',title:'First',due:'Today · 5:00 PM',tone:'soon',course:'Chemistry',state:'Not handed in',url:'/a'}];
+ const f=fixture({due:()=>rows}),ev=(target,more={})=>({target,composedPath:()=>[target],preventDefault(){},...more});
+ const bar=f.document.createElement('header');bar.className='rd-toolbar';
+ bar.innerHTML='<div class="rd-tools"><button type="button" class="rd-text-button rd-tb-tool rd-tb-worklist" data-fr-act="due" aria-haspopup="dialog" aria-expanded="false" aria-label="Work due"><span>Due</span></button></div>';
+ f.container.append(bar);const tool=bar.querySelector('[data-fr-act="due"]');
+ // the tool 700 px from the left of a 1440 px window; the list is 400 px wide
+ tool.getBoundingClientRect=()=>({left:700,right:752,top:24,bottom:56,width:52,height:32});
+ const place=()=>{const p=f.container.querySelector('.rd-worklist');return p?[p.style.left,p.style.top,p.style.maxHeight]:null;};
+ const open=()=>{f.room.click(ev(tool));const out=place();f.room.click(ev(tool));return out;};
+ // no reader: under its tool, as before
+ assert.deepEqual(open(),['700px','62px','830px']);
+ // the reader docked on the right, Home keeping 0..980: the list ends 8 px left of the reader (980 - 8 - 400 = 572)
+ const panel={hidden:false,classList:{contains:c=>panel.full&&c==='is-full'},dataset:{room:'0,0,980,900'},full:false};
+ const get=f.document.getElementById?.bind(f.document);f.document.getElementById=id=>id==='reserve-pdf-host'?panel:get?.(id)??null;
+ assert.deepEqual(open(),['572px','62px','830px']);
+ // the reader along the bottom (Home above it, 0..560): the list scrolls in what is left above the reader
+ panel.dataset.room='0,0,1440,560';assert.deepEqual(open(),['700px','62px','490px']);
+ // full, hidden, a room too narrow for the list, or a room that does not read: the window, as before
+ panel.dataset.room='0,0,980,900';panel.full=true;assert.deepEqual(open(),['700px','62px','830px']);panel.full=false;
+ panel.hidden=true;assert.deepEqual(open(),['700px','62px','830px']);panel.hidden=false;
+ panel.dataset.room='0,0,410,900';assert.deepEqual(open(),['700px','62px','830px']);
+ panel.dataset.room='0,0,nope,900';assert.deepEqual(open(),['700px','62px','830px']);
+ // the reader and Split together: the narrower of the two rooms
+ panel.dataset.room='0,64,980,900';f.env.ReserveMultitaskDesk={active:true,tabRoom:()=>({x:0,y:64,width:846,height:836})};
+ assert.deepEqual(open(),['426px','62px','830px'],'the side ends at 834 (its rail), the reader at 980: the side is the narrower');
+ delete f.env.ReserveMultitaskDesk;
+ // Home in full screen (the Focus room): the reader is not seen there, the list hangs at its tag as without one
+ panel.dataset.room='0,0,980,900';f.document.fullscreenElement=f.container;
+ assert.deepEqual(open(),['700px','62px','830px']);
+ panel.dataset.room='0,0,1440,560';assert.deepEqual(open(),['700px','62px','830px']);
+ delete f.document.fullscreenElement;assert.deepEqual(open(),['700px','62px','490px']);
+ // the helper alone
+ assert.equal(f.F.readerRoom({getElementById:()=>null},400),null);
+ assert.equal(f.F.readerRoom({fullscreenElement:{},getElementById:()=>({hidden:false,classList:{contains:()=>false},dataset:{room:'12,0,980,900'}})},400),null);
+ assert.deepEqual({...f.F.readerRoom({getElementById:()=>({hidden:false,classList:{contains:()=>false},dataset:{room:'12,0,980,900'}})},400)},{l:12,t:0,r:980,b:900});
+ f.done();
+});

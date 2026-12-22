@@ -128,7 +128,22 @@ function mini(course,{place='row'}={}){
   if(course.artPrefs?.iconArt&&root.ReserveCustomArt)
     return root.ReserveCustomArt.render(course.artPrefs.iconArt,{kind:'icon',className:'rd-mini ch-custom-icon',motion:course.artMotion!==false,fit:'contain'});
   const k=kind(course),m=presets[k]?{box:48,inner:presets[k].mini.inner}:MINIS[k];
-  return '<svg class="rd-mini" data-art="'+k+'" data-place="'+safe(place)+'" data-cycle="'+cycle(k,'mini')+'" viewBox="0 0 '+m.box+' 48" preserveAspectRatio="xMidYMid meet"'+hidden+'>'+ART_CREDIT+m.inner+'</svg>';
+  return '<svg class="rd-mini" data-art="'+
+    k+
+    '" data-place="'+
+    safe(place)+
+    '" data-cycle="'+
+    cycle(k,'mini')+
+    '" data-art-course="'+
+    safe(course.id)+
+    '" viewBox="0 0 '+
+    m.box+
+    ' 48" preserveAspectRatio="xMidYMid meet"'+
+    hidden+
+    '>'+
+    ART_CREDIT+
+    m.inner+
+    '</svg>';
 }
 function frame(_kind,id,course){
   if(course?.artPrefs?.borderArt&&root.ReserveCustomArt)

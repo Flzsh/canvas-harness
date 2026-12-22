@@ -1,5 +1,5 @@
 'use strict';
-// biscuit-42 round 2: the independent review's failing tests (review-42b: biscuit-mend-reminder.test.cjs and
+// biscuit-42 round 2: a review's failing tests (review-42b: biscuit-mend-reminder.test.cjs and
 // biscuit-week-edge.test.cjs), made real tests on this build. A typo fix never rewrites a real word or the words a
 // reminder or a note keeps; an assignment's score is never said as a course percent; "is X due next week" is not shown
 // as "Turned in?"; and work due at exactly Monday 00:00 belongs to next week on the card as in the sentence.

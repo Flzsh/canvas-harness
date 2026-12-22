@@ -128,7 +128,7 @@ test('taking the theme away removes the band, its listeners, observers, styles a
  h.apply((await Theme.validate(theme({banner:{asset:'sky'},assets:{sky:wire(png,'image/png')}}))).pack);assert.equal(h.band(),null);assert.doesNotMatch(h.css(),/rd-data-theme-band/);
 });
 
-// ---------------------------------------------------------------- dark mode and clear parts (coordinator, 2026-11-07)
+// ---------------------------------------------------------------- dark mode and clear parts
 const darkBand=(dark,extra={})=>theme({band:{asset:'sky',dark},assets:{sky:wire(png,'image/png'),...extra}});
 test('band.dark takes its own picture for dark mode under the same rules',async()=>{
  for(const input of [darkBand({asset:'night'},{night:wire(png,'image/png')}),darkBand({asset:'clip',stillAsset:'still',loop:{start:0,end:12}},{clip:wire(movie(),'video/mp4'),still:wire(png,'image/png')})])assert.deepEqual(Theme.portable((await Theme.validate(input)).pack),input);
@@ -174,7 +174,7 @@ test('Make it yours and the checker preview show the band, the dark one in the d
  const page=checker.preview({pack,media:[],kind:'theme'});assert.equal((page.match(/class="band"/g)||[]).length,4);assert.match(page,/band\.dark still/);
 });
 
-// Owner, 2026-11-16 ("the banner theme shrinks then extend for no reason"): with the courses as the dock or across the top,
+// The banner shrank and grew again for no reason; with the courses as the dock or across the top,
 // Home scrolls inside its work area under a band that stays where it is. The band was measured where the desk stood on the
 // screen, so after a scroll the next render (a selection, an archive) shrank it by the scroll, and a render back at the top
 // grew it again. It is measured where the desk starts in the page.

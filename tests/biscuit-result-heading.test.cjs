@@ -1,7 +1,7 @@
 'use strict';
 // After Enter on "what is due tomorrow" Biscuit opens the first thing and shows the list again with Undo. The action's
 // message says the whole list in one sentence; as the card's heading that was five bold lines over the same list (seen
-// 2026-11-23, in 4.0.199 too). The heading stays the list's own; the sentence is still what is read out.
+// in the build before too). The heading stays the list's own; the sentence is still what is read out.
 const test=require('node:test'),assert=require('node:assert/strict');
 const A=require('../extension/biscuit-answer.js');
 const rows=['Translate lines 1-20','Reaction rates: lab preparation','Partial derivatives: practice set','Close reading: chapter three','Reading quiz: Ethics II'].map((name,i)=>({type:'work',id:'1'+i,name}));

@@ -1,5 +1,5 @@
 'use strict';
-// The dashboard on a small DOM (job X): its own node, plus a separate node for anything appended to it (the change
+// The dashboard on a small DOM: its own node, plus a separate node for anything appended to it (the change
 // note). Used by selection-band-steady.test.cjs and change-note.test.cjs. fixture(personalData, extraAssignments).
 const vm=require('node:vm'),fs=require('node:fs');
 const View=require('../extension/dashboard-view.js');

@@ -1,5 +1,5 @@
 'use strict';
-// B7 of the function check (4.0.0 with AI help locked; the development build with it off): with AI help off its files (study-prompts.js, ai-context.js) are not on
+// B7 (4.0.0 with AI help locked, or switched off): with AI help off its files (study-prompts.js, ai-context.js) are not on
 // the Canvas page, but help lines ("help me with chem homework") still built the AI hand-off, which read those missing
 // files: "Cannot read properties of null (reading 'withoutScores')", and Biscuit gave no answer. Now, without the AI
 // files, the engine answers exactly as with AI help off, and with AI help off no reply or act offers the AI.

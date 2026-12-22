@@ -1,7 +1,7 @@
 'use strict';
 // Soul Passage (scene-themes.js bands.train, themes/train): your own cabin on a train that never stops. Its sky is a band
 // in the band's own words (band-kit.js) that says which pictures show: the land outside for the student's weekday (one
-// land a day since 4.2.2) under the cabin for the stage of the day, the stages cross-fading over 40
+// land a day now) under the cabin for the stage of the day, the stages cross-fading over 40
 // minutes, the land changing at midnight. The scene draws those pictures as a band that travels (bandRide, ride.json):
 // a land is a set of strips sliding at their own speeds, a cabin is its picture plus its loose things as pieces moved by
 // one ride, every movement keyframes handed to element.animate. Only the pictures shown now are read.
@@ -22,11 +22,11 @@ const DENSE=()=>read('scene-themes.js').replace(/\n[ \t]*/g,'');
 // (the lands' own data, of the downloaded kind, as the tests read it: the Market's files, copied beside the tests)
 const DATA=path.join(__dirname,'fixtures/megapack-train-data'),dataFile=file=>fs.readFileSync(fs.existsSync(path.join(dir,file))?path.join(dir,file):path.join(DATA,file),'utf8');
 // (the tests' own world: the shipped ride, with Thursday's glass city as the land that travels past in strips, as every land did in
-// 4.0.165 and the deep sea did here until it left in 4.2.2; see PAGED)
+// earlier builds and the deep sea did here until it left; see PAGED)
 const CLASSIC={"stars":false,"layers":[{"speed":0.0,"still":true},{"speed":1.2,"still":false},{"speed":3.0,"still":false},{"speed":8.0,"still":false},{"speed":20.0,"still":false},{"speed":120.0,"still":false}],"shade":[{"file":"shade-metro-0","speed":120.0},{"file":"shade-metro-1","speed":20.0},{"file":"shade-metro-2","speed":8.0}]};
 const RIDE={...RIDE_FILE,lands:{...RIDE_FILE.lands,metro:CLASSIC}};
 // Sunday first, as the clock counts (Date.getDay): Monday .. Sunday are sea, peaks, clouds, the glass city, citadel, mesa, grove
-// (until 4.2.2 Thursday was the deep sea in odd weeks of the year; it is gone, and no land takes turns by the week)
+// (earlier Thursday was the deep sea in odd weeks of the year; it is gone, and no land takes turns by the week)
 const WEEK=['grove','sea','peaks','clouds','metro','citadel','mesa'],landOf=day=>WEEK[day];
 const LANDS=['grove','sea','peaks','clouds','citadel','mesa','metro'],STAGES=['morning','noon','sunset','dusk','night'],MOTIFS=['cat','kettle','lamp','mug','plant','bear'];
 const strips=(land,stage,ride=RIDE)=>(ride.lands?.[land]?.layers||[]).map((layer,i)=>'land-'+land+'-'+stage+'-'+i+'.webp');
@@ -34,7 +34,7 @@ const strips=(land,stage,ride=RIDE)=>(ride.lands?.[land]?.layers||[]).map((layer
 const filesOf=id=>{const m=/^land-([a-z]+)-([a-z]+)$/.exec(id);return m?strips(m[1],m[2],RIDE_FILE):['cabin-'+id.slice(6)+'.webp','pieces-'+id.slice(6)+'.webp'];};
 const pictureOf=file=>{const land=/^(land-[a-z]+-[a-z]+)-\d+\.webp$/.exec(file),cabin=/^(?:cabin|pieces)-((?:[a-z]+-)?[a-z]+)\.webp$/.exec(file);return land?land[1]:cabin?'cabin-'+cabin[1]:file.startsWith('shade-')?'shade':file;};
 const SHADES=LANDS.flatMap(land=>(RIDE_FILE.lands?.[land]?.shade||[]).map(s=>s.file+'.png'));
-// (4.0.178) The first cabin's room under the band (its floor boards, the cloth rugs, mats, pads, chips, label, patches and rings, and
+// The first cabin's room under the band (its floor boards, the cloth rugs, mats, pads, chips, label, patches and rings, and
 // the light card and panel they covered) is gone from the package: every land wears its own kit from the first moment, so those
 // pictures only ever showed as a flash while the scene loaded. Its pieces' sizes stay the kits' sizes.
 const OLD_ROOM=['floor-top.png','floor-tile.png','rug-peri.png','rug-rose.png','rug-gold.png','rug-runner.png','mat-peri.png','mat-rose.png','mat-gold.png','mat-sage.png',
@@ -52,10 +52,10 @@ const PAGED_FILE=JSON.parse(/train:Object\.freeze\(\{\s*pages:(\{[\s\S]*?\}),\s*
 const PAGED=Object.fromEntries(Object.entries(PAGED_FILE).filter(([land])=>land!=='metro'));
 const worldSource=(paged=PAGED)=>read('scene-themes.js').replace(/(train:Object\.freeze\(\{\s*pages:)(\{[\s\S]*?\})(,\s*box:)/,(m,a,b,c)=>a+JSON.stringify(paged)+c);
 const PIECES=['rug-peri','rug-rose','rug-gold','rug-runner','mat-peri','mat-rose','mat-gold','mat-sage','pad-peri','pad-sage','pad-rose','pad-gold','chip-teal','chip-peri','chip-rose','chip-gold','chip-sage','label','patch-hover','patch-sel','ring','ring-on'];
-const PAGEFILES=Object.entries(PAGED_FILE).flatMap(([land,info])=>STAGES.filter(stage=>!info.stages?.[stage]).flatMap(stage=>['page-'+land+'-'+stage+'.webp',...(info.move||[]).map(m=>'page-'+land+'-'+stage+'-'+m[0]+'.webp')])),KITFILES=Object.keys(PAGED_FILE).flatMap(land=>[...PIECES.map(piece=>'kit-'+land+'-'+piece+'.png'),'kit-'+land+'-lamp.png']);   // (4.0.174: a land's kit has its lamp too, hung in a course card's icon column)
+const PAGEFILES=Object.entries(PAGED_FILE).flatMap(([land,info])=>STAGES.filter(stage=>!info.stages?.[stage]).flatMap(stage=>['page-'+land+'-'+stage+'.webp',...(info.move||[]).map(m=>'page-'+land+'-'+stage+'-'+m[0]+'.webp')])),KITFILES=Object.keys(PAGED_FILE).flatMap(land=>[...PIECES.map(piece=>'kit-'+land+'-'+piece+'.png'),'kit-'+land+'-lamp.png']);   // (a land's kit has its lamp too, hung in a course card's icon column)
 // (engine 2: what a land's table entry names beside its layers: its live and sun files, flow maps, glow maps, sprite sheets, underside)
-const EXTRAS=Object.entries(PAGED_FILE).flatMap(([land,info])=>[...(info.live?['live-'+land+'.json']:[]),...(info.sun?['sun-'+land+'.json']:[]),...(info.under?['under-'+land+'.webp']:[]),...(info.flow||[]).map(n=>'flow-'+land+'-'+n+'.webp'),...Object.entries(info.glow||{}).flatMap(([stage,ns])=>ns.map(n=>'glow-'+land+'-'+stage+'-'+n+'.webp')),...(info.sprites===1?['sprites-'+land+'.webp']:info.sprites===2?STAGES.filter(stage=>!info.stages?.[stage]).map(stage=>'sprites-'+land+'-'+stage+'.webp'):[]),/* (4.2.6) a layer's lights: its picture with every light in its other state and the map of the lights, at every hour that has them (a noon with no lit window has none; tests/train-lights.test.cjs holds that they come in pairs, at three hours or more); a sky without its drifting clouds */...(info.lights||[]).flatMap(n=>STAGES.filter(stage=>!info.stages?.[stage]&&onDisk('ids-'+land+'-'+stage+'-'+n+'.webp')).flatMap(stage=>['alt-'+land+'-'+stage+'-'+n+'.webp','ids-'+land+'-'+stage+'-'+n+'.webp'])),...(info.clear?STAGES.filter(stage=>!info.stages?.[stage]).map(stage=>'clear-'+land+'-'+stage+'.webp'):[])]);
-// (a land may have a cabin of its own, the same room in that land's light: patch_cabins.py; OWN_CABINS in scene-themes.js names them)
+const EXTRAS=Object.entries(PAGED_FILE).flatMap(([land,info])=>[...(info.live?['live-'+land+'.json']:[]),...(info.sun?['sun-'+land+'.json']:[]),...(info.under?['under-'+land+'.webp']:[]),...(info.flow||[]).map(n=>'flow-'+land+'-'+n+'.webp'),...Object.entries(info.glow||{}).flatMap(([stage,ns])=>ns.map(n=>'glow-'+land+'-'+stage+'-'+n+'.webp')),...(info.sprites===1?['sprites-'+land+'.webp']:info.sprites===2?STAGES.filter(stage=>!info.stages?.[stage]).map(stage=>'sprites-'+land+'-'+stage+'.webp'):[]),/* (a layer's lights: its picture with every light in its other state and the map of the lights, at every hour that has them (a noon with no lit window has none; tests/train-lights.test.cjs holds that they come in pairs, at three hours or more); a sky without its drifting clouds */...(info.lights||[]).flatMap(n=>STAGES.filter(stage=>!info.stages?.[stage]&&onDisk('ids-'+land+'-'+stage+'-'+n+'.webp')).flatMap(stage=>['alt-'+land+'-'+stage+'-'+n+'.webp','ids-'+land+'-'+stage+'-'+n+'.webp'])),...(info.clear?STAGES.filter(stage=>!info.stages?.[stage]).map(stage=>'clear-'+land+'-'+stage+'.webp'):[])]);
+// (a land may have a cabin of its own, the same room in that land's light; OWN_CABINS in scene-themes.js names them)
 const OWN_CABINS=JSON.parse(/OWN_CABINS=Object\.freeze\((\[[^\]]*\])\)/.exec(fs.readFileSync(path.join(__dirname,'../extension/scene-themes.js'),'utf8'))[1].replace(/'/g,'"'));
 const cab=(land,stage)=>OWN_CABINS.includes(land)?'cabin-'+land+'-'+stage:'cabin-'+stage,cabFiles=(land,stage)=>{const o=OWN_CABINS.includes(land)?land+'-':'';return ['cabin-'+o+stage+'.webp','pieces-'+o+stage+'.webp'];};
 const KIT=[...LANDS.flatMap(land=>STAGES.flatMap(stage=>strips(land,stage,RIDE_FILE))),...STAGES.flatMap(stage=>['cabin-'+stage+'.webp','pieces-'+stage+'.webp']),...OWN_CABINS.flatMap(land=>STAGES.flatMap(stage=>cabFiles(land,stage))),...SHADES,'ride.json','band.html','band.js','page.html','page.js','painter.js','poster.jpg','theme.css','train-card-dark.png','train-panel-dark.png',...MOTIFS.map(m=>'icon-'+m+'.png'),...PAGEFILES,...KITFILES,...EXTRAS,'lever.webp','under.webp'];
@@ -95,7 +95,7 @@ test('Soul Passage is registered like the other built-in scenes; its kit is spli
  for(const stage of STAGES){assert.ok(DOWNLOADED.includes('cabin-'+stage+'.webp'));assert.ok(DOWNLOADED.includes('pieces-'+stage+'.webp'));}
  for(const land of OWN_CABINS)for(const stage of STAGES){const [c,p]=cabFiles(land,stage);assert.ok(DOWNLOADED.includes(c),c);assert.ok(DOWNLOADED.includes(p),p+': a land\'s own cabin comes with the Market (its sizes are the Market\'s to check)');}
  for(const file of SHADES)assert.ok(DOWNLOADED.includes(file),file);
- assert.deepEqual(size('train-card-dark.png'),[200,200]);/* (the light card and panel are gone: 4.0.178) */assert.deepEqual(size('train-panel-dark.png'),[360,360]);
+ assert.deepEqual(size('train-card-dark.png'),[200,200]);/* (the light card and panel are gone) */assert.deepEqual(size('train-panel-dark.png'),[360,360]);
  for(const file of PAGEFILES)assert.ok(DOWNLOADED.includes(file),file+': the page from under the room to its foot');
  assert.deepEqual(size('lever.webp'),[1200,300],'the speed control: five hours side by side; the screen, what is lit on it, its knob');
  assert.ok(DOWNLOADED.includes('under.webp'),'the carriage\'s underside');
@@ -145,9 +145,9 @@ test('ride.json is well formed: every land has its strips, every piece sits in t
    // a land with a page of its own: one still view in the window, no floor under the room so no shadows on it; a stage it has no
    // picture for is stood in for by one it has, and every stage it has names the colour the page runs on with
    // (and its layers, if it travels: the far land and the near land in the window at the speeds the page names, one picture to a
-   // turn, what is nearer going by faster; our bridge passes under the room only, and since 4.0.168 it travels WITH the near land:
-   // its supports stand in that land, so they may not slide over it (owner, 2026-11-16: "fix the rail speed and background scenery
-   // and make sure these are synced"; at 1800 px a second against the land's 30 it smeared into see-through bands))
+   // turn, what is nearer going by faster; our bridge passes under the room only, and now it travels WITH the near land:
+   // its supports stand in that land, so they may not slide over it (the rail speed and the scenery
+   // must stay in step; at 1800 px a second against the land's 30 it smeared into see-through bands))
    const move=PAGED[land].move||[];
    for(const [n,speed] of move)assert.ok(Number.isInteger(n)&&n>=1&&n<=9&&speed>0,land+': layer '+n);
    assert.ok(move.every((m,i)=>!i||(m[0]>move[i-1][0]&&m[1]>move[i-1][1]&&(m[0]!==3||m[1]<=8*move[i-1][1]))),land+': what is nearer goes by faster; our bridge, nearest, at most 8 times the near land');
@@ -190,7 +190,7 @@ test('the band is plain band words: no notes, level 2, a keep box over the cabin
  assert.deepEqual(band.box,[4096,512]);assert.deepEqual(band.keep,{x:2000/4096,y:0,w:2096/4096,h:1});assert.equal(band.text,'auto');assert.equal(band.asset,'poster');
  assert.equal(band.variants.length,6,'the band is Sunday\'s; six variants name the other days');assert.deepEqual(band.variants.map(look=>look.when.days),[[1],[2],[3],[4],[5],[6]]);
  for(const look of [band,...band.variants]){assert.equal(look.pieces.length,10,'five lands and five cabins a day, Thursday too');assert.ok(look.pieces.length<=32);}
- // Thursday is one land like every other day (until 4.2.2 two took turns by the week of the year): the glass city, in every week
+ // Thursday is one land like every other day (earlier two took turns by the week of the year): the glass city, in every week
  for(const look of [band,...band.variants])for(const piece of look.pieces)assert.equal(piece.when.weeks,undefined,piece.draw[0].asset);
  assert.deepEqual([...new Set(band.variants[3].pieces.map(piece=>/^land-([a-z]+)-/.exec(piece.draw[0].asset)?.[1]).filter(Boolean))],['metro'],'Thursday: the glass city');
  // every picture the band can show is made of files of the kit: seven lands and the cabin in five stages, 40 pictures
@@ -262,7 +262,7 @@ function fixture({graphics='high',theme='light',missing=[],paint=()=>[200,190,18
   MutationObserver:Observer,IntersectionObserver:class extends Observer{constructor(fn){super(fn);intersections.push(this);}},getComputedStyle:el=>({display:el.hidden?'none':'block',visibility:'visible'}),
   requestAnimationFrame:()=>0,cancelAnimationFrame(){},setTimeout:(fn,ms)=>{const id=++sequence;timers.set(id,{fn,ms:ms||0});return id;},clearTimeout:id=>timers.delete(id),
   addEventListener:(type,fn)=>windowEvents.set(type,fn),removeEventListener:type=>windowEvents.delete(type),
-  fetch:async url=>{const file=url.replace('chrome-extension://train-test/themes/train/','');fetched.push(file);return {ok:!missing.includes(file),blob:async()=>({file}),json:async()=>ride?ride():file==='ride.json'?JSON.parse(JSON.stringify(RIDE)):JSON.parse(dataFile(file))};}});
+  fetch:async url=>{const file=url.replace('chrome-extension://train-test/themes/train/','');fetched.push(file);return {ok:!missing.includes(file),blob:async()=>({file}),text:async()=>JSON.stringify(ride?ride():file==='ride.json'?RIDE:JSON.parse(dataFile(file)))};}});
  vm.runInContext(read('band-kit.js'),env,{filename:'band-kit.js'});vm.runInContext(worldSource(paged),env,{filename:'scene-themes.js'});
  const api=env.ReserveSceneThemes,run=async which=>{const entries=[...timers].filter(([,timer])=>which(timer));for(const [id]of entries)timers.delete(id);for(const [,timer]of entries)timer.fn();await settle();};
  const h={document,rd,shadow,env,api,clock,look,fetched,made,revoked,timers,anims,frames,windowEvents,
@@ -342,7 +342,7 @@ test('a whole week on the minute: the land changes at midnight, never more than 
  // Monday's land at midnight: the cabin stays, the land changes, nothing fades
  Object.assign(h.clock,{day:1,date:9,hour:hm('23:59')});await h.minute();await h.load();assert.deepEqual(h.layers(),[['land-sea-night',1],[cab('sea','night'),1]]);
  Object.assign(h.clock,{day:2,date:10,hour:0});await h.minute();await h.load();assert.deepEqual(h.layers(),[['land-peaks-night',1],[cab('peaks','night'),1]]);
- // the Thursday before, in an odd week, is the glass city too (until 4.2.2 it was the deep sea)
+ // the Thursday before, in an odd week, is the glass city too (earlier it was the deep sea)
  Object.assign(h.clock,{day:4,date:5,hour:12});await h.minute();await h.load();assert.deepEqual(h.layers(),[['land-metro-noon',1],[cab('metro','noon'),1]]);
  Object.assign(h.clock,{date:12});await h.minute();await h.load();assert.deepEqual(h.layers(),[['land-metro-noon',1],[cab('metro','noon'),1]]);
 });
@@ -428,7 +428,7 @@ test('the band stands still, with nothing left moving, for Graphics Low, Still, 
   assert.deepEqual(h.layers(),[['land-metro-noon',1],[cab('metro','noon'),1]],name+': the same pictures stand still');
   await go();await h.load();assert.ok(h.live().length>RIDE.pieces.length,name+': moving again');
  }
- // (4.2.6) the dashboard's idle rest (data-art-rest: 30 to 60 s without input) does NOT stop a band that travels: its land is a place
+ // The dashboard's idle rest (data-art-rest: 30 to 60 s without input) does NOT stop a band that travels: its land is a place
  // to sit and look at; every movement goes on, none is cancelled or begun again
  {const before=h.anims.length,moving=h.live().length;assert.ok(moving>RIDE.pieces.length,'moving before the page rests');
   h.rd.setAttribute('data-art-rest','');await h.mutate();await h.load();assert.equal(h.live().length,moving,'a resting page: the band travels on');assert.equal(h.anims.length,before,'a resting page: nothing was begun again');
@@ -469,6 +469,8 @@ test('text "auto": the greeting turns light over the night cabin and stays the t
  const day=fixture({paint:()=>[236,224,214,255]});t.after(()=>day.api.remove());day.apply();await day.load();assert.doesNotMatch(day.css(),/#FBF8F1/,'dark ink on a light cabin stays');
  const night=fixture({paint:()=>[14,18,60,255],clock:{hour:1}});t.after(()=>night.api.remove());night.apply();await night.load();
  assert.match(night.css(),/\[data-theme-kit="train"\] :is\(\.rd-workspace-heading,\.rd-course-heading\) :is\(h1,\.rd-heading-date,\.rd-heading-detail\)\{color:#FBF8F1!important;/,'light words on the night cabin');
+ assert.match(night.css(),/\[data-theme-kit="train"\] \.rd-course-heading \.rd-course-select select\{color:#FBF8F1!important;/,'the course switch under the greeting takes the same light ink (it stood dark on the night cabin in a narrow window)');
+ assert.match(night.css(),/\[data-theme-kit="train"\] \.rd-course-heading \.rd-course-select option\{color:#1F1D1A!important;text-shadow:none!important;\}/,'its opened list keeps dark rows');
  night.look.paint=()=>[236,224,214,255];night.clock.hour=12;await night.minute();await night.load();assert.doesNotMatch(night.css(),/#FBF8F1/,'and back by day');
  const dark=fixture({theme:'dark',paint:()=>[236,224,214,255]});t.after(()=>dark.api.remove());dark.apply();await dark.load();assert.match(dark.css(),/color:#1F1D1A!important/,'dark words over the noon cabin in the night carriage');
 });
@@ -664,7 +666,7 @@ test('a land with a page of its own: its sky stands, its layers travel in the wi
  // which is close, also by its bounce
  const part=(el,n)=>running(el).flatMap(a=>a.keyframes.map(fr=>Math.abs(Number(/translate3d\((-?[\d.]+)px,(-?[\d.]+)px/.exec(fr.transform)[n])))),reach=el=>Math.max(...part(el,2)),out=h.rd.querySelector('.tk-out'),rate=p=>!(p>0)?0:p<1?.6+.4*p:Math.min(2,1+.2*Math.log2(p));
  holders().forEach(u=>{const [ride,...more]=running(u);assert.equal(more.length,0);assert.equal(ride.options.duration,WIN);assert.equal(ride.options.fill,'both');assert.equal(ride.startTime,0);assert.ok(ride.keyframes.every(fr=>/^translate3d\(-?[\d.]+px,-?[\d.]+px,0\) rotate\(-?0?deg\)$/.test(fr.transform)),'no tilt');});
- // (4.0.170: the world outside is one rigid thing: every layer under the room the same keyframes)
+ // (the world outside is one rigid thing: every layer under the room the same keyframes)
  const keysOf=u=>JSON.stringify(running(u)[0].keyframes.map(fr=>fr.transform));holders().forEach(u=>assert.equal(keysOf(u),keysOf(holders()[0]),'every layer rides as one'));
  assert.equal(running(out).length,1);assert.ok(running(out)[0].keyframes.every(fr=>/^translate3d\(-?[\d.]+px,-?[\d.]+px,0\)$/.test(fr.transform)));
  info.move.forEach((m,i)=>assert.ok(Math.abs(reach(holders()[i])-reach(out)*k)<.2,'layer '+m[0]+' rides as the land in the window does'));const calm=reach(out);
@@ -700,7 +702,7 @@ test('a land with a page of its own: its sky stands, its layers travel in the wi
  strips_().forEach((strip,i)=>{assert.equal(running(strip).length,0);assert.equal(strip.style.transform,'translate3d('+Math.round(-((lands[i][1]*far)%4096)*1000)/1000+'px,0,0)');});
  // (what was knocked as the train stopped rings down; a few windows later nothing outside shakes and no piece rides)
  T=60000;await h.minute();assert.ok(holders().every(u=>running(u).length===0)&&running(out).length===0,'nothing outside shakes while the train stands');
- // (4.2.9, the owner: "when the train is stopped there is no animation") the room is not dead at a stand: what hangs stirs a little in
+ // (when the train was stopped nothing moved) the room is not dead at a stand: what hangs stirs a little in
  // the room's own air, what is soft bends a little, the cat breathes; nothing hops, nothing slides, nothing is knocked
  const idle=h.live().filter(a=>a.el.classList.contains('tk-piece')&&a.keyframes.some(fr=>/rotate|skewX|translate3d/.test(fr.transform||'')));
  assert.ok(idle.length>20,'at a stand what hangs stirs: '+idle.length);let stirs=0;
@@ -731,7 +733,7 @@ test('a land with a page of its own: its sky stands, its layers travel in the wi
  key('Home');await settle();assert.equal(lights(),'1000','stopped: the stop mark alone');key('End');key('ArrowDown');key('ArrowDown');await settle();assert.equal(lever.getAttribute('aria-valuetext'),'Slow');
  h.api.remove();assert.equal(pages().length,0);assert.equal(h.rd.getAttribute('data-page-land'),null);assert.equal(h.rd.children.filter(n=>n.classList.contains('tk-lever')).length,0);assert.equal(h.live().length,0,'nothing left moving');
 });
-// 4.0.178 (the owner: "I still see a flash of the older wooden floor and carpet background when the theme is loading"): the land is worn
+// (a flash of the older wooden floor and carpet was seen while the theme loaded): the land is worn
 // (data-page-land: its frames and its page's ground) from the first moment the scene is on, before the band or the land's page has
 // answered, so the first cabin's floor and rugs (gone from theme.css and the package) never show: at the start, at Graphics Low, at
 // midnight, with a band that cannot be read; not in Dark, and not once the scene is gone.
@@ -816,10 +818,10 @@ test('the look at another day and hour (reserve:train-preview): the band and the
  heard({'reserve:train-preview':{}},'local');await h.load();await h.minute();await h.load();assert.deepEqual(h.layers(),[['land-metro-noon',1],[cab('metro','noon'),1]]);
  h.api.remove();assert.equal(gone,2,'it stops listening when the scene goes');assert.equal(all.size,0);
 });
-// (4.2.2) The deep sea is gone. A look at it kept from before (Canvas Harness's Scenery "Drowned sea" or Make it yours > Adjust > Land
+// The deep sea is gone. A look at it kept from before (Canvas Harness's Scenery "Drowned sea" or Make it yours > Adjust > Land
 // "Deep sea": {day:4, week:1}) is no day chosen: today's own land, the light it names kept; nothing of the deep sea is asked for, the
 // band is whole, nothing falls back to the poster. The glass city's record (week 2) is Thursday's land, as it was.
-test('a look at the deep sea kept from before 4.2.2 is today\'s own land with its light; no error, no missing picture',async t=>{
+test('a look at the deep sea kept from before is today\'s own land with its light; no error, no missing picture',async t=>{
  // Monday 9 November 2026, noon: the mirror sea's day
  const h=fixture({clock:{day:1,date:9}});const all=new Set(),heard=(changes,area)=>{for(const fn of [...all])fn(changes,area);};
  h.env.chrome.storage={local:{get:(key,done)=>done({[key]:{day:4,week:1,hour:17}})},onChanged:{addListener:fn=>all.add(fn),removeListener:fn=>all.delete(fn)}};
@@ -865,7 +867,7 @@ test('Dark, chosen by the student, is the night carriage at every hour; Light fo
 });
 
 
-// Diagnosis of 4.0.164 (problem 1): the cabin is 2368 CSS px wide at the room's band height (268 + 28 px) and pinned right, so a
+// Diagnosis of an earlier build (problem 1): the cabin is 2368 CSS px wide at the room's band height (268 + 28 px) and pinned right, so a
 // wider dashboard showed a bare strip at its left. Wider than that, the band grows with the width and the cabin covers it whole;
 // up to that width it is the room's own 268 px, as before.
 test('a dashboard wider than the cabin at the room\'s height gets a taller band, so the cabin always covers the whole width',async t=>{
@@ -971,8 +973,8 @@ test('the land\'s page lays the same land as the dashboard did: layers, pictures
  assert.deepEqual(now.map(r=>({...r,start:r.start+150})),was,'every movement the same, from the same moment');
 });
 
-// Engine 2, part 3.1 (4.0.169): the speed has inertia. A new stop is a curve of the speed from where the train is (speed and
-// acceleration) to the new speed at rest (4.0.173: the stops are 0, .33, 1, 4): about 3.1 s from Stopped to Cruise, 4 s from Cruise to
+// Engine 2, part 3.1: the speed has inertia. A new stop is a curve of the speed from where the train is (speed and
+// acceleration) to the new speed at rest (the stops are 0, .33, 1, 4): about 3.1 s from Stopped to Cruise, 4 s from Cruise to
 // Fast, braking a fifth
 // quicker, never past the bound of acceleration, interruptible at any moment, the journey's place always continuous.
 const travel=()=>scenes().travel;
@@ -1055,7 +1057,7 @@ test('a page that moves things follows the curve in tenths of a second: each str
 // as the train passes them; above about three a second they melt into a rumble; a land's own ride (live-<land>.json) chooses its kind;
 // what hangs swings back as the train speeds up and forward as it brakes, and rings down after; a new travel never makes anything jump.
 const BASE='chrome-extension://train-test/themes/train/';
-const rideNow=async(h,lived,live)=>{const real=h.env.fetch;h.env.fetch=async url=>{const file=url.replace(BASE,'');if(file.startsWith('live-')){h.fetched.push(file);return {ok:!!live,json:async()=>JSON.parse(JSON.stringify(live))};}return real(url);};const r=h.api.rideOf(h.env.document,BASE,'ride.json',lived);await new Promise(ok=>r.whenRead(ok));return r;};
+const rideNow=async(h,lived,live)=>{const real=h.env.fetch;h.env.fetch=async url=>{const file=url.replace(BASE,'');if(file.startsWith('live-')){h.fetched.push(file);return {ok:!!live,text:async()=>JSON.stringify(live)};}return real(url);};const r=h.api.rideOf(h.env.document,BASE,'ride.json',lived);await new Promise(ok=>r.whenRead(ok));return r;};
 const hangs=()=>{let best=-1;RIDE.pieces.forEach((q,i)=>{if(q.p<0&&q.k==='rot'&&q.hang&&(best<0||q.d[0][3]>RIDE.pieces[best].d[0][3]))best=i;});return best;};
 const stands=()=>RIDE.pieces.findIndex(q=>q.p<0&&q.k==='rot'&&!q.hang&&q.d[0][0]==='stand'&&q.d[0][3]>0);
 test('the rail: its joints lie along the track, so the knocks come as often as the train passes them, and melt into a rumble at speed',async t=>{
@@ -1100,14 +1102,14 @@ test('what hangs swings back as the train speeds up and forward as it brakes, wh
  const soft=await rideNow(h,[],null);t.after(()=>soft.clear());T=0;soft.pace([0,0,0,0]);T=20000;const go=S.to(S.of([0,0,0,0]),20000,1);soft.pace(go);
  assert.ok(Math.abs(soft.probe(20000+go[7]*500).pull(i))<Math.abs(during),'a gentler change, a smaller swing');
 });
-// Engine 2, 4.0.169: a change of speed one can feel. A push in its first half second (the acceleration at its peak by 0.35 s),
+// Engine 2: a change of speed one can feel. A push in its first half second (the acceleration at its peak by 0.35 s),
 // most of the change early, shorter changes; a stop that brakes nearly steadily to the end and lets go only at the stand (a small
 // jolt); between moving speeds an easy end. Speed and acceleration continuous (the jerk may jump).
 test('a change of speed is felt: a push in its first half second, most of it early, a stop that ends in a small jolt, shorter changes',()=>{
  const S=travel(),B=S.bounds,of=(a,b)=>S.of(S.to(S.of([a,0,0,0]),0,b));
  const stats=p=>{let peak=0,at=0,half=null;const D=p.v1-p.v0;for(let i=0;i<=1200;i++){const t=p.T*1000*i/1200,s=S.at(p,t);if(Math.abs(s.a)>Math.abs(peak)){peak=s.a;at=t;}if(half===null&&Math.abs(s.v-p.v0)>=Math.abs(D)/2)half=t;}return {peak,at,half};};
  const go=of(0,1),slow=of(.33,1),up=of(1,4),down=of(4,1),stop=of(1,0),halt=of(4,0),off=of(0,.33),rest=of(.33,0);
- // (4.0.173: Stopped to Slow 1.5 s, Slow to Cruise about 1.8, Cruise to Fast about 4, Stopped to Cruise about 3.1, Fast to Stopped 5.5 at most)
+ // (Stopped to Slow 1.5 s, Slow to Cruise about 1.8, Cruise to Fast about 4, Stopped to Cruise about 3.1, Fast to Stopped 5.5 at most)
  assert.ok(Math.abs(off.T-1.5)<.1,'Stopped to Slow about 1.5 s: '+off.T);assert.ok(Math.abs(go.T-3.1)<.15,'Stopped to Cruise about 3.1 s: '+go.T);assert.ok(Math.abs(slow.T-1.8)<.15,'Slow to Cruise about 1.8 s: '+slow.T);assert.ok(Math.abs(up.T-4)<.2,'Cruise to Fast about 4 s: '+up.T);
  assert.ok(Math.abs(down.T-up.T*.8)<.2&&Math.abs(stop.T-go.T*.8)<.15&&Math.abs(rest.T-off.T*.8)<.1,'braking a fifth quicker: '+down.T+' '+stop.T+' '+rest.T);assert.ok(halt.T<=5.5,'Fast to Stopped within 5.5 s: '+halt.T);
  for(const p of [go,slow,up,down]){const s=stats(p);assert.ok(s.at<=500,'the push: the peak within half a second: '+s.at);assert.ok(s.half<=.35*p.T*1000,'half the change within the first 35 %: '+s.half/p.T/10);}
@@ -1116,9 +1118,9 @@ test('a change of speed is felt: a push in its first half second, most of it ear
  for(const p of [go,slow,up,down,stop,halt]){const q=sample(p,0,p.T*1000,600);assert.ok(q.every(z=>z.v>=-1e-6),'never below a stand');assert.ok(Math.max(...q.map(z=>Math.abs(z.a)))<=B.amax+1e-9,'within the bound');
   for(let i=1;i<q.length;i++){const dt=(q[i].t-q[i-1].t)/1000;assert.ok(Math.abs(q[i].v-q[i-1].v)<=B.amax*dt+1e-6&&Math.abs(q[i].a-q[i-1].a)<=40*dt+1e-6,'speed and acceleration continuous');}}
 });
-// What answers it (4.0.169): the hanging lamp swings back 14-20 degrees on Cruise to Fast and 9-13 on Stopped to Cruise, at once,
+// What answers it: the hanging lamp swings back 14-20 degrees on Cruise to Fast and 9-13 on Stopped to Cruise, at once,
 // once or twice, and is still some 6 s after; the land outside (in the window and under the room alike) is pushed back a little
-// (4.0.170: at most 4 art px on Stopped to Cruise, 8 on Cruise to Fast) on a critically damped spring, with no overshoot and no
+// (at most 4 art px on Stopped to Cruise, 8 on Cruise to Fast) on a critically damped spring, with no overshoot and no
 // rebound; pulling away from a stand the couplings take up with one knock; at once (Still, Off) none of it.
 test('the room answers a change at once and clearly, the land outside shifts as one on a spring, the couplings knock as it pulls away',async t=>{
  let T=0;const h=fixture({now:()=>T});t.after(()=>h.api.remove());const r=await rideNow(h,[],null);t.after(()=>r.clear());const S=h.api.travel,B=S.bounds;
@@ -1143,9 +1145,9 @@ test('the room answers a change at once and clearly, the land outside shifts as 
  p=run(4,1);end=20000+p[7]*1000;const ease=most(u=>out(u),19500,end),past=most(u=>{const x=out(u);return Math.sign(x)!==Math.sign(ease)?x:0;},end,end+3000);assert.ok(Math.abs(past/ease)<.01,'between moving speeds no overshoot: '+past/ease);
  p=run(0,1,true);assert.equal(p.length,4,'at once: the new speed from that moment');assert.equal(knockAt(20120),0,'no knock');assert.ok(Math.abs(r.probe(21000).pull(lamp))<1e-6&&Math.abs(out(21000))<1e-6,'nothing swings, nothing shifts');
 });
-// 4.0.170: the world outside is one rigid thing that barely moves. Every outside layer, in the window and under the room, takes
+// The world outside is one rigid thing that barely moves. Every outside layer, in the window and under the room, takes
 // exactly the same displacement at every moment (in its own units); nothing tilts; up and down only the joints' knocks and the
-// rumble, at most 0.8 CSS px at the owner's scale (about .42 CSS px per art px: 1.9 art px), nothing at a stand.
+// rumble, at most 0.8 CSS px at a measured scale (about .42 CSS px per art px: 1.9 art px), nothing at a stand.
 test('the world outside is one rigid thing: every layer the same displacement, no tilt, a small knock, nothing at a stand',async t=>{
  let T=0;const h=fixture({now:()=>T});t.after(()=>h.api.remove());const r=await rideNow(h,[],null);t.after(()=>r.clear());
  const W={amp:1.7,near:0,depth:.6,surge:11,turn:false},page=k=>[{amp:1.7*k,near:0,depth:.35,turn:true},{amp:1.7*k,near:0,depth:.6,turn:true},{amp:1.7*k,near:4.6*k,depth:1,turn:true}];
@@ -1158,8 +1160,8 @@ test('motion blur comes in smoothly between 1 and 3 screen px a frame and is the
  const blur=travel().blur;for(const dpr of [1,1.5,2]){assert.equal(blur(.9*dpr,dpr),0,'none under a screen px');assert.ok(Math.abs(blur(3*dpr,dpr)-3*dpr)<1e-9&&Math.abs(blur(10*dpr,dpr)-10*dpr)<1e-9,'the whole distance from 3 px');
   let was=0;for(let px=0;px<=4*dpr;px+=.01*dpr){const b=blur(px,dpr);assert.ok(b>=was-1e-9&&b<=px+1e-9,'growing, never more than the distance');assert.ok(b-was<=.06*dpr,'no step at '+px);was=b;}}
 });
-// 4.0.173 (the owner: "I barely see difference from 1, 2, 3, 4 speed"): the stops are 0, .33, 1 and 4, each three to four times the
-// one before; at the owner's scale (.578 CSS px per art px, device scale 1.5) the rail is not blurred at Slow, a touch at Cruise and
+// (the four speeds were hard to tell apart): the stops are 0, .33, 1 and 4, each three to four times the
+// one before; at a laptop's scale (.578 CSS px per art px, device scale 1.5) the rail is not blurred at Slow, a touch at Cruise and
 // streaks the whole way at Fast; the near land is sharp at Cruise and a little blurred at Fast (a layer's share is taken after the fade).
 test('the four stops can be told apart: each three to four times the one before; the blur none, a touch, a streak',()=>{
  const paces=JSON.parse(/paces:(\[[^\]]*\])/.exec(DENSE())[1].replace(/([\[,])\./g,'$10.'));
@@ -1191,7 +1193,7 @@ test('live-<land>.json is read by its version 1: every part held within its boun
  assert.equal(got.layers.length,4);assert.deepEqual(got.layers[1],{id:1,flowMax:40,sway:{amp:2,hz:.3},shimmer:{kind:'heat',amount:1,stages:['noon','sunset']},blur:0,bob:null});
  assert.deepEqual(got.particles[0],{kind:'dust',layer:2.5,box:[0,1500,4096,2250],count:70,size:[1.5,4],vel:[-14,1],wind:1,every:null,stages:['morning','noon','sunset']});assert.deepEqual(got.particles[1].every,[4,11]);
  assert.deepEqual(got.sprites[0],{id:'ship',frame:[0,0,96,64],frames:4,cols:0,tween:false,cut:false,fps:5,layer:1.6,at:[1480,1690],scale:1,path:{vx:-9,vy:0,bob:[2,.4],loop:null},fixed:false,face:null,shadow:[116,85,154,.5],stages:['morning','noon','sunset','dusk','night']});
- // (as built for the lead: a shimmer kind lightning, and a sprite fixed to the train instead of its land)
+ // (as built: a shimmer kind lightning, and a sprite fixed to the train instead of its land)
  {const more=copy(L({v:1,layers:[{id:2,shimmer:{kind:'lightning',amount:1,stages:['dusk']}}],sprites:[{id:'shadow',frame:[0,0,64,32],at:[2000,600],fixed:true},{id:'plane',frame:[0,0,84,34],at:[600,120],face:'right'},{id:'kite',frame:[0,0,9,9],at:[1,1],face:'up'}]}));assert.equal(more.layers[0].shimmer.kind,'lightning');assert.equal(more.sprites[0].fixed,true);assert.deepEqual(more.sprites.map(s=>s.face),[null,'right',null],'face: left or right, nothing else');}
  assert.deepEqual(got.shafts,{from:[.82,-.2],amount:.25,stages:['morning','sunset']});assert.deepEqual(got.ride,{knock:0,gap:0,bounce:.15,heave:[[2.2,.31],[.9,.83]],rumble:.1,floats:true});
  // not a file of version 1, or made wrong at the top: no file (the land is drawn as before)
@@ -1209,10 +1211,10 @@ test('live-<land>.json is read by its version 1: every part held within its boun
 test('the room\'s daylight follows the land: a mountain on the sun\'s side shades the room as it passes, and the shade clears after',async t=>{
  let T=0;const h=fixture({now:()=>T});t.after(()=>h.api.remove());
  const half=[...Array(256)].map((_,i)=>i<128?0:1),piers=[...Array(256)].map((_,i)=>i%2?1:.2),file={v:1,hours:{noon:{'1':half,'3':piers}}};
- const real=h.env.fetch;h.env.fetch=async url=>{const name=url.replace(BASE,'');if(name.startsWith('sun-')){h.fetched.push(name);return {ok:true,json:async()=>file};}return real(url);};
+ const real=h.env.fetch;h.env.fetch=async url=>{const name=url.replace(BASE,'');if(name.startsWith('sun-')){h.fetched.push(name);return {ok:true,text:async()=>JSON.stringify(file)};}return real(url);};
  const r=h.api.rideOf(h.env.document,BASE,'ride.json',['sun:mesa']);t.after(()=>r.clear());await new Promise(ok=>r.whenRead(ok));r.land('mesa');await settle();assert.ok(h.fetched.includes('sun-mesa.json'));
  const speed=PAGED.mesa.move.find(m=>m[0]===1)[1];r.pace([1,0,0,0]);
- // (layer 1 at 15 px a second: the mountain covers the first half of its tile; the bridge travels with the near land since 4.0.168, so
+ // (layer 1 at 15 px a second: the mountain covers the first half of its tile; the bridge travels with the near land now, so
  //  its piers are followed like any layer: a gap lets the sun in, a pier on the sun's side shades the room. The rule that a layer too
  //  fast for the eye lets in its mean stays in sunAt, but nothing travels that fast any more)
  const at=off=>off/speed*1000,shade=ms=>r.probe(ms).shade('noon',.3),bridge=[...Array(256)].map((_,i)=>i%2?1:.2).reduce((a,b)=>a+b)/256;
@@ -1273,7 +1275,7 @@ test('the dashboard lets the land\'s page paint from Graphics Medium up, and the
  h.rd.setAttribute('data-graphics','low');await h.mutate();await h.load();assert.equal(toPage().paint,undefined,'Graphics Low: today\'s still pictures');assert.equal(toBand().bare,undefined,'and the band\'s own window land');
  h.rd.setAttribute('data-graphics','high');await h.mutate();await h.load();await h.say({tkPage:1,painting:false},{source:frame.contentWindow});await h.minute();assert.equal(toBand().bare,undefined,'the painter stopped: the band shows its window land again');
 });
-// The new lands (2026-11): a layer under water bends slowly instead of fluttering like leaves, and a land may tint its flecks and
+// The new lands: a layer under water bends slowly instead of fluttering like leaves, and a land may tint its flecks and
 // show them fainter (sea snow is not warm dust). Both are optional: a file without them is read as before.
 test('a land may ask for a water sway and for tinted, fainter flecks; without them a file reads as it did',()=>{
  const L=scenes().liveOf;
@@ -1296,7 +1298,7 @@ test('Soul Passage: a sprite may keep its frames in rows and dissolve from one t
  assert.match(painter,/cl=sp\.cols>0\?sp\.cols:sp\.frames/,'the painter reads the sheet in rows');assert.match(painter,/gl\.uniform1f\(u\.uTw,tw\)/,'and mixes this frame with the next by the share of the time');assert.match(painter,/if\(uTw>0\.\)c=mix\(c,texture\(uTex,\(uCell2\.xy/,'in one draw (in the shader)');assert.doesNotMatch(painter,/share\*fade\*tw/,'never one laid over the other');
 });
 
-test('Soul Passage: a land without a day keeps the night carriage at every hour; no land of 4.2.2 is one (the deep sea was)',async t=>{
+test('Soul Passage: a land without a day keeps the night carriage at every hour; no land of today is one (the deep sea was)',async t=>{
  // the table's word `night` on a land: the band's moment is asked for its night while that land passes, as Dark is. Read from the source:
  const src=read('scene-themes.js');
  assert.ok(src.includes("if(rides[id]){const here=landOfDay(env.day),table=rooms[id]?.pages;if(table&&Object.hasOwn(table,here)&&table[here]?.night)env.hour=1;}"),'the moment asks for night over a land without a day');
@@ -1322,7 +1324,7 @@ test('Soul Passage: a sprite may replace its patch of the picture (the factory\'
  assert.match(painter,/const cs=!o\.cover&&o\.cut\?o\.cut:\[\]/,'the cover pass keeps the whole picture');
  assert.match(painter,/col\*=1\.-smoothstep\(uCutEdge\.x,uCutEdge\.x\+uCutEdge\.y,e\);/,'the picture gives way over a ramp inside the patch');
  assert.match(painter,/gl\.uniform2f\(u\.uCutEdge,32,40\)/,'a rim of 32 art px untouched, a ramp of 40: the sheet is made for these');
- // (4.2.6) a layer may have up to six such patches, each sprite's own, and the cabin's window has them too (Above the clouds: the
+ // A layer may have up to six such patches, each sprite's own, and the cabin's window has them too (Above the clouds: the
  // land's own whales leave the picture where they were painted and move as sprites); the sky never does
  assert.match(painter,/uniform vec4 uCut\[6\];uniform float uCuts;/);assert.match(painter,/for\(int i=0;i<6;i\+\+\)\{if\(float\(i\)>=uCuts\)break;vec4 c=uCut\[i\];/,'every patch of the layer');
  assert.match(painter,/out\.push\(\[sp\.at\[0\]-w\/2,y0,sp\.at\[0\]\+w\/2,y0\+h\]\);\}\n?\s*return out\.length\?out:null;\}/,'all of a layer\'s cut sprites, none: nothing');
@@ -1333,7 +1335,7 @@ test('Soul Passage: a sprite may replace its patch of the picture (the factory\'
  assert.equal((painter.match(/cut:cutOf\(/g)||[]).length,2,'the page\'s travelling layers and the window\'s strips');
 });
 
-test('Soul Passage: the cabin answers a land without a day (none in 4.2.2; the deep sea was one): its lamps low, the water\'s cold in the room',()=>{
+test('Soul Passage: the cabin answers a land without a day (none today; the deep sea was one): its lamps low, the water\'s cold in the room',()=>{
  const src=fs.readFileSync(path.join(__dirname,'..','extension','scene-themes.js'),'utf8'),css=fs.readFileSync(path.join(__dirname,'..','extension','themes','train','theme.css'),'utf8');
  // the stage is marked from the passing land's own entry, and unmarked when another land passes
  assert.match(src,/const mood=rooms\.train\?\.pages\?\.\[name\]\?\.night\?'deep':null;if\(stage\.getAttribute\('data-mood'\)!==mood\)\{if\(mood\)stage\.setAttribute\('data-mood',mood\);else stage\.removeAttribute\('data-mood'\);\}/);

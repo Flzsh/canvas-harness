@@ -1,5 +1,5 @@
 'use strict';
-// Audit B3 (2026-11-14): the Market lists one catalogue for every version. A feature pack for a feature or a scene that
+// Audit B3: the Market lists one catalogue for every version. A feature pack for a feature or a scene that
 // only a newer CH has was refused with "Unknown feature.", while a new pack kind says "Update Canvas Harness to add
 // this". A student on an older build now gets the same update message; anything malformed is still refused as before.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{webcrypto,createHash}=require('node:crypto');

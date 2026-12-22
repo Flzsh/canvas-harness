@@ -1,5 +1,5 @@
 'use strict';
-// A ChatGPT turn that ends with thinking only is a stopped turn (live, 2026-10-25: it searched Drive, then wrote nothing),
+// A ChatGPT turn that ends with thinking only is a stopped turn (seen live: it searched Drive, then wrote nothing),
 // so the engine can retry once in a fresh chat instead of waiting forever.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const Delivery=require('../extension/ai-delivery-web.js'),turnId='turn-5c0a1b2d-e3f4',fence='```';

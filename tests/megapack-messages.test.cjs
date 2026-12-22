@@ -1,7 +1,6 @@
 'use strict';
 // The megapack messages in the worker (market-worker.js): megapack-get from the student's Canvas page (for its account,
-// checked as every Canvas request is; opens the Market at the card's page beside the asking tab, bound to that account as
-// the popup's "Open the market" binds its tab), from the Market bridge with a checked row (for the account its tab was
+// checked as every Canvas request is; no page opens, the scene's tile shows it), from the Market bridge with a checked row (for the account its tab was
 // opened for), megapack-state, megapack-remove; the sender checks; and market-installed naming a megapack only when all its
 // files are here (the local record).
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),{read,settle,loadMarketSite}=require('./market-fixture.cjs');
@@ -24,11 +23,10 @@ function harness({real=false,profile='7'}={}){
  async function request(message,sender){let reply;const result=runtime.onMessage.emit(message,sender,value=>{reply=value;});await settle();return {reply:reply&&clone(reply),handled:result.includes(true)};}
  return {env,calls,tabs,fake,permissions,request,saved,session};
 }
-test('from Canvas: megapack-get starts the download for the student\'s own account and opens the Market at the card page beside the tab, bound to that account',async()=>{
+test('from Canvas: megapack-get starts the download for the student\'s own account and opens no page',async()=>{
  const h=harness();assert.deepEqual((await h.request({type:'megapack-get',id:ID,owner:OWNER},CANVAS)).reply,{ok:true,state:'getting'});
  assert.deepEqual(h.calls,[['get',ID,{account:OWNER}]]);
- assert.deepEqual(h.tabs,[['create',{url:'about:blank',active:true,windowId:2,openerTabId:5}],['update',9,{url:'https://flzsh.github.io/canvas-harness-packs/megapack.html'}]]);
- assert.deepEqual(clone(await h.env.ReserveMarketSite.bound(9)),OWNER,'the Market tab knows whose it is, as one the popup opens');
+ assert.deepEqual(h.tabs,[]);
  // another account signed in on that Canvas, or no account named: nothing starts, nothing opens
  const other=harness({profile:'8'});assert.equal((await other.request({type:'megapack-get',id:ID,owner:OWNER},CANVAS)).reply.ok,false);assert.deepEqual(other.calls,[]);assert.deepEqual(other.tabs,[]);
  const none=harness();assert.equal((await none.request({type:'megapack-get',id:ID},CANVAS)).reply.ok,false);assert.deepEqual(none.calls,[]);

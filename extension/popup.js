@@ -25,6 +25,11 @@
   }
   for(const button of all('[data-nav]')){const svg=button.querySelector('svg');if(svg&&PopupArt.layouts[button.dataset.nav])svg.outerHTML=PopupArt.layouts[button.dataset.nav];}
  }
+ // (the other rows take their drawing from the Add-ons page's own set)
+ for(const icon of all('[data-row-art]')){
+  const drawing=globalThis.ReserveAddonsArt?.icons?.[icon.dataset.rowArt];
+  if(drawing)icon.outerHTML=drawing;
+ }
  {
    const svg=document.querySelector('.setting-row[data-detail="pony"] svg');
    if(svg){
@@ -58,19 +63,22 @@
   if(popupClosed)return;
   $('addons-panel').setAttribute('aria-busy',String(packLoading||packPending.size>0));
   const list=$('addons-list'),focused=document.activeElement?.dataset?.packRemove;list.replaceChildren();
+  const drawings={'course-art':'art',kit:'art',feature:'tools',theme:'customization',pet:'pony',preset:'arrange'};
   const labels={'course-art':'Course artwork',kit:'Artwork kit',feature:'Feature',theme:'Theme',pet:'Companion',preset:'Preset'};
   for(const row of packInstalled){
    const item=document.createElement('li'),text=document.createElement('span'),name=document.createElement('b'),kind=document.createElement('small'),remove=document.createElement('button');
    name.textContent=row.name;kind.textContent=labels[row.kind]||'Pack';text.append(name,kind);
+   const picture=document.createElement('i');picture.className='addon-art';picture.setAttribute('aria-hidden','true');
+   picture.innerHTML=globalThis.ReserveAddonsArt?.icons?.[drawings[row.kind]||'upload']||'';
    remove.type='button';
    remove.className='text-button';
    remove.dataset.packRemove=row.id;
    remove.textContent=packPending.has(row.id)?'Removing…':'Remove';
    remove.disabled=packPending.has(row.id);
    remove.setAttribute('aria-label','Remove '+row.name);
-   remove.addEventListener('click',()=>removePack(row.id));item.append(text,remove);list.append(item);if(focused===row.id&&!remove.disabled)remove.focus();
+   remove.addEventListener('click',()=>removePack(row.id));item.append(picture,text,remove);list.append(item);if(focused===row.id&&!remove.disabled)remove.focus();
   }
-  $('addons-empty').hidden=packLoading||packInstalled.length>0;
+  $('addons-empty').hidden=packLoading||packInstalled.length>0||!$('addons-error').hidden;
  }
  async function refreshInstalled(){
   if(popupClosed)return;
@@ -79,7 +87,7 @@
    if(!globalThis.ReservePacks)throw Error('Pack support is unavailable.');
    const rows=await ReservePacks.installed();if(popupClosed||turn!==packRevision)return;
    packInstalled=rows.filter(row=>row&&typeof row.id==='string'&&typeof row.name==='string'&&['feature','course-art','kit','theme','pet','preset'].includes(row.kind));packStatus();
-  }catch(error){if(!popupClosed&&turn===packRevision){packStatus();packError(error?.message||'Could not read installed packs. Try again.');$('addons-retry').hidden=false;}}
+  }catch{if(!popupClosed&&turn===packRevision){packStatus();packError('Could not read your add-ons. Try again.');$('addons-retry').hidden=false;}}
   finally{if(!popupClosed&&turn===packRevision){packLoading=false;drawAddons();}}
  }
  function removePack(id){
@@ -96,8 +104,12 @@
  }
  $('market-open').addEventListener('click',openMarket);for(const button of all('.ap-market-open'))button.addEventListener('click',openMarket);
  $('addons-retry').addEventListener('click',refreshInstalled);
+ // (each feature's drawing: the one the settings panel has for it)
+ const FEATURE_ART={'deadline-changes':'deadline','course-hub':'hub','course-files':'links',desk:'split','scene-themes':'art','course-art':'art','quick-pack':'upload',motion:'living',
+  'canvas-nav':'canvasnav','course-nav':'coursemenu','native-appearance':'native','focus-room':'focus','review-deck':'review','grade-impact':'grades'};
  function buildFeatures(){
   if(!featuresAvailable)return;
+  const knob=document.querySelector('#enabled + .switch-track')?.innerHTML||'';
   const groups=new Map();
   for(const feature of featureCatalogue){
    let rows=groups.get(feature.group);
@@ -109,7 +121,9 @@
    const row=document.createElement('label'),name=document.createElement('span'),label=document.createElement('b'),input=document.createElement('input'),track=document.createElement('span');
    row.className='setting-row switch feature-switch';label.textContent=feature.label||feature.name;name.append(label);
    input.type='checkbox';input.id='feature-'+feature.id;input.dataset.feature=feature.id;input.setAttribute('role','switch');input.disabled=true;
-   track.className='switch-track';track.setAttribute('aria-hidden','true');row.append(name,input,track);rows.append(row);featureControls.set(feature.id,input);
+   const picture=document.createElement('i');picture.className='addon-art';picture.setAttribute('aria-hidden','true');
+   picture.innerHTML=globalThis.ReserveAddonsArt?.icons?.[FEATURE_ART[feature.id]||feature.id]||'';
+   track.className='switch-track';track.setAttribute('aria-hidden','true');track.innerHTML=knob;row.append(picture,name,input,track);rows.append(row);featureControls.set(feature.id,input);
    // AI help shows only once its add-on is in and agreed to
    if(feature.id==='ai')row.hidden=true;
    input.addEventListener('change',()=>toggleFeature(feature.id,input.checked));
@@ -140,7 +154,7 @@
  function saveFeatures(value){
   if(!featureReady||popupClosed)return;
   const next=Features.normalize(value),turn=++featureRevision;
-  featurePrefs=next;featurePending++;featureError();featureStatus('Saving features…');drawFeatures();
+  $('features-reload').hidden=false;featurePrefs=next;featurePending++;featureError();featureStatus('Saving features…');drawFeatures();
   // One write at a time; keep the same enabled controls and the latest optimistic choice.
   featureWrites=featureWrites.then(async()=>{
    if(popupClosed){featurePending--;return;}
@@ -154,15 +168,9 @@
  }
  function toggleFeature(id,on){
   if(!featureReady||popupClosed)return;
-  const selected=new Set(featurePrefs.preset==='custom'?featurePrefs.custom:Features.resolve(featurePrefs).enabled);
-  if(on)selected.add(id);
-  else{
-   // An effective requirement can be switched off: remove all of its dependents too.
-   const removed=new Set([id]);let size;
-   do{size=removed.size;for(const feature of featureCatalogue)if(feature.needs?.some(need=>removed.has(need)))removed.add(feature.id);}while(size!==removed.size);
-   for(const removedId of removed)selected.delete(removedId);
-  }
-  return saveFeatures({preset:'custom',custom:[...selected]});
+  // An effective requirement can be switched off: its dependents go with it and are held under it (features.js toggle),
+  // and come back when it is switched on again.
+  return saveFeatures(Features.toggle(featurePrefs,id,on));
  }
  buildFeatures();$('features-retry').addEventListener('click',loadFeatures);
  for(const input of all('[data-feature-preset]'))input.addEventListener('change',()=>{if(input.checked)saveFeatures({...featurePrefs,preset:input.value});});
@@ -170,10 +178,13 @@
  // Values still being saved win over older saved ones, so a finishing save never moves a control back
  // under the keyboard (three quick arrow presses save the third value).
  const pending=new Map();
+ let preferencesReady=false;
  function drawPreferences(saved){
   if(popupClosed)return;
+  preferencesReady=true;
   const data={...saved};for(const [key,item]of pending)data[key]=item.value;
   const settings=data,pet={enabled:data.pet},name='Biscuit',dark=settings.theme==='dark';
+  drawBand(settings);
   document.documentElement.dataset.theme=dark?'dark':'light';
   $('look-value').textContent=(dark?'Dark':'Light')+' · '+({gentle:'lively drawings',still:'still drawings',off:'motion off'}[settings.motion]||'lively drawings');
   for(const input of all('[data-preference]')){
@@ -194,8 +205,43 @@
     mini.classList.toggle('is-off',pet.enabled===false);
   }
  }
+ // The band under the header shows the look in use: a scene's own picture, else the house drawing. Until the saved choices
+ // arrive it shows the band this popup showed last time on this device, so an opening popup never flashes another one.
+ function drawBand(settings){
+  const band=$('look-band'),art=band?.querySelector('.band-art'),LAST='ch-popup-band';
+  if(!art||popupClosed)return;
+  let scene='';
+  if(preferencesReady){
+   scene=settings?.sceneTheme||'';
+   try{localStorage.setItem(LAST,scene);}catch{}
+  }else try{scene=localStorage.getItem(LAST)||'';}catch{}
+  if(!/^[a-z]{1,24}$/.test(scene))scene='';
+  if(band.dataset.scene===scene)return;
+  band.dataset.scene=scene;
+  let img=art.querySelector('img');
+  const house=()=>{img?.remove();band.dataset.look='house';};
+  if(!scene){house();return;}
+  if(!img){
+   img=document.createElement('img');
+   img.alt='';
+   img.decoding='async';
+   img.draggable=false;
+   art.append(img);
+  }
+  band.dataset.look='scene';
+  delete img.dataset.in;
+  img.onload=()=>{if(band.dataset.scene===scene)img.dataset.in='';};
+  img.onerror=()=>{if(band.dataset.scene===scene)house();};
+  img.src=chrome.runtime.getURL('themes/'+scene+'/poster.jpg');
+ }
+ drawBand();
  async function chooseSchool(value){
-  let next;try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.port)throw Error();next=url.origin;}catch{return;}
+  let next;
+  try{
+   const url=new URL(ReserveSchool.address?.(value)??value);
+   if(url.protocol!=='https:'||url.username||url.password||url.port)return;
+   next=url.origin;
+  }catch{return;}
   if(next===origin)return;
   origin=next;$('school-host').textContent=new URL(next).host;
  }
@@ -215,6 +261,7 @@
   if(Object.keys(changes).some(key=>key===PACKS_KEY||key.startsWith('reserve:market-media:')&&key.endsWith(':packs'))&&lastRow?.dataset.detail==='addons'&&!$('detail-view').hidden&&!packPending.size)
     void refreshInstalled();
   if(changes['reserve:canvasNav'])drawNav(changes['reserve:canvasNav'].newValue);if(changes['reserve:enabled'])enabled.checked=changes['reserve:enabled'].newValue!==false;
+  if(changes['reserve:dark-pages']){darkTurn++;darkPages=changes['reserve:dark-pages'].newValue==='dark'?'dark':'light';drawDark();}
   if(featuresAvailable&&changes[Features.KEY]&&!featurePending){
    const next=Features.normalize(changes[Features.KEY].newValue);
    if(!featureReady||JSON.stringify(next)!==JSON.stringify(featurePrefs)){
@@ -239,7 +286,8 @@
   $('back').focus();
  });
  function back(){if($('detail-view').hidden)return;$('detail-view').hidden=true;$('main-view').hidden=false;(lastRow&&!lastRow.hidden?lastRow:$('open')).focus();}
- $('back').addEventListener('click',back);document.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();back();}});
+ $('back').addEventListener('click',back);// (on the first page Escape is the browser's: it closes the popup)
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('detail-view').hidden){event.preventDefault();back();}});
  for(const button of all('[data-nav]'))button.addEventListener('click',async()=>{
   // Saves are short and queued; the control stays enabled so keyboard focus never drops.
   button.setAttribute('aria-busy','true');
@@ -284,30 +332,84 @@
  }).catch(()=>notice('Could not load your Canvas address.',true));
  $('change-school').addEventListener('click',()=>editor($('school-editor').hidden));
  school.addEventListener('change',()=>chooseSchool(school.value));
- async function openCanvas(){
+ async function openCanvas(settings=false){
   try{
    // Call directly in the user gesture: custom-site permission must precede any await.
-   const result=await ReserveSchool.open(school.value,{onAsk:host=>notice('Your browser will ask to allow '+host+'.')});
+   const result=await ReserveSchool.open(school.value,{settings,onAsk:host=>notice('Your browser will ask to allow '+host+'.')});
    if(result.message)notice(result.message,!result.ok);
    if(!result.ok){editor();school.focus();}else{await chooseSchool(school.value);await loadSites();}
   }catch{notice('Could not open Canvas. Check the address and try again.',true);editor();}
  }
- $('open').addEventListener('click',openCanvas);$('school-editor').addEventListener('submit',event=>{event.preventDefault();openCanvas();});
- $('welcome-tour').addEventListener('click',event=>{
-   event.preventDefault();
-   chrome.tabs.create({url:chrome.runtime.getURL('welcome.html')}).catch(()=>notice('Could not open the tour. Try again.',true));
- });
+ // Canvas access can be switched off in the browser (Firefox: the add-on's own page; Chrome: its site access). The row that
+ // asks for it back shows only then: every school of instructure.com is allowed, or the student's own one is ("only on this
+ // site" is enough). The question goes out with the press itself, so what it asks for is ready before: after any wait the
+ // browser would not ask.
+ {
+  const every={origins:manifest.host_permissions||[]},row=$('canvas-access');let ask=every;
+  const allowed=async access=>await chrome.permissions.contains(access)!==false;
+  const drawAccess=async()=>{
+   let has=true;
+   try{
+    const school=await ReserveSchool.saved(),own=school?{origins:[school+'/*']}:null;ask=own||every;
+    has=await allowed(every)||!!own&&await allowed(own);
+   }catch{}
+   if(!popupClosed&&row)row.hidden=has;
+  };
+  $('allow-canvas')?.addEventListener('click',()=>{
+   Promise.resolve(chrome.permissions.request(ask)).then(async given=>{
+    if(!given)return;
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+    if(tab&&ReserveSite.supported(tab.url))await chrome.tabs.reload(tab.id);
+   }).catch(()=>notice('Could not ask for Canvas access. Try again.',true)).then(drawAccess);
+  });
+  try{chrome.permissions.onAdded?.addListener(drawAccess);chrome.permissions.onRemoved?.addListener(drawAccess);}catch{}
+  drawAccess();
+ }
+ $('open').addEventListener('click',()=>openCanvas());
+ $('school-editor').addEventListener('submit',event=>{event.preventDefault();openCanvas();});
+ // (Make it yours comes up by itself once the dashboard is drawn: content.js openAppearance)
+ $('open-studio').addEventListener('click',()=>openCanvas(true));
  $('reload-extension').addEventListener('click',()=>chrome.runtime.reload());
+ // Canvas's pages in the dark (dark-pages.js) is the Theme's third choice, Dark: its own setting on this device, so the look
+ // under it (Canvas original or Light) is kept; the Canvas tab in front follows at once (its own copy of the choice).
+ const DARK_PAGES='reserve:dark-pages',themeSelect=document.querySelector('[data-native="theme"]');let darkPages='light',nativeReady=false,darkTurn=0;
+ const nativeLine=prefs=>darkPages==='dark'?'Dark':prefs.theme==='original'?'Canvas’s own look':'Light · '+(prefs.readingWidth==='full'?'full width':'comfortable');
+ const themeValue=prefs=>darkPages==='dark'?'dark':['system','dark'].includes(prefs.theme)?'light':prefs.theme;
  const appearance=ReserveNativeAppearance.create({adapter:ReserveNativePage.browserAdapter(),media:matchMedia('(prefers-color-scheme: dark)'),apply:prefs=>{
-  for(const select of all('[data-native]')){select.value=prefs[select.dataset.native];select.disabled=false;}
-  $('native-value').textContent=prefs.theme==='original'?'Canvas’s own look':'Light · '+(prefs.readingWidth==='full'?'full width':'comfortable');
+  nativeReady=true;
+  for(const select of all('[data-native]')){select.value=select.dataset.native==='theme'?themeValue(prefs):prefs[select.dataset.native];select.disabled=false;}
+  $('native-value').textContent=nativeLine(prefs);
  },onError:error=>notice(error.message||'Appearance could not load.',true)});
  appearance.start().catch(error=>{if(error.code!=='cancelled')notice('Appearance could not load.',true);});
+ const drawDark=()=>{if(!nativeReady)return;const prefs=appearance.get();if(themeSelect)themeSelect.value=themeValue(prefs);$('native-value').textContent=nativeLine(prefs);};
+ // (a choice made, or a change heard, while this first read is on its way is the newer one)
+ {
+   const asked=darkTurn;
+   chrome.storage.local.get(DARK_PAGES).then(saved=>{if(popupClosed||asked!==darkTurn)return;darkPages=saved?.[DARK_PAGES]==='dark'?'dark':'light';drawDark();}).catch(()=>{});
+ }
+ async function chooseDark(next){
+  darkTurn++;await chrome.storage.local.set({[DARK_PAGES]:next});darkPages=next;
+  // every frame of the tab in front (a live assignment pane in a split has its own copy); the page alone where that is refused
+  try{
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+    if(tab?.id!=null&&ReserveSite.supported(tab.url)){
+      const tell=target=>chrome.scripting.executeScript({target,func:v=>{globalThis.ReserveDarkPages?.set?.(v);},args:[next]});
+      await tell({tabId:tab.id,allFrames:true}).catch(()=>tell({tabId:tab.id}));
+    }
+  }catch{}
+ }
+ // (the Theme's choice is read once: an update drawn while it saves may put the select back)
+ const saveNative=select=>{
+   if(select.dataset.native!=='theme')return appearance.set({[select.dataset.native]:select.value});
+   const chosen=select.value;
+   return chooseDark(chosen==='dark'?'dark':'light').then(()=>chosen==='dark'?undefined:appearance.set({theme:chosen}));
+ };
  for(const select of all('[data-native]'))
    select.addEventListener('change',()=>{
      select.disabled=true;
-     appearance.set({[select.dataset.native]:select.value}).then(()=>notice('Saved.')).catch(error=>{
-       select.value=appearance.get()[select.dataset.native];
+     saveNative(select).then(()=>{drawDark();notice('Saved.');}).catch(error=>{
+       select.value=select.dataset.native==='theme'?themeValue(appearance.get()):appearance.get()[select.dataset.native];
+       drawDark();
        notice(error.message||'Appearance could not save.',true);
      }).finally(()=>{
        select.disabled=false;

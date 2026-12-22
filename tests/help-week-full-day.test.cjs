@@ -1,5 +1,5 @@
 'use strict';
-// "Your week" when the days are full (owner, 2026-11-23: a finding that offers only Dismiss helps nobody). A test with
+// "Your week" when the days are full (a finding that offers only Dismiss helps nobody). A test with
 // nothing planned and big work with no day still get their one action, on the least loaded day before them, marked full;
 // the day then says "Too much" itself and offers what can move off it. A session added for a test never moves to the
 // test's own day or past it. Sample data only.

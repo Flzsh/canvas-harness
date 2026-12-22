@@ -32,7 +32,7 @@
  --rv-cl:#3A3F52;--rv-cl2:#33384A;--rv-smk:#5A5650;--rv-stm:#6A5E50;--rv-hr:#8A8478;--rv-hr2:#6E685E;--rv-mote:#C9A86A;--rv-sand:#8A7650;--rv-rd2:#B5654A;--rv-kd:#C9B28A;--rv-bpg:#3A332B;
  --rv-rk:#6E5A43;--rv-rkf:#5E4D3A;--rv-rkh:#4E4236;--rv-rkg:#4A3E33;--rv-rkp:#7A6650;--rv-rkr:#A0583F;--rv-rkb:#9C7C3A;--rv-rkt:#574A3B;--rv-rkc:#6A5040;--rv-rkd2:#6A5A48;
  --rv-ink:#E9DCC2;--rv-ink2:#D8C8AA;--rv-muted:#A89A82;--rv-paper:#3B352F;--rv-paper2:#332E29;--rv-rule:#B5654A;--rv-blue:#4E5560;
- --rv-kraft:#8A6446;--rv-kraft2:#6E4F38;--rv-kraft3:#9A7454;--rv-clay:#C0623A;--rv-clay-ink:#F3E3C6;--rv-brass:#9C7C3A;--rv-brass2:#7E6230;--rv-gold:#C9963A;--rv-red:#B4473A;
+ --rv-kraft:#8A6446;--rv-kraft2:#6E4F38;--rv-kraft3:#9A7454;--rv-tag:#74583F;--rv-clay:#C0623A;--rv-clay-ink:#F3E3C6;--rv-brass:#9C7C3A;--rv-brass2:#7E6230;--rv-gold:#C9963A;--rv-red:#B4473A;
  --rv-again:#5A3A33;--rv-good:#3A4A36;--rv-easy:#34434F;--rv-shadow:#000000;--rv-tab-ink:#F3E3C6;--rv-course-ink:#F3E3C6;
 }
 .rd[data-theme-kit=starry] .rv{
@@ -83,7 +83,7 @@
  --rv-yl:#1F5AA0;--rv-cp:#1F5AA0;--rv-tea:#1F5AA0;--rv-gs:#1F5AA0;--rv-lt:#1F5AA0;--rv-lt2:#2462A8;--rv-sd:#174A86;--rv-cl:#1F5AA0;--rv-cl2:#1F5AA0;--rv-smk:#2462A8;--rv-stm:#B9D3F2;--rv-hr:#1F5AA0;--rv-hr2:#1F5AA0;--rv-mote:#B9D3F2;--rv-sand:#1F5AA0;--rv-rd2:#1F5AA0;--rv-kd:#B9D3F2;--rv-bpg:#3D72B4;
  --rv-rk:#B9D3F2;--rv-rkf:#8FB4E0;--rv-rkh:#3D72B4;--rv-rkg:#4F80BE;--rv-rkp:#8FB4E0;--rv-rkr:#B9D3F2;--rv-rkb:#B9D3F2;--rv-rkt:#8FB4E0;--rv-rkc:#8FB4E0;--rv-rkd2:#8FB4E0;
  --rv-ink:#EAF2FC;--rv-ink2:#D6E6F8;--rv-muted:#A9C6EA;--rv-paper:#2A66AE;--rv-paper2:#245FA6;--rv-rule:#F2C6B4;--rv-blue:#5C8CC8;
- --rv-kraft:#3570B4;--rv-kraft2:#2D66AA;--rv-kraft3:#3D7ABE;--rv-clay:#EAF2FC;--rv-clay-ink:#1F5AA0;--rv-brass:#5C8CC8;--rv-brass2:#4F80BE;--rv-gold:#EAF2FC;--rv-red:#F2C6B4;
+ --rv-kraft:#3570B4;--rv-kraft2:#2D66AA;--rv-kraft3:#3D7ABE;--rv-tag:#2F5F96;--rv-clay:#EAF2FC;--rv-clay-ink:#1F5AA0;--rv-brass:#5C8CC8;--rv-brass2:#4F80BE;--rv-gold:#EAF2FC;--rv-red:#F2C6B4;
  --rv-again:#2F68AE;--rv-good:#2F68AE;--rv-easy:#2F68AE;--rv-shadow:#0E3A70;--rv-tab-ink:#1F5AA0;--rv-course-ink:#1F5AA0;
 }
 /* A Market theme kit (data-theme.js marks the dashboard with data-rd-data-theme) lends the room its own paper, ink and
@@ -138,9 +138,9 @@
 .rd.rd.rd.rd.rd .rv input::placeholder, .rd.rd.rd.rd.rd .rv textarea::placeholder{color:var(--rv-muted)!important;opacity:1}
 .rd.rd.rd.rd.rd .rv-face .rv-side,.rd.rd.rd.rd.rd .rv-ef>span{color:var(--rv-muted)!important}
 .rd.rd.rd.rd.rd .rv :is(.rv-box-name,.rv-drawer-label,.rv-doneface strong,.rv-tab,.rv-row-f,.rv-ctab,.rv-rowtag,.rv-searchgo,.rv-search input){color:var(--rv-ink)!important}
-.rd.rd.rd.rd.rd .rv :is(.rv-doneface span,.rv-row-meta,.rv-cabtag small){color:var(--rv-muted)!important}
+.rd.rd.rd.rd.rd .rv :is(.rv-doneface span,.rv-row-meta){color:var(--rv-muted)!important}
 .rd.rd.rd.rd.rd .rv :is(.rv-badge b,.rv-testtag span,.rv-btn-clay,.rv-btn-clay span,.rv-btn-clay .rv-n){color:var(--rv-clay-ink)!important}
-.rd.rd.rd.rd.rd .rv :is(.rv-btn:not(.rv-btn-clay),.rv-btn:not(.rv-btn-clay) span,.rv-cabtag,.rv-cabtag span){color:var(--rv-ink)!important}
+.rd.rd.rd.rd.rd .rv :is(.rv-btn:not(.rv-btn-clay),.rv-btn:not(.rv-btn-clay) span,.rv-cabtag,.rv-cabtag :is(span,small)){color:var(--rv-ink)!important}
 .rd.rd.rd.rd.rd .rv :is(.rv-sub,.rv-pile-n,.rv-newcard,.rv-empty,.rv-count span,.rv-mod-title span){color:var(--rv-wall-muted)!important}
 .rd.rd.rd.rd.rd .rv :is(.rv-sub strong,.rv-pencil,.rv-pencil span,.rv-count strong,.rv-mod-title strong){color:var(--rv-wall-ink)!important}
 .rd.rd.rd.rd.rd .rv-mod{color:var(--rv-wall-ink)}
@@ -167,7 +167,7 @@
 .rv-world .gl{stroke:var(--rv-glint);stroke-width:1.3}.rv-world .lk2s{stroke:var(--rv-lk2);stroke-width:1.4}.rv-world .sw{stroke:var(--rv-sw);stroke-width:2.2}.rv-world .swd{stroke:var(--rv-swd);stroke-width:3}.rv-world .cau{stroke:var(--rv-cau);stroke-width:1.6}
 .rv-world .rgk{stroke:var(--rv-rgk);stroke-width:1.6}.rv-world .stm{stroke:var(--rv-stm);stroke-width:1.8}.rv-world .bpg{stroke:var(--rv-bpg);stroke-width:.6}.rv-world .K, .rv-world .Kf{stroke:var(--rv-rk);stroke-width:1.2}
 .rv-world .o2{opacity:.2}.rv-world .o3{opacity:.3}.rv-world .o4{opacity:.4}.rv-world .o5{opacity:.5}.rv-world .o6{opacity:.6}.rv-world .sd.o3{opacity:.12}.rv-world .sd.o4{opacity:.16}.rv-world .lt.o2{opacity:.38}.rv-world .lt.o3{opacity:.5}
-.rv-world .sw-wash{fill:var(--rv-wall)}.rv-world .sw-edge{stroke:var(--rv-rk);stroke-width:1.4}
+.rv-world .sw-wash{fill:var(--rv-wall)}.rv-world .sw-edge{stroke:var(--rv-rk);stroke-width:1.8;vector-effect:non-scaling-stroke}
 /* the deck's own things */
 .rv .K,.rv-fly .K{stroke:var(--rv-ink);stroke-width:1.6}.rv .Kf,.rv-fly .Kf{stroke:var(--rv-ink);stroke-width:1;opacity:.5}.rv .Kl{stroke:var(--rv-ink);stroke-width:1.8}.rv .kh2{stroke:var(--rv-paper);stroke-width:1.4}
 .rv .bx-sd{fill:var(--rv-shadow);opacity:.16}.rv .bx-kr{fill:var(--rv-kraft)}.rv .bx-kr2{fill:var(--rv-kraft2)}.rv .bx-div{fill:var(--rv-paper2)}.rv .bx-tab{fill:var(--rv-course,var(--rv-clay))}
@@ -219,7 +219,7 @@
 .rv-world .rv-heron .K{stroke:var(--rv-rk);stroke-width:1.2}.rv-world .rv-h-up,.rv-world .rv-h-down{opacity:0}
 .rv-world .rv-glow{opacity:0}.rd[data-theme=dark] .rv-world .rv-glow,.rd[data-theme-kit=stars] .rv-world .rv-glow{opacity:1}
 .rv-world .rv-chain,.rv-world .rv-leaf{transform-origin:50% 0}.rv-world .rv-leaf{transform-origin:0 100%}
-.rv-world .rv-sweep{position:absolute;inset:-2% -8% -2% -104%;transform:translateX(112%);pointer-events:none}.rv-world:not([data-rv-enter]) .rv-sweep{display:none}.rv-world .rv-sweep>svg{width:100%;height:100%}
+.rv-world .rv-sweep{position:absolute;inset:-2% -12% -2% -8%;transform:translateX(102%);pointer-events:none}.rv-world:not([data-rv-enter]) .rv-sweep{display:none}.rv-world .rv-sweep>svg{width:100%;height:100%}
 /* things that never stop: clouds drift, chimney smoke and tea steam rise, the lake glints, the sea's light moves.
    Like every loop on the dashboard they begin .rd[data-motion-style=gentle]:not([data-living-art=off]) (refresh.css). */
 .rd[data-motion-style=gentle]:not([data-living-art=off]) .rv-world .rv-cloud{animation:rv-drift 150s linear infinite}
@@ -237,20 +237,20 @@
 /* life tied to what happened: the room washes in, the lamp clicks on at night, a page lifts when a card is filed,
    dust stirs in the light when a box is opened, and at the end the heron lifts off the shore */
 /* --rv-enter-at holds the room's entrance back while the sheet it comes in on is still growing out of the module */
-.rv-world[data-rv-enter] .rv-sweep{animation:rv-sweep 1.2s var(--rv-enter-at,0s) var(--rd-pen,cubic-bezier(.55,0,.3,1)) both}
-.rv-world[data-rv-enter] .rv-l-wall{animation:rv-fade .5s var(--rv-enter-at,0s) ease-out both}
-.rv-world[data-rv-enter] .rv-view{animation:rv-fade .7s calc(.15s + var(--rv-enter-at,0s)) ease-out both}
+.rv-world[data-rv-enter] .rv-sweep{animation:rv-sweep .54s var(--rv-enter-at,0s) cubic-bezier(.24,.46,.38,1) both}
+.rv-world[data-rv-enter] .rv-l-wall{animation:rv-fade .16s var(--rv-enter-at,0s) ease-out both}
+.rv-world[data-rv-enter] .rv-view{animation:rv-fade .2s calc(.06s + var(--rv-enter-at,0s)) ease-out both}
 /* (the two grounds rise from their own depths by keyframes of their own: a custom property set on a ground for it is
    inherited by every shape in it, and restyled them all as the entrance began) */
-.rv-world[data-rv-enter] .rv-l-mid{animation:rv-layer-mid 1s calc(.1s + var(--rv-enter-at,0s)) var(--rd-settle,cubic-bezier(.2,.8,.25,1)) both}
-.rv-world[data-rv-enter] .rv-l-near{animation:rv-layer-near 1.1s calc(.2s + var(--rv-enter-at,0s)) var(--rd-settle,cubic-bezier(.2,.8,.25,1)) both}
+.rv-world[data-rv-enter] .rv-l-mid{animation:rv-layer-mid .66s calc(.04s + var(--rv-enter-at,0s)) var(--rd-settle,cubic-bezier(.2,.8,.25,1)) both}
+.rv-world[data-rv-enter] .rv-l-near{animation:rv-layer-near .74s calc(.08s + var(--rv-enter-at,0s)) var(--rd-settle,cubic-bezier(.2,.8,.25,1)) both}
 /* opening: a sheet of the wall grows out of the module's frame; the page shows nothing outside it until it lands */
 .rv-growsheet{position:absolute;inset:0;z-index:0;border-radius:10px;background:var(--rv-wall);transform-origin:0 0;pointer-events:none;will-change:transform}
 .rv-room:has(>.rv-stage>.rv-growsheet){background:transparent}
-@keyframes rv-sweep{0%{transform:translateX(0)}14%{transform:translateX(-3%)}100%{transform:translateX(112%)}}
+@keyframes rv-sweep{from{transform:translateX(0)}to{transform:translateX(102%)}}
 @keyframes rv-fade{from{opacity:0}to{opacity:1}}
-@keyframes rv-layer-mid{0%{transform:translateY(16px);opacity:0}60%{transform:translateY(-2px);opacity:1}100%{transform:none;opacity:1}}
-@keyframes rv-layer-near{0%{transform:translateY(30px);opacity:0}60%{transform:translateY(-2px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes rv-layer-mid{0%{transform:translateY(16px);opacity:0}30%{opacity:1}62%{transform:translateY(-2px)}100%{transform:none;opacity:1}}
+@keyframes rv-layer-near{0%{transform:translateY(30px);opacity:0}30%{opacity:1}62%{transform:translateY(-2px)}100%{transform:none;opacity:1}}
 .rv-world[data-rv-lamp] .rv-glow{animation:rv-lamp 1.25s .6s both}
 .rv-world[data-rv-lamp] .rv-chain{animation:rv-chain .75s .25s var(--rd-settle,cubic-bezier(.3,.7,.3,1)) both}
 @keyframes rv-lamp{0%{opacity:0}28%{opacity:.9}36%{opacity:.25}52%{opacity:1}64%{opacity:.82}100%{opacity:1}}
@@ -280,8 +280,8 @@
 .rv .rv-dot>svg{position:absolute;inset:0;width:100%;height:100%}.rv .rv-dot[data-today=true] .dt{fill:var(--rv-clay)}.rv .rv-dot[data-none=true]{opacity:.55}
 /* the cabinet's catalogue tag: hangs off a drawer knob, swings when touched */
 .rv-room .rv-cabtag{position:absolute;left:max(14px,calc(var(--x0) + 96 * var(--u)));top:calc(100cqh - 704 * var(--u));width:clamp(104px,calc(132 * var(--u)),136px);height:42px;display:flex;align-items:center;gap:8px;padding:0 12px 0 26px;border:0;background:none;color:var(--rv-ink);font:700 14px/1 var(--rd-ui-font,system-ui);cursor:pointer;transform:rotate(-5deg);transform-origin:8px 50%;isolation:isolate}
-.rv-room .rv-cabtag>.rv-frame{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.rv-room .rv-cabtag .fr-fill{fill:var(--rv-kraft3)}
-.rv-room .rv-cabtag small{font:700 11px/1 system-ui;color:var(--rv-muted)}
+.rv-room .rv-cabtag>.rv-frame{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.rv-room .rv-cabtag .fr-fill{fill:var(--rv-tag,var(--rv-kraft3))}
+.rv-room .rv-cabtag small{font:700 11px/1 system-ui;color:var(--rv-ink)}
 .rv-room .rv-cabtag:is(:hover,:focus-visible){animation:rv-swing .24s var(--rd-settle,cubic-bezier(.3,.6,.3,1))}
 @keyframes rv-swing{0%{transform:rotate(-5deg)}35%{transform:rotate(-8deg)}70%{transform:rotate(-4deg)}100%{transform:rotate(-5deg)}}
 /* the boxes stand on the table, the new-card stack at the row's end; more courses stand behind, on a low step
@@ -394,6 +394,8 @@
 .rd[data-motion-style=gentle] .rv .rv-sticker{animation:rv-drop .32s .24s var(--rd-settle,cubic-bezier(.3,.7,.3,1)) both}
 @keyframes rv-drop{0%{transform:translate(-40%,-420%) rotate(-70deg) scale(1.4);opacity:0}12%{opacity:1}58%{transform:translate(0,6%) rotate(10deg) scale(.94)}78%{transform:translate(0,-4%) rotate(-4deg) scale(1.03)}100%{transform:none;opacity:1}}
 .rv .rv-newcard{position:relative;display:grid;justify-items:center;gap:4px;padding:0;border:0;background:none;color:var(--rv-muted);font:600 12px/1 var(--rd-ui-font,system-ui);cursor:pointer}
+/* (its name is on a slip of paper: the desk behind it has a pencil on it, or the open book) */
+.rv-room .rv-newcard-name{padding:4px 9px;border-radius:7px 9px 6px 8px;background:var(--rv-paper);color:var(--rv-ink,currentColor)!important}
 .rv .rv-newcard-art{display:block;width:100%;aspect-ratio:200/130;transition:transform .24s var(--rd-glide,cubic-bezier(.2,.8,.2,1))}.rv .rv-newcard-art>svg{width:100%;height:100%}
 .rv .rv-newcard:hover .rv-newcard-art{transform:translateY(-4px) rotate(-1.5deg)}.rv .rv-newcard:active .rv-newcard-art{transform:translateY(1px);transition-duration:.07s}
 .rv .rv-newart .cd-paper{fill:var(--rv-paper)}
@@ -577,8 +579,12 @@
  .rv-room .rv-pile-done{left:auto;right:12px;width:90px;bottom:12px}
  .rv-room .rv-boxes{left:12px;right:12px}
  .rv-room .rv-head{max-width:calc(100cqw - 150px)}
+ /* (a narrow room: the title ends before the curtain) */
+ .rv-room .rv-title{font-size:22px}
 }
 @container (max-height:640px){.rv-room .rv-head .rv-dots{display:none}}
+/* In a narrower room the curtain hangs where the line beside the title would end: the line goes under the title. */
+@container (max-width:900px){.rv-room .rv-head .rv-sub{flex-basis:100%}}
 
 /* the sheet of the room's wall that grows over Home and folds back into the module (review-deck.js growSheet) */
 .rv-fly .rv-flysheet{position:fixed;transform-origin:0 0;background:var(--rv-wall);border-radius:10px;will-change:transform,opacity}

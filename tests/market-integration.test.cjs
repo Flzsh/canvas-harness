@@ -2,10 +2,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),{webcrypto,createHash}=require('node:crypto'),{read,settle}=require('./market-fixture.cjs');
 const plain=value=>JSON.parse(JSON.stringify(value)),key='reserve:v1:https://school.instructure.com:7',svg='<svg viewBox="0 0 10 10"><circle r="2"/></svg>';
 const {event,worker,message,featureClient}=require('./market-worker-fixture.cjs');
+// A feature choice as it is saved: every writer records `seen`, the catalogue the list was saved against, and a list saved
+// before `seen` is taken up once, so a feature newer than it (Multitask) joins it, or waits under Tools (features.js forSave).
+const saved=value=>plain(require('../extension/features.js').forSave(value));
 test('real background, codecs and popup API install/list/remove all data kinds',async()=>{
  const h=worker(),docs=[['kit',{version:1,name:'Kit',assets:{},accent:'clay',font:'system',bannerSize:'standard',bannerFit:'contain',bannerPosition:'right',titlePlacement:'separate'}],['course-art','<?ch-pack version="1"?><?ch-art course="Biology" slot="icon"?>'+svg+'<?ch-end parts="1"?>'],['feature',{feature:'pony'}]];
  for(const [kind,doc]of docs){assert.deepEqual(await h.request(message(kind,doc)),{ok:true});{const {band,...rest}=await h.request({type:'market-installed'});assert.deepEqual(rest,{ok:true,installed:['one']});assert.equal(band.level,2);assert.ok(band.recipes.includes('snow'));}assert.equal((await h.client.installed())[0].kind,kind);if(kind==='kit')assert.equal(h.media.kits.length,1);if(kind==='course-art')assert.match(h.data[key].settings.coursePrefs['10'].iconArt.svg,/<circle/);if(kind==='feature')assert.equal(h.data['reserve:features'].preset,'custom');await h.client.remove('one');assert.deepEqual(h.data['reserve:packs'],{});assert.equal(h.media.kits.length,0);}
- assert.deepEqual(h.data[key],{version:1,settings:{coursePrefs:{},overviewArt:{}}});assert.deepEqual(h.data['reserve:features'],{preset:'custom',custom:['math']});await settle();
+ assert.deepEqual(h.data[key],{version:1,settings:{coursePrefs:{},overviewArt:{}}});assert.deepEqual(h.data['reserve:features'],saved({preset:'custom',custom:['math']}));await settle();
 });
 test('real runtime handler refuses a tampered kit even with matching content-script size and hash',async()=>{
  const h=worker(),doc={version:1,name:'Kit',assets:{},accent:'clay',font:'system',bannerSize:'standard',bannerFit:'contain',bannerPosition:'right',titlePlacement:'separate',script:'alert(1)'},reply=await h.request(message('kit',doc));assert.equal(reply.ok,false);assert.match(reply.reason,/field/i);assert.equal(h.media.kits.length,0);assert.equal(h.data['reserve:packs'],undefined);
@@ -46,9 +49,9 @@ for(const preset of ['full','lite'])test('feature install retains a newer popup 
  h.env.fetch=async(url,options)=>{if(first&&String(url).endsWith('/profile')){first=false;entered.resolve();await resume.promise;}return fetch(url,options);};
  const installing=h.request(message('feature',{feature:'scene-themes',sceneTheme:'starry'},'delayed-scene'));await bounded(entered.promise,'profile gate');
  const choice={preset,custom:['gpa']};await bounded(featureClient(h).write(choice),'popup write while profile waits');resume.resolve();assert.deepEqual(await bounded(installing,'scene install'),{ok:true});
- assert.deepEqual(h.data['reserve:features'],choice);assert.equal(h.env.ReserveFeatures.resolve(choice).enabled.includes('scene-themes'),preset==='full');
- const receipt=h.data['reserve:packs:receipts']['delayed-scene'];assert.deepEqual(receipt.preferences.before,{present:true,value:choice});assert.deepEqual(receipt.preferences.after,{present:true,value:choice});
- await h.client.remove('delayed-scene');assert.deepEqual(h.data['reserve:features'],choice);
+ assert.deepEqual(h.data['reserve:features'],saved(choice));assert.equal(h.env.ReserveFeatures.resolve(choice).enabled.includes('scene-themes'),preset==='full');
+ const receipt=h.data['reserve:packs:receipts']['delayed-scene'];assert.deepEqual(receipt.preferences.before,{present:true,value:saved(choice)});assert.deepEqual(receipt.preferences.after,{present:true,value:saved(choice)});
+ await h.client.remove('delayed-scene');assert.deepEqual(h.data['reserve:features'],saved(choice));
 });
 test('final Market get/set shares the worker serializer with popup and Biscuit writes',{timeout:7000},async()=>{
  const {deferred}=require('./market-fixture.cjs'),{bounded}=require('./market-indexed-fixture.cjs'),h=worker(),entered=deferred(),resume=deferred(),set=h.local.set;let delayed=true;
@@ -56,11 +59,11 @@ test('final Market get/set shares the worker serializer with popup and Biscuit w
  const installing=h.request(message('feature',{feature:'scene-themes'},'serial-feature'));await bounded(entered.promise,'Market final write');
  let popupDone=false,biscuitDone=false;const popup=featureClient(h),canvas=featureClient(h,{id:'test',frameId:0,tab:{id:4},url:'https://school.instructure.com/dashboard'}),choice={preset:'full',custom:['math']};
  const writing=popup.write(choice).then(()=>{popupDone=true;}),changing=canvas.change({id:'gpa',on:false},{keepPony:true}).then(value=>{biscuitDone=true;return value;});await settle();const queued=!popupDone&&!biscuitDone;resume.resolve();
- assert.deepEqual(await bounded(installing,'Market install'),{ok:true});await bounded(writing,'popup save');const changed=await bounded(changing,'Biscuit save');assert.ok(queued,'both real runtime writers wait for the in-flight Market publication');assert.deepEqual(plain(changed.before),choice);assert.equal(h.data['reserve:features'].preset,'custom');assert.ok(!h.data['reserve:features'].custom.includes('gpa'));assert.ok(h.data['reserve:features'].custom.includes('scene-themes'));
+ assert.deepEqual(await bounded(installing,'Market install'),{ok:true});await bounded(writing,'popup save');const changed=await bounded(changing,'Biscuit save');assert.ok(queued,'both real runtime writers wait for the in-flight Market publication');assert.deepEqual(plain(changed.before),saved(choice));assert.equal(h.data['reserve:features'].preset,'custom');assert.ok(!h.data['reserve:features'].custom.includes('gpa'));assert.ok(h.data['reserve:features'].custom.includes('scene-themes'));
  await assert.rejects(popup.write(choice,{expected:choice}),error=>error.code==='feature-conflict');
 });
 test('feature write server rejects foreign, subframe and unregistered custom-site writers',async()=>{
- const h=worker();for(const sender of [{id:'other',url:h.popup.url},{id:'test',tab:{id:4},frameId:1,url:'https://school.instructure.com/'},{id:'test',tab:{id:4},frameId:0,url:'https://canvas.unregistered.test/'}]){const reply=await h.request({type:'ch-feature-write',op:'set',value:{preset:'lite',custom:['math']}},sender);assert.equal(reply.ok,false);}assert.deepEqual(h.data['reserve:features'],{preset:'custom',custom:['math']});
+ const h=worker();for(const sender of [{id:'other',url:h.popup.url},{id:'test',tab:{id:4},frameId:1,url:'https://school.instructure.com/'},{id:'test',tab:{id:4},frameId:0,url:'https://canvas.unregistered.test/'}]){const reply=await h.request({type:'ch-feature-write',op:'set',value:{preset:'lite',custom:['math']}},sender);assert.equal(reply.ok,false);}assert.deepEqual(h.data['reserve:features'],saved({preset:'custom',custom:['math']}),'the list as the fixture saved it');
 });
 test('real worker pack restore adding kit media releases holds and leaves later account saves usable',{timeout:9000},async()=>{
  const {indexedMemory,bounded}=require('./market-indexed-fixture.cjs'),indexedDB=indexedMemory(),h=worker({indexedDB}),owner={origin:'https://school.instructure.com',accountId:'7'},sender={id:'test',frameId:0,tab:{id:4},url:owner.origin+'/dashboard'},input=Buffer.from('checked kit input');
@@ -80,6 +83,6 @@ test('account lock capability is active, account-specific and never bypasses ano
 
 test('Biscuit preset saves real Lite with dormant Custom choices and keeps current document Pony until reload',async()=>{
  const h=worker(),sender={id:'test',frameId:0,tab:{id:4},url:'https://school.instructure.com/'},F=featureClient(h,sender),choice={preset:'full',custom:['math','pony']};await featureClient(h).write(choice);
- assert.ok(F.enabled('pony'));const lite=await F.change({preset:'lite'},{keepPony:true});assert.deepEqual(plain(lite.value),{preset:'lite',custom:choice.custom});assert.deepEqual(h.data['reserve:features'],{preset:'lite',custom:choice.custom});assert.ok(!F.resolve(lite.value).enabled.includes('pony'));assert.ok(F.enabled('pony'),'loaded document selection remains active for Undo');await F.write(lite.before,{expected:lite.value});assert.deepEqual(h.data['reserve:features'],choice);
+ assert.ok(F.enabled('pony'));const lite=await F.change({preset:'lite'},{keepPony:true});assert.deepEqual(plain(lite.value),saved({preset:'lite',custom:choice.custom}));assert.deepEqual(h.data['reserve:features'],saved({preset:'lite',custom:choice.custom}));assert.ok(!F.resolve(lite.value).enabled.includes('pony'));assert.ok(F.enabled('pony'),'loaded document selection remains active for Undo');await F.write(lite.before,{expected:lite.value});assert.deepEqual(h.data['reserve:features'],saved(choice));
  const full=await F.change({preset:'full'},{keepPony:true});assert.equal(full.value.preset,'full');assert.deepEqual(plain(full.value.custom),choice.custom);
 });

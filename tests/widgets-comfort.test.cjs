@@ -1,7 +1,7 @@
 'use strict';
 require('../extension/site.js');
-// Roadmap item 9, round 2 (4.2): "Widgets: more customizable and more comfortable. They often snap oddly and don't keep
-// the shape the student wanted." Each cause below was seen first on the fake Canvas (widgets-42-report.md), then fixed.
+// (4.2) Widgets: more customizable and more comfortable. They often snapped oddly and did not keep
+// the shape the student wanted. Each cause below was seen first on the fake Canvas, then fixed.
 // The rule: where the student puts a module and the width they give it are kept unless it truly cannot fit; then it
 // takes the nearest shape that fits, and it returns to the student's shape when there is room again.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -67,13 +67,13 @@ test('a row that cannot fit wraps into even rows, and the student\'s row comes b
  assert.deepEqual(settings,kept,'a narrow window never writes its wrapped shape back');
 });
 
-// A width as its own command (menu, edge, corner, keyboard): the owner's open question stays a one-line switch.
+// A width as its own command (menu, edge, corner, keyboard): an open question stays a one-line switch.
 function withSwitch(on){
  const source=fs.readFileSync(path.join(__dirname,'../extension/workspace-arrange.js'),'utf8'),flipped=source.replace('const WIDTH_IS_UNDO_STEP=false;',`const WIDTH_IS_UNDO_STEP=${on};`);
  assert.notEqual(flipped===source,on,'the switch is one line in workspace-arrange.js');
  const sandbox={module:{exports:{}},require,globalThis:{}};sandbox.globalThis=sandbox;vm.runInNewContext(flipped,sandbox);return sandbox.module.exports;
 }
-test('picking a width: not an undo step as built (the owner has not decided); one line makes it one',()=>{
+test('picking a width: not an undo step as built (not decided yet); one line makes it one',()=>{
  assert.equal(M.WIDTH_IS_UNDO_STEP,false,'as built: the 4.0.165 behaviour');
  for(const on of [false,true]){
   const A=withSwitch(on),s={};A.change(s,{type:'add',key:'notes'});A.change(s,{type:'dock',key:'notes',target:'reader',edge:'bottom'});const moved=clone(A.snapshot(s).layout);
@@ -124,7 +124,7 @@ test('Home arrangements saved by older builds load exactly as saved',()=>{
   if(input.helpLayout)assert.deepEqual(clean.helpLayout,input.helpLayout,from+': Help\'s place as saved');
   if(input.workspaceUndo)assert.deepEqual(M.leaves(clean.workspaceUndo.layout),M.leaves(input.workspaceUndo.layout),from+': the undo copy as saved');
   const drawn=M.drawn(clean);assert.deepEqual(M.resolve(drawn,1900,clean.moduleSize,32),drawn,from+': a wide desk draws the arrangement itself');
-  // what the new commands write is what any build since 4.0.165 reads: the same keys, the same three widths
+  // what the new commands write is what older builds with widths read: the same keys, the same three widths
   const next=clone(clean);M.change(next,{type:'size',key:'reader',value:'l'});M.change(next,{type:'reset-module',key:'reader'});
   const known=new Set(['workspaceOrder','workspaceMode','workspaceLayout','helpLayout','workspaceUndo','moduleSize','courseOrder','courseNavigation','dockSize','showCourseInformation','showCourseStrip','showHelp','deskOrder','dashboardLayout']);
   assert.deepEqual(Object.keys(next).filter(k=>!Object.hasOwn(clean,k)&&!known.has(k)),[],from+': no setting an older build does not know');
@@ -257,7 +257,7 @@ test('a module\'s own edge is the module\'s, even at the edge of Home; Home\'s e
 });
 // Cause 6 (seen at 1366 px with the courses on the left: a module held at the bottom of the window did not scroll Home, so
 // "below Assignment details" and "a row across the bottom" could not be reached). On a wide window Home's work column
-// scrolls by itself there too (dashboard.js reserve-fit when its overflow is auto); 4.0.165 taught only the dock and the
+// scrolls by itself there too (dashboard.js reserve-fit when its overflow is auto); an earlier build taught only the dock and the
 // top bar to scroll it.
 test('courses on the left: a module held at the bottom edge scrolls Home\'s own column',t=>{
  t.mock.timers.enable({apis:['setTimeout']});const f=fixture();f.container.dataset.courseNavigation='sidebar';

@@ -18,6 +18,8 @@
   feature('math','Math tools','Study',['math.js']),
   feature('gpa','GPA calculator','Study',['gpa-ui.js'],['gpa.css'],['tools']),
   feature('tools','Quick open & study tools','Study',['quick-open.js','toolbox-resize.js','toolbox.js','toolbox-session.js','native-tools.js','multitask.js']),
+  // Multitask (the desk): Split opens a second Canvas Harness, or a page, a PDF or a tool, in panes beside the page
+  feature('desk','Split','Study',['pane-path.js','multitask-bus.js','multitask-layout.js','desk-model.js','desk-art.js','desk-kinds.js','desk-picker.js','mt-pdf-pane.js','desk-shell.js'],['desk.css'],['tools']),
   feature('customization','Appearance editor','Personalize',['market-site.js','media-store.js','media-frame.js','frame-editor.js','custom-kits.js','pack-common.js','band-kit.js','theme-pack.js','pet-pack.js','preset-pack.js','band-pieces.js','data-theme.js','packs.js','make-your-own.js','customize-ui.js'],['media-frame.css','frame-editor.css'],['dashboard']),
   feature('scene-themes','Scene themes','Personalize',['scene-themes.js'],['scene-themes.css'],['dashboard']),
   feature('arrange','Arrange the workspace','Personalize',['workspace-gestures.js'],[],['dashboard']),
@@ -27,7 +29,7 @@
   feature('motion','Living drawings & motion','Drawings',['startup-art.js','motion.js'],['startup-art.css']),
   feature('canvas-nav','Drawn Canvas navigation','Canvas',['canvas-nav.js'],['canvas-nav.css']),
   feature('course-nav','Drawn course menu & modules','Canvas',['course-nav-art.js','course-nav.js','modules-page.js'],['course-nav.css','course-nav-art.css','modules-page.css']),
-  feature('native-appearance','Native page appearance','Canvas',['native-appearance.js','native-page.js'],['native-page.css']),
+  feature('native-appearance','Native page appearance','Canvas',['native-appearance.js','native-page.js','dark-pages.js'],['native-page.css','dark-pages.css']),
   feature('pdf','PDF reader','Extras',['pdf-art.js','pdf-model.js','pdf-host.js'],['pdf-host.css']),
   feature('focus-room','Focus room','Extras',['focus-room-art.js','focus-room.js'],['focus-room.css'],['planner']),
   feature('review-deck','Review deck','Extras',['review-deck-model.js','review-deck-art.js','review-deck.js'],['review-deck.css'],['dashboard']),
@@ -126,8 +128,18 @@
    "toolbox-session.js",
    "native-appearance.js",
    "native-page.js",
+   "dark-pages.js",
    "native-tools.js",
    "multitask.js",
+   "pane-path.js",
+   "multitask-bus.js",
+   "multitask-layout.js",
+   "desk-model.js",
+   "desk-art.js",
+   "desk-kinds.js",
+   "desk-picker.js",
+   "mt-pdf-pane.js",
+   "desk-shell.js",
    "planner-model.js",
    "help-plan.js",
    "pet-art.js",
@@ -163,6 +175,7 @@
    "widgets.js",
    "addons-art.js",
    "addons-panel.js",
+   "calendar.js",
    "settings-dock.js",
    "scene-themes.js",
    "dashboard.js",
@@ -181,11 +194,19 @@
  const nativeCSS=['app.css','dashboard.css','workspace.css','refresh.css','gpa.css'];
  // customize.css and widgets.css are core: besides the editor and the widgets they hold the dashboard's setting-driven layout (hidden columns, card styles,
  // arrange grips), which every preset needs. Only the editor's scripts belong to the Appearance editor.
- const core={js:['features.js','site.js','agent-clock.js','core.js','api.js','study-kind.js','personal-work.js','custom-art.js','workspace-arrange.js','media-reference.js','customization-model.js','backup-media.js','gpa-model.js','page-preferences.js','storage.js','ui-utils.js','icons.js','home-bits.js','session.js','material-model.js','content.js','startup.js','page-switch.js','feature-loader.js','addons-art.js','addons-panel.js','settings-dock.js'],css:['startup.css','app.css','dashboard.css','workspace.css','refresh.css','customize.css','addons-panel.css','settings-dock.css','selection.css','responsive-layout.css','widgets.css']};
+ const core={js:['features.js','site.js','agent-clock.js','core.js','api.js','study-kind.js','personal-work.js','custom-art.js','workspace-arrange.js','media-reference.js','customization-model.js','backup-media.js','gpa-model.js','page-preferences.js','storage.js','ui-utils.js','icons.js','home-bits.js','session.js','material-model.js','content.js','startup.js','first-run.js','page-switch.js','feature-loader.js','addons-art.js','addons-panel.js','calendar.js','settings-dock.js'],css:['startup.css','first-run.css','app.css','dashboard.css','workspace.css','refresh.css','customize.css','addons-panel.css','settings-dock.css','selection.css','responsive-layout.css','widgets.css']};
  // Prepaint drawings must not wait for the worker. Other mandatory files stay
  // interleaved with optional files in the original main declaration's order.
- const staticJS=['startup-art.js','site.js','core.js','api.js','personal-work.js','custom-art.js','workspace-arrange.js','canvas-nav.js','course-nav-art.js','course-nav.js'];
- core.assets=['background.js','popup.html','icon.svg','account-writes.js','market.js','market-bridge.js','market-worker.js','market-holds.js','market-media.js'];
+ // (dark-pages.js too: Canvas's pages in the dark draw their first frame from the page-start group, as the drawn menus do,
+ //  and start or stop with "Native page appearance" through early(); the worker never puts it in a second time)
+ const staticJS=['startup-art.js','site.js','core.js','api.js','personal-work.js','custom-art.js','workspace-arrange.js','dark-pages.js','canvas-nav.js','course-nav-art.js','course-nav.js'];
+ core.assets=['background.js','popup.html','icon.svg','account-writes.js','market.js','market-bridge.js','market-worker.js','market-holds.js','market-media.js',
+  // the first run: three files the worker puts into the page while one is under way (first-run.js and its styles are the manifest's own)
+  'first-run-art.js','first-run-layout.js','first-run-studio.js',
+  // "Make it yours" in the same studio: put into Home when its settings open
+  'studio-kit.js','studio-bench.js','studio-desk.js',
+  // Multitask (the desk): the worker's side of the panes, imported by background.js like the worker itself
+  'pane-worker.js'];
  catalogue.find(f=>f.id==='pdf').files.assets=['pdf-reader.html','pdf-reader.js','pdf-reader.css','pdf-art.css','pdf-library.mjs','pdf-worker.mjs','pdf-polyfills.js','vendor/pdfjs/pdf.mjs','vendor/pdfjs/pdf.worker.mjs'];
  catalogue.find(f=>f.id==='ai').files.assets=['ai-panel.html','ai-panel.js','ai-panel.css','overnight.html','overnight-page.js','overnight.css'];
  catalogue.find(f=>f.id==='play').files.assets=['submit-scenes.js','play-art.js','play-space.js','play-physics.js','play-tools.js','play-tools.css'];
@@ -467,28 +488,180 @@
    "themes/winter/winter-panel.png",
  ];
  const ids=catalogue.map(f=>f.id),known=new Set(ids);
+ // Multitask (the desk): what the worker puts into a pane, the gate (its 'ch-pane' registration), a pane's end of the bus and its sheet
+ catalogue.find(f=>f.id==='desk').files.assets=['pane-gate.js','pane-client.js','pane.css'];
  catalogue.find(f=>f.id==='pony').files.assets=['biscuit-rules/basic.json','biscuit-rules/more.json','biscuit-rules/most.json','biscuit-rules/school-language.json'];
  // The Focus room, Review deck and Grade impact are on from the start; only Developer tools waits to be switched on.
  const optIn=new Set(['developer']);
- const presets={full:ids.filter(id=>!optIn.has(id)),lite:['dashboard','planner','grades','math','arrange','tools','gpa','native-appearance']};
+ const presets={full:ids.filter(id=>!optIn.has(id)),lite:['dashboard','planner','grades','math','arrange','tools','gpa','native-appearance','desk']};
  for(const entry of catalogue)entry.presets=[...(presets.full.includes(entry.id)?['full']:[]),...(presets.lite.includes(entry.id)?['lite']:[])];
  const unique=values=>[...new Set(Array.isArray(values)?values.filter(id=>known.has(id)):[])];
  // AI help is packaged but locked. It is a feature only after the student added the AI help add-on from the Market and
  // agreed to its notice; that page alone asks the worker for this record (background.js, 'ch-ai-notice'). Without the
  // record 'ai' is in no selection and in no list a student sees, whatever the saved choices say.
  const LOCKED='ai';
+ // AI help is offered in Chrome. The Firefox package does not offer it yet (scripts/firefox-build.cjs makes this false there):
+ // then no record is honoured, so nothing can turn it on, and its add-on is not installed (packs.js).
+ const AI_OFFERED=true,NOT_OFFERED='AI help is not in Canvas Harness for Firefox yet.';
  function unlockRecord(value){
-  if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1||value.notice!==1||typeof value.acceptedAt!=='string'||value.acceptedAt.length>40||
+  if(!AI_OFFERED||!value||typeof value!=='object'||Array.isArray(value)||value.version!==1||value.notice!==1||typeof value.acceptedAt!=='string'||value.acceptedAt.length>40||
     !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(value.acceptedAt)||!Number.isFinite(Date.parse(value.acceptedAt)))
     return null;
   return {version:1,acceptedAt:value.acceptedAt,notice:1};
  }
  const unlocked=prefs=>!!unlockRecord(prefs&&typeof prefs==='object'&&!Array.isArray(prefs)?prefs.aiUnlock:null);
+ // The catalogue of the first version that had these switches (3.2.0). A saved list without `seen` is taken as saved
+ // against it: what came later may never have been offered to that list, so each joins it once.
+ const BASELINE=Object.freeze(['dashboard','planner','grades','materials','course-hub','math','gpa','tools','customization','arrange','course-art','quick-pack','pony','motion','canvas-nav','course-nav','native-appearance','pdf','ai']);
+ // What came after BASELINE and before a saved list carried `seen` (4.5.0), and is not in Lite.
+ const LATER=Object.freeze(['deadline-changes','course-files','scene-themes','focus-room','review-deck','grade-impact','play','developer']);
+ // The features of LATER as they joined Full, by the published version that brought them: 3.4.0, 3.5.0, 3.9.3 (the Focus
+ // room, the Review deck and Grade impact were opt-in switches from 3.4.0 until then).
+ const ERAS=Object.freeze([Object.freeze(['scene-themes','play']),Object.freeze(['deadline-changes','course-files']),Object.freeze(['focus-room','review-deck','grade-impact'])]);
+ const needs=new Map(catalogue.map(f=>[f.id,f.needs]));
+ function closure(list){
+  const on=new Set(),visit=id=>{if(on.has(id)||!known.has(id))return;on.add(id);for(const dep of needs.get(id))visit(dep);};
+  for(const id of list)visit(id);
+  return on;
+ }
+ // (catalogue order: a saved value has one spelling, and callers compare them as JSON)
+ const inOrder=list=>ids.filter(id=>list.includes(id));
+ // (AI help and what needs it never wait in `held`, nor join a list by `seen` or the one-time repair: AI help comes on only
+ //  through its notice, whatever a saved list says)
+ const heldOf=value=>{
+  const held={},locked=lockedIds();
+  if(value&&typeof value==='object')
+   for(const key of ids)if(Object.hasOwn(value,key)){const list=unique(value[key]).filter(id=>id!==key&&!locked.has(id));if(list.length)held[key]=list;}
+  return held;
+ };
+ // Each waiting id comes on once all it needs is on; one still short waits in `held` under the first need that is off.
+ // before (a switch): what was on before it. What waits under a feature this switch brought on comes back with it.
+ function settleHeld(list,held,waiting,before=null){
+  for(let more=true;more;){
+   more=false;
+   if(before){const on=closure(list);for(const key of Object.keys(held))if(on.has(key)&&!before.has(key)){waiting.push(...held[key]);delete held[key];}}
+   for(const id of waiting){const on=closure(list);if(!on.has(id)&&needs.get(id).every(dep=>on.has(dep))){list.add(id);more=true;}}
+  }
+  const on=closure(list);
+  for(const id of waiting)if(!on.has(id))(held[needs.get(id).find(dep=>!on.has(dep))]??=[]).push(id);
+ }
+ // `seen`: the catalogue a list was saved against. An id it lacks is new to this student and joins (Developer tools, opt-in,
+ // never does). `held`: by feature, what went off with it (or a new feature that needs it), back when it is on again.
  function normalize(prefs){
   if(typeof prefs==='string')prefs={preset:prefs.toLowerCase()};
   prefs=prefs&&typeof prefs==='object'?prefs:{};
-  const preset=['full','lite','custom'].includes(String(prefs.preset).toLowerCase())?String(prefs.preset).toLowerCase():'full',record=unlockRecord(prefs.aiUnlock);
-  return {preset,custom:unique(prefs.custom??prefs.enabled??presets.full),...(record?{aiUnlock:record}:{})};
+  const preset=['full','lite','custom'].includes(String(prefs.preset).toLowerCase())?String(prefs.preset).toLowerCase():'full',
+   record=unlockRecord(prefs.aiUnlock),
+   lock=record?{aiUnlock:record}:{};
+  const custom=unique(prefs.custom??prefs.enabled??presets.full),seen=Array.isArray(prefs.seen)?new Set(prefs.seen):null;
+  if(!seen&&!(prefs.held&&typeof prefs.held==='object'))return {preset,custom,...lock};
+  const list=new Set(custom),held=heldOf(prefs.held),locked=lockedIds();
+  if(seen)settleHeld(list,held,ids.filter(id=>!seen.has(id)&&!optIn.has(id)&&!locked.has(id)));
+  const on=closure(list),kept={};
+  // (what waits keeps waiting, also under a feature a pack or another feature's need put on: it comes back at that
+  //  feature's own switch)
+  for(const key of ids){const waiting=held[key]?.filter(id=>!on.has(id));if(waiting?.length)kept[key]=inOrder(waiting);}
+  return {preset,custom:[...list],...(Object.keys(kept).length?{held:kept}:{}),...(seen?{seen:[...ids]}:{}),...lock};
+ }
+ const legacy=prefs=>!!prefs&&typeof prefs==='object'&&!Array.isArray(prefs.seen)&&Array.isArray(prefs.custom??prefs.enabled);
+ // How a list saved before `seen` began and what was switched in it since, read from its order: a list began in catalogue
+ // order, and a feature switched on went to its end. So a feature standing after one the catalogue lists later was put
+ // there by a switch (`again`); what still stands in order is the `run`. Whether the list began as Full is a judgment on
+ // that run. In a list that began as Lite a feature Lite lacks is in the run only if it was switched on while everything
+ // the catalogue lists after it was off, and one of Lite's own stands after it only if that was switched off and on
+ // later. So it began as Full when two of Lite's features stand after one Lite lacks, or when four that Lite lacks
+ // stand in order among Lite's (before the last of Lite's in the catalogue). Less than that is read as not Full: such a
+ // list gains nothing it did not ask for (a student can still press Full).
+ function begun(raw){
+  const at=new Map(ids.map((id,i)=>[id,i])),lite=closure(presets.lite),run=[],again=new Set();
+  let top=-1;
+  for(const id of unique(raw)){if(at.get(id)<top)again.add(id);else{top=at.get(id);run.push(id);}}
+  const last=Math.max(...[...lite].map(id=>at.get(id))),first=run.findIndex(id=>!lite.has(id));
+  const after=first<0?0:run.slice(first+1).filter(id=>lite.has(id)).length,among=run.filter(id=>!lite.has(id)&&at.get(id)<last).length;
+  return {again,lite,run,full:after>=2||among>=4};
+ }
+ // What a list that began as Full was offered besides BASELINE: everything that joined Full before lists carried `seen`.
+ // Its age cannot be read from the list (with the newest three switched off, a list of 4.2.0 looks like one of 3.5.0), and
+ // the version before this one showed each of them as a switch standing at off. So what it lacks was left off, and stays off.
+ const offered=()=>ERAS.flat();
+ // One time, for a list that began as Full: the old switch took off what needed a feature and put only the feature back.
+ // What needs a feature that was switched on again, is off and has the rest of what it needs comes back, and so on down.
+ // Never Developer tools (opt-in), nor AI help or what needs it (locked), nor a feature the list was never offered (`seen`
+ // brings those). had: what it was offered.
+ function lost(raw,again,had=BASELINE){
+  const on=closure(unique(raw)),old=new Set(had),locked=lockedIds(),back=[];
+  again=new Set(again);
+  for(let more=again.size>0;more;){
+   more=false;
+   for(const f of catalogue)
+    if(!on.has(f.id)&&!optIn.has(f.id)&&!locked.has(f.id)&&old.has(f.id)&&f.needs.some(dep=>again.has(dep))&&f.needs.every(dep=>on.has(dep))){
+     on.add(f.id);
+     again.add(f.id);
+     back.push(f.id);
+     more=true;
+    }
+  }
+  return back;
+ }
+ // A saved choice as a writer takes it up. A list without `seen` that began as Full is read as saved against BASELINE and
+ // what else its run shows it was offered (the features that came after that join it once; one it was offered and
+ // lacks was switched off, and stays off) and by the old switch (what that dropped comes back once), whichever of
+ // Full, Lite or Custom is chosen now: the list is kept for the day Custom is. Any other old list never had the later
+ // features to lose: it is read as saved against BASELINE and LATER (a fixed list, so the answer does not depend on
+ // the catalogue of the day it is read), which leaves what Lite itself has gained since as new; and of what the old
+ // switch dropped only Lite's own features come back.
+ const taken=prefs=>{
+  if(!legacy(prefs))return normalize(prefs);
+  const raw=prefs.custom??prefs.enabled,{again,lite,run,full}=begun(raw);
+  if(!full)return normalize({...prefs,custom:[...unique(raw),...lost(raw,again).filter(id=>lite.has(id))],seen:[...BASELINE,...LATER]});
+  const had=offered(),back=lost(raw,again,[...BASELINE,...had]),on=closure([...unique(raw),...back]);
+  // (an offered feature that is off with a feature it needs went off with that one, by the old switch: it is not counted
+  //  as switched off, and waits under it)
+  return normalize({...prefs,custom:[...unique(raw),...back],seen:[...BASELINE,...had.filter(id=>needs.get(id).every(dep=>on.has(dep)))]});
+ };
+ // The worker's step when it first reads the saved choice, for a custom list saved before `seen` existed; null when there
+ // is nothing to write.
+ function upgrade(saved){return legacy(saved)&&normalize(saved).preset==='custom'?taken(saved):null;}
+ // As every writer saves a choice: `seen` is this catalogue.
+ function forSave(prefs){return normalize({...taken(prefs),seen:ids});}
+ // A feature a Market pack brings (install, Use): on, with what it needs, and nothing more. What waits under a need stays
+ // waiting, so taking the pack off again leaves the choice as it was before the pack.
+ function add(prefs,id){
+  const clean=taken(prefs),custom=clean.preset==='custom';
+  return normalize({preset:'custom',custom:[...(custom?clean.custom:resolve(clean).enabled),id],...(custom&&clean.held?{held:clean.held}:{}),seen:ids});
+ }
+ // A Market pack taken off: its feature leaves the list. under: the features it waited under when the pack came. If one
+ // of them is on without it now, it stays (the switch that brought that one on would have brought it too); otherwise it
+ // waits under them again, so the list is as it was before the pack. Under Full or Lite a feature the preset has leaves
+ // it, which makes the list Custom; one the preset lacks only leaves the Custom list kept behind the preset.
+ function drop(prefs,id,under=[]){
+  const clean=taken(prefs),custom=clean.preset==='custom',preset=custom?[]:resolve(clean).enabled;
+  if(preset.includes(id))return normalize({preset:'custom',custom:preset.filter(item=>item!==id),seen:ids});
+  if(!custom&&!Array.isArray(prefs?.custom??prefs?.enabled))return forSave(prefs);
+  const list=new Set(clean.custom),held=heldOf(clean.held),was=unique(under).filter(key=>key!==id);
+  if(list.delete(id)){
+   const now=closure(list);
+   if(was.some(key=>now.has(key)))list.add(id);
+   else if(!now.has(id))for(const key of was)held[key]=[...(held[key]||[]),id];
+  }
+  // (off already: it went off with a feature switched off while the pack was there. If it waited under nothing before
+  //  the pack, it was simply off then, and it waits under nothing now)
+  else if(!was.length)for(const key of Object.keys(held))held[key]=held[key].filter(item=>item!==id);
+  return normalize({...clean,custom:[...list],held,seen:ids});
+ }
+ // A switch flipped by the student. Off: what went off with it (and was on) is held under it. On: what is held under it,
+ // or under a need it brings on, comes back. Nothing switched off by hand comes back this way, and AI help never does.
+ function toggle(prefs,id,on){
+  // (from Full or Lite the list is the preset's, and what the stored Custom list held is not this list's)
+  const clean=taken(prefs),custom=clean.preset==='custom',was=new Set(resolve(clean).enabled),list=new Set(custom?clean.custom:was),held=custom?heldOf(clean.held):{};
+  if(on){const before=closure(list);before.delete(id);list.add(id);settleHeld(list,held,[],before);}
+  else{
+   const off=new Set([id]);for(let size=0;size!==off.size;){size=off.size;for(const f of catalogue)if(f.needs.some(dep=>off.has(dep)))off.add(f.id);}
+   for(const item of off)list.delete(item);
+   // (also what was on only because something that went needed it: Course artwork, kept on by Local artwork packs alone)
+   const now=closure(list),went=ids.filter(item=>item!==id&&was.has(item)&&!now.has(item));if(went.length)held[id]=[...(held[id]||[]),...went];
+  }
+  return normalize({preset:'custom',custom:[...list],held,seen:ids});
  }
  // Every ordinary write keeps the record it found and never makes one.
  function carry(next,before){
@@ -505,20 +678,20 @@
  }
  // The notice's Agree: the record, and AI help on (a Lite choice becomes Custom with AI help added).
  function unlockAI(prefs,acceptedAt=new Date().toISOString()){
-  const record=unlockRecord({version:1,acceptedAt,notice:1});if(!record)throw Error('Invalid acceptance time.');
-  const clean=normalize(prefs);
+  const record=unlockRecord({version:1,acceptedAt,notice:1});if(!record)throw Error(AI_OFFERED?'Invalid acceptance time.':NOT_OFFERED);
+  const clean=forSave(prefs);
   delete clean.aiUnlock;
   if(clean.preset==='custom')clean.custom=unique([...clean.custom,LOCKED]);
   else if(!presets[clean.preset].includes(LOCKED)){
    const open=resolve({...clean,aiUnlock:record}).enabled;
-   clean.preset='custom';clean.custom=unique([...open,LOCKED]);
+   clean.preset='custom';clean.custom=unique([...open,LOCKED]);delete clean.held;
   }
   return {...clean,aiUnlock:record};
  }
  // A write that leaves AI help off (its switch, a switch it needs, or a preset without it) locks it again: AI help is
  // unlocked exactly while it is on, and coming back to it goes through the notice again.
  function settle(next,before){
-  const out=carry(next,before);
+  const out=carry(forSave(next),before);
   return out.aiUnlock&&!resolve(out).enabled.includes(LOCKED)?lockAI(out):out;
  }
  function lockedIds(){
@@ -565,14 +738,42 @@
  // nothing, as when switched off everywhere, while what the student chose stays as it is for every other page.
  function here(){try{return root.ReserveSite?.pageOff?.(root.location)===true;}catch{return false;}}
  const forPage=prefs=>switchedOff||here()?forSwitch(prefs,false):prefs;
- let current=resolve(forPage(hint)),earlySelection,revision=0,lastPrefs=hint;
+ // Multitask (the desk): a side of Split (a pane, site.js pane()) is a whole second Canvas Harness in the tab's look, so only
+ // what is once per tab stays off there, not started at all: Canvas's own menu (the tab's, at the window's edge), the desk
+ // itself, and the pet (it lives in the tab's own side and never runs twice). Help and the hand-in celebration work in a side
+ // as on the tab's page: the worker checks the side for each of their requests (background.js sideDocument), and what Help
+ // does by itself starts from the tab's page only. A pane never writes the first-frame hints either: Canvas's site storage is
+ // shared with the top page, and the pane's selection would be the top page's next first frame. paned(selection) answers for
+ // this document; the worker, which cannot ask site.js about a sender, passes force=true for a verified pane document. Their
+ // files go with them (each file has one owner), so a pane's files leave them out.
+ const PANE_OFF=Object.freeze(['canvas-nav','desk','pony']);
+ // ('arrange' stays on in a pane: Home's board grid is worked out by workspace-arrange.js, and without it Home in a pane
+ //  fell into one narrow column under a frame round the whole board, the frames spike's defect; it saves nothing by itself)
+ // Off with them: every feature that needs one that is off (none does today), except PANE_KEEP: the GPA calculator
+ // keeps its Home and Grades parts, and screen sharing (demo-mode) must mask the scores a pane shows as on the top page.
+ const PANE_KEEP=Object.freeze(['gpa','demo-mode']);
+ function paneOffIds(){
+  const off=new Set(PANE_OFF);
+  for(let more=true;more;){more=false;for(const f of catalogue)if(!off.has(f.id)&&!PANE_KEEP.includes(f.id)&&f.needs.some(id=>off.has(id))){off.add(f.id);more=true;}}
+  return [...off];
+ }
+ const inPane=()=>{try{return root.ReserveSite?.pane?.()===true;}catch{return false;}};
+ function paned(selection,force=inPane()){
+  if(force!==true||!selection||typeof selection!=='object'||!Array.isArray(selection.enabled))return selection;
+  const off=new Set(paneOffIds()),dropped=file=>catalogue.some(f=>off.has(f.id)&&(f.files.js.includes(file)||f.files.css.includes(file)));
+  const keep=list=>Array.isArray(list)?list.filter(file=>!dropped(file)):list;
+  return {...selection,enabled:selection.enabled.filter(id=>!off.has(id)),js:keep(selection.js),css:keep(selection.css),startupJS:keep(selection.startupJS)};
+ }
+ let current=paned(resolve(forPage(hint))),earlySelection,revision=0,lastPrefs=hint;
  const earlyEffects=[],applied=new Set();
  // What this page would select with its own switch on (the page switch shows itself by it).
  const chosenNow=()=>here()?resolve(switchedOff?forSwitch(lastPrefs,false):lastPrefs):current;
  // (the menu's first-frame hint belongs to every page: off on one page keeps it)
- function clearNavHint(){if(!chosenNow().enabled.includes('canvas-nav'))try{root.localStorage?.removeItem('reserve:navEarly');}catch{}}
+ // (never from a pane of the desk: the hint is the tab's, and a pane runs without the menu)
+ function clearNavHint(){if(!inPane()&&!chosenNow().enabled.includes('canvas-nav'))try{root.localStorage?.removeItem('reserve:navEarly');}catch{}}
  clearNavHint();
  function mirrorSwitch(){
+  if(inPane())return;
   try{if(switchedOff)root.localStorage?.setItem(OFFHINT,'1');else if(root.localStorage?.getItem(OFFHINT)!==null)root.localStorage.removeItem(OFFHINT);}catch{}
  }
  // Preferences marked off switch this page off; unmarked ones change only the choice, never the switch (the start-up's
@@ -581,7 +782,7 @@
   if(marked(prefs)){if(!switchedOff){switchedOff=true;mirrorSwitch();}prefs=forSwitch(prefs,true);}
   lastPrefs=prefs;
   const motionWasEnabled=current.enabled.includes('motion');
-  revision++;current=resolve(forPage(prefs));clearNavHint();
+  revision++;current=paned(resolve(forPage(prefs)));clearNavHint();
   const motionChanged=motionWasEnabled!==current.enabled.includes('motion');
   // The stored hint can differ from the worker's document-specific selection.
   // Revisit all prepaint effects in registration order (art before course menu).
@@ -630,7 +831,7 @@
     // An onChanged listener may already have mirrored a newer preference. While switched off the selection is empty:
     // the hint keeps what the student chose, for the day Canvas Harness is on again.
     try{
-      if(!selection.off&&root.localStorage.getItem(HINT)===previousHint)
+      if(!inPane()&&!selection.off&&root.localStorage.getItem(HINT)===previousHint)
         root.localStorage.setItem(HINT,JSON.stringify({preset:selection.preset,enabled:selection.enabled}));
     }catch{}
     return selection;
@@ -675,16 +876,7 @@
   if(request.id===LOCKED&&request.on&&!unlocked(before))throw Error('Invalid feature choice.');
   if(request.id){
    if(keepPony&&request.id==='pony'&&!request.on)throw Error('The Pony switch is in the extension popup → Pony.');
-   const selected=new Set(before.preset==='custom'?before.custom:resolve(before).enabled);
-   if(request.on)
-     selected.add(request.id);
-   else{
-     const removed=new Set([request.id]);
-     let size;
-     do{size=removed.size;for(const row of catalogue)if(row.needs.some(id=>removed.has(id)))removed.add(row.id);}while(size!==removed.size);
-     for(const id of removed)selected.delete(id);
-   }
-   next=settle({preset:'custom',custom:[...selected]},before);
+   next=settle(toggle(before,request.id,request.on),before);
   }else next=settle({...before,preset:request.preset},before);
   if(keepPony&&request.id&&!resolve(next).enabled.includes('pony'))throw Error('That also turns Biscuit off. Use Make it yours Features for that switch.');
   return next;
@@ -733,6 +925,10 @@
    here,
    catalogue,
    presets,
+   PANE_OFF,
+   PANE_KEEP,
+   paneOffIds,
+   paned,
    core,
    order,
    staticJS,
@@ -740,12 +936,22 @@
    startupCSS,
    nativeCSS,
    normalize,
+   BASELINE,
+   LATER,
+   ERAS,
+   upgrade,
+   forSave,
+   toggle,
+   add,
+   drop,
    resolve,
    carry,
    settle,
    lockAI,
    unlockAI,
    aiUnlocked,
+   aiOffered:AI_OFFERED,
+   aiNotOffered:AI_OFFERED?'':NOT_OFFERED,
    listed,
    apply,
    enabled,
@@ -765,5 +971,8 @@
   // Edge ran canvas-nav.js (second group) first: its menu, already started, enters the selection here as running, so a
   // page switched off here or "On Canvas" off stops it now and whenever either changes later.
   const late=root.ReserveCanvasNavLate;if(late){delete root.ReserveCanvasNavLate;early('canvas-nav',late.load,late.stop,{running:true});}
+  // The course's own menu the same way; and Canvas's pages in the dark, which have waited for this list to draw their first frame.
+  const course=root.ReserveCourseNavLate;if(course){delete root.ReserveCourseNavLate;early('course-nav',course.load,course.stop,{running:true});}
+  const dark=root.ReserveDarkPagesLate;if(dark){delete root.ReserveDarkPagesLate;dark();}
  }
 })(globalThis);

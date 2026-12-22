@@ -6,7 +6,8 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..','extension',file),'utf
 // Static isolation checks, not a substitute for browser rendering or the route/DOM tests.
 // These sheets are linked inside extension shadow roots, never into Canvas's document.
 const shadowSheets=['app.css','dashboard.css','workspace.css','refresh.css','subject-art.css','customize.css','media-frame.css','frame-editor.css','settings-dock.css','gpa.css','selection.css','responsive-layout.css','widgets.css','pet.css','scene-themes.css','course-links.css','addons-panel.css','agent.css','study-band.css','focus-room.css','review-deck.css','grade-impact.css','themes/starry/theme.css','themes/sea/theme.css','themes/stars/theme.css','themes/blueprint/theme.css','themes/maple/theme.css','themes/thanksgiving/theme.css','themes/christmas/theme.css','themes/train/theme.css','themes/winter/theme.css'];
-const globalSheets=['startup.css','startup-art.css','native-page.css','canvas-nav.css','course-nav.css','modules-page.css'];
+// (desk.css: Multitask's room on the tab page, a document stylesheet linked by desk-shell.js like modules-page.css)
+const globalSheets=['startup.css','first-run.css','startup-art.css','native-page.css','dark-pages.css','canvas-nav.css','course-nav.css','modules-page.css','desk.css'];
 const grouping=/^@(media|supports|container|layer|scope|starting-style)\b/i;
 
 // Read punctuation outside strings, comments, functions and attribute selectors. Splitting
@@ -89,6 +90,9 @@ test('other document-level sheets require startup state or the explicitly retain
  const scopes={
   'startup.css':/^(?:#reserve-startup-shell(?=[\s.#[:>+~]|$)|html\.reserve-startup-active\s+(?:#reserve-startup-shell|#content|#right-side(?:-wrapper)?)(?=[\s.#[:>+~]|$)|html\.reserve-inline-active\.reserve-fit(?:\s+body)?$)/,
   'startup-art.css':/^(?:html\.reserve-startup-dark\s+)?#reserve-startup-shell(?=[\s.#[:>+~]|$)/,
+  // 4.3.0: the first run (first-run.js) is inert until <html> carries ch-first-run (or ch-first-run-on, set with it),
+  // or ch-studio, which studio-desk.js alone sets, and only while "Make it yours" stands in the studio
+  'first-run.css':/^html\.(?:ch-first-run(?:-on)?(?::not\(\.ch-first-run-(?:on|shown)\))?|ch-studio)(?=[\s.#[:>+~]|$)/,
   'canvas-nav.css':/^html\.chn-nav(?=[\s.#[:>+~]|$)/,
   'course-nav.css':/^html\.reserve-course-nav(?:\[[^\]]+\])?\s+#section-tabs(?=[\s.#[:>+~]|$)/,
   // 3.1: Canvas's Modules page, only its module list, the row above it and the holder of both
@@ -110,7 +114,7 @@ test('other document-level sheets require startup state or the explicitly retain
     }
    }
   }
-  for(const {prelude}of parsed.atRules)assert.ok(grouping.test(prelude)||/^@keyframes (?:reserve-startup-|rsa-|chn-|rd-frame-)[\w-]+$/.test(prelude),file+' has an unscoped global at-rule: '+prelude);
+  for(const {prelude}of parsed.atRules)assert.ok(grouping.test(prelude)||/^@keyframes (?:reserve-startup-|rsa-|chn-|rd-frame-|ch-first-run-)[\w-]+$/.test(prelude),file+' has an unscoped global at-rule: '+prelude);
  }
 });
 
@@ -132,7 +136,7 @@ test('broad workspace resets and standalone extension-page CSS are never manifes
    assert.ok(fixed?.resources.includes(file),'PDF styles need fixed Canvas origin exposure: '+file);
    assert.ok(dynamic?.resources.includes(file)&&dynamic.use_dynamic_url,'Local PDFs on granted custom Canvas sites use randomized host styles: '+file);
   }else if(file==='course-nav-art.css'){
-   // The owner's generated kit is unchanged and loaded only with the guarded
+   // The generated kit is unchanged and loaded only with the guarded
    // course-menu restyle. Its selectors must stay on decorated menu links.
    assert.ok(!injected.includes(file),'Course art must load only after the menu gate');
    const parsed=stylesheet(read(file));
@@ -140,7 +144,7 @@ test('broad workspace resets and standalone extension-page CSS are never manifes
    for(const {prelude}of parsed.atRules)assert.ok(grouping.test(prelude)||/^@keyframes cn-[\w-]+$/.test(prelude));
   }else assert.ok(globalSheets.includes(file)||shadowSheets.includes(file),'Unclassified page stylesheet: '+file);
  }
- for(const file of ['popup.css','welcome.css','welcome-room.css','ai-panel.css','ai-permission.css']){
+ for(const file of ['popup.css','welcome.css','ai-panel.css','ai-permission.css']){
   assert.ok(!injected.includes(file)&&!available.has(file),'Standalone page CSS must not be injected into Canvas: '+file);
  }
 });

@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {getEventListeners}=require('node:events');
 const {createClient}=require('../extension/api.js');
-const response=(body,status=200,link='')=>({ok:status>=200&&status<300,status,headers:{get:n=>n==='link'?link:'application/json'},json:async()=>body});
+const response=(body,status=200,link='')=>({ok:status>=200&&status<300,status,headers:{get:n=>n==='link'?link:'application/json'},text:async()=>JSON.stringify(body),json:async()=>body});
 test('pagination loads later assignments and never sends a write request',async()=>{
  const calls=[]; const client=createClient({origin:'https://school.instructure.com',fetchImpl:async(url,options)=>{calls.push({url,options});return url.includes('page=2')?response([{id:2}]):response([{id:1}],200,'<https://school.instructure.com/api/v1/courses/7/assignments?page=2>; rel="next"');}});
  assert.deepEqual(await client.list('/api/v1/courses/7/assignments'),[{id:1},{id:2}]);
@@ -109,4 +109,8 @@ test('the saved snapshot keeps only the account ID and name from the Canvas prof
  assert.doesNotMatch(JSON.stringify(snapshot),/student@example|tstudent|S123|avatar|feeds\/calendars/);
  const bare=createClient({origin:'https://school.instructure.com',fetchImpl:async()=>response({id:'4',name:null})});
  assert.deepEqual(await bare.profile(),{id:'4'});
+ // the Calendar feed's own read gives that one address and nothing else; a profile without one gives nothing
+ assert.equal(await client.calendarFeed(),'https://school.instructure.com/feeds/calendars/user_secret.ics');
+ assert.equal(await bare.calendarFeed(),'');
+ assert.doesNotMatch(JSON.stringify(await client.loadSnapshot()),/feeds\/calendars/);
 });

@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{req,ext,NOW}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-04: Canvas work carries no colour of its own, so every Planner card, Week-module dot and the Clock's next due
 // were drawn in the personal-task grey instead of their course's colour.
 // (widgets.js and planner-model.js run in a sandbox of their own: loaded into the suite's shared process they would

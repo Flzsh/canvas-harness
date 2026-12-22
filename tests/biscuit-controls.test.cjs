@@ -3,6 +3,13 @@ const test=require('node:test'),assert=require('node:assert/strict'),Controls=re
 const snapshot=patch=>({now:1792684800000,timeZone:'UTC',settings:{showGrades:false},courses:[],workItems:[],...patch});
 const expect=(text,action,fields,s=snapshot(),session={})=>{const result=Controls.propose(text,s,session);assert.ok(result,'missing proposal: '+text);assert.equal(result.action,action,text);assert.equal(result.next.action,action,text);assert.deepEqual(result.next.fields,fields,text);assert.equal(result.route,'local',text);assert.equal(result.routing.route,'local',text);return result;};
 
+test('a button known only by its class or action word is never named as a place, and "work due" is a question about work',()=>{
+ for(const line of ['open live','where is the open live button','show still','where is the chip','pic','change pic','where is the title','work due','my work due','open work due']){
+  const found=Controls.match(line);
+  assert.ok(!/^Open Home > (?:[a-z][\w -]*|Work due)\.$/.test(found?.result?.message||''),line+': '+found?.result?.message);
+ }
+});
+
 test('grade visibility phrases have the actual setting payload, with no item or minute fields',()=>{
  for(const text of ['hide grade','hide grades','hide my scores','hide my score','no grades','grades off','grade off','stop showing grades',"don't show grades",'do not display my marks','please hide grades','could you please hide my scores?']){const r=expect(text,'setting',{key:'showGrades',value:false});assert.deepEqual(r.items,[]);}
  for(const text of ['show grade','show grades','show my scores','grades on','unhide grades','turn on my grades'])expect(text,'setting',{key:'showGrades',value:true});
@@ -61,3 +68,22 @@ test('proposals are pure; arbitrary settings, properties and disabled features a
 });
 
 // Training inventory and authoring-corpus validation belong to the private development suite.
+
+const fs=require('node:fs'),path=require('node:path'),EXT=path.join(__dirname,'../extension'),Inventory=require('../scripts/biscuit-control-inventory.cjs');
+test('every way Biscuit gives into Make it yours names a tab that stands there',()=>{
+ const src=fs.readFileSync(path.join(EXT,'customize-ui.js'),'utf8'),line=(src.match(/const TABS=\[[\s\S]*?\];/)||[''])[0],live=new Set([...line.matchAll(/\['[\w-]+','([^']+)'/g)].map(m=>m[1]));
+ assert.ok(live.size>=5&&live.has('Scenes')&&live.has('Settings'),'the tabs were read: '+[...live]);
+ const seen=new Set(),walk=v=>{if(!v||typeof v!=='object'||seen.has(v))return;seen.add(v);if(Array.isArray(v)){if(v[0]==='Make it yours'&&typeof v[1]==='string')found.push(v);v.forEach(walk);return;}Object.values(v).forEach(walk);},found=[];
+ walk(Inventory.extract());
+ const text=['biscuit-controls.js','biscuit-mind.js','biscuit-engine.js','biscuit-answer.js'].map(f=>fs.readFileSync(path.join(EXT,f),'utf8')).join('\n');
+ for(const m of text.matchAll(/\[["']Make it yours["'],["']([^"']+)["']/g))found.push(['Make it yours',m[1]]);
+ // (an old name that is only looked for, to be replaced, is not a way given)
+ for(const m of text.matchAll(/Make it yours (?:>|›|→) ([A-Z][a-z]+)(?!\w|\/g)/g))found.push(['Make it yours',m[1]]);
+ assert.ok(found.length>=40,'the ways were read: '+found.length);
+ assert.deepEqual([...new Set(found.map(p=>p[1]).filter(t=>!live.has(t)))],[],'a tab that is not there');
+});
+
+test('Split is named as its button is, and its old name is still understood',()=>{
+ for(const line of ['turn on split','turn on multitask','enable Split feature']){const r=Controls.propose(line,{features:[{id:'desk',name:'Split',on:false}]},{});assert.ok(r,line);assert.equal(r.action,'feature',line);assert.deepEqual({...r.next.fields},{id:'desk',on:true},line);assert.match(JSON.stringify(r),/Split/,line);assert.doesNotMatch(JSON.stringify(r),/Multitask/,line);}
+ assert.equal(require('../extension/features.js').catalogue.find(f=>f.id==='desk').name,'Split');
+});

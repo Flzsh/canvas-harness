@@ -1,6 +1,6 @@
 'use strict';
-// Course dock 3.7 (owner, 2026-10-27: the dock was "very basic, no animation of the icon, or animation itself, no
-// customization or adjustment"): its settings, its place and size by hand, its card, Cards and the motion switches.
+// Course dock 3.7 (the dock was very basic: no animation of the icon or of itself, no
+// settings or adjustment): its settings, its place and size by hand, its card, Cards and the motion switches.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 const M=require('../extension/customization-model.js');
 const css=fs.readFileSync(path.join(__dirname,'..','extension','customize.css'),'utf8');

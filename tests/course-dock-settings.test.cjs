@@ -90,7 +90,7 @@ test('course dock choice respects the existing Arrange feature gate',()=>{
  const document=editor({courseNavigation:'dock'},id=>id!=='arrange');assert.equal(document.querySelector('[aria-label="Course navigation"]'),null);
 });
 
-// (4.2, roadmap item 5: Canvas's menu bar changes Canvas's own pages, so it moved from Home to Settings)
+// (4.2: Canvas's menu bar changes Canvas's own pages, so it moved from Home to Settings)
 test('Home keeps its section order and only the shared-computer switch warning',()=>{
  const document=editor({courseNavigation:'dock'}),groups=document.querySelectorAll('[data-pane="layout"] .cz-group h3').map(node=>node.textContent);assert.deepEqual(groups,['Start from a layout','Modules on Home','Order of the three panels','Where your courses are','Course dock','Spacing','What shows','Saved layouts & plans']);assert.equal(document.querySelectorAll('[data-pane="layout"] .cz-group > .cz-hint').length,0);assert.equal(document.querySelectorAll('[data-pane="layout"] .cz-choice small').length,0);const warnings=document.querySelectorAll('[data-pane="layout"] .cz-toggle small').map(node=>node.textContent);assert.deepEqual(warnings,['Leave this off on a shared computer.']);assert.equal(document.querySelector('[data-rd-action="layout-reset"]'),null);
 });
@@ -151,7 +151,7 @@ test('legacy saved settings, backups, recovery, undo and presets default dock si
  for(const name of ['studio','study','focus']){await next.update(data=>{data.settings.dockSize='large';Object.assign(data.settings,structuredClone(customization.presets[name]));});assert.equal((await next.load()).settings.dockSize,'medium');}
 });
 
-// 3.7 (owner, 2026-10-27): the dock's own controls replace Small/Medium/Large: a size slider, the shelf, the look and
+// 3.7: the dock's own controls replace Small/Medium/Large: a size slider, the shelf, the look and
 // four switches, the same as the dock's right-click card.
 test('dock controls follow course location: a size slider, shelf and look choices and its switches',()=>{
  for(const dockScale of [.8,1,1.4]){

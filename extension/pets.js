@@ -37,10 +37,10 @@
   out.skills=Brain()?.cleanSkills?.(v.skills)||{};out.reminders=Ask()?.cleanReminders(v.reminders,0)||[];out.routines=Ask()?.cleanRoutines(v.routines)||[];
   return out;
  }
- /* The seam where finished work reaches the companion (biscuit-42). celebrate() below hands every finished piece of
+ /* The seam where finished work reaches the companion. celebrate() below hands every finished piece of
     work and every ended focus session to the listeners added here: afterWork(fn) adds one and returns its removal.
     fn({kind:'done'|'focus', today, left}) may return a short line to say instead of the usual one; nothing is stored.
-    No listener exists in 4.1: the old game (levels, treats, streak) is gone and what replaces it is the owner's choice. */
+    No listener exists in 4.1: the old game (levels, treats, streak) is gone and what replaces it is still to be chosen. */
  const workListeners=new Set();
  function afterWork(fn){if(typeof fn!=='function')return ()=>{};workListeners.add(fn);return ()=>{workListeners.delete(fn);};}
  function heardWork(kind,details){
@@ -290,6 +290,9 @@
     height=()=>custom?size()*custom.size[1]/custom.size[0]:size()*64/72,
     ground=()=>custom?height()*custom.ground/custom.size[1]:height()*60/64;
   const visible=()=>pet.enabled&&pet.roam!=='off'&&!(pet.brain?.hiddenUntil>now());
+  // While the first run's studio stands round the page (first-run-studio.js marks <html>), the page's own companion
+  // keeps still: no line of its own, no offer. It is out of sight then, and the studio's Biscuit is the one painting.
+  const firstRunUp=()=>!!doc.documentElement?.classList?.contains?.('ch-first-run');
   function mount(){
    if(layer||dead)return;
    layer=doc.createElement('div');layer.className='pet-layer';
@@ -301,10 +304,12 @@
    reply.setAttribute('role','status');
    reply.setAttribute('data-pet-reply','');
    layer.append(reply);
-   layer._reply=reply;/* (a11y-42) Biscuit's replies are said here: a live bubble inserted already full is not read */
+   layer._reply=reply;/* Biscuit's replies are said here: a live bubble inserted already full is not read */
    node.addEventListener('pointerdown',down);node.addEventListener('click',click);node.addEventListener('keydown',key);
     for(const type of ['animationstart','animationend','animationcancel'])node.addEventListener(type,resetReels);
    win.addEventListener('scroll',invalidate,{passive:true,capture:true});win.addEventListener('resize',invalidate,{passive:true});
+   // the PDF reader opened, closed or moved (pdf-host.js): the room the pony may walk in changed
+   win.addEventListener('reserve-pdf-room',invalidate);
    // the workspace column scrolls inside the workspace
    container.addEventListener('scroll',invalidate,{passive:true,capture:true});
    for(const type of ['load','transitionrun','transitionend','transitioncancel','animationend','animationcancel'])container.addEventListener(type,invalidate,{passive:true,capture:true});
@@ -356,7 +361,10 @@
     geometry=null;
     dirty=true;
     rig=null;
-   win.removeEventListener('scroll',invalidate,{capture:true});container.removeEventListener('scroll',invalidate,{capture:true});win.removeEventListener('resize',invalidate);
+   win.removeEventListener('scroll',invalidate,{capture:true});
+   container.removeEventListener('scroll',invalidate,{capture:true});
+   win.removeEventListener('resize',invalidate);
+   win.removeEventListener('reserve-pdf-room',invalidate);
    for(const type of ['load','transitionrun','transitionend','transitioncancel','animationend','animationcancel'])container.removeEventListener(type,invalidate,{capture:true});
    doc.fonts?.removeEventListener?.('loadingdone',invalidate);
    doc.removeEventListener('pointermove',seen);doc.removeEventListener('keydown',seen);doc.removeEventListener('visibilitychange',wake);win.removeEventListener('pagehide',saveActivity);
@@ -574,22 +582,47 @@
    return !clockTick(r);
   }
   // (with the courses on the strip the ground is the strip's top edge: standing in front of it would cover their names)
+  // The "Canvas dashboard" button stands in the window's bottom right corner (dashboard-view.js cornerButton): a place
+  // whose standing pony would reach into the button's height ends short of it, so the pony never rests under it.
+  function cornerNow(){const r=container.querySelector?.(':scope > .rd-corner-button')?.getBoundingClientRect?.();return r&&r.width>0&&r.height>0?r:null;}
+  function clearCorner(l,c){if(c&&l.y>c.top-2&&l.y-height()<c.bottom+2&&l.x1>c.left-12-size()/2)l.x1=Math.max(l.x0,c.left-12-size()/2);return l;}
+  // The part of the window the page has: all of it, or beside the PDF reader (pdf-host.js writes that room on its panel,
+  // left,top,right,bottom). The pony walks there, never under the reader.
+  function pageRoom(){
+   const width=win.innerWidth,height=win.innerHeight;let left=0,right=width,bottom=height;
+   try{const p=doc.getElementById?.('reserve-pdf-host'),r=p&&!p.hidden&&!p.classList?.contains?.('is-full')?String(p.dataset?.room||'').split(',').map(Number):[];
+    if(r.length===4&&r.every(Number.isFinite)&&r[2]-r[0]>120){left=Math.max(0,r[0]);right=Math.min(width,r[2]);bottom=Math.min(height,r[3]);}}catch{}
+   return {left,right,bottom,width,height};
+  }
   function floorNow(){
-   const width=win.innerWidth,
-     height=win.innerHeight,
+   const {left,right,bottom}=pageRoom(),
      shelf=container.dataset?.courseNavigation==='dock'?container.querySelector?.('.rd-dock-ink')?.getBoundingClientRect?.():null,
-     onShelf=!!shelf&&shelf.width>120&&shelf.top>96&&shelf.top<height-6;
-   return {el:null,y:onShelf?shelf.top+1:height-5,x0:onShelf?shelf.left+14:14,x1:onShelf?shelf.right-14:width-14,floor:true,shown:true};
+     onShelf=!!shelf&&shelf.width>120&&shelf.top>96&&shelf.top<bottom-6;
+   return clearCorner(
+     {el:null,y:onShelf?shelf.top+1:bottom-5,x0:onShelf?Math.max(shelf.left,left)+14:left+14,x1:onShelf?Math.min(shelf.right,right)-14:right-14,floor:true,shown:true},
+     cornerNow());
   }
   function measurePlaces(){
-   const width=win.innerWidth,height=win.innerHeight,rects=new Map(),places=new Map(),out=[];sides=new WeakMap();
+   const {left:roomLeft,right:width,bottom:height}=pageRoom(),rects=new Map(),places=new Map(),out=[];sides=new WeakMap();
    const rect=el=>{if(!rects.has(el))rects.set(el,el.getBoundingClientRect());return rects.get(el);};
-   const floor=floorNow();
+   const floor=floorNow();const corner=cornerNow();
    const read=el=>{
     if(!el)return floor;if(places.has(el))return places.get(el);if(!el.isConnected||underRoom(el))return null;
     const r=rect(el),side=sides.get(el);if(r.width<120||!side&&r.height<30){places.set(el,null);return null;}
     const inside=el.dataset.petLedge==='inside',y=inside?r.bottom-9:side==='bottom'?r.bottom:r.top+1;
-    const l={el,inside,paddock:inside,y,x0:r.left+(inside?26:18),x1:r.right-(inside?26:18),shown:y>96&&y<height-6&&r.right>60&&r.left<width-60};places.set(el,l);return l;
+    const l=clearCorner(
+      {
+        el,
+        inside,
+        paddock:inside,
+        y,
+        x0:Math.max(r.left,roomLeft)+(inside?26:18),
+        x1:Math.min(r.right,width)-(inside?26:18),
+        shown:y>96&&y<height-6&&r.right>roomLeft+60&&r.left<width-60
+      },
+      corner);
+    places.set(el,l);
+    return l;
    };
    const add=el=>{const l=read(el);if(l&&l.shown&&l.x1-l.x0>60)out.push(l);};
    for(const el of container.querySelectorAll('[data-pet-ledge]'))add(el);
@@ -612,9 +645,9 @@
      if(r&&r.width>0&&r.height>0)slip={left:r.left,top:r.top,right:r.right,bottom:r.bottom};
    }catch{}
    // (where the page's own column starts, for the bubble's left limit: the ledges in view may all be far to the right,
-   // a module carried there and the page scrolled, and the bubble then jumped away from the pony, 2026-11-23)
+   // a module carried there and the page scrolled, and the bubble then jumped away from the pony)
    let left=null;try{const el=container.querySelector?.('.rd-main'),r=el&&typeof el.getBoundingClientRect==='function'?el.getBoundingClientRect():null;if(r&&r.width>0)left=r.left;}catch{}
-   geometry={width,height,rects,places,all:out,floor,slip,left};dirty=false;
+   geometry={width,height,roomLeft,rects,places,all:out,floor,slip,left};dirty=false;
    if(resizeWatch){
      const live=new Set([container,...rects.keys(),...(bubble?[bubble]:[])]);
      for(const el of watched)if(!live.has(el)){resizeWatch.unobserve(el);watched.delete(el);}
@@ -663,7 +696,7 @@
     if(menuOpen&&!['scroll','resize'].includes(event?.type))return;
     if(doc.hidden||layoutFrame||layoutTimer)return;
     const version=++layoutVersion,afterFrame=()=>{if(version!==layoutVersion||!node||dead||doc.hidden)return;layoutFrame=0;
-   // Speed (2026-11-05): the places are measured when the browser is idle (at most 0.4 s on), not in the task right after
+   // Speed: the places are measured when the browser is idle (at most 0.4 s on), not in the task right after
    // the frame: that read laid the page out and hit-tested it (elementsFromPoint) in the frames that answer a click.
    const go=()=>{if(version!==layoutVersion)return;layoutIdle=0;refreshPlaces();};
    if(typeof win.requestIdleCallback==='function'){layoutTimer=-1;layoutIdle=win.requestIdleCallback(go,{timeout:400});}else layoutTimer=setTimeout(go,0);};
@@ -675,7 +708,7 @@
   // (the Review deck's and Grade impact's full pages count as rooms too: the pony keeps still over them and while they fold)
   // Asked on every frame the pony draws: a room is open when Grade impact's room is there and not away, or the Review
   // deck (always section.rv-room, review-deck.js) is. The browser's live lists of those two classes are read instead of
-  // searching the whole dashboard each time (2026-11-05: that search was ~11 ms a second at 2x CPU on Materials).
+  // searching the whole dashboard each time (that search was ~11 ms a second at 2x CPU on Materials).
   let giRooms=null,rvRooms=null;
   const roomBusy=()=>{try{if(container.hasAttribute?.('data-ch-room')||Number(container.dataset?.chMoving||0)>Date.now())return true;
     if(!giRooms&&typeof container.getElementsByClassName==='function'){giRooms=container.getElementsByClassName('gi-room');rvRooms=container.getElementsByClassName('rv-room');}
@@ -728,7 +761,7 @@
   }
   // A SPOT IS FREE when nothing the student reads or uses is under the pony's body there: no words, no button, link or
   const current=()=>ledgeFor(spot.ledge)||ledgeFor(null);
-  // field, no drawing. (It stood on top of an assignment's title, in the user's screenshot, 2026-10-15.) Asked only when
+  // field, no drawing. (It once stood on top of an assignment's title.) Asked only when
   // it chooses where to go, a handful of points under its outline, never on a frame.
   const USED='a,button,input,select,textarea,summary,label,[role=button],[role=link],[role=tab],svg,img,canvas,video';
   function busy(x,y){
@@ -737,7 +770,7 @@
    for(const el of at){
     // the pony stands on the drawn outlines round modules and cards: those are its ground, not something it covers
     if(layer?.contains(el)||el.closest?.('.rd-frame, .chn-frames'))continue;if(++looked>4)break;
-    // (the change slip, dashboard.js: a notice with its own controls; the pony stood on its title, 2026-11-16)
+    // (the change slip, dashboard.js: a notice with its own controls; the pony stood on its title)
     if(el.closest?.('.rd-note'))return true;
     if(el.matches?.(USED)||el.closest?.('svg'))return true;
     for(const n of el.childNodes||[]){
@@ -750,7 +783,7 @@
   }
   function free(l,u){
    if(!l)return false;const s=size(),h=height(),x=l.x0+u;
-   if(x-s*.4<4||x+s*.4>win.innerWidth-4)return false;
+   if(x-s*.4<(geometry?.roomLeft||0)+4||x+s*.4>(geometry?.width||win.innerWidth)-4)return false;
    for(const dx of [-.34,0,.34])for(const dy of [.22,.55,.85])if(busy(x+dx*s,custom?l.y-ground()+(1-dy)*h:l.y-dy*h))return false;
    return true;
   }
@@ -1114,7 +1147,7 @@
     r.textContent='';
     if(words)tellTimer=setTimeout(()=>{tellTimer=0;r.textContent=words;},60);
   }
-  function say(text,ms=5200){if(now()>=quietUntil&&visible()&&layer)show(`<p class="pet-say">${E(text)}</p>`,{ms});}
+  function say(text,ms=5200){if(now()>=quietUntil&&visible()&&layer&&!firstRunUp())show(`<p class="pet-say">${E(text)}</p>`,{ms});}
   function learn(events){
     const B=Brain();
     if(!B||!events.length)return;
@@ -1155,7 +1188,9 @@
      thought=B.evaluate(snapshot,pet.brain);
      if(before!==thought.mood&&layer&&!focusing&&!grab&&!goal&&!menuOpen)plan(400);
    }
-  function manners(){return {typing:composing||now()<typingUntil,dragging:dragging||!!grab,hidden:now()<quietUntil||doc.hidden||!visible()||menuOpen||!!bubble};}
+  function manners(){
+    return {typing:composing||now()<typingUntil,dragging:dragging||!!grab,hidden:now()<quietUntil||doc.hidden||!visible()||menuOpen||!!bubble||firstRunUp()};
+  }
   function maybeNudge(){
     if(engine){maybeEngineOffer();return;}
     const B=Brain(),top=thought.suggestions[0];
@@ -1314,7 +1349,7 @@
        saidTimer=0;
        const said=bubble?.querySelector('[data-pet-said]');
        if(said?.hasAttribute?.('data-pet-said')&&said.textContent!==words)said.textContent=words;
-     },900);/* (a11y-42) said once the typing pauses, not at every key */
+     },900);/* said once the typing pauses, not at every key */
    }
    function previewAsk(event){
      const input=event?.composedPath?.()[0]||event?.target;
@@ -1495,7 +1530,7 @@
     else if(result?.message)afterSlip(result.message,{reload:result.reload,suggestions:result.suggestions,intent:choice.intent,ok});
     else if(!ok&&choice.intent!=='ai')
       afterSlip(
-        ['setting','preset','navigate','bookmark','study','installed'].includes(choice.intent)?'I couldn\u2019t do that here. If it is switched off, turn it on in Make it yours, under Settings.':choice.intent==='break'?'No break started: a break comes after a focus session ends.':'Unavailable',
+        ['setting','preset','navigate','bookmark','study','installed'].includes(choice.intent)?'I couldn\u2019t do that here. If it is switched off, turn it on in Make it yours, under '+(root.ReserveBiscuitReplies?.studioOpens?.()===true?'Features':'Settings')+'.':choice.intent==='break'?'No break started: a break comes after a focus session ends.':'Unavailable',
         {intent:choice.intent,ok:false});
    }
    async function runPet(fields){
@@ -1537,18 +1572,6 @@
      }
      if(!later&&offer.action!=='remind')void runAsk(offer);
    }
-  function summary(data){
-   const n=data.todayOpen||0;
-   if(data.next)return `<strong>Next:</strong> ${E(data.next.title)}<span class="pet-when">${E([data.next.course,data.next.when].filter(Boolean).join(' · '))}</span>`;
-   return n?`${n} thing${n===1?'':'s'} left today.`:'Nothing due soon. Enjoy it.';
-  }
-  function legacyMenu(){
-   const data=info(),lv=level(pet.xp),item=(action,label,extra='')=>`<button type="button" role="menuitem" class="pet-item" data-pet-action="${action}" ${extra}>${label}</button>`;
-   show(`<div class="pet-head"><strong>${E(pet.name)}</strong><span>Level ${lv}${pet.streak>1?` · ${pet.streak} days in a row`:''}</span><span class="pet-meter" aria-hidden="true"><i style="width:${Math.round(levelProgress(pet.xp)*100)}%"></i></span></div>
-<p class="pet-say">${summary(data)}</p>
-<div class="pet-items">${data.next?item('open','Open it')+item('focus',focusing?'Timer is running':'Focus 25 min',focusing?'disabled':''):''}${item('feed',`Give a treat <span class="pet-count">${pet.treats}</span>`,pet.treats?'':'disabled')}${item('stay',pet.roam==='home'?'Let it roam':'Send it home')}${item('settings','Pet settings')}</div>`,{menu:true});
-   bubble.querySelector('.pet-item:not([disabled])')?.focus({preventScroll:true});
-  }
   function openMenu(){
    knowledgeWanted=true;
    void loadKnowledge();
@@ -1571,7 +1594,7 @@
     clearTimeout(node._cheer);
     node._cheer=setTimeout(()=>{if(node&&pose==='cheer')setPose('stand');},ms);
   }
-   // ---- Biscuit's answers drawn from data (biscuit-answer.js + biscuit-view.js, 2026-11-14). Without those two files the
+   // ---- Biscuit's answers drawn from data (biscuit-answer.js + biscuit-view.js). Without those two files the
    // bubble keeps the sentence on the slip, as before. Every control in an answer carries data-ba-*; the acts run through
    // useCandidate (the same path Enter takes), so Undo, learning and the session's follow-up memory stay one path.
    function paintAnswer(next){
@@ -1821,6 +1844,8 @@
    if(what==='suggestion'){
      const s=exposed.find(s=>s.id===b.dataset.petSuggestion);
      if(!s)return;
+     // (an offered "Ask me where anything is" opens the things to try, as the typed word "help" does)
+     if(s.action==='help'){void useCandidate({intent:'help',fields:{},preview:s.label});return;}
      exposed=exposed.filter(e=>e!==s);
      closeBubble();
      const action=s.action==='pet'?runPet:actions[s.action];
@@ -1859,7 +1884,7 @@
     if(!layer)mount();else{dress();if(!container.contains(layer)){container.append(layer);rig=null;resetReels();}if(!moveForRoam(roam))invalidate();}
    thinkLater(before!==pet.knowledge);
   }
-  // HIS THINKING WAITS FOR THE PAGE (2026-11-05): what he knows (refreshBrain: the whole page's data, compared as one text)
+  // HIS THINKING WAITS FOR THE PAGE: what he knows (refreshBrain: the whole page's data, compared as one text)
   // and what he offers (the engine's index of every item) were worked out inside the render a click starts, before its
   // answer could paint: 20-30% of a Home click. Now they run when the browser is next idle (0.4 s at most), once for
   // however many renders came first; with no idle callback (tests), at once as before.

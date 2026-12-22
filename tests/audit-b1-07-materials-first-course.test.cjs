@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{NOW,mount,settle}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-07: from All courses, the Materials and Course hub tabs open the chosen item's course; when that item was a personal
 // reminder (course "personal") they opened on "Choose a course" instead of a course.
 test('B1-07 Materials opens the first course when a personal reminder is the chosen item',async()=>{

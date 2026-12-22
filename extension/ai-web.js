@@ -250,7 +250,8 @@
     if(message.continue!==undefined&&typeof message.continue!=='boolean'||message.automatic!==undefined&&typeof message.automatic!=='boolean')return reply('error','Invalid conversation continuation.');
     const continuing=message.continue===true,agentRun=message.studyKind==='agent'||continuing,foreground=message.automatic!==true;
     if(agentRun&&!studyKinds.includes(message.studyKind))return reply('error','Unsupported agent answer kind.');
-    const source = sender.tab.id, key = keyFor(source, provider);
+    // (a side of Split keeps its own chat tab, under its own name: an answer it waits for is never read as another side's)
+    const source = sender.tab.id, key = keyFor(sender.side === true && sender.slot ? source + '/' + sender.slot : source, provider);
     owner=owner??key;
     try {
       if(['watch','read'].includes(message.action)){

@@ -1,5 +1,5 @@
 'use strict';
-// Owner, 2026-10-26: "The ask button should be card specific where user ask about the card". A question asked on a
+// The ask button is the card's own. A question asked on a
 // card carries the card's key; the answer is saved about that card and shows inside it, never hiding it.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const Band=require('../extension/study-band.js');
@@ -42,7 +42,7 @@ test('Ask on a card sends the card\'s key; CH keeps it on the run and saves the 
  const aid=Object.values(saved)[0];assert.equal(aid.about,'prepare:run-a:0');assert.equal(aid.question,'Why?');
 });
 
-// Owner picked A, 2026-10-27: the line under a card's title (count, minutes, what is missing) sits in the title line.
+// The line under a card's title (count, minutes, what is missing) sits in the title line.
 test('a card\'s count and missing-material note sit in its title line, between the title and the actions',()=>{
  const UI=require('../extension/study-ui.js'),{dom,storage,descendants}=require('./study-fixture.cjs'),d=dom(),host=new d.Element('div'),env={document:d.document,chrome:{storage:{local:storage()}},matchMedia:()=>({matches:false})};
  const all=(root,cls)=>descendants(root).filter(n=>String(n.className||'').split(' ').includes(cls));

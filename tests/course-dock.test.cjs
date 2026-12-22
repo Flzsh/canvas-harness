@@ -24,7 +24,7 @@ function setup({motion='gentle',reduced=false,narrow=false,motionEnabled=true,ar
 }
 test('dock renders ordered visible courses with the same counts/tones, full names, short labels and selected dot',t=>{
  const s=setup();t.after(()=>s.f.dashboard.destroy());assert.equal(s.f.container.dataset.courseNavigation,'dock');assert.equal(s.dock().tagName,'NAV');assert.equal(s.dock().getAttribute('aria-label'),'Courses');assert.equal(s.f.container.querySelector('.rd-course-rail'),null);
- assert.deepEqual(s.items().map(it=>it.dataset.id),['all','20','10','40']);assert.match(s.dock().getAttribute('style'),/--rd-dock-n:4/);assert.equal(s.dock().children[2].className,'rd-dock-sep');
+ assert.deepEqual(s.items().map(it=>it.dataset.id),['all','20','10','40']);assert.match(s.dock().getAttribute('style'),/--rd-dock-n:4/);const row=s.dock().querySelector(':scope > .rd-dock-row');assert.deepEqual(Array.from(s.dock().children,el=>el.className),['rd-dock-ink','rd-dock-more','rd-dock-row','rd-dock-more'],'the courses scroll in a row of their own between the two arrows (bar456)');assert.equal(row.children[1].className,'rd-dock-sep');for(const more of s.dock().querySelectorAll('.rd-dock-more'))assert.equal(more.hidden,true,'all courses fit: no arrow');
  const [all,history,chemistry,ethics]=s.items();assert.equal(all.querySelector('.rd-dock-seal').textContent,'2');assert.equal(all.querySelector('.rd-dock-seal').dataset.tone,'danger');assert.equal(history.querySelector('.rd-dock-seal').dataset.tone,'neutral');assert.equal(chemistry.querySelector('.rd-dock-seal').dataset.tone,'danger');assert.equal(ethics.querySelector('.rd-dock-seal'),null);
  assert.match(chemistry.getAttribute('aria-label'),/Chemistry studio, 1 open, 1 overdue/);assert.equal(chemistry.querySelector('.rd-dock-name').textContent,'Chemistry studio');assert.equal(chemistry.querySelector('.rd-mini').dataset.place,'dock');assert.equal(chemistry.classList.contains('on'),true);assert.equal(s.items().filter(it=>it.tabIndex===0).length,1);
 });
@@ -50,7 +50,7 @@ test('ordinary data refresh preserves the dock without tile measurements, transf
  const s=setup();t.after(()=>s.f.dashboard.destroy());s.event('pointerenter');s.event('pointermove');s.flush();const reads=s.reads,dock=s.dock(),it=s.items()[0],transform=it.style.transform,padding=dock.style.paddingInline;s.f.dashboard.updateSnapshot(s.f.snapshot);s.flush();assert.equal(s.dock(),dock);assert.equal(s.items()[0],it);assert.equal(s.reads,reads);assert.equal(it.style.transform,transform);assert.equal(dock.style.paddingInline,padding);
 });
 test('course dock placement stays over the dashboard without changing the toolbox width token',t=>{
- const s=setup();t.after(()=>s.f.dashboard.destroy());assert.equal(s.f.container.style.getPropertyValue('--rd-dock-width'),'');s.f.container.style.setProperty('--rd-dock-width','420px');s.listeners.get('resize')();assert.equal(s.f.container.style.getPropertyValue('--rd-dock-width'),'420px');assert.equal(s.f.container.style.getPropertyValue('--rd-dock-center'),'240px');assert.equal(s.f.container.style.getPropertyValue('--rd-dock-available'),'480px');
+ const s=setup();t.after(()=>s.f.dashboard.destroy());assert.equal(s.f.container.style.getPropertyValue('--rd-dock-width'),'');s.f.container.style.setProperty('--rd-dock-width','420px');s.listeners.get('resize')();assert.equal(s.f.container.style.getPropertyValue('--rd-dock-width'),'420px');assert.equal(s.dock().style.getPropertyValue('--rd-dock-center'),'240px');assert.equal(s.dock().style.getPropertyValue('--rd-dock-available'),'480px');
 });
 test('the same dock handles many courses and the empty course list with a single reachable All courses button',t=>{
  const s=setup();t.after(()=>s.f.dashboard.destroy());s.f.dashboard.updateSnapshot({...s.f.snapshot,courses:Array.from({length:60},(_,i)=>({id:String(i+100),name:'Course '+i}))});s.flush();assert.equal(s.items().length,61);assert.match(s.dock().getAttribute('style'),/--rd-dock-n:61/);assert.equal(s.items().filter(it=>it.tabIndex===0).length,1);
@@ -73,7 +73,7 @@ test('course clicks only rove focus and never bounce or force tile width reads, 
 });
 test('draft stays outside both shipped archives',()=>{const build=fs.readFileSync(require.resolve('../scripts/build.cjs'),'utf8');assert.doesNotMatch(build,/DOCK-DRAFT/);assert.equal(fs.existsSync(require('node:path').join(__dirname,'../extension/DOCK-DRAFT.html')),false);});
 
-// 4.0.165: beside a scene the Canvas menu drawer narrows the content column (.rd-shell) and not the dashboard, so the dock
+// Beside a scene the Canvas menu drawer narrows the content column (.rd-shell) and not the dashboard, so the dock
 // watches the column too and stays centred over it, as it did when the drawer pushed the whole page. A width change of the
 // dashboard itself is handled exactly as before.
 test('the dock stays centred over the content when only the content column narrows',t=>{
@@ -83,10 +83,119 @@ test('the dock stays centred over the content when only the content column narro
  assert.ok(o,'the dock watches the dashboard, as before');assert.equal(o.els[1],shell,'and its content column');
  let rect={left:24,right:1376,width:1352,top:100,bottom:900};shell.getBoundingClientRect=()=>rect;
  o.fn([{target:s.f.container,contentRect:{width:1352}},{target:shell,contentRect:{width:1352}}]);s.flush();
- assert.equal(s.f.container.style.getPropertyValue('--rd-dock-center'),'700px');
+ assert.equal(s.dock().style.getPropertyValue('--rd-dock-center'),'700px');
  rect={left:159,right:1376,width:1217,top:100,bottom:900};o.fn([{target:shell,contentRect:{width:1217}}]);s.flush();
- assert.equal(s.f.container.style.getPropertyValue('--rd-dock-center'),'767.5px','re-centred over the narrowed column');
- assert.equal(s.f.container.style.getPropertyValue('--rd-dock-available'),'1217px');
- const writes=s.f.container.style.getPropertyValue('--rd-dock-center');o.fn([{target:shell,contentRect:{width:1217}}]);s.flush();
- assert.equal(s.f.container.style.getPropertyValue('--rd-dock-center'),writes,'an unchanged width does nothing');
+ assert.equal(s.dock().style.getPropertyValue('--rd-dock-center'),'767.5px','re-centred over the narrowed column');
+ assert.equal(s.dock().style.getPropertyValue('--rd-dock-available'),'1217px');
+ const writes=s.dock().style.getPropertyValue('--rd-dock-center');o.fn([{target:shell,contentRect:{width:1217}}]);s.flush();
+ assert.equal(s.dock().style.getPropertyValue('--rd-dock-center'),writes,'an unchanged width does nothing');
+});
+
+// Two sides of Split that trade places move the tab's own Home without changing its width.
+test('the dock follows a page that moves and keeps its width',t=>{
+ const s=setup();t.after(()=>s.f.dashboard.destroy());const shell=s.f.container.querySelector('.rd-shell'),css=name=>s.dock().style.getPropertyValue(name);
+ let rect={left:0,right:690,width:690,top:0,bottom:900};shell.getBoundingClientRect=()=>rect;assert.equal(typeof s.listeners.get('chd-desk-room'),'function');s.listeners.get('chd-desk-room')();s.flush();assert.equal(css('--rd-dock-center'),'345px');
+ rect={left:710,right:1400,width:690,top:0,bottom:900};s.listeners.get('chd-desk-room')();s.flush();assert.equal(css('--rd-dock-center'),'1055px');
+});
+
+// The place is written on the dock and its card, not on .rd (every element inherited it and each change restyled the page).
+test('a render keeps the dock\'s place, the card takes it, and nothing of it is written on the page\'s root',async t=>{
+ const s=setup();t.after(()=>s.f.dashboard.destroy());const shell=s.f.container.querySelector('.rd-shell');shell.getBoundingClientRect=()=>({left:100,right:1300,width:1200,top:0,bottom:900});
+ s.listeners.get('resize')();s.flush();const at=name=>s.dock().style.getPropertyValue(name);assert.equal(at('--rd-dock-center'),'700px');
+ const before=['--rd-dock-center','--rd-dock-available','--rd-dock-shift','--rd-dock-tt'].map(at);assert.ok(before.every(Boolean),String(before));
+ await s.f.store.update(data=>{data.settings.dockLively=false;});s.flush();s.f.tick(0);
+ assert.deepEqual(['--rd-dock-center','--rd-dock-available','--rd-dock-shift','--rd-dock-tt'].map(at),before,'a render leaves the place as it is');
+ s.event('contextmenu',{preventDefault(){}});s.flush();s.f.tick(0);const card=s.f.container.querySelector('.rd-dock-menu');assert.ok(card,'the dock\'s card is open');
+ assert.equal(card.style.getPropertyValue('--rd-dock-center'),'700px');assert.equal(card.style.getPropertyValue('--rd-dock-available'),before[1]);
+ for(const name of ['center','available','shift','cw','tt','vis'])assert.equal(s.f.container.style.getPropertyValue('--rd-dock-'+name),'',name+' is not on .rd');
+});
+
+// Show grades on the dock (the grades were asked for there, where they did not show). Each course's grade is drawn in
+// its own button, under its drawing, with the course list's mark; the course list's link to the course's Canvas grades lies
+// over it from just before the button (a link cannot sit in a button). Nothing of a grade while grades are hidden, "All
+// courses" has none, and switching grades on or off changes attributes only: every course button stays the same node.
+test('dock shows each course grade in both looks only while Show grades is on, without replacing a course button',async t=>{
+ for(const dockStyle of ['tiles','cards']){
+  const s=setup();t.after(()=>s.f.dashboard.destroy());
+  await s.f.store.update(data=>{data.settings.dockStyle=dockStyle;});s.flush();
+  s.f.dashboard.updateSnapshot({...s.f.snapshot,courses:s.f.snapshot.courses.map(c=>c.id==='40'?c:{...c,enrollments:[{type:'student',computed_current_score:c.id==='10'?84:96.666}]})});s.flush();
+  const dock=s.dock(),row=dock.querySelector('.rd-dock-row'),buttons=s.items(),count=row.children.length,links=()=>Array.from(dock.querySelectorAll('a.rd-dock-grade'));
+  assert.equal(dock.getAttribute('data-look'),dockStyle);
+  const off=()=>{
+   assert.equal(dock.getAttribute('data-grades'),null);assert.equal(s.f.container.dataset.showGrades,'false');assert.equal(dock.querySelectorAll('.rd-dock-gm,.rd-grade').length,0,dockStyle);
+   assert.equal(links().length,3);assert.ok(links().every(a=>a.hidden&&!a.hasAttribute('href')&&!a.hasAttribute('title')&&!a.hasAttribute('aria-label')));
+   assert.doesNotMatch(dock.textContent,/%|—/);
+   for(const el of dock.querySelectorAll('*'))for(const {name,value} of el.attributes)if(name!=='style')assert.doesNotMatch(value,/\d%|grades?:? [\d—]/,name);
+  };
+  off();
+  await s.f.store.update(data=>{data.settings.showGrades=true;});s.flush();
+  assert.ok(s.items().every((it,i)=>it===buttons[i]),'no course button was replaced');assert.equal(row.children.length,count,'the links were already there');
+  assert.equal(dock.getAttribute('data-grades'),'true');assert.equal(s.f.container.dataset.showGrades,'true','the end of the page keeps room for the taller dock');
+  const kids=Array.from(row.children),before=it=>kids[kids.indexOf(it)-1],[all,...courses]=s.items();
+  assert.equal(all.querySelector('.rd-dock-gm'),null);assert.equal(kids.indexOf(all),0,'nothing before All courses');assert.equal(kids[1].className,'rd-dock-sep');assert.doesNotMatch(all.getAttribute('aria-label'),/grade/);
+  for(const [it,id,score,mark] of [[courses[0],'20','96.67%',true],[courses[1],'10','84%',true],[courses[2],'40','—',false]]){
+   assert.equal(it.dataset.id,id);
+   const gm=it.querySelector(dockStyle==='cards'?'.rd-dock-card > .rd-dock-gm':'.rd-dock-gm');assert.ok(gm,dockStyle+' '+id);assert.equal(gm.getAttribute('aria-hidden'),'true');
+   assert.equal(gm.querySelector('.rd-grade-n').textContent,score);assert.equal(!!gm.querySelector('svg.rd-grade-mark'),mark);
+   const a=before(it);assert.equal(a.nodeName,'A');assert.equal(a.className,'rd-grade rd-dock-grade');assert.equal(a.hidden,false);assert.equal(a.getAttribute('data-rd-key'),'dock-grade-'+id);
+   assert.equal(a.getAttribute('href'),`https://school.instructure.com/courses/${id}/grades`);assert.equal(a.getAttribute('title'),'Overall grade');assert.ok(a.getAttribute('aria-label').endsWith(' grades: '+score));
+   assert.equal(a.getAttribute('tabindex'),'-1','the dock stays one stop for Tab; its buttons say the grade');
+   if(mark)assert.ok(it.getAttribute('aria-label').endsWith(', grade '+score));else assert.doesNotMatch(it.getAttribute('aria-label'),/grade/);
+  }
+  // a press on a grade opens the link; it never grabs the shelf (the same press on the bare shelf does)
+  const press=target=>{const ev={button:0,target,clientX:200,clientY:250,pointerId:1,preventDefault(){this.prevented=true;}};dock.events.get('pointerdown')(ev);const grabbed=dock.dataset.dragging;dock.events.get('pointerup')?.(ev);return [ev.prevented===true,grabbed];};
+  assert.deepEqual(press(before(courses[1])),[false,undefined]);assert.deepEqual(press(dock.querySelector('.rd-dock-ink')),[true,'true'],'the test press does grab the bare shelf');
+  await s.f.store.update(data=>{data.settings.showGrades=false;});s.flush();
+  assert.ok(s.items().every((it,i)=>it===buttons[i]),'no course button was replaced');assert.equal(row.children.length,count);
+  off();
+ }
+});
+test('courses that cannot all show scroll in their row between arrows that count them; arrow, wheel and keys move it',async t=>{
+ const s=setup();t.after(()=>s.f.dashboard.destroy());const {dockFit}=require('../extension/dashboard.js').helpers;
+ const many={...s.f.snapshot,courses:Array.from({length:60},(_,i)=>({id:String(i+100),name:'Course '+i}))};s.f.dashboard.updateSnapshot(many);s.flush();
+ const dock=s.dock(),row=dock.querySelector(':scope > .rd-dock-row'),[start,end]=dock.querySelectorAll(':scope > .rd-dock-more'),css=k=>dock.style.getPropertyValue(k);
+ const room=parseFloat(css('--rd-dock-available')),fit=dockFit({room:Math.min(1400-28,room),n:61,look:'tiles',size:54});
+ assert.equal(fit.over,true,'the fixture room cannot hold 61 icons');assert.equal(dock.getAttribute('data-over'),'true');
+ assert.equal(css('--rd-dock-vis'),fit.vis+'px');assert.equal(css('--rd-dock-tt'),fit.size+'px');
+ const say=()=>[start.hidden,start.getAttribute('aria-label'),start.querySelector('.rd-dock-more-n').textContent,end.hidden,end.getAttribute('aria-label'),end.querySelector('.rd-dock-more-n').textContent];
+ row.scrollLeft=0;row.events.get('scrollend')();s.flush();
+ assert.deepEqual(say(),[true,'0 more courses to the left','',false,`${61-fit.k} more courses to the right`,String(61-fit.k)]);
+ // a course wholly out of view is clipped away, so nothing of it (a seal, a frame) peeks in at an edge
+ const outAt=()=>s.items().map((el,i)=>el.hasAttribute('data-out')?i:-1).filter(i=>i>=0);
+ assert.deepEqual(outAt(),Array.from({length:61-fit.k},(_,i)=>i+fit.k));
+ // the row was scrolled (a swipe): the counts follow, once a frame
+ row.scrollLeft=3*fit.pitch;row.events.get('scroll')();assert.equal(start.hidden,true,'not before the frame');s.flush();
+ assert.deepEqual(say(),[false,'3 more courses to the left','3',false,`${58-fit.k} more courses to the right`,String(58-fit.k)]);
+ assert.deepEqual(outAt(),[0,1,2,...Array.from({length:58-fit.k},(_,i)=>i+3+fit.k)]);
+ assert.equal(dock.querySelector('.rd-dock-sep').hasAttribute('data-out'),true,'the separator goes with All courses');
+ // a render draws them as they are: nothing to change, nothing replaced
+ // (the view draws the clipped courses too, from dockState.out: a render neither strips them nor puts them back)
+ const first=s.items()[0];let stripped=0;const strip=first.removeAttribute.bind(first);first.removeAttribute=name=>{if(name==='data-out')stripped++;return strip(name);};
+ s.f.dashboard.updateSnapshot({...many,courses:[...many.courses]});s.flush();assert.equal(s.dock(),dock);assert.equal(stripped,0,'data-out is drawn by the view');assert.equal(dock.querySelectorAll('.rd-dock-more')[0],start);assert.deepEqual(say()[0],false);assert.equal(start.querySelector('.rd-dock-more-n').textContent,'3');
+ assert.deepEqual(outAt(),[0,1,2,...Array.from({length:58-fit.k},(_,i)=>i+3+fit.k)]);assert.equal(dock.querySelector('.rd-dock-sep').hasAttribute('data-out'),true);
+ // an arrow moves a page of whole courses (one stays in view); the wheel one course a notch, not the page
+ dock.events.get('click')({target:end.querySelector('.rd-dock-more-art')});assert.equal(row.scrollLeft,(3+fit.k-1)*fit.pitch);
+ const wheel={deltaX:0,deltaY:120,deltaMode:0,target:dock,preventDefault(){this.prevented=true;}};dock.events.get('wheel')(wheel);assert.equal(wheel.prevented,true);assert.equal(row.scrollLeft,(3+fit.k)*fit.pitch);
+ dock.events.get('click')({target:start});assert.equal(row.scrollLeft,(3+fit.k-(fit.k-1))*fit.pitch);
+ // the keyboard: End brings the last course in view whole; Home the first
+ row.events.get('scrollend')();const last=s.items().at(-1);s.key(s.items()[0],'End',{target:s.f.container,composedPath:()=>[s.items()[0],dock,s.f.container]});assert.equal(s.f.document.activeElement,last);assert.equal(row.scrollLeft,(61-fit.k)*fit.pitch);
+ row.events.get('scrollend')();s.key(last,'Home',{target:s.f.container,composedPath:()=>[last,dock,s.f.container]});assert.equal(row.scrollLeft,0);
+ // a few courses fit again: no arrows, and the wheel scrolls the page
+ s.f.dashboard.updateSnapshot({...s.f.snapshot,courses:s.f.snapshot.courses.slice(0,2)});s.flush();
+ assert.equal(dock.hasAttribute('data-over'),false);assert.deepEqual([start.hidden,end.hidden],[true,true]);assert.deepEqual(outAt(),[]);
+ const page={deltaX:0,deltaY:120,deltaMode:0,target:dock,preventDefault(){this.prevented=true;}};dock.events.get('wheel')(page);assert.equal(page.prevented,undefined);
+ await s.f.store.update(data=>{data.settings.courseNavigation='sidebar';});s.flush();assert.equal(row.events.size,0,'the row lets go of its listeners');assert.equal(dock.events.size,0);
+});
+test('a shown course moves past the next shown one: a hidden course between the two never takes the step',async t=>{
+ const s=setup();t.after(()=>s.f.dashboard.destroy());
+ const shown=()=>s.items().map(it=>it.dataset.id).slice(1),order=()=>s.f.store.get().settings.courseOrder;
+ const move=async(action,id)=>{const target={dataset:{rdAction:action,id},disabled:false,closest(sel){return /data-rd-action/.test(sel)?this:null;},matches(){return false;},getAttribute(){return null;},hasAttribute(){return false;},focus(){},contains(){return false;}};s.f.container.events.get('click')({detail:1,target,composedPath:()=>[target],preventDefault(){}});for(let i=0;i<8;i++)await Promise.resolve();s.flush();};
+ assert.deepEqual(shown(),['20','10','40']);
+ await move('course-up','10');assert.deepEqual(order(),['10','20','30','40']);assert.deepEqual(shown(),['10','20','40'],'past the shown course, not into the hidden one’s place');
+ await move('course-up','10');assert.deepEqual(order(),['10','20','30','40'],'first of the shown: nowhere to go');
+ await move('course-down','10');assert.deepEqual(shown(),['20','10','40']);
+ await move('course-down','10');assert.deepEqual(order(),['20','30','40','10']);assert.deepEqual(shown(),['20','40','10']);
+ await move('course-down','10');assert.deepEqual(order(),['20','30','40','10'],'last of the shown: nowhere to go');
+ // (a hidden course keeps moving one place at a time, as it always did)
+ await move('course-down','30');assert.deepEqual(order(),['20','40','30','10']);
 });

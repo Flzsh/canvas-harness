@@ -1,0 +1,11 @@
+/* The first run (first-run.js, first-run-studio.js). Inert until <html> carries ch-first-run. */
+/* The studio stands in for the start-up cover; the wall's colour shows until the drawing is in. */
+html.ch-first-run{background:#F3ECDF!important;overflow:hidden!important;--ch-first-run-pet:hidden}
+html.ch-first-run #reserve-startup-shell{display:none!important}
+/* Canvas waits unseen for the studio. If the studio never comes, the page shows by itself after six seconds. */
+html.ch-first-run:not(.ch-first-run-on)>body{animation:ch-first-run-safe 6s step-end forwards}
+@keyframes ch-first-run-safe{from{visibility:hidden}to{visibility:visible}}
+/* With the studio up, the page is unseen until it is painted onto the canvas. */
+html.ch-first-run-on:not(.ch-first-run-shown)>body{visibility:hidden}
+/* "Make it yours" in the studio (studio-desk.js): the wall's colour round the page while it stands on the canvas. */
+html.ch-studio{background:#F3ECDF!important;overflow:hidden!important}

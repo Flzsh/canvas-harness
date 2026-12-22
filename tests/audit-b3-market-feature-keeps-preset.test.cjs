@@ -1,5 +1,5 @@
 'use strict';
-// Audit B3 (2026-11-14), on the public Market worker: adding a Market scene (a "feature" pack) that the student's preset
+// Audit B3, on the public Market worker: adding a Market scene (a "feature" pack) that the student's preset
 // already turns on must not rewrite the feature choice as Custom; removing it must not either. A feature the preset does
 // not turn on is still added (Lite becomes Custom with it) and taken away again on removal.
 const {test}=require('node:test'),assert=require('node:assert/strict');

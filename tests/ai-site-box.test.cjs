@@ -1,6 +1,6 @@
 'use strict';
-// Gemini's chat box (owner 2026-11-18: "check for AI daily's gemini, I think gemini might have a trouble for the script
-// that needs some optimization"). Measured on the real page that day, signed out and signed in: the box keeps the first
+// Gemini's chat box (Daily AI help on Gemini was thought to have trouble with the script
+// that fills it). Measured on the real page, signed out and signed in: the box keeps the first
 // 32,000 characters typed into it and drops the rest without a word, and Send stays on. Daily AI help's "make the card"
 // message can be about 45,000 characters, so on Gemini it was cut, the run stopped with "The editor did not keep the
 // inserted text", and the cut-off draft left in the box blocked every later try. These tests hold the answer:

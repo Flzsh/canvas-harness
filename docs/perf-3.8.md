@@ -35,7 +35,7 @@ Notes for the CHANGELOG. 3.8.0 carries a set of fixes for the dashboard redrawin
 
 ## Motion choices
 
-Applied from the 3.8 decisions: the clock option "smooth while on screen". The ornaments were first built as option (b) "let them move"; measured, that cost slow computers too much, so the owner chose (2026-10-28) to ship 3.8 with them still.
+Applied from the 3.8 decisions: the clock option "smooth while on screen". The ornaments were first built as option (b) "let them move"; measured, that cost slow computers too much, so 3.8 shipped with them still.
 
 - **Rail and dock frame ornaments: they stand in their drawn pose.** Their rd-fl-* loops (153 rules and their keyframes in `refresh.css` and `subject-art.css`; `canvas-nav.css` regenerated) are removed from the 3.8 build, so no ornament loop ever starts and nothing steps them. Hover flourishes (rd-fh-*) are unchanged. Measured at 4x CPU with the loops moving on the film clock against the ornaments still: Home idle busy 66.7% vs 60.4%, course click input to paint 727 ms vs 636 ms, slow frames while scrolling 13.8% vs 5.6%. At 1x the moving loops cost about 1.7 points of idle busy and 3 ms per click. The code that would let them move stays in place (a redraw keeps `--rd-tf`/`--rd-op` in `dashboard.js` patchUI; `motion.js` takes rd-fl-* loops onto the film clock, pauses them off screen, and holds them while the page scrolls, ART_SCROLL_MS 200), so a cheaper loop can come back in a later version.
 - **Motion clock: smooth while on screen.**

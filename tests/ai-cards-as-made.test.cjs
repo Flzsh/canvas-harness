@@ -1,5 +1,5 @@
 'use strict';
-// AI plan step 5 (owner, 2026-11-02: "Stop keeps finished cards"): each Help card is saved the moment it is made, so
+// AI plan step 5 (Stop keeps finished cards): each Help card is saved the moment it is made, so
 // Stop, a settings change or a newer run loses nothing, and a step replayed after a restart writes it once.
 const test = require('node:test'), assert = require('node:assert/strict');
 const Runner = require('../extension/ai-runner.js'), Results = require('../extension/ai-results.js'), UI = require('../extension/study-ui.js');

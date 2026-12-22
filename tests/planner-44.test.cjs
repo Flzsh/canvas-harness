@@ -1,11 +1,11 @@
 'use strict';
-// The 4.2.13 Planner: the chosen day's page at the left (a tick list in time order, "Add a task" under it, No date, Overdue
+// The Planner: the chosen day's page at the left (a tick list in time order, "Add a task" under it, No date, Overdue
 // folded to one line with All to today and Tick all), the calendar at the right (Month: as many weeks as fit the height;
 // Week: one tall row; chips, due marks, "+n", drag, keys), a task's sheet as one floating card, "Your week" behind one
 // button; outside the Planner the same day button and picker on every piece of work, Home's "My plan" as the same day page,
 // "Add a task" from the top bar; the old view names, old data, and older builds reading this build's data. Everything runs
 // in sandboxes of its own (loaded into the suite's process, planner-model and widgets would register their Biscuit sources
-// there and change other tests). Sample data only. (Replaces planner-43.test.cjs, the 4.2.12 Planner's tests.)
+// there and change other tests). Sample data only. (Replaces planner-43.test.cjs, the earlier Planner's tests.)
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const {validateBackup,createStore}=require('../extension/storage.js');
 // (the public tree spreads long lines over several (scripts/readable-lines.cjs, whitespace only): the source checks below
@@ -78,7 +78,7 @@ test('the page: the chosen day at the left in time order, the add line under it,
  // Overdue: one quiet line, its count (Thursday's task and the September lab), at the foot
  assert.match(p,/<button type="button" class="rd-plan-overdue" data-rd-action="plan-overdue" aria-expanded="false" aria-label="Overdue: 2"><span>Overdue<\/span><b>2<\/b>/);
  assert.ok(p.indexOf('rd-plan-overdue')>p.indexOf('rd-plan-nodate'));
- // nothing of 4.2.12's page is left: no day rows, no To plan, no hours, no stamps
+ // nothing of the earlier page is left: no day rows, no To plan, no hours, no stamps
  for(const gone of ['rd-plan-side','rd-plan-tab','plan-all','rd-plan-hours','plan-hours','rd-plan-stamp','Carried over','rd-plan-list','plan-suggest'])assert.ok(!html.includes(gone),gone);
  // the narrow page: the chosen day's week as seven days over the page (dots), the month behind its switch
  assert.match(p,/<div class="rd-plan-strip" role="group" aria-label="Week of Monday, November 16">/);assert.equal((p.match(/class="rd-plan-sday"/g)||[]).length,7);assert.match(p,/data-rd-action="plan-cal-open"[^>]*>Month</);
@@ -128,11 +128,11 @@ test('the calendar: Monday first, from the week with today in it, as many rows a
  assert.equal((t.match(/class="rd-plan-entry"/g)||[]).length+ +/>\+(\d+)<\/button>/.exec(t)[1],4,'shown and "+n" together: every one');
  // Week: one row of seven tall days, a task with its time
  html=UI.render(w.ctx(),w.h,{mode:'week'});assert.match(html,/data-mode="week"/);assert.equal([...html.matchAll(/data-rd-key="pc-/g)].length,7);assert.match(html,/aria-label="Previous week"/);
- assert.match(cell(html,TODAY),/<span class="rd-plan-etime">4 PM<\/span><span class="rd-plan-etitle">Flashcards<\/span>/);
+ assert.match(cell(html,TODAY),/<span class="rd-plan-etime">4 PM<\/span><span class="rd-plan-etitle">Flash\u00ad?cards<\/span>/);
  assert.match(html,/<h2 id="rd-plan-cal-title" class="rd-plan-months">November<\/h2>/);
 });
 
-test('views: Month or Week remembered; the views 4.2.12 ("list", "week") and 4.2 ("day") saved read as Month / Week; Home and Biscuit open a day',async()=>{
+test('views: Month or Week remembered; the earlier views ("list", "week") and the 4.2 view ("day") saved read as Month / Week; Home and Biscuit open a day',async()=>{
  const w=world(),UI=w.UI;
  assert.match(UI.render(w.ctx(),w.h,{mode:'day',day:'2026-11-24'}),/data-mode="month"[\s\S]*<h2 id="rd-plan-day-title"[^>]*>Tue, Nov 24</,'a 4.2 "day" view: Month, that day chosen');
  assert.match(UI.render(w.ctx(),w.h,{mode:'list',open:'2026-11-25'}),/data-mode="month"[\s\S]*<h2 id="rd-plan-day-title"[^>]*>Wed, Nov 25</,'a 4.2.12 "list" with a day open: Month, that day chosen');
@@ -323,8 +323,8 @@ test('the day button and its one picker: on every row of Home and Assignments (a
  assert.match(pk,/<div class="rd-plan-mnames" aria-hidden="true"><span>M<\/span><span>T<\/span>/);assert.match(pk,/class="rd-plan-mday" data-rd-action="plan-pick-day" data-id="17" data-day="2026-11-24" aria-pressed="true"[^>]*tabindex="0"/);
  // the shared row renderer (Home's lists, Assignments, a course's list) and the reader carry it (dashboard-view.js)
  const V=dense(fs.readFileSync(ext('dashboard-view.js'),'utf8'));
- assert.match(V,/<div class="rd-row-actions">\$\{finished\(item\)\?'':dayButton\(item\)\}\$\{bookmarkButton\(item\)\}/);
- assert.match(V,/\$\{planUI\?dayButton\(item\):action\('schedule',icon\(planned\?'check':'plus'\)\+\(planned\?'In today’s plan':'Plan for today'\)/,'in the reader in place of "Plan for today" (kept where the Planner is off)');
+ assert.match(V,/<div class="rd-row-actions">\$\{bookmarkButton\(item\)\}\$\{finished\(item\)\?'':dayButton\(item\)\}/);
+ assert.match(V,/\$\{planUI\?dayButton\(item\)\.replace\('class="rd-plan-daybtn"','class="rd-button rd-plan-daybtn"'\):action\('schedule',icon\(planned\?'check':'plus'\)\+\(planned\?'In today’s plan':'Plan for today'\)/,'in the reader in place of "Plan for today" (kept where the Planner is off)');
  // choosing in the floating picker writes the planned day the Planner writes, with the same note; None too
  const notes=[],c=controller(w,{notePlan:rows=>{notes.push(plain(rows));return true;}});
  c.press('plan-pick-day',{id:'17',day:'2026-11-26'});await tick();assert.equal(w.data.tasks['17'].plannedDate,'2026-11-26');assert.deepEqual(notes[0],[{id:'17',day:'2026-11-26',previous:{plannedDate:''}}]);
@@ -342,6 +342,7 @@ test('Home\'s "My plan" is the Planner\'s own day page for today: its rows in ti
  assert.deepEqual(rowIds(UI.dayPage(w.ctx(),w.h,{},{courseId:'7'})),['local-b','local-d'],'only the course chosen on Home');
  const V=dense(fs.readFileSync(ext('dashboard-view.js'),'utf8'));assert.match(V,/const rows=asPlan\?root\.ReservePlannerUI\.dayPage\(c,h,c\.planUI\|\|\{\},\{courseId:state\.courseId\}\)/);
  assert.match(V,/if\(homePlan\(\)\)\{const k=planOpen\(\);if\(Number\.isFinite\(k\)\)n\.planned=k;\}/,'its count is the page\'s');
+ assert.match(V,/data-rd-list-live>\$\{[^\n]*state\.mode==='planned'&&homePlan\(\)\?planOpen\(\):null\)\?\?c\.filtered\.items\.length/,'and a screen reader hears that same count');
 });
 
 test('Add a task from the top bar on any tab: one plus, the key n; the same add line and tags; Enter adds and the note says where it went',async()=>{
@@ -408,7 +409,7 @@ test('Biscuit\'s study blocks are rows of their day in the same time order (not 
  assert.match(p,/data-block="break"[\s\S]*?<span class="rd-plan-title rd-plan-title-still">Break<\/span><small class="rd-plan-meta"><span>until 5:40 PM<\/span>/);
 });
 
-test('saved data: 4.2.11\'s and 4.2.12\'s load unchanged in this build; this build\'s loads in 4.2.12 and 4.2.11 with nothing lost',async()=>{
+test('saved data: the two earlier builds\' data loads unchanged in this build; this build\'s loads in both with nothing lost',async()=>{
  const old={format:'reserve-backup',version:1,data:{settings:{},toolbox:{planner:{view:'list',hours:true}},customTasks:[{id:'local-1',name:'Outline the lab write-up',courseId:'101',dueAt:null,createdAt:'2026-11-10T12:00:00.000Z'},{id:'local-2',name:'Piano',courseId:'personal',dueAt:null,createdAt:'2026-11-10T12:00:00.000Z',repeat:{every:'week',interval:1,days:[1]}}],
   tasks:{'local-1':{pinned:false,checkedOff:false,progress:'not-started',notes:'n1',estimate:45,plannedDate:'2026-11-23',plannedTime:'16:00',checklist:[{id:'a',text:'Intro',done:true}]},'local-2':{pinned:false,checkedOff:false,progress:'not-started',notes:'',estimate:30,plannedDate:'2026-11-23',repeatLog:[{day:'2026-11-16'}],repeatFrom:'2026-11-16',checklist:[]}}}};
  const data=validateBackup(plain(old)),S=box(['planner-model.js']);
@@ -424,7 +425,7 @@ test('saved data: 4.2.11\'s and 4.2.12\'s load unchanged in this build; this bui
  const saved=await createStore({accountId:'44',adapter}).load(),back=validateBackup({format:'reserve-backup',version:1,data:saved});
  assert.deepEqual(back.toolbox.planner,{view:'month',hours:true},'the view saved; 4.2.12\'s hours kept untouched');
  assert.deepEqual(back.customTasks.find(t=>t.id==='local-3'),{id:'local-3',name:'piano',courseId:'personal',dueAt:null,createdAt:'2026-11-22T12:00:00.000Z'});
- // the older builds' own planner models on that record (kept as tests/fixtures/planner-model-4.2.11.js and -4.2.12.js)
+ // the older builds' own planner models on that record (kept in tests/fixtures as planner-model files)
  for(const name of ['planner-model-4.2.11.js','planner-model-4.2.12.js']){
   const O=vm.createContext({console,Intl,Date,Math,JSON,Number,String,Object,Array,Set,Map,RegExp,Error});O.globalThis=O;vm.runInContext(fs.readFileSync(path.join(__dirname,'fixtures',name),'utf8'),O,{filename:name});
   const OP=O.ReservePlanner;assert.equal(typeof OP.span,'undefined','(an older model indeed)');
@@ -435,7 +436,7 @@ test('saved data: 4.2.11\'s and 4.2.12\'s load unchanged in this build; this bui
   assert.equal(list.find(x=>x.id==='local-3').planned,'2026-11-27');assert.equal(list.find(x=>x.id==='local-3').plannedTime,'17:00');
   const view=OP.range(list,'2026-11-22','2026-11-22',7);assert.ok(view.days.find(d=>d.key==='2026-11-24').all.some(x=>x.id==='local-1'));
  }
- // 4.2.12 opens such data on its List (it reads "month" as List), 4.2.11 on its Week (any view but "day")
+ // the later of the two opens such data on its List (it reads "month" as List), the earlier on its Week (any view but "day")
  const o12=fs.readFileSync(path.join(__dirname,'fixtures','planner-model-4.2.12.js'),'utf8');assert.match(o12,/planMany/);
 });
 
@@ -445,11 +446,12 @@ test('motion off and a short window keep every state; the Planner never makes th
  assert.match(css,/\.rd \.rd-plan-body \{display:grid;grid-template-columns:clamp\(380px,30%,520px\) minmax\(0,1fr\);[^}]*height:var\(--rd-plan-h,auto\);min-height:300px;/);
  assert.match(css,/@container rd-plan \(max-width: 759\.98px\)/);
  const src=dense(fs.readFileSync(ext('planner-ui.js'),'utf8'));
- assert.match(src,/const floor=plan\.getBoundingClientRect\(\)\.width<760\?FLOOR_ONE:FLOOR,roomH=Math\.floor\(bottom-top-below-4\),tuck=roomH<floor;/);assert.match(src,/const over=scroller\.scrollHeight-scroller\.clientHeight;if\(!tuck&&over>0&&H>floor\)\{H=Math\.max\(floor,H-over\);set\(H\);\}/);
+ assert.match(src,/const floor=plan\.getBoundingClientRect\(\)\.width<760\?FLOOR_ONE:FLOOR,roomH=Math\.floor\(bottom-top-below-4-cut\),tuck=roomH<floor;/);
+ assert.match(src,/let cut=0;\{const n=container\.querySelector\?\.\(':scope > \.rd-corner-button'\)/,'a Planner whose foot reaches under the Canvas dashboard corner button ends 12px above it');assert.match(src,/const over=scroller\.scrollHeight-scroller\.clientHeight;if\(!tuck&&over>0&&H>floor\)\{H=Math\.max\(floor,H-over\);set\(H\);\}/);
  assert.match(src,/if\(JSON\.stringify\(key\(\)\)!==before\)rerender\(\);/,'a new count of rows redraws once; the same never does');
 });
 
-// ---- (4.2.14) other window sizes: what a smaller or shorter window could not read or reach ------------------------------------
+// ---- other window sizes: what a smaller or shorter window could not read or reach ------------------------------------
 test('other sizes: two months have a short form beside the long one; one month stays whole; the count line is whole phrases',()=>{
  const w=world(),html=w.UI.render(w.ctx(),w.h,{});
  // both forms are in the page, the stylesheet shows one; the heading's name for a reader is the long one
@@ -498,7 +500,7 @@ test('other sizes: a short window. One week when two rows do not fit; the Planne
  assert.match(UI.render(w.ctx(),w.h,{height:280}),/data-rows="1" style="--rd-plan-rows:1"/);
  const src=dense(fs.readFileSync(ext('planner-ui.js'),'utf8')),css=fs.readFileSync(ext('widgets.css'),'utf8');
  assert.match(src,/const FLOOR=340,FLOOR_ONE=440;let tuckFor=null,tucked=false,tuckAt=0;/);
- assert.match(src,/let H=tuck\?Math\.max\(300,Math\.floor\(\(own\?box\.clientHeight:\(root\.innerHeight\|\|800\)\)-below-4\)\):roomH;set\(H\);/,'short of room: the whole column');
+ assert.match(src,/let H=tuck\?Math\.max\(300,Math\.floor\(\(own\?box\.clientHeight:\(root\.innerHeight\|\|800\)\)-below-4-cut\)\):roomH;set\(H\);/,'short of room: the whole column');
  assert.match(src,/if\(tuck\)\{const now=own\?box\.scrollTop:docTop;if\(tuckFor!==plan\|\|!tucked\|\|Math\.abs\(now-tuckAt\)<2\)\{const at=[^;]+;try\{if\(own\)box\.scrollTop=at;else se\.scrollTop=at;\}catch\{\}tuckAt=own\?box\.scrollTop:\(se\.scrollTop\|\|0\);\}\}/,'brought into view when it opens or the window gets that short, and kept there while the heading settles; never after the student scrolled away');
  // what scrolls it: its own column, or the nearest thing round it that scrolls (the shell, with the courses across the top), or the window
  assert.match(src,/let box=column\?ws:null;if\(!box\)for\(let a=\(ws\|\|plan\)\.parentElement;a;a=a\.parentElement\)if\(scrolls\(a\)\)\{box=a;break;\}/);
@@ -510,7 +512,7 @@ test('other sizes: a short window. One week when two rows do not fit; the Planne
 });
 
 test('other sizes: the stylesheet. The name first in a row, chips without their ring in a narrow day, bars at a phone\'s width, the house scroll bar',()=>{
- const css=fs.readFileSync(ext('widgets.css'),'utf8'),block=css.slice(css.indexOf('/* (4.2.14) other window sizes'));
+ const css=fs.readFileSync(ext('widgets.css'),'utf8'),block=css.slice(css.indexOf('/* Other window sizes'));
  assert.ok(block.length>500&&block.length<9000,'one block, after the Planner\'s own rules');
  // the course is its dot between the one-column page and 1420 px (the one-column page keeps the name: it has the width)
  assert.match(block,/@container rd-plan \(min-width: 760px\) and \(max-width: 1419\.98px\) \{\r?\n \.rd \.rd-plan-meta \.rd-plan-cname \{display:none;\}/);
@@ -530,4 +532,74 @@ test('other sizes: the stylesheet. The name first in a row, chips without their 
  assert.match(block,/\.rd \.rd-plan-day-rows,\.rd \.rd-plan-nodate > \.rd-plan-rows,\.rd \.rd-plan-sheet,\.rd \.rd-plan-pop \{scrollbar-width:auto;scrollbar-color:auto;\}/,'the standard properties would switch the drawn bar off');
  // nothing here moves: motion Off, Still and reduced motion keep it all
  assert.doesNotMatch(block.replace(/transition:rotate \.16s;/,''),/animation|transition/);
+});
+
+test('Split: "Add a task" stands inside the side the page has (the desk\'s room, less its rail); no desk, the window as before',()=>{
+ const w=world();
+ // the bar's "+" near the right end of a 601 px side; the pill round it ends 8 px lower; the card is 300 px here
+ const plus={getBoundingClientRect:()=>({left:470,right:500,top:90,bottom:120,width:30,height:30}),setAttribute(){},closest:()=>({getBoundingClientRect:()=>({bottom:128})})};
+ // the card is the node the page makes for it
+ const made=[];
+ const run=()=>{made.length=0;const c=controller(w,{nodes:{'[data-rd-action="plan-add-pop"]':plus}});const make=c.container.ownerDocument.createElement;c.container.ownerDocument.createElement=(...a)=>{const n=make(...a);made.push(n);return n;};c.ui.openAdd();const n=made[0];const out=n?[n.style.left,n.style.top]:null;c.ui.destroy();return out;};
+ // no desk (the window 1280 px wide here): centred under its "+", exactly as before
+ assert.deepEqual(run(),['335px','134px']);
+ w.S.ReserveMultitaskDesk={active:false,tabRoom:()=>({x:0,y:64,width:601,height:836})};assert.deepEqual(run(),['335px','134px'],'a desk that is not up changes nothing');
+ // Split on, the page the left side: the card's right edge 8 px left of the desk's rail (601 - 12 - 8 - 300 = 281)
+ w.S.ReserveMultitaskDesk={active:true,tabRoom:()=>({x:0,y:64,width:601,height:836})};assert.deepEqual(run(),['281px','134px']);
+ // a wide side leaves it where it was
+ w.S.ReserveMultitaskDesk={active:true,tabRoom:()=>({x:0,y:64,width:846,height:836})};assert.deepEqual(run(),['335px','134px']);
+ // the page the right side: never left of it
+ w.S.ReserveMultitaskDesk={active:true,tabRoom:()=>({x:617,y:64,width:663,height:836})};assert.deepEqual(run(),['625px','134px']);
+ delete w.S.ReserveMultitaskDesk;
+ assert.deepEqual({...w.UI.pageRoom({innerWidth:1366,innerHeight:768})},{l:0,t:0,r:1366,b:768});
+ assert.deepEqual({...w.UI.pageRoom({innerWidth:1366,innerHeight:768,ReserveMultitaskDesk:{active:true,tabRoom:()=>({x:0,y:64,width:601,height:704})}})},{l:0,t:64,r:589,b:768});
+ // the day picker is placed by the same room (placeFloat); the floats follow the desk's room event
+ const src=fs.readFileSync(ext('planner-ui.js'),'utf8');
+ assert.match(src,/\{const s=pageRoom\(root\);L=Math\.max\(L,s\.l\);T=Math\.max\(T,s\.t\);R=Math\.min\(R,s\.r\);B=Math\.min\(B,s\.b\);\}/);
+ assert.match(src,/root\.addEventListener\?\.\('chd-desk-room',onRoom\)/);assert.match(src,/root\.removeEventListener\?\.\('chd-desk-room',onRoom\)/);
+});
+
+test('Split: the Planner page\'s day sheet keeps to the side the page has, on all four edges, and is placed again when the side changes',()=>{
+ const src=fs.readFileSync(ext('planner-ui.js'),'utf8');
+ // the room it had (the window less 8 px, the Planner\'s workspace top and foot) is cut to the side: pageRoom, the desk\'s room less its rail
+ assert.match(src,/const lo=\{top:Math\.max\(8,ws\?ws\.top\+6:8\),bottom:Math\.min\(vh-8,ws&&ws\.bottom>200\?ws\.bottom-6:vh-8\),left:8,right:vw-8\};\r?\n[^\n]*\r?\n\s*\{const s=pageRoom\(root\);lo\.left=Math\.max\(lo\.left,s\.l\+8\);lo\.right=Math\.min\(lo\.right,s\.r-8\);lo\.top=Math\.max\(lo\.top,s\.t\+8\);lo\.bottom=Math\.min\(lo\.bottom,s\.b-8\);\}\r?\n[^\n]*\r?\n\s*\{\s*const q=readerRoom\(doc,Math\.min\(sheet\.offsetWidth\|\|420,420\)\);\s*if\(q\)\{[^\n]*\}\s*\}\r?\n[\s\S]{0,700}?const maxH=Math\.max\(200,Math\.round\(lo\.bottom-lo\.top\)\);/);
+ // without the desk pageRoom is the window, so the room is the one it had: left 8, right the window less 8
+ const w=world();assert.deepEqual({...w.UI.pageRoom({innerWidth:1280,innerHeight:800})},{l:0,t:0,r:1280,b:800});
+ // a page in full screen (the Focus room) has the whole screen, desk or not
+ assert.deepEqual({...w.UI.pageRoom({innerWidth:1366,innerHeight:768,document:{fullscreenElement:{}},ReserveMultitaskDesk:{active:true,tabRoom:()=>({x:0,y:64,width:601,height:704})}})},{l:0,t:0,r:1366,b:768});
+ // the desk\'s room event places an open sheet again (as it does the day picker and Add a task)
+ assert.match(src,/const onRoom=\(\)=>\{if\(picker\)placeFloat\(picker\);if\(pop\)placeFloat\(pop\);if\(ui\.sheet&&container\.querySelector\('\.rd-plan > \.rd-plan-sheet'\)\)\{ui\.sheetPos=null;placeSheet\(\);\}\};/);
+});
+
+test('the Planner page\'s day sheet and the floating cards keep to the room a docked PDF reader leaves; full screen or no reader, as before',()=>{
+ const w=world(),rooms={};w.S.addEventListener=(t,f)=>{rooms[t]=f;};w.S.removeEventListener=()=>{};w.S.innerWidth=1707;w.S.innerHeight=900;
+ const sheet={offsetWidth:420,offsetHeight:750,style:{},hasAttribute:()=>true,removeAttribute(){}};
+ const plan={getBoundingClientRect:()=>({left:0,top:60,width:1707,height:840,right:1707,bottom:900}),querySelector:s=>s===':scope > .rd-plan-sheet'?sheet:null,closest:()=>null};
+ const c=controller(w,{nodes:{'.rd-plan':plan,'.rd-plan > .rd-plan-sheet':sheet}});
+ const panel={hidden:false,classList:{contains:k=>k==='is-full'&&panel.full},dataset:{room:''},full:false},doc=c.container.ownerDocument;
+ doc.getElementById=id=>id==='reserve-pdf-host'&&panel.dataset.room?panel:null;
+ const place=()=>{c.ui.ui.sheet='local-a';c.ui.ui.sheetFrom='';rooms['chd-desk-room']();return [sheet.style.left,sheet.style.top,sheet.style.maxHeight];};
+ assert.equal(typeof rooms['chd-desk-room'],'function');
+ // no reader: centred in the page, 8 px from the window's edges (what it had)
+ const before=place();assert.deepEqual(before,['644px','-28px','884px']);
+ // the reader docked at the right (the room it leaves 0..1067): the sheet ends 8 px inside it (1059), never under the reader
+ panel.dataset.room='0,0,1067,900';assert.deepEqual(place(),['639px','-28px','884px']);
+ // docked at the left (640..1707): it starts 8 px right of the reader
+ panel.dataset.room='640,0,1707,900';assert.deepEqual(place(),['648px','-28px','884px']);
+ // along the bottom (Home above it, 0..522): its own scroll in what is left above the reader
+ panel.dataset.room='0,0,1707,522';assert.deepEqual(place(),['644px','-52px','506px']);
+ // the reader in its full view, or a room that does not read: the window, as before
+ panel.dataset.room='0,0,1067,900';panel.full=true;assert.deepEqual(place(),before);panel.full=false;
+ panel.dataset.room='0,0,nope,900';assert.deepEqual(place(),before);
+ // full screen (the Focus room): the reader is not seen there
+ panel.dataset.room='0,0,1067,900';doc.fullscreenElement={};assert.deepEqual(place(),before);delete doc.fullscreenElement;
+ // the helper alone: none while hidden, too narrow for the card, or in full screen
+ assert.equal(w.UI.readerRoom({getElementById:()=>null},420),null);
+ assert.equal(w.UI.readerRoom({getElementById:()=>({hidden:true,classList:{contains:()=>false},dataset:{room:'0,0,1067,900'}})},420),null);
+ assert.equal(w.UI.readerRoom({getElementById:()=>({hidden:false,classList:{contains:()=>false},dataset:{room:'0,0,430,900'}})},420),null);
+ assert.deepEqual({...w.UI.readerRoom({getElementById:()=>({hidden:false,classList:{contains:()=>false},dataset:{room:'0,0,1067,900'}})},420)},{l:0,t:0,r:1067,b:900});
+ // the day picker and Add a task read the same helper (placeFloat)
+ const src=fs.readFileSync(ext('planner-ui.js'),'utf8');
+ assert.match(src,/let L=0,T=0,R=vw,B=vh;\{const q=readerRoom\(doc,w\);if\(q\)\(\{l:L,t:T,r:R,b:B\}=q\);\}/);
+ assert.match(src,/\{\s*const q=readerRoom\(doc,Math\.min\(sheet\.offsetWidth\|\|420,420\)\);\s*if\(q\)\{lo\.left=Math\.max\(lo\.left,q\.l\+8\);lo\.right=Math\.min\(lo\.right,q\.r-8\);lo\.top=Math\.max\(lo\.top,q\.t\+8\);lo\.bottom=Math\.min\(lo\.bottom,q\.b-8\);\}\s*\}/);
 });

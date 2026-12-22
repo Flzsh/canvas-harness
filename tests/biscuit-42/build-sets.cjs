@@ -1,5 +1,5 @@
 'use strict';
-// Job biscuit-42: writes the two line sets (set A = 150 lines for measuring and training, set B = 100 lines kept sealed
+// biscuit-42: writes the two line sets (set A = 150 lines for measuring and training, set B = 100 lines kept sealed
 // until the end, scored once before and once after). Lines written from a student's side for the world in world.cjs
 // (Tuesday 8 Dec 2026, 4:10 PM). Labels say what a right answer must show; anything else shown that is wrong fails.
 const fs = require('node:fs'), path = require('node:path');
@@ -273,7 +273,7 @@ const B = [
   ['typo', 'histroy dbq', has('h2')],
   ['typo', 'lat assignments', has('b4', 'h3')],
   ['short', 'hw pls', has('b1', 's1')],
-  // "today" alone opens the Help band (owner's round 6 decision) or lists today's work: either is right
+  // "today" alone opens the Help band (the round 6 decision) or lists today's work: either is right
   ['short', 'todays work', only('b1', 's1')],
   ['short', 'tomorrow', any('a1', 'e1')],
   ['short', 'missing', only('b4', 'h3')],

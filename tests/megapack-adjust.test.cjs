@@ -1,20 +1,23 @@
 'use strict';
 // Soul Passage's Adjust (4.2, decision D5): in Make it yours > Look > "Use from Soul Passage", three groups of drawn choices in
-// the picker's own form (Graphics is the model): Speed (4), Land (8: Today and the seven lands, 4.2.2), Time (6). The lead's drawings, verbatim; the values the
+// the picker's own form (Graphics is the model): Speed (4), Land (8: Today and the seven lands), Time (6). The drawings, verbatim; the values the
 // popup's Scenery keeps (reserve:train-preview) and the lever's stops (reserve:train-pace); the popup and the picker agree.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {createDOM}=require('./addons-fixture.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../extension',file),'utf8'),dense=s=>s.replace(/\n[ \t]*/g,'')/* (the public file spreads long lines: the source checks read it joined again) */,plain=value=>JSON.parse(JSON.stringify(value));
 const sha=text=>crypto.createHash('sha256').update(text,'utf8').digest('hex');
-// the lead's drawings: the hash of each group's strings, in order
-// (4.2.2: land is 4.2.1's drawings without the deep sea's, which went with its land)
+// the drawings: the hash of each group's strings, in order
+// (land is the earlier drawings without the deep sea's, which went with its land)
 const ART={speed:'027293c903a91874540d4d51783904d6063b31b2645c4c8f7e0b7a4a74869d6f',land:'ba9666b7c778fb58c24a8dfbb4b147016a645e919a55ed8dc2fa49c8cfbfe1ef',time:'a8aef6fd7c124fcb5ea793999da778658b0bbbd3e6fbb7c4ad8eb91ca0341d03'};
 const SPEED=[['0','Stopped'],['1','Slow'],['2','Cruise'],['3','Fast']];
 const LAND=[['','Today'],['1','Mirror sea'],['2','Rain village'],['3','Above the clouds'],['4','Canal street'],['5','City of arches'],['6','Factory'],['0','Forest of giants']];
 const TIME=[['','Now'],['8','Morning'],['12.5','Noon'],['17','Sunset'],['21','Dusk'],['1','Night']];
+// (a build whose Make it yours keeps a look's own adjustments: the layer the look's own controls write into)
+const KEEPER=(state,s)=>{const own=s.makeYourOwn||{},id=!s.sceneTheme&&own.theme?.id,key=id?'pack:'+id:s.sceneTheme?'builtin:scene:'+s.sceneTheme:null;return {key,layer:own.adjustments?.[key]||{}};};
 function look(megapack,settings={sceneTheme:'train'}){
  const env=vm.createContext({console,ReserveFeatures:{enabled:()=>true},chrome:{runtime:{getURL:file=>'chrome-extension://test/'+file}}});
  for(const file of ['workspace-arrange.js','customization-model.js','make-your-own.js','customize-ui.js'])vm.runInContext(read(file),env,{filename:file});
+ env.ReserveMakeYourOwn.activeLook=KEEPER;
  const doc=createDOM('<html><body>'+env.ReserveCustomizeUI.render({s:settings,allCourses:[],courses:[],customizeOpen:true,customizeTab:'scenes',megapack})+'</body></html>');
  const group=doc.querySelectorAll('.cz-group').find(g=>g.querySelector('h3')?.textContent==='Use from Soul Passage');
  return {doc,group,radios:label=>doc.querySelector(`[role="radiogroup"][aria-label="${label}"]`)};
@@ -53,7 +56,7 @@ test('the chosen ones are what is kept; busy: disabled; not on this machine or n
  assert.deepEqual(chips({state:'here',pace:2}),['megapack-remove']);for(const mp of [{pace:1},{land:'3'},{time:'1'}])assert.deepEqual(chips({state:'here',pace:2,...mp}),['make-reset','megapack-remove'],JSON.stringify(mp));
 });
 
-test('the drawings are the lead\'s, as they came, inside the picker\'s own small drawing',()=>{
+test('the drawings are as they came, inside the picker\'s own small drawing',()=>{
  const a=art();assert.equal(sha(JSON.stringify(a.speed)),ART.speed);assert.equal(sha(JSON.stringify(Object.values(a.land))),ART.land);assert.equal(sha(JSON.stringify(Object.values(a.time))),ART.time);
  assert.deepEqual(Object.keys(a.land),['today','mirror','rain','clouds','canal','arches','factory','forest']);assert.deepEqual(Object.keys(a.time),['now','morning','noon','sunset','dusk','night']);
  const env=vm.createContext({console,ReserveFeatures:{enabled:()=>true}});for(const file of ['workspace-arrange.js','customization-model.js','make-your-own.js','customize-ui.js'])vm.runInContext(read(file),env,{filename:file});

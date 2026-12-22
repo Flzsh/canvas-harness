@@ -230,6 +230,23 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     return settings;
   }
 
+  // A course's own name (Courses > the name field, which starts filled with Canvas's name): what was stored is the
+  // student's own only when it differs from what Canvas calls the course. The same words again (in any case, spaces
+  // at the ends or doubled aside, or Canvas's name cut to the field's 100 letters) are no name of their own, so the
+  // course keeps its short label everywhere (a course name typed exactly as Canvas's was kept as typed and stood in the
+  // course bar whole while every other course showed its short name). canvasNames: one name or several (the nickname).
+  function courseOwnName(stored, canvasNames) {
+    var own = stringValue(stored);
+    if (!own.trim()) return '';
+    var fold = function(value) { return stringValue(value).replace(/\s+/g, ' ').trim().toLowerCase(); };
+    var mine = fold(own), names = Array.isArray(canvasNames) ? canvasNames : [canvasNames];
+    for (var index = 0; index < names.length; index += 1) {
+      var name = stringValue(names[index]);
+      if (name && (mine === fold(name) || mine === fold(name.slice(0, 100)))) return '';
+    }
+    return own;
+  }
+
   // Course naming conventions differ by school. Preserve the supplied title.
   function courseLabel(name) {
     return {title:stringValue(name).replace(/\s+/g,' ').trim(),teacher:'',sub:'',tag:'',subject:''};
@@ -958,6 +975,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     latePolicyText:latePolicyText,
     smartCut:smartCut,
     courseLabel: courseLabel,
+    courseOwnName: courseOwnName,
     settleFocus: settleFocus,
     focusClock: focusClock,
     focusState: focusState,

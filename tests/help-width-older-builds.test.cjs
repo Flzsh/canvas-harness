@@ -1,9 +1,9 @@
 'use strict';
 require('../extension/site.js');
 // fix-42 (review-42 finding 2): Help's width is kept on its own (settings.helpSize), beside the layout as Help's place is,
-// never in moduleSize: Canvas Harness 4.0.194 refuses a whole record whose moduleSize names a module it does not know, so rolling
+// never in moduleSize: an older Canvas Harness refuses a whole record whose moduleSize names a module it does not know, so rolling
 // back, or restoring a 4.2 backup into an older build, failed on the whole record. Records a 4.2 preview already wrote
-// with Help in moduleSize load and are moved over. The older build here is 4.0.194's own storage code, byte for byte
+// with Help in moduleSize load and are moved over. The older build here is its own storage code, byte for byte
 // (tests/fixtures/older-4.0.194/extension, the files storage.js loads to read a record), run as Canvas runs it: page scripts in
 // one world of their own, so nothing of this build's modules is seen by it. (Sample data only.)
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{createHash}=require('node:crypto');
@@ -14,7 +14,7 @@ const json=v=>JSON.parse(JSON.stringify(v));
 function memory(){const data={};return {data,read:async k=>structuredClone(data[k]),write:async(k,v)=>{data[k]=structuredClone(v);}};}
 function olderBuild(){
  const ctx=vm.createContext({console,structuredClone,TextEncoder,TextDecoder,crypto:globalThis.crypto,setTimeout,clearTimeout,URL});
- for(const file of Object.keys(OLD_FILES))vm.runInContext(fs.readFileSync(path.join(OLD,file),'utf8'),ctx,{filename:'chp-194/'+file});
+ for(const file of Object.keys(OLD_FILES))vm.runInContext(fs.readFileSync(path.join(OLD,file),'utf8'),ctx,{filename:'chd-194/'+file});
  return ctx.ReserveStorage;
 }
 const helpIn=widths=>Object.hasOwn(widths||{},'help');
@@ -22,25 +22,25 @@ const helpIn=widths=>Object.hasOwn(widths||{},'help');
 const record=adapter=>adapter.data[Object.keys(adapter.data).find(k=>k.startsWith('reserve:v1:'))];
 
 
-test('Help moved beside Up next and made Wide: 4.2 draws it wide; the record and its backup load in 4.0.194',async()=>{
+test('Help moved beside Up next and made Wide: 4.2 draws it wide; the record and its backup load in the older build',async()=>{
  const adapter=memory(),store=Storage.createStore({accountId:'1',adapter});await store.load();
  await store.update(data=>{A.change(data.settings,{type:'dock',key:'help',target:'work',edge:'left'});A.setSize(data.settings,'help','l');A.setSize(data.settings,'reader','s');});
  const s=store.get().settings;
  assert.deepEqual(A.sizes(s),{reader:'s',help:'l'},'drawn: Help wide, Assignment details narrow');assert.equal(s.helpSize,'l');assert.equal(helpIn(s.moduleSize),false);
  const saved=record(adapter).settings;assert.equal(saved.helpSize,'l');assert.equal(helpIn(saved.moduleSize),false);assert.equal(helpIn(saved.workspaceUndo?.moduleSize),false,'nor in the undo copy');
  assert.notEqual(A.grid(A.drawn(s),1400,A.sizes(s)).columns,A.grid(A.drawn(s),1400,{reader:'s'}).columns,'the width is laid out');
- // 4.0.194: the same account storage, and the backup
+ // The older build: the same account storage, and the backup
  const old=olderBuild(),oldStore=old.createStore({accountId:'1',adapter}),back=await oldStore.load();
  assert.deepEqual(json(back.settings.moduleSize),{reader:'s'},'4.0.194 keeps the widths it knows');assert.deepEqual(json(back.settings.workspaceLayout),json(s.workspaceLayout),'and the layout');
  const restored=old.validateBackup(JSON.stringify(store.exportBackup()));assert.deepEqual(json(restored.settings.moduleSize),{reader:'s'});
- // 4.0.194 saves (it knows neither Help's place nor its width, and lets both go); back in 4.2 nothing is refused and
+ // The older build saves (it knows neither Help's place nor its width, and lets both go); back in 4.2 nothing is refused and
  // Help is drawn where it always was, at its normal width
  await oldStore.update(data=>{data.tasks['7']={notes:'Saved in 4.0.194'};});oldStore.destroy?.();
  const again=await Storage.createStore({accountId:'1',adapter}).load();assert.equal(again.tasks['7'].notes,'Saved in 4.0.194');assert.equal(again.settings.helpSize,undefined);assert.equal(again.settings.helpLayout,undefined);
  assert.equal(A.drawn(again.settings).children[0],'help');assert.deepEqual(A.sizes(again.settings),{reader:'s'});store.destroy?.();
 });
 
-test('Help made Wide, moved, then taken off: the undo copy keeps its width beside the layout; 4.0.194 still loads the record',async()=>{
+test('Help made Wide, moved, then taken off: the undo copy keeps its width beside the layout; the older build still loads the record',async()=>{
  const adapter=memory(),store=Storage.createStore({accountId:'2',adapter});await store.load();
  await store.update(data=>{A.setSize(data.settings,'help','l');A.change(data.settings,{type:'dock',key:'help',target:'work',edge:'left'});});
  await store.update(data=>{A.change(data.settings,{type:'remove',key:'help'});});
@@ -60,7 +60,7 @@ test('a record a 4.2 preview saved with Help in moduleSize loads, keeps the widt
  const clean=Storage.validateBackup({format:'reserve-backup',version:1,data:json(preview)}).settings;
  assert.deepEqual(clean.moduleSize,{reader:'s'});assert.equal(clean.helpSize,'l');assert.deepEqual(clean.workspaceUndo.moduleSize,{notes:'l'});assert.equal(clean.workspaceUndo.helpSize,'s');
  assert.deepEqual(A.sizes(clean),{reader:'s',help:'l'});assert.deepEqual(A.sizes(preview.settings),{reader:'s',help:'l'},'and as it stands, before any cleaning');
- // in the account's storage: loaded as it is, written back without it by the next save, then 4.0.194 reads it
+ // in the account's storage: loaded as it is, written back without it by the next save, then the older build reads it
  const adapter=memory(),key='reserve:v1:https://school.instructure.com:3';adapter.data[key]=json(preview);
  const store=Storage.createStore({accountId:'3',adapter});const loaded=await store.load();assert.equal(A.sizes(loaded.settings).help,'l');
  await store.update(data=>{A.setSize(data.settings,'work','l');});

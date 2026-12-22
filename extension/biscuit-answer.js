@@ -1,4 +1,4 @@
-/* Biscuit's answers as data (2026-11-14). The engine still decides what a line means and says it in one sentence; this
+/* Biscuit's answers as data. The engine still decides what a line means and says it in one sentence; this
    turns that card and the loaded workspace into one answer object that biscuit-view.js draws:
      {v, kind, title, summary, value, rows, groups, more, notes, acts, follow, text, source}
    A row is one thing the student can recognise and open: its name, course, due time, planned time, length (and where the
@@ -330,7 +330,7 @@
   if(list(c.requests).length>1||action==='batch'||c.next?.action==='batch')return 'steps';
   if(reason==='privacy'||/^Show grades is off/.test(str(c.message)))return 'blocked';
   if(reason==='mind:tests-ahead'){const n=list(c.listRows).length;return n>1?'list':n===1&&items.length?'fact':'none';}
-  // biscuit-42: a rule that hands its whole list (listRows) is a list answer; the grades page shows the course grades
+  // a rule that hands its whole list (listRows) is a list answer; the grades page shows the course grades
   if(c.answerKind==='mind'&&list(c.listRows).length>1&&['find','open','none'].includes(action)&&list(c.listRows).every(v=>!v.kind||['assignment','quiz','discussion','task'].includes(v.kind)))
     return 'list';
   if(action==='navigate'&&str(c.next?.fields?.tab)==='grades'&&gradesShown(s))return 'grades';
@@ -378,7 +378,7 @@
   'turned-in':(s,t,c)=>list(c.listRows).length>1?list(c.listRows).map(v=>({raw:v,at:stamp(v.dueAt)})):null,
   'graded':(s,t,c)=>list(c.listRows).length>1?list(c.listRows).map(v=>({raw:v,at:stamp(v.dueAt)})):null
  };
- // biscuit-42: Monday to Sunday; at the weekend "this week" is the coming one (as the tests-ahead reading counts it)
+ // Monday to Sunday; at the weekend "this week" is the coming one (as the tests-ahead reading counts it)
  function calendarWeek(t,next){
    const today=t.local(t.now).day,
      dow=new Date(today+'T12:00Z').getUTCDay(),
@@ -841,7 +841,21 @@
    a.acts.push(act('run-all','Do all '+a.rows.length,'batch',obj(c.next?.fields),{primary:true,change:true}),act('run-one','One at a time','step',{},{local:true}));
    return a;
  };
- const SETTING_NAMES={theme:'Light or dark',sceneTheme:'Scene',motion:'Motion',showGrades:'Show grades',bedtime:'Bedtime',fontSize:'Text size',density:'Density'};
+ // Each setting and each choice by the name Make it yours gives it.
+ const SETTING_NAMES={theme:'Light or dark',sceneTheme:'Scene',motion:'Motion',livingArt:'Living drawings',showGrades:'Show grades',bedtime:'Bedtime',
+  fontSize:'Text size',textSize:'Text size',density:'Spacing',accent:'Accent color',pageTint:'Page color',surfaceStyle:'Page style',graphics:'Graphics',
+  font:'Interface type',readingFont:'Reading text',courseNavigation:'Where your courses are',dockSize:'Course dock size',dockShelf:'Shelf',dockStyle:'Course dock',
+  dockNamesAlways:'Names always',dockCounts:'Counts',dockLively:'Lively',dockHide:'Hide until near',deskOrder:'Panel order',dashboardLayout:'Home',
+  courseCardStyle:'Course frames',bannerSize:'Banner size',panelFrame:'Module outline',nightArt:'Artwork at night',greeting:'Greeting',quickOpen:'Open at once',
+  showBookmarks:'Bookmarks shelf',showCourseIcons:'Course drawings',showCourseInformation:'Course information',showCourseStrip:'Course list',
+  showDeadlinePreview:'Next deadlines on courses',showRecentGrades:'Recent scored work',showHelp:'Help on Home',biscuitOffers:'Offers',
+  'pet.enabled':'Companion','pet.nudges':'Reminders','pet.knowledge':'How much it knows'};
+ const VALUE_NAMES={courseNavigation:{sidebar:'Down the side',topbar:'Across the top',dock:'At the bottom'},motion:{still:'Fades only'},textSize:{large:'Larger'},
+  sceneTheme:{'':'None',starry:'Starry Night',sea:'Under the Sea',stars:'Starfield',maple:'Maple Wind',winter:'Maple Frost',train:'Soul Passage'},
+  density:{comfortable:'Roomy'},deskOrder:{'context-first':'Course first','work-first':'Work first',stacked:'One column'},bannerSize:{compact:'Small',standard:'Medium',large:'Tall'},
+  surfaceStyle:{paper:'Warm paper',contrast:'High contrast'},courseCardStyle:{sketch:'Hand-drawn'},dockStyle:{tiles:'Icons'},graphics:{xhigh:'Extra high'},
+  readingFont:{book:'Book serif',interface:'Same as letters',easy:'Easy read'},font:{system:'Modern'},
+  'pet.nudges':{helpful:'Speaks up',quiet:'A small flag',off:'None'},'pet.knowledge':{lite:'Lite',most:'Full'}};
  BUILD.change=(c,s,t,o)=>{
   const a=o.base,f=obj(c.next?.fields),action=str(c.action),idx=index(s),items=list(c.items);a.change={intent:action,fields:f};
   const target=idx.get(str(f.itemId))||items[0];
@@ -867,16 +881,19 @@
   }
   else if(action==='setting'){
     const now=obj(s.settings)[f.key];
-    a.title=SETTING_NAMES[f.key]||cap(str(c.message).replace(/^Set |\.$/g,''),40);
-    a.rows=[say(SETTING_NAMES[f.key]||f.key,valueText(now),valueText(f.value))];
+    const said=SETTING_NAMES[f.key]||cap(plainKey(f.key),40),named=v=>VALUE_NAMES[f.key]?.[v]||valueText(v);
+    a.title=said;a.rows=[say(said,/^pet\./.test(f.key)?'':named(now),named(f.value))];
   }
   else if(action==='module'){
     a.title=cap(str(c.message).replace(/\.$/,''),50);
     a.rows=[say(cap(str(f.key).replace(/^./,x=>x.toUpperCase()),40)+' on Home',f.action==='hide'?'Shown':'Hidden',f.action==='hide'?'Hidden':'Shown')];
   }
   else if(action==='feature'){
-    a.title=cap(str(c.message).split('.')[0],60);
-    a.rows=[say(cap(str(c.message).replace(/^(Enable|Disable|Turn (on|off)) /i,'').split('.')[0],50),/^(Disable|Turn off)/i.test(c.message)?'On':'Off',/^(Disable|Turn off)/i.test(c.message)?'Off':'On')];
+    const id=str(f.id),
+      part=id&&(root.ReserveFeatures?.catalogue?.find(x=>x.id===id)?.name||plainKey(id)),
+      told=part?str(c.message).split(id).join(part):str(c.message);
+    a.title=cap(told.split('.')[0],60);
+    a.rows=[say(cap(told.replace(/^(Enable|Disable|Turn (on|off)) /i,'').split('.')[0],50),/^(Disable|Turn off)/i.test(c.message)?'On':'Off',/^(Disable|Turn off)/i.test(c.message)?'Off':'On')];
     if(/Reload/.test(c.message))a.note='Canvas reloads after';
   }
   else if(action==='undo'){a.title='Undo';a.rows=[];a.undo=true;}
@@ -899,6 +916,8 @@
      routine:'Save it'
    }[action]||
      'Do it');
+ // a key with no name of its own here, as words: "dockScale" reads "Dock scale"
+ const plainKey=key=>str(key).replace(/^pet\./,'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/-/g,' ').toLowerCase().replace(/^./,x=>x.toUpperCase());
  const valueText=v=>v===true?'On':v===false?'Off':v===undefined||v===null||v===''?'Default':cap(str(v).replace(/^./,x=>x.toUpperCase()),24);
  BUILD.timer=(c,s,t,o)=>{
    const a=o.base,
@@ -931,7 +950,7 @@
          ...(c.next?.fields?.tab?[cap(str(c.next.fields.tab).replace(/^./,x=>x.toUpperCase()),20)]:[]),
          ...str(c.message).replace(/^Make it yours\s*>\s*/,'').replace(/\.$/,'').split(/\s*>\s*/).slice(1)
        ];
-   a.path=path.map((v,i)=>cap(i===1&&path[0]==='Make it yours'&&v==='Features'?'More':v,24));
+   a.path=path.map((v,i)=>cap(i===1&&path[0]==='Make it yours'&&v==='Features'&&s?.studio!==true?'Settings':v,24));
    a.title=a.path.at(-1)||'Make it yours';
    a.off=/first\.?$|is off|Turn on/i.test(str(c.message));
    a.summary=a.off?'Off right now':'';
@@ -958,7 +977,7 @@
            courses:'courses',
            artwork:'courses',
            pet:'pet',
-           companion:'pet',
+           companion:'pet',biscuit:'pet',
            settings:'settings',
            features:'settings',
            more:'settings'
@@ -1092,7 +1111,7 @@
        a.summary=[previous.summary,itemExtra(msg.slice(name.length+1),item,s)].filter(Boolean).join(' \u00b7 ');
        a.rows=[{...item}];
        a.focus=item.id;
-     }/* (2026-11-23) the message of an action on a list says the list again in one sentence ("5 things due tomorrow: A (…) and B (…) and 2 more."); the rows under it already say it, so the heading stays the list's own ("Due tomorrow", "5 things · about 3 h"). The sentence is still the text that is read out. */
+     }/* the message of an action on a list says the list again in one sentence ("5 things due tomorrow: A (…) and B (…) and 2 more."); the rows under it already say it, so the heading stays the list's own ("Due tomorrow", "5 things · about 3 h"). The sentence is still the text that is read out. */
      {
        const low=msg.toLowerCase(),works=a.rows.filter(r=>r.type==='work'),named=works.filter(r=>{
          const n=clean(r.rawName||r.name).toLowerCase();

@@ -25,7 +25,11 @@
  // Per-viewer conveniences only (the place, the volume, Quiet, today's tally); the session lives in the planner record.
  const shared={prefs:{place:'lake',volume:.4,quiet:false,length:25,day:'',base:0}};
  const prefsKey=store=>'reserve:focus-room:'+String(store?.owner?.accountId||'me').replace(/[^\w-]/g,'').slice(0,40);
+ // (Split: every side of the tab is its own copy of the room; when one side saves the prefs, the others read
+ // them again, so a later save of theirs never puts back what was changed elsewhere)
+ let prefsHeard=false;
  function loadPrefs(store){
+  if(!prefsHeard){prefsHeard=true;try{(root.window||root).addEventListener?.('storage',event=>{if(event.key===prefsKey(store))loadPrefs(store);});}catch{}}
   try{const raw=JSON.parse(root.localStorage?.getItem(prefsKey(store))||'null');if(raw&&typeof raw==='object'){const p=shared.prefs;
    if(PLACES.includes(raw.place))p.place=raw.place;if(Number.isFinite(raw.volume))p.volume=Math.max(0,Math.min(1,raw.volume));p.quiet=raw.quiet===true;
    if([25,50].includes(raw.length))p.length=raw.length;if(typeof raw.day==='string')p.day=raw.day.slice(0,40);if(Number.isInteger(raw.base)&&raw.base>=0)p.base=raw.base;}}catch{}
@@ -64,10 +68,16 @@
  function pickTask(focus,entries,courses,format,now=Date.now()){
   const list=Array.isArray(entries)?entries.filter(e=>e&&e.title):[],open=list.filter(e=>!e.done);
   const dated=open.filter(e=>Number.isFinite(Date.parse(e.dueAt))).sort((a,b)=>Date.parse(a.dueAt)-Date.parse(b.dueAt));
-  const item=(focus?.itemId!=null&&list.find(e=>String(e.id)===String(focus.itemId)))||dated.find(e=>Date.parse(e.dueAt)>=now)||dated[0]||open[0];
+  // The work a session is for, while the session runs (a pause holds it for half a day); then the next thing due; then the
+  // latest one that is late, up to a week; then the student's own open task without a day.
+  const held=focus?.itemId!=null&&(focus.endsAt>now||focus.breakUntil>now||focus.pausedAt>now-12*36e5),at=e=>Date.parse(e.dueAt);
+  const item=(held&&open.find(e=>String(e.id)===String(focus.itemId)))||
+    dated.find(e=>at(e)>=now)||
+    dated.filter(e=>at(e)>=now-7*864e5).pop()||
+    open.find(e=>!Number.isFinite(at(e))&&/^local-/.test(String(e.id)));
   if(!item)return null;
   const course=(courses||[]).find(c=>String(c.id)===String(item.courseId));
-  let due='';try{due=item.dueAt&&format?format(Date.parse(item.dueAt)):'';}catch{}
+  let due='';try{due=item.dueAt&&format?format(at(item),at(item)<now||at(item)>now+6*864e5):'';}catch{}
   return {
     title:String(item.title).slice(0,140),
     course:course?String(course.shortName||course.name||'').slice(0,80):item.course?String(item.course).slice(0,80):item.courseId==='personal'||item.personal?'Personal':'',
@@ -116,11 +126,32 @@
  // the other end (97%), so it is in sight the whole time. Both modes use the same point.
  const sunT=(mode,p)=>mode==='ready'?0:.03+.94*Math.max(0,Math.min(1,p));
  function sunPoint(v){return Art()?.miniPoint(sunT(v.mode,v.progress))||[80,0];}
+ // ---- The task tag's list (a short list of work soon due and work past due, past due for a week at
+ // most, then the next five; a press on one brings that assignment's
+ // details up). Work late by a week at most (counted in days, as Up next says "7 days late"; never "Overdue · <date>"), the
+ // latest first, then the next five due, the soonest first; nothing handed in or ticked off (the Planner's entries,
+ // widgets.js plan(), the same list the tag picks from).
+ function dueList(entries,{now=Date.now(),dayOf=null,today=''}={}){
+  const at=e=>Date.parse(e?.dueAt),open=(Array.isArray(entries)?entries:[]).filter(e=>e&&e.title&&!e.done&&Number.isFinite(at(e)));
+  const daysLate=e=>dayOf&&today?Math.round((Date.parse(today+'T12:00:00Z')-Date.parse(dayOf(e.dueAt)+'T12:00:00Z'))/864e5):Math.ceil((now-at(e))/864e5);
+  return {late:open.filter(e=>at(e)<now&&daysLate(e)<=7).sort((a,b)=>at(b)-at(a)),next:open.filter(e=>at(e)>=now).sort((a,b)=>at(a)-at(b)).slice(0,5)};
+ }
+ // Its rows are Up next's (dashboard-view.js row()): the title, the due time in its tone, the course line. A row pressed
+ // unfolds in place with what is already loaded: the due date and time, points, whether it is handed in, its first lines,
+ // and "Focus on this" (widgets.js) and "Open in Canvas". rows: widgets.js dueRows() (words not yet escaped; art is markup).
+ function dueRow(r,on){
+  const id=esc(r.id),facts=[r.when?`<span>${esc(r.when)}</span>`:'',Number.isFinite(r.points)?`<span>${esc(r.points)} pts</span>`:'',r.state?`<span class="rd-state-tag" data-tone="${esc(r.stateTone||'neutral')}">${esc(r.state)}</span>`:''].join('');
+  return `<li class="rd-worklist-row" data-id="${id}" data-open="${on}"><button type="button" class="rd-worklist-open" data-fr-act="due-row" data-id="${id}" aria-expanded="${on}" aria-controls="rd-worklist-more-${id}"><span class="rd-assignment-top"><span class="rd-assignment-title">${esc(r.title)}</span><time class="rd-due" data-tone="${esc(r.tone||'none')}"${r.dueAt?` datetime="${esc(r.dueAt)}"`:''}><span aria-hidden="true">${esc(r.due)}</span><span class="rd-sr-only">${esc(r.dueSr||r.due)}</span></time></span><span class="rd-assignment-meta"><span class="rd-assignment-course">${r.art||''}${esc(r.course)}</span></span></button>`
+   +`<div class="rd-worklist-more" id="rd-worklist-more-${id}"${on?'':' hidden'}><span class="rd-assignment-meta">${facts}</span>${r.excerpt?`<p class="rd-assignment-excerpt">${esc(r.excerpt)}</p>`:''}<span class="rd-worklist-acts"><button type="button" class="rd-button rd-button--outline" data-rd-action="due-focus" data-id="${id}">Focus on this</button>${r.url?`<a class="rd-button rd-button--outline" href="${esc(r.url)}">Open in Canvas</a>`:''}</span></div></li>`;
+ }
+ function dueMarkup(rows,open=''){
+  return Array.isArray(rows)&&rows.length?`<ul class="rd-worklist-rows">${rows.map(r=>dueRow(r,String(r.id)===String(open))).join('')}</ul>`:'<p class="rd-worklist-empty">Nothing is overdue or coming up.</p>';
+ }
  // The Home module: the room without its place. The only picture is the room's light arc with its sun.
  function moduleBody({focus,now=Date.now(),task=null,size='m'}={}){
   const A=Art(),v=view(focus,now),[sx,sy]=sunPoint(v),place=shared.prefs.place,n=tally(focus,now);
   return `<div class="fr-mod" data-fr-mod data-mode="${v.mode}" data-place="${place}"${shared.modNight?' data-fr-night="true"':''} data-size="${['s','m','l'].includes(size)?size:'m'}" style="--fr-course:${esc(task?.color||'')}"><div class="fr-mod-in">
-<div class="fr-mod-tag">${taskMarkup(task,{big:false})}</div>
+<button type="button" class="fr-mod-tag" data-fr-act="due" aria-expanded="false" aria-haspopup="dialog" title="Work due">${taskMarkup(task,{big:false})}</button>
 <div class="fr-mod-clock"><svg class="fr-mod-arc" viewBox="0 -24 160 80" aria-hidden="true" focusable="false">${A?.miniArc()||''}<g class="fr-mod-sun" data-fr-mod-sun data-fr-t="${+sunT(v.mode,v.progress).toFixed(4)}" style="transform:translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)"><circle class="fr-mod-sun-wash" cx="1.4" cy="1.6" r="7"/><circle class="fr-mod-sun-line" r="7"/></g></svg>
 <output class="fr-mod-time" data-fr-time aria-live="off">${v.time}</output><span class="fr-mod-sub" data-fr-sub>${esc(task?.title||'')}</span><span class="fr-mod-label" data-fr-label>${esc(v.label)}</span>${tallyMarkup(n)}</div>
 <div class="fr-mod-controls">${controls(v,{small:true})}${lengths(v)}</div>
@@ -282,13 +313,36 @@
   // Making the audio context is slow (it held up the room's first frame); it is made ahead, while a hand rests on Room
   // or Room has the keyboard focus. Made before a click it stays suspended until the room's own click resumes it.
   // Only once the page has had a press or a key: made before that, the browser will not start it and logs "The
-  // AudioContext was not allowed to start" (the owner's extension error page, 2026-10-29). The press on Room itself
+  // AudioContext was not allowed to start" (seen on the extension's error page). The press on Room itself
   // (pointerdown, which counts as one) still makes it ahead of the click.
   function warm(){if(!ctx)try{ensure();}catch{}}
   return {play,stop,setLevel,chime,whistle,thin,warm,get playing(){return !!current;},get place(){return current?.place||'';}};
  }
+ // The part of the window the page has. With Split on, the tab's own page is one side of the desk: the desk's room for it
+ // (desk-shell.js tabRoom(), below the side's tag row), less the pencil scroll rail the desk lays along that side's right
+ // edge (12 px, desk-shell.js paintRail). Past it a card would stand under the next side, out of sight. Without the desk,
+ // and in a pane (a frame of its own, with no desk in it), the window: the same numbers as before Split.
+ const DESK_RAIL=12;
+ function pageRoom(win,g){
+  const vw=win?.innerWidth||1280,vh=win?.innerHeight||800;let c=null;
+  // (a page in full screen, the Focus room, has the whole screen: the desk is not seen there)
+  if(win?.document?.fullscreenElement)return {l:0,t:0,r:vw,b:vh};
+  try{const d=g?.ReserveMultitaskDesk;c=d?.active===true?d.tabRoom?.():null;}catch{c=null;}
+  if(!c||!(c.width>0&&c.height>0))return {l:0,t:0,r:vw,b:vh};
+  return {l:Math.max(0,c.x),t:Math.max(0,c.y),r:Math.min(vw,c.x+c.width-DESK_RAIL),b:Math.min(vh,c.y+c.height)};
+ }
+ // the room the PDF reader leaves beside Home (pdf-host.js: its panel's data-room, left,top,right,bottom), the same
+ // test as the Planner's cards (planner-ui.js placeFloat): only while it is open and not full, and when a list w px wide fits
+ function readerRoom(doc,w){
+  // (a page in full screen, the Focus room, hides the reader: its room is not the list's)
+  if(doc?.fullscreenElement)return null;
+  try{
+    const p=doc?.getElementById?.('reserve-pdf-host'),r=p&&!p.hidden&&!p.classList?.contains?.('is-full')?String(p.dataset?.room||'').split(',').map(Number):[];
+    return r.length===4&&r.every(Number.isFinite)&&r[2]-r[0]>w+16?{l:r[0],t:r[1],r:r[2],b:r[3]}:null;
+  }catch{return null;}
+ }
  // ---------------------------------------------------------------- one room per dashboard
- function create({container,store,task:getTask=()=>null}){
+ function create({container,store,task:getTask=()=>null,due:getDue=()=>[]}){
   const doc=container.ownerDocument,win=doc.defaultView||root,hidden=new Map();
   let lastSessions=null,
     panel=null,
@@ -394,7 +448,7 @@
    return `<div class="fr-sheet" aria-hidden="true">${A?.sheetArt?.()||''}</div><div class="fr-world"><div class="fr-stage" data-fr-stage></div><div class="fr-tint" aria-hidden="true"></div><div class="fr-washer" aria-hidden="true">${A?.washArt()||''}</div></div>
 <div class="fr-ui">
 <button type="button" class="fr-close" data-rd-action="room-close" aria-label="Close">${art('closeArt')}<span class="fr-esc" aria-hidden="true">Esc</span></button>
-<div class="fr-task" data-fr-task style="--fr-course:${esc(task?.color||'')}">${taskMarkup(task)}<span class="fr-paused" aria-hidden="true"><span class="fr-paused-word">paused</span><span class="fr-pencil">${A?.pencilArt()||''}</span></span></div>
+<button type="button" class="fr-task" data-fr-task data-fr-act="due" aria-expanded="false" aria-haspopup="dialog" title="Work due" style="--fr-course:${esc(task?.color||'')}">${taskMarkup(task)}<span class="fr-paused" aria-hidden="true"><span class="fr-paused-word">paused</span><span class="fr-pencil">${A?.pencilArt()||''}</span></span></button>
 <div class="fr-center">
 <span class="fr-time" data-fr-time role="timer" aria-live="off">${v.time}</span>
 <span class="fr-line"><span class="fr-label" data-fr-label>${esc(v.label)}</span>${tallyMarkup(tally(store.get().focus,Date.now()))}</span>
@@ -813,7 +867,7 @@
    if(v.active&&prev.active&&v.minutes>prev.minutes)return play('more');
   }
   function sync(){
-   if(dead)return;const focus=store.get()?.focus,now=Date.now(),v=view(focus,now),n=tally(focus,now);
+   if(dead)return;syncDue();const focus=store.get()?.focus,now=Date.now(),v=view(focus,now),n=tally(focus,now);
    // (the tally's day and base live with the other prefs, so a page load keeps today's count)
    if(shared.dirty){shared.dirty=false;savePrefs(store);}
    if(v.mode==='running'&&!v.rest&&!v.open&&[25,50].includes(v.minutes)&&shared.prefs.length!==v.minutes){shared.prefs.length=v.minutes;savePrefs(store);}
@@ -829,6 +883,8 @@
    if(!panel)return;
    if(!enabled()||blocked()){close();return;}
    if(panel.parentNode!==container)container.append(panel);
+   // the tag follows the work picked while the room is open (Work due's "Focus on this"), read again only when it changes
+   {const k=`${focus?.itemId||''}|${focus?.courseId||''}|${v.mode}`;if(k!==taskKey){taskKey=k;syncTask();}}
    if(settled)hideSiblings();
    // day turning to night (or back) while the room is open: the stroke washes the place over to its other light
    const look=themeOf();if(look.dark!==night||look.kit!==kit){night=look.dark;kit=look.kit;markKit();const place=shared.prefs.place,key=place+(night||place==='fire'?':n':':d');
@@ -968,7 +1024,7 @@
     if(panel&&version===opening&&!sound.playing){sound.play(shared.prefs.place);sound.setLevel(shared.prefs.volume,shared.prefs.quiet);}
   }
   async function open(from){
-   if(dead||!enabled()||blocked())return false;
+   if(dead||!enabled()||blocked())return false;closeDue();
    // Room again while the room is still folding back: it grows again from where it has got to.
    if(panel&&closing){
     const version=++opening;closing=null;letThrough(panel,false);win.addEventListener?.('resize',layout);doc.addEventListener?.('visibilitychange',visibility);
@@ -1064,7 +1120,7 @@
    returning=true;try{target?.focus?.({preventScroll:true});}finally{returning=false;}
   }
   function close(exit=true){
-   if(!panel)return Promise.resolve();if(closing)return closing;
+   if(!panel)return Promise.resolve();if(closing)return closing;closeDue();
    const p=panel,version=++opening;dropPrepared();
    // folding back, the room lets presses through: Room again lands on the module and takes the fold over (set on the
    // room and its few top-level controls only: a rule on every drawn shape restyled the whole room in the key press)
@@ -1300,8 +1356,118 @@
      animate(seal.querySelector('.fr-seal-art')||seal,[{transform:'scale(1)'},{transform:'scale(.93)',offset:.3},{transform:'scale(1.02)',offset:.7},{transform:'scale(1)'}],{duration:220,easing:SETTLE()});
    if(tag)animate(tag,[{transform:'rotate(0deg)'},{transform:'rotate(6deg) translateY(2px)',offset:.25},{transform:'rotate(-2deg)',offset:.6},{transform:'rotate(0deg)'}],{duration:240,easing:SETTLE()});
   }
+  // ---- The tag's list: the "Add a task" card's shell (widgets.css .rd-plan-addpop), under the tag and never out of the
+  // window. On Home it lies on the page (kept through renders); in the room, right after the room's tag (the room's Tab
+  // keeps it in reach). Escape closes it and goes back to the tag, arrows move between rows, Enter or a press unfolds one.
+  let duePop=null,dueFrom=null,dueOpen='',dueIn='',dueBar=false,dueSized=null,taskKey='';
+  // (dueBar: the list was opened from the top bar's Due tool, which is drawn again with the bar)
+  const dueTag=()=>dueIn==='room'?q('[data-fr-task]'):container.querySelector?.(dueBar?'.rd-toolbar [data-fr-act="due"]':'[data-fr-mod] .fr-mod-tag');
+  // Under the tag, 6px down as Add a task's card; taller than the room below, it scrolls inside (the tag stays seen); only
+  // when less than 240px is left below and more is above (a tag low in the window) it stands above the tag. Never out of
+  // the window, nor out of the part of it the page has (pageRoom: Split's side).
+  function placeDue(){
+   if(!duePop||!dueFrom)return;const a=dueFrom.getBoundingClientRect?.();if(!a)return;let {l,t,r,b}=pageRoom(win,root);
+   duePop.style.maxHeight='none';const w=duePop.offsetWidth||400,full=duePop.offsetHeight||200;
+   // (with the PDF reader docked beside Home, the room it leaves: the list never stands under the reader)
+   {const q=readerRoom(doc,w);if(q){l=Math.max(l,q.l);t=Math.max(t,q.t);r=Math.min(r,q.r);b=Math.min(b,q.b);}}
+   const below=b-8-(a.bottom+6),above=a.top-6-(t+8);
+   let top,room;if(full<=below||below>=Math.min(full,240)||below>=above){top=a.bottom+6;room=below;}else{room=above;top=Math.max(t+8,a.top-6-Math.min(full,above));}
+   room=Math.max(96,room);if(top+Math.min(full,room)>b-8)top=Math.max(t+8,b-8-Math.min(full,room));
+   duePop.style.maxHeight=Math.round(room)+'px';duePop.style.left=Math.round(Math.max(l+8,Math.min(a.left,r-w-8)))+'px';duePop.style.top=Math.round(top)+'px';
+  }
+  function closeDue(refocus=false){
+   if(!duePop)return false;
+   const tag=dueFrom&&dueFrom.isConnected?dueFrom:dueTag();
+   dueSized?.disconnect?.();
+   dueSized=null;
+   duePop.remove();
+   duePop=null;
+   dueFrom=null;
+   dueOpen='';
+   dueIn='';
+   dueBar=false;
+   tag?.setAttribute?.('aria-expanded','false');
+   // (Esc: back to the tool the list hangs on. A bar with no room left takes Due off it once its list is shut
+   //  (refresh.css, the bar's last step): the Focus room tool beside it takes the focus then, not the page)
+   if(refocus){
+     const gone=typeof tag?.getClientRects==='function'&&!tag.getClientRects().length,near=gone?tag.parentElement?.querySelector?.('[data-rd-action="room-open"]'):null;
+     (near||tag)?.focus?.({preventScroll:true});
+   }
+   return true;
+  }
+  function openDue(tag){
+   closeDue();let rows=[];try{rows=getDue()||[];}catch{}
+   const pop=doc.createElement('div');
+   pop.className='rd-plan-addpop rd-worklist';
+   pop.id='rd-worklist';
+   pop.setAttribute('role','dialog');
+   pop.setAttribute('aria-label','Work due');
+   pop.tabIndex=-1;
+   pop.dataset.rdKeep='true';
+   pop.innerHTML=dueMarkup(rows,'');
+   dueIn=panel&&panel.contains?.(tag)?'room':'page';dueBar=dueIn==='page'&&!!tag.closest?.('.rd-toolbar');if(dueIn==='room')tag.after(pop);else container.append(pop);
+   duePop=pop;dueFrom=tag;tag.setAttribute('aria-expanded','true');tag.setAttribute('aria-controls','rd-worklist');placeDue();
+   if(win.ResizeObserver){
+     let first=true;
+     dueSized=new win.ResizeObserver(()=>{if(first){first=false;return;}placeDue();});
+     const list=pop.querySelector('.rd-worklist-rows');
+     if(list)dueSized.observe(list);
+   }
+   if(motion()==='gentle')
+     try{pop.animate([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:160,easing:root.ReserveMotion?.easings?.settle||'cubic-bezier(.2,.8,.2,1)'});}catch{}
+   pop.querySelector('.rd-worklist-open')?.focus?.({preventScroll:true});
+  }
+  function unfoldDue(row){
+   if(!duePop)return;const id=String(row.dataset.id||''),next=dueOpen===id?'':id;dueOpen=next;
+   for(const b of duePop.querySelectorAll('.rd-worklist-open')){
+     const on=String(b.dataset.id)===next;
+     b.setAttribute('aria-expanded',String(on));
+     const li=b.parentElement,more=li?.querySelector('.rd-worklist-more');
+     if(more)more.hidden=!on;
+     li?.setAttribute?.('data-open',String(on));
+   }
+   placeDue();row.scrollIntoView?.({block:'nearest'});
+  }
+  function dueKeys(event){
+   if(!duePop)return false;
+   const target=event.composedPath?.()[0]||event.target,inPop=duePop.contains?.(target),onTag=!!dueFrom&&(target===dueFrom||dueFrom.contains?.(target));
+   if(!inPop&&!onTag)return false;
+   if(event.key==='Escape'){event.preventDefault?.();closeDue(true);return true;}
+   if(event.altKey||event.ctrlKey||event.metaKey)return false;
+   const rows=[...duePop.querySelectorAll('.rd-worklist-open')],at=rows.indexOf(target?.closest?.('.rd-worklist-open'));
+   if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)&&rows.length){
+     event.preventDefault?.();
+     const n=rows.length,i=event.key==='Home'?0:event.key==='End'?n-1:at<0?(event.key==='ArrowUp'?n-1:0):(at+(event.key==='ArrowDown'?1:-1)+n)%n;
+     rows[i].focus?.({preventScroll:true});
+     rows[i].scrollIntoView?.({block:'nearest'});
+     return true;
+   }
+   // (the page's own one-key shortcuts, n for Add a task, / for search, never act from inside the list)
+   if(inPop&&event.key&&event.key.length===1&&event.key!==' ')return true;
+   return false;
+  }
+  const dueOutside=event=>{if(!duePop)return;const path=event.composedPath?.()||[];if(path.includes(duePop)||dueFrom&&path.includes(dueFrom))return;closeDue();};
+  // (focus gone to nowhere, a press on the list's words or the window left, keeps it: a press outside closes it)
+  const dueLeave=event=>{
+    if(!duePop)return;
+    const to=event.relatedTarget;
+    if(!to||duePop.contains?.(to)||dueFrom&&(to===dueFrom||dueFrom.contains?.(to)))return;
+    closeDue();
+  };
+  const dueResize=()=>placeDue();
+  container.addEventListener?.('pointerdown',dueOutside,true);container.addEventListener?.('focusout',dueLeave);win.addEventListener?.('resize',dueResize);
+  // (Split: a divider dragged, a side added or the desk left gives the page another room, with no resize of the window)
+  win.addEventListener?.('chd-desk-room',dueResize);win.addEventListener?.('chd-desk-change',dueResize);
+  function syncDue(){
+   if(!duePop)return;if(!enabled()){closeDue();return;}const tag=dueFrom&&dueFrom.isConnected?dueFrom:dueTag();
+   if(!tag||tag.getClientRects&&!tag.getClientRects().length){closeDue();return;}
+   if(tag!==dueFrom){dueFrom=tag;tag.setAttribute('aria-expanded','true');tag.setAttribute('aria-controls','rd-worklist');}
+   placeDue();
+  }
   function click(event){
    const target=event.composedPath?.()[0]||event.target,node=target?.closest?.('[data-rd-action],[data-fr-act]'),action=node?.dataset?.rdAction;
+   if(node?.dataset?.frAct==='due'&&enabled()){if(duePop&&dueFrom===node)closeDue();else openDue(node);return true;}
+   if(node?.dataset?.frAct==='due-row'&&duePop?.contains?.(node)){unfoldDue(node);return true;}
    if(action==='room-open'){void open(node);return true;}
    if(action==='room-close'){if(panel)void close();return true;}
    if(node&&(panel?.contains?.(node)||node.closest?.('[data-fr-mod]')))press(node);
@@ -1321,14 +1487,16 @@
    return false;
   }
   function keydown(event){
+   if(dueKeys(event))return true;
    if(!panel)return false;const target=event.composedPath?.()[0]||event.target;if(settled&&!closing&&event.key!=='Escape')startSound(opening);
    if(target?.classList?.contains?.('fr-knob')){
      const step={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05,PageUp:.2,PageDown:-.2}[event.key];
      if(step!==undefined||event.key==='Home'||event.key==='End'){event.preventDefault?.();setVolume(event.key==='Home'?0:event.key==='End'?1:shared.prefs.volume+step,false);return true;}
    }
-   if(event.key==='Tab'&&!closing){const list=[...panel.querySelectorAll('button,[tabindex="0"]')].filter(n=>!n.disabled&&!n.hidden&&!n.closest?.('[hidden],[inert]'));
+   // (Work due's list itself holds the focus after a press on its words: Tab goes on from there to its rows, as the page would)
+   if(event.key==='Tab'&&!closing){const list=[...panel.querySelectorAll('button,a[href],[tabindex="0"]')].filter(n=>!n.disabled&&!n.hidden&&!n.closest?.('[hidden],[inert]'));
     if(list.length){
-      const first=list[0],end=list[list.length-1],inside=panel.contains?.(target)&&list.includes(target);
+      const first=list[0],end=list[list.length-1],inside=panel.contains?.(target)&&(list.includes(target)||target===duePop);
       if(!inside||(event.shiftKey?target===first:target===end)){event.preventDefault?.();(event.shiftKey?end:first).focus?.({preventScroll:true});return true;}
     }
     return false;
@@ -1351,9 +1519,15 @@
     if(t?.closest?.('[data-rd-action="room-open"]'))sound.warm();
   };
   container.addEventListener?.('pointerover',ready,{passive:true});container.addEventListener?.('focusin',ready);container.addEventListener?.('pointerdown',pressed,{passive:true});
-  return {open,close,sync,click,keydown,isOpen:()=>!!panel&&!closing,lastPause:()=>lastPause,
+  return {open,close,sync,click,keydown,closeDue,isOpen:()=>!!panel&&!closing,lastPause:()=>lastPause,
    destroy(){
      dead=true;
+     closeDue();
+     container.removeEventListener?.('pointerdown',dueOutside,true);
+     container.removeEventListener?.('focusout',dueLeave);
+     win.removeEventListener?.('resize',dueResize);
+     win.removeEventListener?.('chd-desk-room',dueResize);
+     win.removeEventListener?.('chd-desk-change',dueResize);
      filling?.cancel();
      dropSpare();
      freeKeys();
@@ -1375,7 +1549,7 @@
      doc.removeEventListener?.('visibilitychange',visibility);
    }};
  }
- const api={create,module:moduleBody,view,pickTask,tally,PLACES,NAMES,OPEN_MINUTES,prefs:shared.prefs};
+ const api={create,module:moduleBody,view,pickTask,dueList,dueMarkup,tally,pageRoom,readerRoom,PLACES,NAMES,OPEN_MINUTES,prefs:shared.prefs};
  root.ReserveFocusRoom=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

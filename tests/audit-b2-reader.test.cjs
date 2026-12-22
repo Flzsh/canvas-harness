@@ -1,4 +1,4 @@
-// B2 audit (2026-11-14): the PDF reader inside its frame. Each test fails on the untouched 4.0.164 copy and passes with its patch.
+// B2 audit: the PDF reader inside its frame. Each test fails on the code before its patch and passes with it.
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {fixture}=require('./audit-b2-reader-fixture.cjs');

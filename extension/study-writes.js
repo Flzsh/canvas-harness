@@ -23,7 +23,7 @@
   }
   throw Error('This study entry changed. Review it before saving.');
  }
- // What a study map keeps (owner, 2026-10-28: "I should be able to know each day's AI content"). Help cards (Daily AI
+ // What a study map keeps (each day's AI help can be found again). Help cards (Daily AI
  // help and Help with… answers, ticked or not) stay by day: everything from the 30 days before the newest card. Other
  // saved aids keep the newest 40, as before. Near the size a write may have, the oldest card of either kind goes first.
  const HELP_DAYS=30,LOOSE=40,BUDGET=900000,DAY=864e5;
@@ -60,8 +60,16 @@
   });}
   return {commit};
  }
+ // (a panel inside a side of Split says which side it writes for: ai-panel.js)
  function pageCommit(env,key,before,after){
-  return env.chrome.runtime.sendMessage({target:'ch-study-write',key,before,value:after,remove:after===undefined}).then(reply=>{
+  return env.chrome.runtime.sendMessage({
+   target:'ch-study-write',
+   key,
+   before,
+   value:after,
+   remove:after===undefined,
+   ...(env.CanvasHarnessSideName?{side:env.CanvasHarnessSideName}:{})
+  }).then(reply=>{
    if(!reply?.ok)throw Error(reply?.error||'Study storage is unavailable.');
    return reply.result;
   });

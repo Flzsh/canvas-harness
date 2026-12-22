@@ -408,7 +408,7 @@ test('each supplied hover/focus action has a current-page opening action with a 
  for(const rule of all)assert.doesNotMatch(declaration(rule.body,'animation')+' '+declaration(rule.body,'animation-iteration-count'),/\binfinite\b/,'No looping icon actions: '+rule.selector);
 });
 
-// Audit B1-08 (2026-11-14): a link that becomes current after the art stylesheet has loaded (Canvas redraws its menu or
+// Audit B1-08: a link that becomes current after the art stylesheet has loaded (Canvas redraws its menu or
 // marks another tab current) kept cn-opening for good: the code waited for a second stylesheet that no longer exists.
 test('B1-08 a link that becomes current after the art stylesheet loaded still finishes its opening action',async()=>{
  const f=fixture();f.addItem({className:'modules'});await f.start();
@@ -419,7 +419,7 @@ test('B1-08 a link that becomes current after the art stylesheet loaded still fi
  assert.equal(later.anchor.classList.contains('cn-opening'),false);
 });
 
-// "On Canvas" off in the popup (2026-11-22: a course page kept the drawn course menu after the switch was turned off).
+// "On Canvas" off in the popup (a course page kept the drawn course menu after the switch was turned off).
 test('On Canvas off: the saved switch takes the course menu back to Canvas, leaves a hint for the next page, and on again draws it',async()=>{
  let confirm;const truth=new Promise(resolve=>confirm=resolve);
  const f=fixture({featureHint:{preset:'full'},featureRead:()=>truth});

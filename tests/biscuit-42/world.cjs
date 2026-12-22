@@ -1,5 +1,5 @@
 'use strict';
-// Job biscuit-42 (2026-11-22): an invented student in the shape petInfo() (widgets.js) hands Biscuit.
+// biscuit-42: an invented student in the shape petInfo() (widgets.js) hands Biscuit.
 // Made-up courses, teachers and work only. No real people, no real Canvas data.
 // "now" is Tuesday 8 December 2026, 4:10 PM in New York (UTC-5).
 const DAY = 864e5;

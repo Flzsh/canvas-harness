@@ -32,7 +32,7 @@
   for(const list of [missing,overdue,thisWeek,nextWeek])list.sort(byDue);
   return {missing,overdue,thisWeek,nextWeek,hidden,ends};
  }
- // Drawn in the house hand (owner, 2026-10-27: "the UI and aesthetic is so bad now"). A row reads like an Up next row:
+ // Drawn in the house hand. A row reads like an Up next row:
  // the course drawing in the course colour, the name, course · due time, and a late / today chip. The four other ways
  // sit behind one small drawn word and open as a row of paper tags. Nothing to hand in is a drawing, not a sentence.
  // Styles: widgets.css, "To hand in".
@@ -57,7 +57,7 @@
   if(missing)return {when:days===0?'Today · '+time:days===1?'Tomorrow · '+time:when,chip:missing,tone:'danger'};
   return days===0?{when,chip:'Today',tone:'warn'}:days===1?{when,chip:'Tomorrow',tone:'info'}:{when,chip:'',tone:''};
  }
- // The chip is Home's one chip component (home-bits.js, 4.2 roadmap item 6): late and missing are the Overdue kind,
+ // The chip is Home's one chip component (home-bits.js, 4.2): late and missing are the Overdue kind,
  // Today and Tomorrow their own; the words stay the row's own. Without home-bits.js, the plain chip of before.
  const bits=()=>root.ReserveHomeBits||(typeof module==='object'&&module.exports?require('./home-bits.js'):null);
  function chip(d){

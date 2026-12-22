@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{mount,settle}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-11: Home reached from the Assignments page by a module's own way (Make it yours > Edit Home, the Help band, Biscuit)
 // kept the Assignments page's "All" view: Home listed every assignment, done ones too, with no view button pressed.
 test('B1-11 Home opened from the Assignments page by a module button shows Up next, not All',async()=>{

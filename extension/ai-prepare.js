@@ -1,7 +1,7 @@
 /* Install the phase-one engine in the worker; legacy entries remain in background.js. */
 (function(root){
  'use strict';
- function serve({api,pdf,requireFeature,verifyAccount,canvasSender}){
+ function serve({api,pdf,requireFeature,verifyAccount,canvasSender,sideDocument=async()=>null,sidePanel=async()=>null}){
   const chrome=root.chrome;if(!root.indexedDB)return null;
   const journal=root.CanvasHarnessRunStore.create(),
     serial=(key,fn)=>root.ReserveAccountWrites.run(key,fn),
@@ -187,23 +187,26 @@
     (async()=>{
       const match=/^reserve:study:(https:\/\/[a-z0-9.-]+):(\d+)$/i.exec(message.key||''),tab=await chrome.tabs.get(sender.tab?.id).catch(()=>null);
       const folder=sender.url?.split('#')[0]===chrome.runtime.getURL('overnight.html');
+      const panel=(()=>{
+        try{const u=new URL(sender.url);return /^(?:chrome|moz)-extension:$/.test(u.protocol)&&u.pathname==='/ai-panel.html'&&!u.search&&!u.hash;}catch{return false;}
+      })();
+      // (a side of Split, or the panel inside one, which names it: the worker's list of sides answers for both, background.js)
+      const side=folder||canvasSender(sender)||panel&&message.side===undefined?null:panel?await sidePanel(sender,message.side):await sideDocument(sender);
       if(sender.id!==chrome.runtime.id||
         !match||
         !root.ReserveSite.supported(match[1])||
-        !folder&&(!tab||!root.ReserveSite.supported(tab.url)||!canvasSender(sender)&&!(()=>{
-          try{const u=new URL(sender.url);return u.protocol==='chrome-extension:'&&u.pathname==='/ai-panel.html'&&!u.search&&!u.hash;}catch{return false;}
-        })()))
+        !folder&&(!tab||!root.ReserveSite.supported(tab.url)||!side&&(!canvasSender(sender)&&!panel||message.side!==undefined)))
         throw Error('Invalid study owner.');
       if(tab&&root.CanvasHarnessAgentActions.quiz(tab.url))throw Error('Study storage is unavailable on quiz-taking pages.');
       if(await aiLocked())throw Error('AI help is off.');
-      if(!folder)await requireFeature('ai',{...sender,frameId:0,url:tab.url});
+      if(!folder)await requireFeature('ai',side||{...sender,frameId:0,url:tab.url});
       const scope=match[1]+'|'+match[2],
         fetcher=root.CanvasHarnessAICanvas.createFetch({chrome,run:{scope,...(!folder?{sourceTab:tab.id}:{})}}),
         profile=await fetcher(match[1]+'/api/v1/users/self/profile',{method:'GET'});
       if(!profile.ok||String((await profile.json()).id)!==match[2])throw Error('Your Canvas account changed.');
       return root.CanvasHarnessStudyWrites.create({local:chrome.storage.local,serial}).commit(message.key,message.before,message.remove?undefined:message.value);
     })().then(result=>reply({ok:true,result}),error=>reply({ok:false,error:error.message}));
-    return true;
+     return true;
    }
 
    if(message?.target==='ch-ai-engine-permit'){
@@ -226,7 +229,9 @@
    (async()=>{
     await sites();
     if(await aiLocked()){if(message.op==='cancel')await stopAll();throw Error('AI help is off.');}
-    if(!canvasSender(sender)||message.scopeKey!==new URL(sender.url).origin+'|'+message.scopeKey?.split('|')[1]||!/^\d+$/.test(message.scopeKey?.split('|')[1]))throw Error('Open a verified Canvas page.');
+    // (a side of Split asks as the tab's own page does, once the worker has checked it: background.js sideDocument)
+    if(!canvasSender(sender))sender=await sideDocument(sender);
+    if(!sender||message.scopeKey!==new URL(sender.url).origin+'|'+message.scopeKey?.split('|')[1]||!/^\d+$/.test(message.scopeKey?.split('|')[1]))throw Error('Open a verified Canvas page.');
     const scope=message.scopeKey,all=await journal.all(),watching=['get','subscribe'].includes(message.op);
     // The status line follows one-shot runs only; a finished or stuck one drops out after 12 hours.
     const current=r=>r.flow==='one-shot'&&(!root.CanvasHarnessRunStore.terminal(r)&&!['needs-you','blocked'].includes(r.state)||Date.now()-Number(r.updatedAt||0)<12*3600e3);
@@ -246,12 +251,13 @@
     // A card's Read on a Google Doc: the access page opens beside Canvas (GitHub installs; store installs paste).
     if(message.op==='docs-access'){await chrome.tabs.create({url:chrome.runtime.getURL('ai-permission.html?source=google-docs'),index:(sender.tab.index??0)+1});return {opened:true};}
     // A newly picked AI asks for its own site once, on the pick, not on the first run that would stop for it
-    if(message.op==='ai-access'){
-      const provider=root.CanvasHarnessProviders?.get?.(message.provider);
+    const askAccess=async id=>{
+      const provider=root.CanvasHarnessProviders?.get?.(id);
       if(!provider||await chrome.permissions.contains({permissions:['scripting'],origins:Array.from(provider.origins)}))return {opened:false};
       await chrome.tabs.create({url:chrome.runtime.getURL('ai-permission.html?provider='+encodeURIComponent(provider.id)),index:(sender.tab.index??0)+1});
       return {opened:true};
-    }
+    };
+    if(message.op==='ai-access')return askAccess(message.provider);
     // Test beside Your AI: the engine's own road with nothing from Canvas in it
     if(message.op==='check'){
       if(!/^[\w-]{6,80}$/.test(String(message.requestId||'')))throw Error('Invalid test.');
@@ -295,6 +301,8 @@
      return projection(await engine.start(input));
     }
     if(message.op==='start'){
+     // (what starts by itself starts once a tab: its own page does it, a side shows the same run)
+     if(sender.side===true&&message.entry!=='manual')throw Error('Daily AI help starts by itself on the tab\'s own page only.');
      const input={id:message.requestId,scope,sourceTab:sender.tab.id,triggerKey:message.triggerKey,day:message.day,entry:message.entry==='manual'?'manual':'visit'};
      return projection(await engine.start(input));
     }
@@ -325,7 +333,13 @@
     };
     // Back to where the run waits: Canvas reloaded (a run Canvas stopped then goes on), or the AI chat brought forward; a
     // closed chat opens again at its own address (else the AI's start page). A run stopped by a sleeping tab goes on.
+    // A side of Split never reloads the tab (its other sides are in it): from there the run asks Canvas again, as it is.
+    // A run that waits for leave to use the AI's website: its access page, or on it goes when the leave is there already.
+    if(message.op==='open'&&run.needsYou?.action==='Allow access')
+      return (await askAccess(run.provider)).opened?projection(run):resume();
     if(message.op==='open'){
+      if(run.needsYou?.action==='Refresh Canvas'&&sender.side===true)
+        return resume().catch(error=>{throw error.code==='canvas-signed-out'?Error('Sign in to Canvas on this tab\'s own page, then try again.'):error;});
       if(run.needsYou?.action==='Refresh Canvas'){
         // The tab whose band was clicked is reloaded, never another Canvas tab the student may be typing in.
         if(run.sourceTab!==sender.tab.id)await journal.mutate(run.id,null,r=>{r.sourceTab=sender.tab.id;});

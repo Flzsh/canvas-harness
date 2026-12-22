@@ -1,4 +1,4 @@
-/* Canvas Harness Planner (4.2.13): a day's page and a calendar. At the left the chosen day as a plain tick list in time
+/* Canvas Harness Planner: a day's page and a calendar. At the left the chosen day as a plain tick list in time
    order, with "Add a task" right under it, the own tasks that have no date, and one folded line for the work that is
    overdue; at the right the calendar, Month (as many weeks as fit the window) or Week, every task a chip on its day. A
    task's sheet is one card over the page beside what was pressed. Drag a row or a chip to another day (or to No date), or
@@ -27,7 +27,7 @@
   length:'<path d="M14 11.4h12c0 4.2-2.6 6.6-6 8.4-3.4-1.8-6-4.2-6-8.4z" fill="#FFFDF6"/><path d="M15.6 30.8c.8-3 2.4-4.8 4.4-5.6 2 .8 3.6 2.6 4.4 5.6z" fill="#E6C478"/><path class="k" d="M11 8.6c6-.3 12-.3 18 0M11 32.6c6 .3 12 .3 18 0M13.4 9c-.2 5.4 2.6 8.4 6.6 11-4 2.6-6.8 5.6-6.6 11.4M26.6 9c.2 5.4-2.6 8.4-6.6 11 4 2.6 6.8 5.6 6.6 11.4"/><path class="h" d="M20 20v4.4"/>',
   repeat:'<path class="k" d="M29.6 14.2c-2-3.6-5.6-5.8-9.8-5.6-6 .2-10.6 5.2-10.4 11.2"/><path d="M30.6 8.6l-.8 6.2-6-1.4" fill="none" stroke="#A9522F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path class="k" d="M10.4 25.8c2 3.6 5.6 5.8 9.8 5.6 6-.2 10.6-5.2 10.4-11.2"/><path d="M9.4 31.4l.8-6.2 6 1.4" fill="none" stroke="#A9522F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   steps:'<path d="M10.6 9.8h19.6v26H10.6z" fill="#ECC5A0" class="w"/><path class="k" d="M9.4 8.8c7.2-.3 14.4-.3 21.6 0 .3 9.2.3 18.4 0 27.6-7.2.3-14.4.3-21.6 0-.3-9.2-.3-18.4 0-27.6z"/><path d="M13.4 17.4l1.6 1.8 3-3.6M13.4 24.4l1.6 1.8 3-3.6" fill="none" stroke="#A9522F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path class="h" d="M20.4 17.6h7M20.4 24.6h7M13.8 31h13.6"/>',
-  // (4.2.12) the top bar's sliders (Show), its assignment sheet (Open, the reader) and its Materials pages (a task's note),
+  // the top bar's sliders (Show), its assignment sheet (Open, the reader) and its Materials pages (a task's note),
   // copied from dashboard-view.js TB as they are
   show:'<path class="k" d="M8 12.4h24M8 20h24M8 27.6h24"/><path d="M13.6 9.6h4.6v5.6h-4.6zM23 17.2h4.6v5.6H23zM16.4 24.8H21v5.6h-4.6z" fill="#E6C478" stroke="#2B2A27" stroke-width="1.2" stroke-linejoin="round"/>',
   open:'<path d="M10.6 9.8h19.6v26H10.6z" fill="#ECC5A0" class="w"/><path class="k" d="M9.4 8.8c7.2-.3 14.4-.3 21.6 0 .3 9.2.3 18.4 0 27.6-7.2.3-14.4.3-21.6 0-.3-9.2-.3-18.4 0-27.6z"/><path d="M15.4 6.2h9.6v5h-9.6z" fill="#9DB4C8" class="w"/><path class="k" d="M14.6 5.8c3.6-.2 7.2-.2 10.8 0 .2 1.8.2 3.6 0 5.4-3.6.2-7.2.2-10.8 0-.2-1.8-.2-3.6 0-5.4z"/><path d="M13.4 17.4l1.6 1.8 3-3.6M13.4 24.4l1.6 1.8 3-3.6" fill="none" stroke="#A9522F" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path class="h" d="M20.4 17.6h7M20.4 24.6h7M13.8 31h13.6"/>',
@@ -52,8 +52,8 @@
  // consonants a syllable may start with go with the next one), so the browser breaks it there, with a hyphen, and only when
  // it cannot fit; no break closer than three letters to an end or to another.
  const ONSET=new Set(['bl','br','ch','cl','cr','dr','fl','fr','gl','gr','ph','pl','pr','qu','sc','sh','sk','sl','sm','sn','sp','st','sw','th','tr','tw','wh','wr','str','spr','scr','spl','thr','chr','sch','shr']),vowel=ch=>/[aeiouy]/i.test(ch);
- function syllables(word){
-  if(word.length<11||!/^[A-Za-z]+$/.test(word))return word;const w=word.toLowerCase(),cuts=[];
+ function syllables(word,least=11){
+  if(word.length<least||!/^[A-Za-z]+$/.test(word))return word;const w=word.toLowerCase(),cuts=[];
   for(let i=1;i<w.length-2;){
     if(vowel(w[i-1])&&!vowel(w[i])){
       let j=i;
@@ -70,7 +70,9 @@
   }
   let out='',at=0;for(const cut of cuts){out+=word.slice(at,cut)+'\u00ad';at=cut;}return out+word.slice(at);
  }
- const breakable=text=>String(text??'').replace(/[A-Za-z]{11,}/g,syllables);
+ const breakable=text=>String(text??'').replace(/[A-Za-z]{11,}/g,w=>syllables(w));
+ // (a day of the week is narrower still, and the browser's own hyphens pass over a word with a capital: "Vocabulary")
+ const weekBreakable=text=>String(text??'').replace(/[A-Z][A-Za-z]{7,}|[a-z]{11,}/g,w=>syllables(w,8));
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
  // "move math hw to sat": the one open task (or Canvas work) the words name: the same title, or every word of it, a course
@@ -111,9 +113,9 @@
   const guessed=k=>guess[k]===undefined?{}:{guess:true,alt:guess[k]?(k==='date'?say(guess[k]):clock(guess[k])):''};
   // a day read from the words can be taken back; a day that only follows from a time or a repeat (or the column the
   // words were typed in) is shown, quietly, so the student still sees where the task will land
-  if(parsed.day&&(has('date')||has('due')))chips.push({kind:'date',art:draw('date'),text:(parsed.due?'Due ':'')+say(parsed.day),late:parsed.day<today,...guessed('date')});
+  if(parsed.day&&(has('date')||has('due')))chips.push({kind:'date',art:draw('date'),text:(parsed.due&&!parsed.repeat?'Due ':'')+say(parsed.day),late:parsed.day<today,...guessed('date')});
   else if(off.has('date'))chips.push({kind:'date',art:draw('date'),text:'Date',off:true});
-  else if(parsed.day)chips.push({kind:'date',art:draw('date'),text:(parsed.due?'Due ':'')+say(parsed.day),quiet:true});
+  else if(parsed.day)chips.push({kind:'date',art:draw('date'),text:(parsed.due&&!parsed.repeat?'Due ':'')+say(parsed.day),quiet:true});
   if(parsed.at)chips.push({kind:'time',art:draw('time'),text:clock(parsed.at),...guessed('time')});
   else if(off.has('time'))chips.push({kind:'time',art:draw('time'),text:'Time',off:true});
   if(parsed.estimate)chips.push({kind:'duration',art:draw('length'),text:P.minutes(parsed.estimate)});else if(off.has('duration'))chips.push({kind:'duration',art:draw('length'),text:'Length',off:true});
@@ -139,8 +141,8 @@
  const chipLabel=c=>c.kind==='notask'?(c.off?'Not a task: leave it out again':'Not a task: add it as a task'):c.kind==='move'?(c.off?'Move the task that is there':`${c.text}: add a new task instead`):c.off?`Read the ${c.kind==='duration'?'length':c.kind} again`:c.guess?`${c.text}, a guess: ${c.alt?`press for ${c.alt}`:'press to take it back'}`:`${c.text}: not what I meant`;
  const chipHTML=(c,fieldDay)=>c.quiet?`<span class="rd-plan-chip" data-kind="${c.kind}" data-quiet="true">${c.art}<span>${esc(c.text)}</span></span>`:`<button type="button" class="rd-plan-chip" data-rd-action="plan-chip" data-kind="${c.kind}" data-field-day="${esc(fieldDay)}"${c.off?' data-off="true"':''}${c.late?' data-late="true"':''}${c.guess?` data-guess="true"${c.alt?' data-alt="true"':''} title="${esc(c.alt?`Or ${c.alt}`:'A guess')}"`:''} aria-pressed="${!c.off}" aria-label="${esc(chipLabel(c))}">${c.art}<span>${esc(c.text)}</span>${c.guess?QMARK:''}<i aria-hidden="true"></i></button>`;
 
- // ---- the page (4.2.13) -------------------------------------------------------------------------------------------------
- // Month (the default) or Week. The views saved by 4.2.12 ("list") and 4.2 ("day") read as Month, with that day chosen when
+ // ---- the page ----------------------------------------------------------------------------------------------------------
+ // Month (the default) or Week. The views saved by earlier builds ("list", "day") read as Month, with that day chosen when
  // one is given; "week" stays Week; anything else reads as Month.
  const viewOf=(ui,c)=>ui.mode==='week'?'week':['month','list','day'].includes(ui.mode)?'month':c?.personal?.toolbox?.planner?.view==='week'?'week':'month';
  // what the Show filter calls a piece of work's course: its course, or "mine" for an own task with none
@@ -159,7 +161,7 @@
  // How the calendar fits the room it has (pure: the controller measures, the page draws). Month: as many week rows as fit
  // at no less than 128 px a row (2 to 6; 4 before anything is measured); Week: one tall row. Then how many chips a day's
  // cell holds before its "+n" (a one-line chip is 25 px with its gap in Month, a two-line one 46 px in Week).
- // (4.2.14) a grid too short for two rows of 104 px shows ONE week, so a short window still reads.
+ // a grid too short for two rows of 104 px shows ONE week, so a short window still reads.
  const ROW_MIN=128,ROW_SHORT=104,CHIP_H={month:25,week:46};
  function fit({height=0,calHead=56,names=26,mode='month'}={}){
   const grid=Math.max(0,height-calHead-names),rows=mode==='week'?1:height?(grid<2*ROW_SHORT?1:Math.max(2,Math.min(6,Math.floor(grid/ROW_MIN)))):4;
@@ -248,7 +250,7 @@
    const act=e.echo&&!e.logged?'':e.repeat?(e.logged?(e.log.at(-1)?.day===e.planned?'plan-repeat-undo':''):e.done?'undo-check-off':'plan-repeat-done'):(e.done?'undo-check-off':'check-off');
    if(canvasDone)return `<span class="${cls}" data-done="true" title="Completed in Canvas" aria-label="Completed in Canvas">${TICK}</span>`;
    if(!act)return `<span class="${cls}" data-done="${!!e.done}" data-still="true" aria-hidden="true">${TICK}</span>`;
-   return action(act,TICK,`data-id="${E(e.id)}" aria-pressed="${!!e.done}" aria-label="${e.done?'Put back':'Mark done'}: ${E(e.title)}"${focusable?'':' tabindex="-1"'}`,cls);
+   return action(act,TICK,`data-id="${E(e.id)}"${e.again?` data-day="${e.planned}"`:''} aria-pressed="${!!e.done}" aria-label="${e.done?'Put back':'Mark done'}: ${E(e.title)}"${focusable?'':' tabindex="-1"'}`,cls);
   };
   // ---- a row of the day's page: the tick, the time when it has one, the title (its sheet; on Home, the reader), and at the
   // right one quiet line: the length, the deadline, steps, the course's dot and name
@@ -257,7 +259,7 @@
    const due=!e.dueAt||!e.dueDay?'':overdue?`due ${e.dueDay<today?fmt(e.dueDay,{month:'short',day:'numeric'}):near(e.dueDay)}`:e.dueDay===dayKey?`due ${dueAt(e)}`:'';
    const meta=[e.estimate?`<span>${E(P.minutes(e.estimate))}</span>`:'',due?`<span${!e.done&&e.dueDay<today?' class="rd-plan-late"':''}>${E(due)}</span>`:''].filter(Boolean).join('');
    const home=place==='home',sheetOpen=!home&&ui.sheet===e.id&&!e.echo;
-   // (a11y-42: the button keeps the task's name; the time and the quiet line are its description, the repeat said to screen
+   // (the button keeps the task's name; the time and the quiet line are its description, the repeat said to screen
    // readers only)
    const open=action(home?'preview':'plan-sheet',`${e.priority?'<b class="rd-plan-bang" aria-hidden="true">!</b>':''}<span>${E(breakable(e.title))}</span>`,`data-id="${E(e.id)}" aria-label="${E(e.title)}${e.priority?', important':''}" aria-describedby="${e.plannedTime?said+'-at ':''}${said}"${home?'':` aria-haspopup="dialog" aria-expanded="${sheetOpen}"`}${e.echo||home?'':' aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"'}`,'rd-plan-title');
    return `<div class="rd-plan-item" role="listitem" data-rd-key="${E(key)}" data-plan-id="${E(e.id)}" data-done="${!!e.done}" data-late="${late}"${e.echo?' data-echo="true"':''}${e.priority?' data-priority="high"':''}${sheetOpen?' data-sheet="true"':''} style="--rd-course:${color(e)}">${tickFor(e)}<span class="rd-plan-at"${e.plannedTime?` id="${said}-at"`:''}>${e.plannedTime?E(clock(e.plannedTime)):''}</span>${open}<small class="rd-plan-meta" id="${said}">${meta}<span class="rd-plan-course">${DOT(color(e))}<span class="rd-plan-cname">${E(courseName(e))}</span></span>${e.repeat?`<span class="rd-sr-only">${E(P.repeatLabel(e.repeat))}</span>`:''}</small>${overdue?dayButton({id:e.id,planned:e.planned,title:e.title},{E,today,formatDate:h.formatDate}):''}</div>`;
@@ -311,7 +313,7 @@
    if(ui.overdueOpen&&S.overdue.length)return overduePage();
    const d=S.page,isToday=d.key===today,{rows,timed}=dayRows(d,'page'),nod=S.nodate.filter(S.shown);
    const crowded=!!ui.listRoom&&(Math.max(1,rows.length)*44+(nod.length?40+nod.length*44:0))>ui.listRoom;
-   // (4.2.14) today first: when the two lists do not both fit, the day's own rows keep the room and No date shows what
+   // today first: when the two lists do not both fit, the day's own rows keep the room and No date shows what
    // is left of it under them (its label 40 px, a row 44, its "n more" 26), down to its one line
    const nodRoom=crowded?Math.max(0,Math.floor((ui.listRoom-Math.max(1,rows.length)*44-40-26)/44)):nod.length;
    return `<section class="rd-plan-page" data-rd-key="plan-page" aria-labelledby="rd-plan-day-title"${d.key<today?' data-past="true"':''}${crowded?' data-crowded="true"':''}>${stripHTML()}<header class="rd-plan-page-head">${action('plan-step',ARROW(-1),'data-delta="-1" aria-label="Previous day"','rd-button rd-plan-arrow')}<h2 id="rd-plan-day-title" tabindex="-1" aria-label="${E(long(d.key)+(isToday?', today':''))}">${E(fmt(d.key,{weekday:'short',month:'short',day:'numeric'}))}</h2>${isToday?'<em class="rd-plan-today">Today</em>':''}${action('plan-step',ARROW(1),'data-delta="1" aria-label="Next day"','rd-button rd-plan-arrow')}</header><div class="rd-plan-rows rd-plan-day-rows" role="list" data-plan-drop="${d.key}" data-timed="${timed}" aria-labelledby="rd-plan-day-title">${rows.join('')||nothing(d.key)}</div>${addLine(c,h,ui,{day:d.key,at:'',list:S.all})}${nodateHTML(crowded,nodRoom)}${doneLine('overdue')}${overdueLine()}</section>`;
@@ -324,7 +326,7 @@
    const kind=e.echo?(e.logged?'logged':'echo'):e.planned===dayKey?'planned':'due',key=`pe-${e.id}@${dayKey}`;
    const time=mode==='week'&&e.plannedTime?`<span class="rd-plan-etime">${E(short12(e.plannedTime))}</span>`:'';
    const said=`${e.title}${kind==='due'&&e.dueAt?', due '+dueAt(e):''}${e.plannedTime?', '+clock(e.plannedTime):''}${courseName(e)?', '+courseName(e):''}${e.done?', done':''}`;
-   return `<div class="rd-plan-entry" data-kind="${kind}" data-rd-key="${E(key)}" data-plan-id="${E(e.id)}" data-done="${!!e.done}"${e.echo?' data-echo="true"':''}${ui.sheet===e.id&&!e.echo?' data-sheet="true"':''} style="--rd-course:${color(e)}">${kind==='echo'?'<span class="rd-plan-etick" data-still="true" aria-hidden="true"></span>':tickFor(e,'rd-plan-etick',false)}${action('plan-sheet',`${time}<span class="rd-plan-etitle">${E(e.title)}</span>`,`data-id="${E(e.id)}" data-from="chip" tabindex="-1" aria-label="${E(said)}" aria-haspopup="dialog"`,'rd-plan-eopen')}</div>`;
+   return `<div class="rd-plan-entry" data-kind="${kind}" data-rd-key="${E(key)}" data-plan-id="${E(e.id)}" data-done="${!!e.done}"${e.echo?' data-echo="true"':''}${ui.sheet===e.id&&!e.echo?' data-sheet="true"':''} style="--rd-course:${color(e)}">${kind==='echo'?'<span class="rd-plan-etick" data-still="true" aria-hidden="true"></span>':tickFor(e,'rd-plan-etick',false)}${action('plan-sheet',`${time}<span class="rd-plan-etitle">${E(mode==='week'?weekBreakable(e.title):e.title)}</span>`,`data-id="${E(e.id)}" data-from="chip" tabindex="-1" aria-label="${E(said)}" aria-haspopup="dialog"`,'rd-plan-eopen')}</div>`;
   };
   const markHTML=e=>action('plan-sheet',`<span class="rd-plan-due-word">due</span><span class="rd-plan-etitle">${E(e.title)}</span>`,`data-id="${E(e.id)}" data-from="mark" data-rd-key="pm-${E(e.id)}" tabindex="-1" aria-haspopup="dialog" aria-label="${E(`${e.title}: due ${dueAt(e)}, planned for ${long(e.planned)}`)}" style="--rd-course:${color(e)}"`,'rd-plan-entry rd-plan-mark');
   const cellHTML=(d,focusKey)=>{
@@ -333,7 +335,7 @@
      n=chips.length>S.F.chips?Math.max(0,S.F.chips-1):chips.length;
    const label=d.key.slice(8)==='01'?fmt(d.key,{month:'short',day:'numeric'}):String(+d.key.slice(8));
    const said=`${long(d.key)}${isToday?', today':''}: ${d.open?`${d.open} to do`:'nothing to do'}${d.done?`, ${d.done} done`:''}${d.marks.length?`, ${d.marks.length} due`:''}${heavy?', a heavy day':''}`;
-   return `<div class="rd-plan-cell" role="gridcell" data-rd-key="pc-${d.key}" data-day="${d.key}" data-plan-drop="${d.key}" tabindex="${d.key===focusKey?0:-1}" aria-selected="${chosen}" aria-label="${E(said)}" data-today="${isToday}" data-past="${d.key<today}" data-chosen="${chosen}"${heavy?' data-heavy="true"':''}><span class="rd-plan-num" aria-hidden="true">${E(label)}</span>${action('plan-add-on',RING_PLUS,`data-day="${d.key}" tabindex="-1" aria-label="${E('Add a task on '+long(d.key))}"`,'rd-plan-cell-add')}<div class="rd-plan-chips">${chips.slice(0,n).join('')}${chips.length>n?action('plan-choose',`+${chips.length-n}`,`data-day="${d.key}" tabindex="-1" aria-label="${E(`${chips.length-n} more on ${long(d.key)}`)}"`,'rd-plan-more'):''}</div></div>`;
+   return `<div class="rd-plan-cell" role="gridcell" data-rd-key="pc-${d.key}" data-day="${d.key}" data-plan-drop="${d.key}" tabindex="${d.key===focusKey?0:-1}" aria-selected="${chosen}" aria-label="${E(said)}" data-today="${isToday}" data-past="${d.key<today}" data-chosen="${chosen}"${heavy?' data-heavy="true"':''}${mode==='week'&&chips.length&&S.F.cell?` style="--rd-plan-lines:${Math.max(2,Math.min(6,Math.floor(((S.F.cell-36)/chips.length-11)/16)))}"`:''}><span class="rd-plan-num" aria-hidden="true">${E(label)}</span>${action('plan-add-on',RING_PLUS,`data-day="${d.key}" tabindex="-1" aria-label="${E('Add a task on '+long(d.key))}"`,'rd-plan-cell-add')}<div class="rd-plan-chips">${chips.slice(0,n).join('')}${chips.length>n?action('plan-choose',`+${chips.length-n}`,`data-day="${d.key}" tabindex="-1" aria-label="${E(`${chips.length-n} more on ${long(d.key)}`)}"`,'rd-plan-more'):''}</div></div>`;
   };
   // Show: the course filter and the Finished switch; Your week: its findings, each with its one action and its Dismiss
   const options=[...(c.courses||[]).map(z=>({key:String(z.id),name:z.shortName||z.name||'Course',color:z.color||'#9A8F7A',course:z})),{key:'mine',name:'Mine',color:'#7c718d'}];
@@ -353,7 +355,7 @@
    const days=S.cal.days,first=days[0].key,last=days[days.length-1].key,y=today.slice(0,4);
    const mo=k=>fmt(k,{month:'long',...(k.slice(0,4)!==y||first.slice(0,4)!==last.slice(0,4)?{year:'numeric'}:{})});
    const months=first.slice(0,7)===last.slice(0,7)?mo(first):`${mo(first)} – ${mo(last)}`;
-   // (4.2.14) two months have a short form for a narrower calendar ("Nov – Dec", "Dec – Jan ’27"): the title is never cut
+   // two months have a short form for a narrower calendar ("Nov – Dec", "Dec – Jan ’27"): the title is never cut
    // and never pushes Week | Month off the page
    const ms=k=>fmt(k,{month:'short'})+(k.slice(0,4)!==y?' ’'+k.slice(2,4):''),monthsShort=first.slice(0,7)===last.slice(0,7)?months:`${ms(first)} – ${ms(last)}`;
    const focusKey=days.some(d=>d.key===S.day)?S.day:days.some(d=>d.key===today)?today:first;
@@ -375,10 +377,10 @@
    const row2=(label,body,cls='')=>`<div class="rd-plan-sheet-row${cls}"><span class="rd-plan-sheet-label">${label}</span>${body}</div>`;
    let sug='';try{sug=root.ReserveHelpPlan?.suggest?.(S.all,{now:c.now||Date.now(),zone:tz,ids:[e.id]})?.[e.id]||'';}catch{sug='';}
    const reps=[['','Once'],['day','Daily'],['weekdays','Weekdays'],['week','Weekly'],['month','Monthly']],
-     wd=new Date(utc(e.planned||today)).getUTCDay(),
+     wd=new Date(utc(e.planned||(e.dueDay>today?e.dueDay:'')||today)).getUTCDay(),
      repOn=k=>k===''?!e.repeat:k==='week'?e.repeat?.every==='week':e.repeat?.every===k;
    const dueTime=e.dueAt?hhmm(wall(e.dueAt,tz)):'';
-   const due=own&&!e.repeat?row2('Due',`<div class="rd-plan-picks"><input type="date" class="rd-plan-field" data-rd-field="plan-sheet-due-day" data-id="${E(e.id)}" value="${E(e.dueDay||'')}" aria-label="Due day"><input type="time" class="rd-plan-field" data-rd-field="plan-sheet-due-time" data-id="${E(e.id)}" value="${E(dueTime)}" aria-label="Due time"${e.dueDay?'':' disabled'}></div>`):e.dueAt?row2('Due',`<p class="rd-plan-sheet-fixed${!e.done&&e.dueDay<today?' rd-plan-late':''}">${E(fmt(e.dueDay,{weekday:'short',month:'short',day:'numeric'})+' · '+dueAt(e))}</p>`):'';
+   const due=own&&!e.repeat?row2('Due',`<div class="rd-plan-picks"><input type="date" class="rd-plan-field" data-rd-field="plan-sheet-due-day" data-id="${E(e.id)}" value="${E(dr.dueDay??e.dueDay??'')}" aria-label="Due day"><input type="time" class="rd-plan-field" data-rd-field="plan-sheet-due-time" data-id="${E(e.id)}" value="${E(dr.dueTime??dueTime)}" aria-label="Due time"${e.dueDay||dr.dueDay?'':' disabled'}></div>`):e.dueAt?row2('Due',`<p class="rd-plan-sheet-fixed${!e.done&&e.dueDay<today?' rd-plan-late':''}">${E(fmt(e.dueDay,{weekday:'short',month:'short',day:'numeric'})+' · '+dueAt(e))}</p>`):'';
    const course=own?row2('Goes with',`<select class="rd-plan-field" data-rd-field="plan-sheet-course" data-id="${E(e.id)}" aria-label="Goes with">${[['personal','Mine'],...(c.courses||[]).map(z=>[String(z.id),z.shortName||z.name||'Course'])].map(([v,l])=>`<option value="${E(v)}"${String(e.courseId)===v?' selected':''}>${E(l)}</option>`).join('')}</select>`):'';
    const marks=`${own?reps.map(([k,l])=>action('plan-repeat',l,`data-id="${E(e.id)}" data-every="${k}" data-wd="${wd}"${on(repOn(k))}`,CHIP)).join(''):''}${action('plan-priority','<b class="rd-plan-bang" aria-hidden="true">!</b> Important',`data-id="${E(e.id)}"${on(e.priority==='high')}`,CHIP)}${e.repeat?action('plan-repeat-skip','Skip this one',`data-id="${E(e.id)}"`,'rd-chip rd-plan-pick'):''}`;
    const stepRows=steps.map(s=>`<li class="rd-plan-step" data-rd-key="st-${E(s.id)}" data-done="${!!s.done}">${action('plan-step-toggle',TICK,`data-id="${E(e.id)}" data-step="${E(s.id)}" aria-pressed="${!!s.done}" aria-label="${E('Step done: '+s.text)}"`,'rd-plan-step-tick')}<input type="text" class="rd-plan-step-text" data-rd-field="plan-step-text" data-id="${E(e.id)}" data-step="${E(s.id)}" maxlength="300" value="${E(dr.steps?.[s.id]??s.text)}" aria-label="${E('Step: '+s.text)}">${action('plan-step-remove',CROSS,`data-id="${E(e.id)}" data-step="${E(s.id)}" aria-label="${E('Take out the step: '+s.text)}" title="${E('Take out the step: '+s.text)}"`,'rd-plan-x')}</li>`).join('');
@@ -387,7 +389,7 @@
 <div class="rd-plan-sheet-top">${action('plan-view',`${draw('open')}<span>Open</span>`,`data-id="${E(e.id)}" aria-label="${E('Open '+e.title+' in the reader')}"`,'rd-text-button rd-plan-sheet-open')}${action('plan-sheet-close',CROSS,'aria-label="Close" title="Close"','rd-plan-x')}</div>
 <div class="rd-plan-sheet-name-row">${own?`<input type="text" class="rd-plan-sheet-name" data-rd-field="plan-sheet-name" data-id="${E(e.id)}" maxlength="200" value="${E(dr.name??e.title)}" aria-label="Name">`:`<h2 class="rd-plan-sheet-title">${E(e.title)}</h2>`}</div>
 ${row2('Day',pickerHTML({id:e.id,planned:e.planned||'',today,month:ui.pickMonth?.[e.id]||'',suggested:sug,E,formatDate:h.formatDate,inline:true}))}
-${row2('Time · Length',`<div class="rd-plan-picks"><input type="time" class="rd-plan-field" data-rd-field="plan-sheet-time" data-id="${E(e.id)}" value="${E(e.plannedTime||'')}" aria-label="Time"${e.planned?'':' disabled'}>${LENGTHS.map(n=>action('plan-estimate',E(len(n)),`data-id="${E(e.id)}" data-minutes="${e.estimate===n?0:n}" aria-label="${E(P.minutes(n))}"${on(e.estimate===n)}`,CHIP)).join('')}</div>`)}
+${row2('Time · Length',`<div class="rd-plan-picks"><input type="time" class="rd-plan-field" data-rd-field="plan-sheet-time" data-id="${E(e.id)}" value="${E(dr.time??e.plannedTime??'')}" aria-label="Time"${e.planned?'':' disabled'}>${LENGTHS.map(n=>action('plan-estimate',E(len(n)),`data-id="${E(e.id)}" data-minutes="${e.estimate===n?0:n}" aria-label="${E(P.minutes(n))}"${on(e.estimate===n)}`,CHIP)).join('')}</div>`)}
 ${due}${course}${row2(own?'Repeats · Important':'Important',`<div class="rd-plan-picks">${marks}</div>`)}
 ${row2(`Steps${steps.length?` <b>${doneSteps}/${steps.length}</b>`:''}`,`<ul class="rd-plan-steps" aria-label="Steps">${stepRows}</ul>${steps.length<100?`<input type="text" class="rd-plan-step-new" data-rd-field="plan-step-new" data-id="${E(e.id)}" maxlength="300" placeholder="+ Add a step" aria-label="Add a step" value="${E(dr.newStep||'')}">`:''}`)}
 ${row2('Note',`<textarea class="rd-plan-field rd-plan-note" data-rd-field="plan-sheet-note" data-id="${E(e.id)}" maxlength="2000" rows="3" aria-label="Note">${E(dr.note??rec.notes??'')}</textarea>`)}
@@ -410,10 +412,34 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   return kit(c,h,scope,S).homeHTML();
  }
 
- function create({container,store,save,rerender,getContext,helpers,view=()=>{},notePlan=null,noteDone=null,noteAdded=null}){
+ // The part of the window the page has. With Split on, the tab's own page is one side of the desk: the desk's room for it
+ // (desk-shell.js tabRoom(), below the side's tag row), less the pencil scroll rail the desk lays along that side's right
+ // edge (12 px, desk-shell.js paintRail). Past it a card would stand under the next side, out of sight. Without the desk,
+ // and in a pane (a frame of its own, with no desk in it), the window: the same numbers as before Split.
+ const DESK_RAIL=12;
+ function pageRoom(g){
+  const vw=g?.innerWidth||1280,vh=g?.innerHeight||800;let c=null;
+  // (a page in full screen, the Focus room, has the whole screen: the desk is not seen there)
+  if(g?.document?.fullscreenElement)return {l:0,t:0,r:vw,b:vh};
+  try{const d=g?.ReserveMultitaskDesk;c=d?.active===true?d.tabRoom?.():null;}catch{c=null;}
+  if(!c||!(c.width>0&&c.height>0))return {l:0,t:0,r:vw,b:vh};
+  return {l:Math.max(0,c.x),t:Math.max(0,c.y),r:Math.min(vw,c.x+c.width-DESK_RAIL),b:Math.min(vh,c.y+c.height)};
+ }
+ // The room the PDF reader leaves when it is docked beside Home (pdf-host.js: its panel's data-room, l,t,r,b) for a card
+ // w px wide; none while the reader is hidden or in its full view, when that room is too narrow for the card, or in full
+ // screen (the Focus room: the reader is not seen there)
+ function readerRoom(doc,w){
+  if(doc?.fullscreenElement)return null;
+  try{
+    const p=doc?.getElementById?.('reserve-pdf-host'),r=p&&!p.hidden&&!p.classList?.contains?.('is-full')?String(p.dataset?.room||'').split(',').map(Number):[];
+    return r.length===4&&r.every(Number.isFinite)&&r[2]-r[0]>w+16?{l:r[0],t:r[1],r:r[2],b:r[3]}:null;
+  }catch{return null;}
+ }
+
+ function create({container,store,save,rerender,getContext,helpers,view=()=>{},notePlan=null,noteDone=null,noteAdded=null,noteGone=null}){
   if(!enabled('planner')||!Plan())return null;
-  // Month or Week is remembered with the student's own data (toolbox.planner.view); saved data without it, or with 4.2.12's
-  // "list" or 4.2's "day", opens on Month
+  // Month or Week is remembered with the student's own data (toolbox.planner.view); saved data without it, or with an older build's
+  // "list" or "day", opens on Month
   const ui={
     mode:store?.get?.()?.toolbox?.planner?.view==='week'?'week':'month',
     day:'',
@@ -457,14 +483,14 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   // ---- the Planner fills the window below its own top and never makes the page scroll: measured from the real layout on
   // every render, on a resize and when the heading above it changes size; the calendar's rows and the chips a day holds
   // follow from it (a new count redraws once; the same count never does)
-  // (4.2.14) a short window. With FLOOR px or more under the heading (FLOOR_ONE where the page is one column) the Planner
+  // a short window. With FLOOR px or more under the heading (FLOOR_ONE where the page is one column) the Planner
   // is as tall as that room; it was never under 440, so a 1366 x 768 laptop scrolled. With less, it takes the whole
   // column instead and is brought into view once, when it opens or when the window gets that short: nobody has to
   // scroll to use it, and scrolling up shows the heading again.
   const FLOOR=340,FLOOR_ONE=440;let tuckFor=null,tucked=false,tuckAt=0;
   function measure(){
    if(dead)return;const plan=container.querySelector('.rd-plan'),body=plan?.querySelector?.(':scope > .rd-plan-body');if(!body||!plan.getClientRects?.().length)return;
-   // (4.2.14) what scrolls the Planner: its own column, or, with the courses across the top, the shell round it (the
+   // what scrolls the Planner: its own column, or, with the courses across the top, the shell round it (the
    // column does not scroll there; taken for the window, the Planner was sized past the shell's foot and scrolled a little)
    const scrolls=n=>/(auto|scroll)/.test(root.getComputedStyle?.(n)?.overflowY||'');
    const ws=plan.closest('.rd-workspace'),se=doc.scrollingElement||doc.documentElement,column=!!ws&&scrolls(ws);
@@ -483,9 +509,17 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
    }
    // (what stands under the Planner's body: its own padding and margin, the rest of the column, the column's padding)
    const below=Math.max(0,end-br.bottom+(parseFloat(cs?.paddingBottom)||0)+(own?0:0));
+   // (the "Canvas dashboard" button stands in the window's bottom right corner, dashboard-view.js cornerButton: a Planner
+   // whose foot reaches under it ends 12px above it, laid out or tucked, so the button never lies on the last week's days
+   // or the Planner's edge. Kept while Tools hides the button, so the Planner never jumps when Tools opens.)
+   let cut=0;
+   {
+     const n=container.querySelector?.(':scope > .rd-corner-button'),c=n?.getBoundingClientRect?.(),foot=(own?wr.top+(box.clientTop||0)+box.clientHeight:(root.innerHeight||800))-below-4;
+     if(c&&c.width>0&&c.height>0&&br.right>c.left-12&&br.left<c.right)cut=Math.max(0,Math.ceil(foot-(c.top-12)));
+   }
    const set=v=>container.style?.setProperty?.('--rd-plan-h',v+'px');
-   const floor=plan.getBoundingClientRect().width<760?FLOOR_ONE:FLOOR,roomH=Math.floor(bottom-top-below-4),tuck=roomH<floor;
-   let H=tuck?Math.max(300,Math.floor((own?box.clientHeight:(root.innerHeight||800))-below-4)):roomH;set(H);
+   const floor=plan.getBoundingClientRect().width<760?FLOOR_ONE:FLOOR,roomH=Math.floor(bottom-top-below-4-cut),tuck=roomH<floor;
+   let H=tuck?Math.max(300,Math.floor((own?box.clientHeight:(root.innerHeight||800))-below-4-cut)):roomH;set(H);
    const over=scroller.scrollHeight-scroller.clientHeight;if(!tuck&&over>0&&H>floor){H=Math.max(floor,H-over);set(H);}
    // (brought into view when it opens or the window gets that short, and again while the heading above it is still
    // finding its size, a scene's band loading; never once the student has scrolled away from where it was put)
@@ -505,7 +539,7 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
    };
    const page=plan.querySelector('.rd-plan-page:not([data-view])');
    const before=JSON.stringify(key());ui.height=H;ui.calHead=Math.round(outer(plan.querySelector('.rd-plan-cal-head')))||56;ui.names=Math.round(outer(plan.querySelector('.rd-plan-names')))||26;
-   // (4.2.14) the Overdue line counts by its own height: its top margin is "auto", the free room itself
+   // the Overdue line counts by its own height: its top margin is "auto", the free room itself
    const od=page?.querySelector(':scope > .rd-plan-overdue');
    if(page)
      ui.listRoom=Math.max(
@@ -530,6 +564,9 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   }
   const onResize=()=>{measureSoon();if(picker)placeFloat(picker);if(pop)placeFloat(pop);};
   root.addEventListener?.('resize',onResize);
+  // (Split: a divider dragged or a side added gives the page another room, with no resize of the window)
+  const onRoom=()=>{if(picker)placeFloat(picker);if(pop)placeFloat(pop);if(ui.sheet&&container.querySelector('.rd-plan > .rd-plan-sheet')){ui.sheetPos=null;placeSheet();}};
+  root.addEventListener?.('chd-desk-room',onRoom);
   // FLIP: where every row and chip stands before a change, then each glides from there to where the new render puts it
   // (transform only, the house settle, interruptible). A row that is new rises in place; with `from`, the dropped one
   // leaves from where the hand let it go.
@@ -627,7 +664,24 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   // ---- the sheet: one card over the page beside what was pressed; what is typed is kept as a draft (a redraw never loses
   // it) and saved when the field is left
   const draftOf=id=>ui.sheetDrafts[id]||(ui.sheetDrafts[id]={});
+  // A day or time being typed in the sheet: the field reports every half of it, so it is held here until the field is left,
+  // Enter, the sheet's closing, or a pause once it is whole. What is half typed when the field is left is let go.
+  const TIMED={'plan-sheet-time':'time','plan-sheet-due-day':'dueDay','plan-sheet-due-time':'dueTime'};let typed=null;
+  const halfTyped=f=>!!f.validity?.badInput||f.dataset.rdField==='plan-sheet-due-day'&&!!f.value&&f.value<'1970';
+  function saveTyped(left=false){
+   if(!typed)return;const t=typed;typed=null;clearTimeout(t.timer);t.field.removeEventListener?.('blur',t.blur);
+   const id=t.field.dataset.id,key=TIMED[t.field.dataset.rdField],d=ui.sheetDrafts[id];if(!t.held)return;if(d)delete d[key];
+   if(dead)return;
+   if(halfTyped(t.field)){if(left)rerender();return;}
+   change({target:t.field,left});
+  }
+  function holdTyped(f){
+   const t=typed,d=draftOf(f.dataset.id);t.held=true;d[TIMED[f.dataset.rdField]]=f.value;clearTimeout(t.timer);
+   const whole=!halfTyped(f);if(whole)t.timer=setTimeout(()=>{if(typed===t)saveTyped();},1200);
+   const due=f.dataset.rdField==='plan-sheet-due-day'&&whole&&f.value?f.closest?.('.rd-plan-sheet')?.querySelector?.('[data-rd-field="plan-sheet-due-time"]'):null;if(due)due.disabled=false;
+  }
   function flushSheet(){
+   saveTyped(true);
    const id=ui.sheet,d=id&&ui.sheetDrafts[id];if(!d)return null;delete ui.sheetDrafts[id];const e=entry(id),rec=store?.get?.()?.tasks?.[id]||{},M=P(),changes=[];
    if(d.name!==undefined&&e?.personal&&d.name.trim()&&d.name.trim()!==e.title)changes.push(M.rename(id,d.name));
    if(d.note!==undefined&&d.note!==(rec.notes||''))changes.push(M.setNote(id,d.note));
@@ -688,7 +742,23 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      vw=root.innerWidth||1280,
      vh=root.innerHeight||800,
      a=anchorOf()?.getBoundingClientRect?.();
-   const lo={top:Math.max(8,ws?ws.top+6:8),bottom:Math.min(vh-8,ws&&ws.bottom>200?ws.bottom-6:vh-8),left:8,right:vw-8},maxH=Math.max(200,Math.round(lo.bottom-lo.top));
+   const lo={top:Math.max(8,ws?ws.top+6:8),bottom:Math.min(vh-8,ws&&ws.bottom>200?ws.bottom-6:vh-8),left:8,right:vw-8};
+   // (with Split on, the side the page has: pageRoom; without the desk the window, the same numbers as before)
+   {const s=pageRoom(root);lo.left=Math.max(lo.left,s.l+8);lo.right=Math.min(lo.right,s.r-8);lo.top=Math.max(lo.top,s.t+8);lo.bottom=Math.min(lo.bottom,s.b-8);}
+   // (with the PDF reader docked beside Home, the room it leaves: the sheet never stands under the reader)
+   {
+     const q=readerRoom(doc,Math.min(sheet.offsetWidth||420,420));
+     if(q){lo.left=Math.max(lo.left,q.l+8);lo.right=Math.min(lo.right,q.r-8);lo.top=Math.max(lo.top,q.t+8);lo.bottom=Math.min(lo.bottom,q.b-8);}
+   }
+   // (courses at the bottom: the sheet ends above their bar and the page's fade over it, so its last field can be used)
+   {
+    const bar=container.querySelector('.rd-dock'),r=bar?.getBoundingClientRect?.();
+    if(r&&r.height>0){
+     const head=parseFloat(root.getComputedStyle?.(bar)?.getPropertyValue?.('--rd-dock-headroom'))||0;
+     lo.bottom=Math.min(lo.bottom,Math.max(lo.top+200,r.top+head-18));
+    }
+   }
+   const maxH=Math.max(200,Math.round(lo.bottom-lo.top));
    sheet.style.maxHeight=maxH+'px';const w=Math.min(sheet.offsetWidth||420,lo.right-lo.left),hgt=Math.min(sheet.offsetHeight||480,maxH);
    let x,y;if(a&&a.width){x=a.right+14+w<=lo.right?a.right+14:a.left-14-w>=lo.left?a.left-14-w:a.left+(a.width-w)/2;y=a.top-28;}else{x=p.left+(p.width-w)/2;y=lo.top+24;}
    x=Math.max(lo.left,Math.min(lo.right-w,x));y=Math.max(lo.top,Math.min(lo.bottom-hgt,y));
@@ -713,8 +783,14 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   function placeFloat(f){
    const n=f?.node;if(!n)return;const a=f.anchor?.()?.getBoundingClientRect?.(),vw=root.innerWidth||1280,vh=root.innerHeight||800,w=n.offsetWidth||300,hh=n.offsetHeight||300;
    if(f.anchorRequired&&!(a&&a.width)){f.close?.(false);return;}
-   let x=a&&a.width?a.right-w:(vw-w)/2,y=a&&a.width?a.bottom+6:Math.max(64,vh*.14);if(a&&a.width&&y+hh>vh-8&&a.top-6-hh>=8)y=a.top-6-hh;
-   n.style.left=Math.round(Math.max(8,Math.min(vw-w-8,x)))+'px';n.style.top=Math.round(Math.max(8,Math.min(vh-hh-8,y)))+'px';
+   // (f.foot: what the card stands under, when its button sits inside something wider, as the top bar's pill round "+")
+   const foot=a&&a.width?Math.max(a.bottom,f.foot?.()?.getBoundingClientRect?.()?.bottom||0):0;
+   // (with the PDF reader open, the room it leaves (pdf-host.js: its panel's data-room) is the window a card stands in)
+   let L=0,T=0,R=vw,B=vh;{const q=readerRoom(doc,w);if(q)({l:L,t:T,r:R,b:B}=q);}
+   // (with Split on, the side the page has: pageRoom)
+   {const s=pageRoom(root);L=Math.max(L,s.l);T=Math.max(T,s.t);R=Math.min(R,s.r);B=Math.min(B,s.b);}
+   let x=a&&a.width?(f.centred?a.left+a.width/2-w/2:a.right-w):L+(R-L-w)/2,y=a&&a.width?foot+6:Math.max(T+64,T+(B-T)*.14);if(a&&a.width&&y+hh>B-8&&a.top-6-hh>=T+8)y=a.top-6-hh;
+   n.style.left=Math.round(Math.max(L+8,Math.min(R-w-8,x)))+'px';n.style.top=Math.round(Math.max(T+8,Math.min(B-hh-8,y)))+'px';
   }
   const outsideOf=f=>event=>{if(!f.node||event.composedPath?.().some(x=>x===f.node||f.anchor?.()===x))return;f.close(false);};
   function openPicker(button){
@@ -747,7 +823,15 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   }
   function openAdd(button=null){
    if(pop){closeAdd(true);return;}const c=getContext(),h=helpers(),t=today(),back=scope().activeElement||null;
-   const node=float('rd-plan-addpop','Add a task');pop={node,anchor:()=>container.querySelector('[data-rd-action="plan-add-pop"]'),back,close:closeAdd};
+   const node=float('rd-plan-addpop','Add a task');
+   pop={
+     node,
+     anchor:()=>container.querySelector('[data-rd-action="plan-add-pop"]'),
+     foot:()=>container.querySelector('[data-rd-action="plan-add-pop"]')?.closest?.('.rd-tools'),
+     back,
+     centred:true,
+     close:closeAdd
+   };
    node.innerHTML=addLine(c,h,ui,{day:t,at:'pop',list:planList(),keys:false});placeFloat(pop);pop.anchor()?.setAttribute?.('aria-expanded','true');
    if(motion())try{node.animate([{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:160,easing:ease()});}catch{}
    node.querySelector('input')?.focus?.({preventScroll:true});pop.outside=outsideOf(pop);doc.addEventListener('pointerdown',pop.outside,true);
@@ -787,7 +871,7 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      if(dead)return;
      const words=[...line.querySelectorAll('.rd-plan-chip:not([data-off]) > span')].map(n=>n.textContent.trim()).filter(Boolean).join(', ');
      if(words&&field.value.trim())say('Understood: '+words);
-   },1000);/* (a11y-42) said once the typing pauses: the line is no live region any more */
+   },1000);/* said once the typing pauses: the line is no live region any more */
    if(pop&&pop.node.contains(field))placeFloat(pop);
   }
   function input(event){
@@ -803,6 +887,7 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   }
   // a sheet's field left (or Enter): saved; a time, a deadline or a course chosen: saved at once
   function change(event){
+   if(typed&&typed.field===event.target){holdTyped(typed.field);return true;}
    const f=event.target,name=f?.dataset?.rdField;if(!String(name||'').startsWith('plan-')||name==='plan-quick')return false;const id=f.dataset.id;if(!id)return false;
    const M=P(),e=entry(id),d=ui.sheetDrafts[id],zone=getContext().s?.timeZone;
    if(name==='plan-sheet-name'){
@@ -837,7 +922,9 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      const sheet=f.closest?.('.rd-plan-sheet'),
        day=sheet?.querySelector?.('[data-rd-field="plan-sheet-due-day"]')?.value??(name==='plan-sheet-due-day'?f.value:e?.dueDay||''),
        time=sheet?.querySelector?.('[data-rd-field="plan-sheet-due-time"]')?.value??'';
-    save(M.setDue(id,day,time,zone)).then(ok=>{if(ok&&!dead){say(day?`Due ${dayWords(day)}${time?', '+short12(time):''}`:'No due date');focusAt(`[data-rd-field="${name}"]`);}});return true;}
+    save(M.setDue(id,day,time,zone)).then(ok=>{if(ok&&!dead){say(day?`Due ${dayWords(day)}${time?', '+short12(time):''}`:'No due date');if(!event.left)focusAt(`[data-rd-field="${name}"]`);}});
+    return true;
+   }
    if(name==='plan-sheet-course'){save(M.setCourse(id,f.value)).then(ok=>{if(ok&&!dead)focusAt('[data-rd-field="plan-sheet-course"]');});return true;}
    return false;
   }
@@ -866,8 +953,16 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
     flip({enter:`pi-${id}`});
   }
   // (added from the top bar's card: the change note says where it went, with its Undo, and the card closes)
-  function added(id,at=''){const e=entry(id);if(e)say(`Added: ${e.title}`);if(at!=='pop'||!pop)return true;
-   if(e&&typeof noteAdded==='function'){try{noteAdded([{id,day:e.planned||''}]);}catch{}}closeAdd(true);return false;}
+  function added(id,at=''){const e=entry(id);if(e)say(`Added: ${e.title}`);const card=at==='pop'&&!!pop;
+   if(e&&!card){
+    // (Show on some courses would hide what was just added: what it goes with joins them)
+    if(!at&&Array.isArray(ui.show)&&ui.show.length&&!ui.show.map(String).includes(courseKey(e)))ui.show=[...ui.show,courseKey(e)];
+    rerender();
+   }
+   // (what is not to be seen where it was typed, on another day or folded away, is said by the change note, with its Undo)
+   const seen=!card&&[...(container.querySelectorAll?.(`${at==='home'?'.rd-plan-home':'.rd-plan'} [data-plan-id="${css(id)}"]`)||[])].some(n=>n.getClientRects().length>0);
+   if(e&&!seen&&typeof noteAdded==='function'){try{noteAdded([{id,day:e.planned||e.dueDay||''}]);}catch{}}
+   if(!card)return true;closeAdd(true);return false;}
   function click(event){
    const target=event.target,button=target?.closest?.('[data-rd-action]');
    // a press anywhere else closes what is open: Show, Your week, the sheet
@@ -939,25 +1034,31 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      ui.recent.set(id,Date.now());
      flip();
      const e=entry(id);
-     save(action==='plan-repeat-done'?M.complete(id,today()):M.uncomplete(id)).then(ok=>{
-       if(ok&&e)say(action==='plan-repeat-done'?`${e.title}: done for ${e.planned===today()?'today':'that day'}`:`${e.title}: put back`);
+     save(action==='plan-repeat-done'?M.complete(id,today(),{day:button.dataset.day||''}):M.uncomplete(id)).then(ok=>{
+       if(ok&&e)say(action==='plan-repeat-done'?`${e.title}: done for ${(button.dataset.day||e.planned)===today()?'today':'that day'}`:`${e.title}: put back`);
      });
      return true;
    }
    if(action==='plan-repeat-skip'){flip();save(M.complete(id,today(),{skip:true}));return true;}
    if(action==='plan-repeat'){
      const every=button.dataset.every,wd=Number(button.dataset.wd);
-     save(M.setRepeat(id,every?{every,days:[Number.isInteger(wd)?wd:1]}:null,today()));
+     // (a task with a deadline and no day of its own begins on that deadline's day)
+     const e=entry(id),from=e&&!e.planned&&e.dueDay>today()&&(every==='week'||every==='month')?e.dueDay:today();
+     save(M.setRepeat(id,every?{every,days:[Number.isInteger(wd)?wd:1]}:null,from));
      return true;
    }
    if(action==='plan-priority'){const e=entry(id);save(M.priority(id,e?.priority==='high'?'':'high'));return true;}
    if(action==='plan-estimate'){save(M.estimate(id,Number(button.dataset.minutes)||0));return true;}
    if(action==='plan-delete'&&/^local-[\w-]+$/.test(id||'')){
      const e=entry(id);
-     if(ui.sheet===id){delete ui.sheetDrafts[id];ui.sheet=null;ui.sheetPos=null;}
+     flushSheet();
+     let kept=null;
+     if(ui.sheet===id){ui.sheet=null;ui.sheetPos=null;}
      flip();
-     save(M.remove(id)).then(ok=>{if(!ok||dead)return;say(`Deleted: ${e?.title||'task'}`);focusAt('.rd-plan-page [data-rd-field="plan-quick"]');});
-     return true;
+     save(data=>{kept=M.keep(data,id)||kept;M.remove(id)(data);}).then(ok=>{if(!ok||dead)return;say(`Deleted: ${e?.title||'task'}`);
+     let noted=false;if(kept&&typeof noteGone==='function'){try{noted=noteGone([kept])!==false;}catch{noted=false;}}
+     if(kept&&!noted){ui.check={key:'gone:'+id,text:`Deleted: ${e?.title||'task'}.`,undo:M.restore(kept),at:Date.now(),place:'overdue'};rerender();}
+     focusAt('.rd-plan-page [data-rd-field="plan-quick"]');});return true;
    }
    if(action==='plan-view'){view(id);return true;}
    // the sheet: opened by pressing a task (or Enter on it), closed with its cross, Escape or a press outside it
@@ -1049,6 +1150,16 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      field=target?.dataset?.rdField,
      plan=container.querySelector('.rd-plan');
    const bare=!event.ctrlKey&&!event.metaKey&&!event.altKey;
+   // (a key that writes in a day or time field of the sheet: what it reports is held, see holdTyped)
+   if(bare&&TIMED[field]&&target.dataset.id){
+    if(event.key==='Enter'&&typed?.field===target&&typed.held){event.preventDefault();saveTyped();return true;}
+    if((event.key.length===1||['Backspace','Delete','ArrowUp','ArrowDown'].includes(event.key))&&typed?.field!==target){
+      saveTyped(true);
+      const blur=()=>saveTyped(true);
+      typed={field:target,blur,held:false,timer:0};
+      target.addEventListener?.('blur',blur,{once:true});
+    }
+   }
    if(event.key==='Escape'){
     if(picker){event.preventDefault();closePicker(true);return true;}
     if(ui.showOpen||ui.weekOpen){event.preventDefault();const which=ui.showOpen?'.rd-plan-show-btn':'.rd-plan-week-btn';ui.showOpen=false;ui.weekOpen=false;rerender();focusAt(which);return true;}
@@ -1130,7 +1241,7 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   }
   // ---- dragging a row or a chip to a day of the calendar, to the day's page, or to No date. Where it would land is found
   // from the boxes, measured once when the drag starts (asking the page what lies under the pointer on every move made the
-  // browser restyle it each time: 4.2's round 2). The carried copy moves once per frame. (Smaller boxes first.)
+  // browser restyle it each time). The carried copy moves once per frame. (Smaller boxes first.)
   const measureDrops=()=>{
     const out=[];
     for(const el of container.querySelectorAll('.rd-plan [data-plan-drop]')){
@@ -1211,7 +1322,11 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   // goes when that is gone)
   function sync(){
    if(dead)return;const plan=container.querySelector('.rd-plan');
-   if(plan){watch(plan);measure();placeSheet();root.clearTimeout?.(lateMeasure);lateMeasure=root.setTimeout?.(()=>{if(!dead)measure();},380)||0;}
+   // (a sheet just opened stands in its place before the Planner is measured: still unplaced it reached below the page, and the
+   // calendar was drawn shorter for one frame)
+   if(plan){
+    watch(plan);if(ui.height)placeSheet();
+    measure();placeSheet();root.clearTimeout?.(lateMeasure);lateMeasure=root.setTimeout?.(()=>{if(!dead)measure();},380)||0;}
    else if(ui.sheet){flushSheet();ui.sheet=null;ui.sheetPos=null;}
    if(picker)placeFloat(picker);if(pop)placeFloat(pop);
   }
@@ -1236,8 +1351,9 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      root.clearTimeout?.(lateMeasure);
      container.removeEventListener('pointerdown',down);
      root.removeEventListener?.('resize',onResize);
+     root.removeEventListener?.('chd-desk-room',onRoom);
    }};
  }
- const api={render,dayPage,dayButton,pickerHTML,fit,create,reading,LENGTHS,plus:RING_PLUS};
+ const api={render,dayPage,dayButton,pickerHTML,fit,create,reading,pageRoom,readerRoom,LENGTHS,plus:RING_PLUS};
  root.ReservePlannerUI=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

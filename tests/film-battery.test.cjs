@@ -1,5 +1,5 @@
 'use strict';
-// On battery the moving drawings play at half rate (owner, 2026-11-05): Extra high and High drop to the slow film
+// On battery the moving drawings play at half rate: Extra high and High drop to the slow film
 // (scenes 12 fps, minis 6), Medium already plays it, Low has no film; plugged in, the chosen film is used.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const Motion=require('../extension/motion.js');

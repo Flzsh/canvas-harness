@@ -1,5 +1,5 @@
 'use strict';
-// Grade impact's stage keeps what it knows about an element weakly (2026-11-06). Every Home render that comes back makes a
+// Grade impact's stage keeps what it knows about an element weakly. Every Home render that comes back makes a
 // new module element; a Map keyed by the module (lastApp) held each old one and its whole drawing alive: in a bench run of
 // clicks round the tabs the page's node count rose by 72 a click without end (4,985 -> 13,229 after 120 clicks, the page
 // itself steady at 5,336). Measured with perf3/longuse.mjs; this pins the cause.

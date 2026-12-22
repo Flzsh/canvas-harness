@@ -1,4 +1,4 @@
-// B2 audit (2026-11-14): a copy of the reader fixture in pdf-reader.test.cjs (lines 39-80), unchanged, so the audit tests can share it.
+// B2 audit: a copy of the reader fixture in pdf-reader.test.cjs (lines 39-80), unchanged, so the audit tests can share it.
 'use strict';
 const {createReader}=require('../extension/pdf-reader.js');
 function lockFixture(){const tails=new Map();return {request(key,fn){const next=(tails.get(key)||Promise.resolve()).catch(()=>{}).then(fn);tails.set(key,next);return next;}};}

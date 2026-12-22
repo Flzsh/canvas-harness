@@ -1,5 +1,5 @@
 'use strict';
-// Audit B3 (2026-11-14): a theme or companion pack's pictures and videos are decoded and re-encoded (ReserveMedia.prepare)
+// Audit B3: a theme or companion pack's pictures and videos are decoded and re-encoded (ReserveMedia.prepare)
 // when the pack is added, as a check; the result is not kept. Reading the installed pack again (every dashboard load
 // for the theme in use, every popup Look check, every Make it yours list with previews, every Use) ran the same decode
 // again, for every picture and video of the pack, and threw the result away. The stored pack is still checked on each

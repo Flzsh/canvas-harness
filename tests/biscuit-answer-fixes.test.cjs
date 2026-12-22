@@ -1,5 +1,5 @@
 'use strict';
-// Four fixes to Biscuit's drawn answers found by the function check of the merged Canvas Harness (2026-11-16):
+// Four fixes to Biscuit's drawn answers found by a function check:
 // 1. a plan that starts at the day's study time never hides work due before its first slot;
 // 2. a found item after its act reads like a person wrote it, not as Canvas's raw fields;
 // 3. a note (or any change) the sentence already names is not shown twice;

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Canvas Harness",
   "short_name": "Canvas Harness",
-  "version": "4.2.0",
+  "version": "4.5.0",
   "description": "For students on Canvas LMS: every course, assignment and deadline on one calm page, with a planner, study rooms and themes.",
   "minimum_chrome_version": "126",
   "permissions": [
@@ -57,10 +57,12 @@
         "features.js",
         "startup-art.js",
         "startup.js",
+        "first-run.js",
         "page-switch.js"
       ],
       "css": [
         "startup.css",
+        "first-run.css",
         "startup-art.css",
         "canvas-nav.css",
         "course-nav.css"
@@ -79,6 +81,7 @@
         "personal-work.js",
         "custom-art.js",
         "workspace-arrange.js",
+        "dark-pages.js",
         "canvas-nav.js",
         "course-nav-art.js",
         "course-nav.js",
@@ -96,6 +99,7 @@
         "workspace.css",
         "refresh.css",
         "native-page.css",
+        "dark-pages.css",
         "fonts/literata-latin.woff2",
         "fonts/literata-latin-italic.woff2",
         "customize.css",
@@ -115,6 +119,7 @@
         "course-nav-art.css",
         "course-nav.css",
         "modules-page.css",
+        "desk.css",
         "pdf-reader.html",
         "pdf-host.css",
         "scene-themes.css",
@@ -412,6 +417,7 @@
         "workspace.css",
         "refresh.css",
         "native-page.css",
+        "dark-pages.css",
         "fonts/literata-latin.woff2",
         "fonts/literata-latin-italic.woff2",
         "customize.css",
@@ -431,6 +437,7 @@
         "course-nav-art.css",
         "course-nav.css",
         "modules-page.css",
+        "desk.css",
         "pdf-reader.html",
         "pdf-host.css",
         "scene-themes.css",
@@ -726,5 +733,5 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; worker-src 'self'"
   },
-  "version_name": "4.2.0"
+  "version_name": "4.5.0"
 }

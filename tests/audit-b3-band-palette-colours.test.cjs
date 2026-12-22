@@ -1,5 +1,5 @@
 'use strict';
-// Audit B3 (2026-11-14): the band kit accepts a colour as #RRGGBB or as a name from the theme's palette (bg, surface,
+// Audit B3: the band kit accepts a colour as #RRGGBB or as a name from the theme's palette (bg, surface,
 // ink, muted, line, accent) for every colour it reads, with no note to the creator. The theme renderer took the shade,
 // the fade and the edge colour literally: a pack writing "fade": "bg" (melt the band's foot into the page colour)
 // got a black fade, "shade": "surface" a black pool behind the greeting, and an edge colour by name no fill at all.

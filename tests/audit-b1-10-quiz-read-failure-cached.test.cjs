@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{req}=require('./audit-b1-fixture.cjs');
-// Audit B1 (2026-11-14), see Desktop\Claude\opus-2026-11-13\B1-audit-home-and-pages.md.
+// Audit B1: Home and its pages.
 // B1-10: one failed read of a course's quiz list (or its groups, late policy, nicknames) was kept for five minutes as an
 // empty answer, so the student's own Refresh right after still left that course's practice quizzes off Home.
 const response=(body,status=200)=>({ok:status>=200&&status<300,status,headers:{get:n=>n==='link'?'':'application/json'},json:async()=>body,text:async()=>JSON.stringify(body)});

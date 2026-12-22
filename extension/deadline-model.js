@@ -1,9 +1,15 @@
 // Adapted from Gary Wu's pull request #52 to Canvas Harness.
 /*! Canvas Harness · Deadline observations · Original creator Flzsh · GPL-3.0-only. */
 (function(root){'use strict';
- const LIMIT=100,BASELINE_LIMIT=10000,RETENTION=30*86400000,ID=/^\d{1,20}$/;
+ const LIMIT=100,BASELINE_LIMIT=10000,RETENTION=30*86400000,GRACE=3*86400000,ID=/^\d{1,20}$/;
  const text=(v,n)=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n);
  const instant=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():null;
+ // A change is of use until its new due date has passed (an unread one stays at least three days after it was seen, so one
+ // found late is not missed). Nothing stays longer than 30 days.
+ const current=(history,now=Date.now())=>history.filter(h=>{
+   const seen=Date.parse(h.observedAt);
+   return seen>=now-RETENTION&&(h.after===null||Date.parse(h.after)>=now||!h.read&&seen>=now-GRACE);
+ });
  const empty=()=>({version:1,observedAt:null,baseline:[],history:[]});
  function clean(value){
   if(value==null)return empty();
@@ -81,7 +87,7 @@
   // Invalid or failed courses retain their entire previous baseline, not a partial list.
   for(const [key,a]of next)if(!safeCourses.has(a.courseId)){if(old.has(key))next.set(key,old.get(key));else next.delete(key);}else if(!seen.has(key))next.delete(key);
   if(!snapshot.partial)for(const [key,a]of next)if(!courses.has(a.courseId))next.delete(key);
-  const history=[...changes.filter(c=>safeCourses.has(c.courseId)),...previous.history].filter(h=>Date.parse(h.observedAt)>=now-RETENTION).sort((a,b)=>
+  const history=current([...changes.filter(c=>safeCourses.has(c.courseId)),...previous.history],now).sort((a,b)=>
     Date.parse(b.observedAt)-Date.parse(a.observedAt)||a.id.localeCompare(b.id)).slice(
     0,
     LIMIT);
@@ -89,5 +95,7 @@
   return clean({version:1,observedAt,baseline:[...next.values()],history});
  }
  function acknowledge(value,ids){const next=clean(value),seen=new Set(ids);next.history=next.history.map(h=>seen.has(h.id)?{...h,read:true}:h);return next;}
- const api=Object.freeze({empty,clean,observe,acknowledge,LIMIT,RETENTION});root.ReserveDeadlineModel=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api=Object.freeze({empty,clean,observe,acknowledge,current,LIMIT,RETENTION});
+ root.ReserveDeadlineModel=api;
+ if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

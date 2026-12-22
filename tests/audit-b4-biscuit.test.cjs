@@ -1,5 +1,5 @@
 'use strict';
-// Audit B4 (2026-11-14): Biscuit's typed lines and taps reach the right thing, and what he says he did is what he did.
+// Audit B4: Biscuit's typed lines and taps reach the right thing, and what he says he did is what he did.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const Engine=require('../extension/biscuit-engine.js'),P=require('../extension/biscuit-parse.js'),B=require('../extension/pony-brain.js'),A=require('../extension/pony-ask.js'),C=require('../extension/core.js'),S=require('../extension/storage.js'),Plan=require('../extension/planner-model.js'),{fixture}=require('./pony-fixture.cjs');
 const now=Date.parse('2026-11-04T19:30:00Z'),day=864e5,iso=d=>new Date(now+d*day).toISOString();

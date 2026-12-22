@@ -1,5 +1,5 @@
 'use strict';
-// Audit B4 (2026-11-14): old or partly missing saved companion fields, and backups from older versions, never break a tab.
+// Audit B4: old or partly missing saved companion fields, and backups from older versions, never break a tab.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'../extension',file),'utf8');
 const ODD=[undefined,null,{},{xp:'180',treats:-5,streak:'3',best:null,coat:'unicorn',harness:7,gear:'saddle',size:'huge',roam:'moon',nudges:'loud',knowledge:'basic',skills:null,reminders:'x',routines:[{nope:true}],brain:[],name:42},{xp:1e12,treats:1e9,fed:-1,streakDay:'yesterday',told:{a:1},enabled:'yes',brain:{kinds:{treat:{shown:'a'}},hiddenUntil:'soon',nudges:{items:'x'}}}];

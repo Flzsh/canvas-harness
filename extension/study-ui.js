@@ -59,7 +59,8 @@
      else if(writer)await writer.commit(key,before,map);else await local.set({[key]:map});
      return result;
    };
-   if(env.navigator?.locks)return env.navigator.locks.request(key,work);
+   const locks=env.ReserveSite?.locks?.(env.navigator)??env.navigator?.locks;
+   if(locks)return locks.request(key,work);
    const next=(queues.get(key)||Promise.resolve()).catch(()=>{}).then(work);
    queues.set(key,next);
    next.finally(()=>{if(queues.get(key)===next)queues.delete(key);}).catch(()=>{});
@@ -236,8 +237,8 @@
    slot.replaceChildren(...tags);slot.hidden=!tags.length;
   }
  }
- // ---- Presenting the AI's text (owner, 2026-10-28: "extremely text heavy", equations "not in LaTeX form", "a better UI
- // display for clearer sentence, like outlines, notation signals"). Presentation only: CH never rewrites the AI's words.
+ // ---- Presenting the AI's text (cards were text heavy, equations not typeset; outlines and
+ // notation marks make it read clearly). Presentation only: CH never rewrites the AI's words.
  let uid=0,mathApi=null,studyReader=null;
  const maths=()=>mathApi||(mathApi=root.CanvasHarnessMath||(typeof module==='object'&&module.exports&&typeof require==='function'?(()=>{
    try{return require('./math-render.js');}catch{return null;}
@@ -314,7 +315,7 @@
     node.append(block);
   };
   const list=(node,title,items)=>{if(!items.length)return;heading(node,title);const ul=make('ul');for(const text of items)ul.append(fill(make('li'),text));node.append(ul);};
-  // The AI's text, presented and never reworded (owner, 2026-10-28): $…$ and $$…$$ maths as MathML, a **bold** start
+  // The AI's text, presented and never reworded: $…$ and $$…$$ maths as MathML, a **bold** start
   // as the line's lead, later **bold** words as key terms on a drawn wash, `code` left alone, a ```fenced``` block as
   // code with its lines. Plain text stays plain.
   const M=maths(),plainWords=t=>d.createTextNode?d.createTextNode(t):make('span',t);

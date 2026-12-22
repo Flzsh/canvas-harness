@@ -1,7 +1,7 @@
 'use strict';
-// review-42b, finding 1 (2026-11-22): scripts/bits-art.cjs check() is the only gate between a dropped-in art/bits/<slot>.svg
+// review-42b, finding 1: scripts/bits-art.cjs check() is the only gate between a dropped-in art/bits/<slot>.svg
 // and markup dashboard-view.js puts into Canvas pages with innerHTML (home-bits.js icon() / scene()). The review's
-// reproductions (work/review-42b/tests/bits-art-gate.test.cjs) each PASSED the old block-list; here every one of them, and
+// reproductions each PASSED the old block-list; here every one of them, and
 // more of the same family, must be REFUSED by the allow-list. And the real drawings the slots fall back to must still pass,
 // written again exactly as they are.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');

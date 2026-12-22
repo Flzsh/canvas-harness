@@ -1,5 +1,5 @@
 'use strict';
-// Function check of 4.0.171 (2026-11-17), two rules:
+// A function check, two rules:
 // 1. A "did I turn in X" question that matches several items never answers about one picked silently: it lists them, the
 //    open / next-due one first and named in the head line, the handed-in ones after. Kind is read from the title, the
 //    kind field or the assignment group ("Labs"); handed-in work from Canvas's state (graded / submitted).
@@ -7,7 +7,7 @@
 //    no plan; no question form writes the planner, marks, bookmarks, adds a task or hides.
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const E=require('../extension/biscuit-engine.js'),A=require('../extension/biscuit-answer.js');
-// Monday 2026-11-16, 10:30 PM in New York (the function check's evening)
+// Monday 2026-11-16, 10:30 PM in New York (an evening)
 const now=Date.parse('2026-11-17T03:30:00Z'),day=864e5,at=(d,h=4,m=59)=>{const x=new Date(now+d*day);x.setUTCHours(h,m,0,0);return x.toISOString();};
 const courses=[{id:'101',name:'Chemistry'},{id:'102',name:'Calculus AB'},{id:'103',name:'English Literature'},{id:'106',name:'Physics'}];
 const assignmentGroups=[{id:'1062',name:'Labs',courseId:'106'},{id:'1063',name:'Sets',courseId:'106'},{id:'1012',name:'Labs',courseId:'101'},{id:'1011',name:'Tests',courseId:'101'}];

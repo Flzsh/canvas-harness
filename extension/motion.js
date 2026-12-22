@@ -427,7 +427,7 @@
   // the next tick is drawn on this one, and the page draws one frame for both (31-35 a second). Only one clock hands its
   // ticks on, the fastest running, so a second view's clock (the toolbox has one) can never double the pony's frames.
   const FILM_TICKS=new Set(),filmBus={owner:null,fps:0};
-  // A PRESS OR A KEY HOLDS NOTHING (owner, 2026-11-05: "why did animation stop when I use left click"). From 3.8 a press
+  // A PRESS OR A KEY HOLDS NOTHING (a left click stopped the animation). From 3.8 a press
   // held every drawing until its answer had painted (300 ms at most), so each click and each key froze the page's motion
   // and read as a stall. Since 3.10 a film frame restyles only its own parts (no :has() up the page), so an answer
   // loses next to nothing to it. Kept: the tick after a render that answers an input writes nothing (answered()). A
@@ -446,7 +446,7 @@
   try{
     root.navigator?.getBattery?.().then(battery=>{const sync=()=>{onBattery=!battery.charging;};sync();battery.addEventListener?.('chargingchange',sync);}).catch(()=>{});
   }catch{}
-  // ON BATTERY THE FILM RUNS AT HALF RATE (owner, 2026-11-05: "yes switch on battery"). Unplugged, Extra high and High
+  // ON BATTERY THE FILM RUNS AT HALF RATE. Unplugged, Extra high and High
   // play their drawings on the slow film (scenes 12, minis 6), Medium already does, Low has none; everything else
   // stays as chosen. Plugged in again, the next tick is back at the chosen rate (wake() reads it on every tick).
   const batteryFilm=(level,battery)=>battery&&(!level||level==='full'||level==='calm')?'slow':level;
@@ -1455,7 +1455,7 @@
         ensure();
         if(later.length)revealSoon(later);
       }
-      // THE REVEAL WAITS ONE FRAME (speed, 2026-11-05). Making a drawing's reveal (a heading scene's pen strokes, blooms
+      // THE REVEAL WAITS ONE FRAME. Making a drawing's reveal (a heading scene's pen strokes, blooms
       // and the loops after them: hundreds of animations) was most of a course click before anything painted. The page
       // now paints first with the drawings it will reveal hidden (data-art-wait, refresh.css), and the reveal is made in
       // the task after that frame. A reveal starts from an empty drawing, so nothing is seen drawn and then undrawn.
@@ -1509,7 +1509,7 @@
     // ---- Ghosts: what is leaving lets go where it was ------------------------
     // Inside one reveal pass the shell's box is read once (ghostPass) and kept: the settle layer is absolute (refresh.css),
     // so the ghosts it gains never move the shell, and a read after the first ghost's writes was a style pass of its own
-    // (2026-11-09: ~8 ms of an All courses click at 2x CPU).
+    // (~8 ms of an All courses click at 2x CPU).
     let ghostPass=null;
     function ghostLayer(){
       const shell=shellOf();if(!shell)return null;
@@ -1609,8 +1609,8 @@
 
     // ---- The recipes ---------------------------------------------------------
     // Changed UI is interactive from the start and fades in at its final position.
-    function enter(node,{kind='content',list}={}){
-      return play(node,[{opacity:0},{opacity:1}],{duration:UI_FADE_MS[kind]??UI_FADE_MS.content,easing:FADE,fill:'backwards'},list);
+    function enter(node,{kind='content',from=0,list}={}){
+      return play(node,[{opacity:from},{opacity:1}],{duration:UI_FADE_MS[kind]??UI_FADE_MS.content,easing:FADE,fill:'backwards'},list);
     }
     // Late content fades in once by CSS (rd-fade) when its node is created; inside
     // a unit the wave already sets down, that fade is finished so nothing fades twice.
@@ -1656,7 +1656,7 @@
     // Stable content stays still even if layout changes. New nodes or changed
     // text/markup fade in place; list order/layout updates immediately.
     // (all boxes and words are read first, then the entrances are made in the same order: an entrance between two
-    // reads made the next read restyle the page again; 2026-11-09)
+    // reads made the next read restyle the page again)
     function wave(scope,snap,groups,list,handled=new Set()){
       const entered=[],todo=[];
       for(const [selector,kind] of groups){
@@ -1718,6 +1718,7 @@
     }
     // Workspace tab: the pill leads; new page regions fade simultaneously in place.
     function workspace(element,snap,list){
+      // (the page is there in the frame after the press: from nothing, its ground stood bare for a moment at every change)
       const regions=[];
       for(const node of element.querySelectorAll?.(REGIONS)||[]){
         if(node===snap?.heading||snap?.heading?.contains(node)||regions.some(r=>r.node.contains(node)))continue;
@@ -1725,7 +1726,7 @@
         if(inView(rect))regions.push({node,rect});
       }
       const fades=fadesOf(regions.map(({node})=>node));
-      regions.forEach(({node})=>{const head=HEADINGS.test(node.className||'');enter(node,{kind:head?'region':'content',list});});
+      regions.forEach(({node})=>{const head=HEADINGS.test(node.className||'');enter(node,{kind:head?'region':'content',from:.45,list});});
       for(const animation of fades)animation.finish?.();
     }
     // A new view of the list; the reader follows only if its assignment changed.

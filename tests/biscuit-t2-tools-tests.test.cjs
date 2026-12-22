@@ -1,5 +1,5 @@
 'use strict';
-// T2 (2026-11-16): a tool named alone opens it in Tools; "where is" says its place first and offers Open. The tests,
+// A tool named alone opens it in Tools; "where is" says its place first and offers Open. The tests,
 // quizzes and exams ahead are listed nearest first with course, day and time; one is that one with its day in words;
 // none is said plainly and offers what is due instead, never some other item. What counts as a test: a Canvas quiz, a
 // title word, an assignment group, a calendar event, or a recent announcement that names a test with a date.

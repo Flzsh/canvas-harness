@@ -1,4 +1,4 @@
-// B2 audit (2026-11-14): the PDF reader. Each test fails on the untouched 4.0.164 copy and passes with its patch.
+// B2 audit: the PDF reader. Each test fails on the code before its patch and passes with it.
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
 require('./pdfjs-node-fixture.cjs');// the polyfills the extension ships for PDF.js (Node lacks some built-ins)

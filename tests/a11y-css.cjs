@@ -1,5 +1,5 @@
 'use strict';
-// The stylesheets the companion loads, read as rules in cascade order (a11y-42, 2026-11-22). Used by a11y-42.test.cjs to
+// The stylesheets the companion loads, read as rules in cascade order (a11y-42). Used by a11y-42.test.cjs to
 // find focus rings that a rule takes away for keyboard users (`outline:none` on :focus-visible) and never gives back.
 const fs=require('node:fs'),path=require('node:path');
 const EXT=path.join(__dirname,'..','extension');

@@ -68,3 +68,32 @@ test('a re-rendered living part keeps the custom properties motion.js moves it b
  assert.equal(drawn.style.props.transform,'translate(9px)','a transform the markup sets wins');assert.equal(drawn.style.props['--rd-tf'],'rotate(2deg)');
  const freed=el('svg');freed.style=style({transform:'translate(1px)'});const plain=el('svg');plain.style=style({});patchUI(freed,plain);assert.deepEqual(plain.style.props,{},'a part not moved by the film keeps nothing');
 });
+
+// A part that stays is not taken out and put back because the one before it changed its key: a moved part plays its fade again.
+// Which nodes are kept, which are drawn anew and their order are as they always were (the plain walk below is the old one).
+const keyOf=n=>n.getAttribute('data-rd-key')||'';
+const plainWalk=(current,next)=>{
+ const keyed=new Map(current.childNodes.filter(keyOf).map(n=>[keyOf(n),n]));let cursor=current.firstChild;
+ for(const desired of [...next.childNodes]){
+  const existing=keyOf(desired)?keyed.get(keyOf(desired)):cursor;
+  if(existing&&existing.nodeName===desired.nodeName&&keyOf(existing)===keyOf(desired)){if(existing!==cursor)current.insertBefore(existing,cursor);cursor=existing.nextSibling;}
+  else current.insertBefore(desired,cursor);
+ }
+ while(cursor){const rest=cursor.nextSibling;cursor.remove();cursor=rest;}
+};
+test('one part with a new key: the parts after it stay where they are',()=>{
+ const parts=['heading-2','float','toolbar','desk'].map(k=>el('div',{'data-rd-key':k})),main=el('main',{},parts);let moved=0;
+ const insert=main.insertBefore.bind(main);main.insertBefore=(node,before)=>{if(parts.includes(node))moved++;insert(node,before);};
+ patchUI(main,el('main',{},['heading-3','float','toolbar','desk'].map(k=>el('div',{'data-rd-key':k}))));
+ assert.equal(moved,0);assert.deepEqual(main.childNodes.slice(1),parts.slice(1));assert.equal(main.childNodes.length,4);assert.equal(keyOf(main.childNodes[0]),'heading-3');
+});
+test('any change of parts keeps the same nodes in the same order as the plain walk, and never moves more of them',()=>{
+ let seed=7;const rnd=n=>{seed=(seed*48271)%2147483647;return Math.floor(seed/2147483647*n);};let before=0,after=0;
+ for(let round=0;round<4000;round++){
+  const spec=()=>{const used=new Set();return Array.from({length:rnd(7)},()=>{const k=rnd(3)?'k'+rnd(8):'',tag=rnd(6)?'div':'p';if(k&&used.has(k))return {tag,k:''};used.add(k);return {tag,k};});};
+  const a=spec(),b=spec(),make=(list,mark)=>el('main',{},list.map((s,i)=>{const n=el(s.tag,s.k?{'data-rd-key':s.k}:{});n.mark=mark+i;return n;}));
+  const run=walk=>{const current=make(a,'old'),olds=new Set(current.childNodes);let moves=0;const insert=current.insertBefore.bind(current);current.insertBefore=(node,at)=>{if(olds.has(node))moves++;insert(node,at);};walk(current,make(b,'new'));return {marks:current.childNodes.map(n=>n.mark).join(' '),moves};};
+  const was=run(plainWalk),is=run(patchUI);assert.equal(is.marks,was.marks,JSON.stringify([a,b]));assert.ok(is.moves<=was.moves);before+=was.moves;after+=is.moves;
+ }
+ assert.ok(after<before,`${after} moves, ${before} before`);if(process.env.SHOW)console.log(after,'moves,',before,'before');
+});

@@ -13,7 +13,7 @@
   const MINIMUMS = Object.freeze([97, 93, 90, 87, 83, 80, 77, 73, 70, 67, 63, 60, 0]);
   const POINTS43 = Object.freeze([4.3, 4, 3.7, 3.3, 3, 2.7, 2.3, 2, 1.7, 1.3, 1, 0.7, 0]);
   const LEVELS = Object.freeze(['regular', 'honors', 'ap', 'custom']);
-  const NON_GPA = /^(?:P|PASS(?:ED)?|S|SATISFACTORY|I|INC|INCOMPLETE|NP|N\/P|NO PASS|U|UNSATISFACTORY|W|WF|WITHDRAWN|CR|CREDIT|NC|NO CREDIT|AU|AUDIT|EX|EXCUSED|IP|IN PROGRESS|N\/A|NOT GRADED|UNGRADED)$/i;
+  const NON_GPA = /^(?:P|PASS(?:ED)?|S|SATISFACTORY|I|INC|(?:IN)?COMPLETED?|NP|N\/P|NO PASS|U|UNSATISFACTORY|W|WF|WITHDRAWN|CR|CREDIT|NC|NO CREDIT|AU|AUDIT|EX|EXCUSED|IP|IN PROGRESS|N\/A|NOT GRADED|UNGRADED)$/i;
   const REASONS = Object.freeze({
     hidden: 'Grades hidden by Canvas',
     'non-gpa': 'Pass, incomplete, or another non-GPA grade',

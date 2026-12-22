@@ -1,4 +1,4 @@
-/* Home's small bits in the house look (4.2, roadmap item 6, owner: "Bring the plain bits into the art"): the greeting
+/* Home's small bits in the house look (4.2: the plain bits brought into the art): the greeting
    on All courses, the chips New / Overdue / Due today / Tomorrow, and the drawn controls Edit Home and Undo move.
    Nothing here draws. Every bit names an ART SLOT: a drawing the artist may add later as art/bits/<slot>.svg, which
    `npm run bits-art` (scripts/bits-art.cjs) checks and writes into the generated block below. Until a slot holds a

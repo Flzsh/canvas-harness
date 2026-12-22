@@ -359,6 +359,17 @@ test('a host replacement request leaves the reader open after a failed save and 
  h.env.chrome.storage.local.set=save;parentMessage(h,{type:'reserve-pdf-request-close',requestId:21});await h.settle();assert.equal(h.sent.at(-1).message.ok,true);assert.equal(h.sent.at(-1).message.requestId,21);assert.equal(h.workers[0].terminated,true);
 });
 
+test('a host close that fails inside the reader is still answered: no while the reader is whole, yes once it was taken down',async t=>{
+ const h=fixture();t.after(()=>{try{h.reader.destroy();}catch{}});await h.initialise();await h.settle();
+ Object.defineProperty(h.get('note-editor'),'open',{configurable:true,get(){throw Error('the note editor is gone');}});
+ parentMessage(h,{type:'reserve-pdf-request-close',requestId:30});await h.settle();
+ assert.deepEqual(h.sent.at(-1).message,{type:'reserve-pdf-close-result',token:'test',requestId:30,ok:false},'nothing was taken down: it stays');
+ delete h.get('note-editor').open;
+ for(const o of [...h.observers,...h.resizeObservers])o.disconnect=()=>{throw Error('gone');};
+ parentMessage(h,{type:'reserve-pdf-request-close',requestId:31});await h.settle();
+ assert.deepEqual(h.sent.at(-1).message,{type:'reserve-pdf-close-result',token:'test',requestId:31,ok:true},'taken down part way: the host lets it go');
+});
+
 for(const outcome of ['missing record','unchanged record','unreadable record'])test('ordinary annotation saves must verify persistence before guarded close: '+outcome,async t=>{
  const h=fixture(),M=require('../extension/pdf-model.js'),key=M.storageKey('https://school.instructure.com','7','42'),legacy=M.legacyStorageKey('https://school.instructure.com','42'),original={version:1,annotations:[noteRecord('original-private','Keep the original')]};t.after(()=>h.reader.destroy());if(outcome!=='missing record')h.storage[legacy]=structuredClone(original);await h.initialise();await h.settle();await addFixtureNote(h,'New unsaved note');const pending=h.reader.state.annotations.serialise(),local=h.env.chrome.storage.local,set=local.set,get=local.get;let wrote=false;
  local.set=async values=>{wrote=true;const kept={...values};if(outcome!=='unreadable record')delete kept[key];await set(kept);};local.get=async keys=>{if(outcome==='unreadable record'&&wrote)throw Error('read-back unavailable');return get(keys);};
@@ -859,4 +870,59 @@ test('the reader tells the host only once a document has actually loaded',async 
  const refused=fixture();t.after(()=>refused.reader.destroy());refused.env.accountId='8';
  await refused.initialise({local:true,accountId:'7',fileId:'cf-private-notes',url:'blob:https://school.instructure.com/local-pdf'});await refused.settle();
  assert.equal(refused.sent.filter(x=>x.message.type==='reserve-pdf-opened').length,0);
+});
+
+// The Place sheet from the keyboard (F9): the arrows, Home and End move through its places while the page stays where it
+// is; a pick gives focus back to Place; Bottom kept on a window too short for it still gives the sheet focus.
+const placeKeys=h=>{const place=h.get('heading-actions').children.find(x=>x.className==='pa-place');assert.ok(place,'Place is in the heading');
+ return {place,menu:()=>h.doc.body.children.find(x=>x.id==='place-menu'),at:()=>h.doc.activeElement?.dataset?.place,key:k=>h.listeners.get('keydown')({key:k,target:h.doc.activeElement,preventDefault(){}})};};
+test('the Place sheet moves through its places by the arrow keys and gives focus back to Place after a pick (F9)',async t=>{
+ const h=fixture();t.after(()=>h.reader.destroy());await h.initialise();await h.settle();
+ const {place,menu,at,key}=placeKeys(h);await place.fire('click');assert.equal(menu()?.hidden,false);
+ assert.equal(at(),'right','the place in use has focus');
+ const page=h.reader.state.currentPage,top=h.get('page-scroll').scrollTop;
+ key('ArrowDown');assert.equal(at(),'left');key('ArrowRight');assert.equal(at(),'bottom');key('ArrowUp');assert.equal(at(),'left');
+ key('End');assert.equal(at(),'float');key('Home');assert.equal(at(),'right');key('ArrowLeft');assert.equal(at(),'float','round from the first to the last');
+ await h.settle();assert.equal(h.reader.state.currentPage,page,'the page stays');assert.equal(h.get('page-scroll').scrollTop,top,'and is not scrolled');
+ await h.doc.activeElement.fire('click');
+ assert.equal(menu().hidden,true);assert.equal(h.doc.activeElement,place,'focus is back on Place');
+ assert.ok(h.sent.some(x=>x.message.type==='reserve-pdf-place'&&x.message.place==='float'));
+});
+test('Bottom kept on a window too short for it: the Place sheet still gives focus to the place in use, and the arrows pass Bottom by (F9)',async t=>{
+ const h=fixture();t.after(()=>h.reader.destroy());await h.initialise({place:{place:'bottom',used:'right',bottomAllowed:false}});await h.settle();
+ const {place,at,key}=placeKeys(h);await place.fire('click');
+ assert.equal(at(),'right');key('ArrowDown');assert.equal(at(),'left');key('ArrowDown');assert.equal(at(),'float','Bottom cannot be chosen here');
+});
+
+test('a narrow reader (a Split pane, beside Home) keeps every tool button whole: the tool row wraps, the toolbar never scrolls under the Find pill',()=>{
+ const fs=require('node:fs'),path=require('node:path'),read=f=>fs.readFileSync(path.join(__dirname,'../extension',f),'utf8');
+ const css=read('pdf-reader.css'),html=read('pdf-reader.html'),js=read('pdf-reader.js');
+ const rule=sel=>{const at=css.indexOf('}'+sel+'{')>=0?css.indexOf('}'+sel+'{')+1:css.indexOf('\n'+sel+'{')+1;assert.ok(at>0,'the rule '+sel+' stands');return css.slice(at+sel.length+1,css.indexOf('}',at));};
+ // the row: two items that go to a second line when they do not fit side by side
+ assert.equal(rule('.tool-row'),'display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0');
+ // the toolbar: its buttons wrap inside it when even one line of them is too wide; nothing is clipped or scrolled away
+ assert.equal(rule('#toolbar'),'display:flex;gap:1px;align-items:center;flex-wrap:wrap;row-gap:2px;scrollbar-width:none');
+ assert.doesNotMatch(css,/#toolbar\{[^}]*overflow/,'no rule makes the toolbar a scroller again');
+ // the Find pill: 280 px at most (as wide as before in a wide reader), 132 px at least, at the row's right
+ assert.equal(rule('#find-bar'),'display:flex;gap:4px;align-items:center;flex:1 1 132px;min-width:132px;max-width:280px;margin-left:auto');
+ // the row holds the toolbar first, the Find pill second; Help with this is the toolbar's last button (the one cut before)
+ assert.match(html,/<div class="tool-row">\s*<div id="toolbar"[^>]*><\/div>\s*<div id="find-bar" role="search">/);
+ const build=js.slice(js.indexOf('function buildToolbar'),js.indexOf('function',js.indexOf('function buildToolbar')+20));
+ assert.match(build,/buttons\.ai=makeButton\('ai','Help with this'/);
+});
+
+test('a short reader (a Split side about 260 px tall, a 300 px band) never scrolls its strip and top row away: the room under the last page is a block after the pages, not the page area padding',()=>{
+ const fs=require('node:fs'),path=require('node:path'),css=fs.readFileSync(path.join(__dirname,'../extension','pdf-reader.css'),'utf8');
+ // padding is a floor the page area cannot shrink below: no rule gives it a bottom padding but 0; the same 190 px (230 px
+ // in a reader 440 px wide or less) stand after the pages instead, never more than the page area less 8 px (its end
+ // still shows the last page in a short reader)
+ assert.match(css,/#page-scroll\{padding-bottom:0\}#page-scroll::after\{content:"";display:block;height:min\(190px,calc\(100% - 8px\)\)\}/);
+ assert.doesNotMatch(css,/#page-scroll\{[^}]*padding-bottom:[1-9]/,'no rule puts a bottom padding on the page area again');
+ const narrow=css.slice(css.indexOf('@media(max-width:440px){#tool-dock'),css.indexOf('}}',css.indexOf('@media(max-width:440px){#tool-dock'))+2);
+ assert.match(narrow,/#page-scroll::after\{height:min\(230px,calc\(100% - 8px\)\)\}/);
+ // a reader both narrow and short keeps the file name on the line of its buttons and its dock 6 px from the bottom, after
+ // (so over) the narrow wrap rule
+ const wrap='@media(max-width:520px){.document-heading{flex-wrap:wrap}',short='@media(max-width:520px) and (max-height:360px){.document-heading{flex-wrap:nowrap}#file-name{flex-basis:0%}#heading-actions{flex-wrap:nowrap}#tool-dock{bottom:6px}}';
+ assert.ok(css.includes(short),'the short narrow rule stands');
+ assert.ok(css.indexOf(short)>css.indexOf(wrap),'and comes after the narrow wrap rule');
 });

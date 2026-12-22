@@ -202,6 +202,101 @@
     annotations.splice(0,annotations.length,...next);
   },serialise:()=>clone(checkSize(annotations)),get annotations(){return clone(annotations);}};
  }
+ // Where the reader stands: on the right (the default; what was there narrows on its left), on the left, along the
+ // bottom, or as a window the student moves and sizes. Each place leaves the page a room the reader never covers:
+ // pdf-host.js lays Canvas's page out in it and Home lays its cards out in it. "lead" is Canvas's own menu on the window's
+ // left, which every place leaves alone. Sizes from the split-view notes: a PDF reads from about 610 px, a text page
+ // needs 450 (menu included), a card column 320 to 360, a reader band along the bottom only on a window 700 px tall or more.
+ const PLACES=Object.freeze(['right','left','bottom','float']);
+ const PLACE=Object.freeze({pdfMin:380,pageMin:450,homeMin:320,tallEnough:700,bandMin:300,floatMinW:380,floatMinH:300,margin:12,snap:14});
+ const span=(value,low,high)=>Math.min(Math.max(value,low),Math.max(low,high));
+ // A width set at 1707 is not used at 1160: each of three window classes keeps its own.
+ function widthClass(width){return width<1280?'s':width<1600?'m':'l';}
+ function railWidth(width){return width<1280?320:width<1600?340:360;}
+ function sideRange(viewport,{lead=0,home=false}={}){
+  const area=Math.max(0,viewport-lead),floor=home?PLACE.homeMin:Math.max(PLACE.homeMin,PLACE.pageMin-lead);
+  const max=Math.max(Math.min(PLACE.pdfMin,Math.floor(area*.75)),area-floor);
+  return {area,floor,min:Math.min(PLACE.pdfMin,max),max};
+ }
+ // Beside Home: the card column at its own width (320/340/360), the reader the rest. Beside a page: half the window at
+ // 1600 and up, 55 percent under it, 60 percent under 1280, so the PDF reads at about 12 px and the page keeps 450.
+ function sideDefault(viewport,{lead=0,home=false}={}){
+  const {area,min,max}=sideRange(viewport,{lead,home});
+  return Math.round(span(home?area-railWidth(viewport):viewport*(viewport<1280?.6:viewport<1600?.55:.5),min,max));
+ }
+ // The divider rests at a third, a half and two thirds of the room it shares (within a few pixels of one).
+ function snapStops(total){return [total/3,total/2,total*2/3].map(Math.round);}
+ function snap(value,total,distance=PLACE.snap){for(const stop of snapStops(total))if(Math.abs(value-stop)<=distance)return stop;return value;}
+ // The next stop from a width, for the keyboard (PageUp/PageDown).
+ function nextStop(value,total,direction){
+   const stops=snapStops(total);
+   return direction>0?stops.find(stop=>stop>value+1)??value:[...stops].reverse().find(stop=>stop<value-1)??value;
+ }
+ const fraction=value=>Number.isFinite(value)&&value>0&&value<=1?value:null;
+ const px=value=>Number.isFinite(value)&&value>0&&value<100000?Math.round(value):null;
+ // What is remembered (per tab, and the last choice for new tabs): the place, a side width per window class beside Home
+ // and beside a page, the bottom band's share of the height, the window's spot as shares of the window.
+ function placeState(saved){
+  const value=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{},
+    out={place:PLACES.includes(value.place)?value.place:'right',side:{home:{},page:{}},bottom:fraction(value.bottom),float:null};
+  for(const kind of ['home','page'])for(const size of ['s','m','l']){const width=px(value.side?.[kind]?.[size]);if(width)out.side[kind][size]=width;}
+  const f=value.float;
+  if(f&&typeof f==='object'&&[f.x,f.y].every(n=>Number.isFinite(n)&&n>=0&&n<1)&&[f.w,f.h].every(fraction))out.float={x:f.x,y:f.y,w:f.w,h:f.h};
+  return out;
+ }
+ // The whole geometry for one place: the reader's box, the room left to the page (window coordinates, Canvas's menu
+ // not included), and the place actually used (a bottom band on a short window stands on the right instead).
+ function placeLayout({place='right',viewport,lead=0,home=false,state}={}){
+  const vw=Number(viewport?.width),vh=Number(viewport?.height);
+  if(!Number.isFinite(vw)||vw<=0||!Number.isFinite(vh)||vh<=0)throw Error('A finite positive viewport is required.');
+  lead=span(Number(lead)||0,0,vw/2);
+  const saved=placeState(state),wanted=PLACES.includes(place)?place:saved.place,range=sideRange(vw,{lead,home});
+  const bottomAllowed=vh>=PLACE.tallEnough,used=wanted==='bottom'&&!bottomAllowed?'right':wanted;
+  const out={place:used,wanted,bottomAllowed,lead,range};
+  if(used==='right'||used==='left'){
+   const kind=home?'home':'page',set=saved.side[kind][widthClass(vw)],width=Math.round(span(set??sideDefault(vw,{lead,home}),range.min,range.max));
+   out.width=width;out.set=set!=null;
+   out.panel=used==='right'?{left:vw-width,top:0,width,height:vh}:{left:lead,top:0,width,height:vh};
+   out.room=used==='right'?{left:lead,top:0,right:vw-width,bottom:vh}:{left:lead+width,top:0,right:vw,bottom:vh};
+  }else if(used==='bottom'){
+   const height=Math.round(span((saved.bottom??.5)*vh,PLACE.bandMin,vh-PLACE.bandMin));
+   out.height=height;out.panel={left:lead,top:vh-height,width:vw-lead,height};out.room={left:lead,top:0,right:vw,bottom:vh-height};
+  }else{
+   // The window may stand anywhere, but the page keeps the wider side beside it, never narrower than its floor.
+   const m=PLACE.margin,area=range.area,f=saved.float;
+   const width=Math.round(span(f?f.w*area:Math.max(PLACE.floatMinW,Math.round(area*.45)),Math.min(PLACE.floatMinW,area),range.max-m*2));
+   const height=Math.round(span(f?f.h*vh:vh-m*2,Math.min(PLACE.floatMinH,vh),vh));
+   let x=f?lead+f.x*area:vw-width-m,y=f?f.y*vh:m;
+   x=span(x,lead,vw-width);y=span(y,0,vh-height);
+   const leftRoom=x-m-lead,rightRoom=vw-(x+width)-m;
+   if(Math.max(leftRoom,rightRoom)<range.floor){if(leftRoom>=rightRoom)x=Math.min(vw-width,lead+range.floor+m);else x=Math.max(lead,vw-range.floor-m-width);}
+   x=Math.round(x);y=Math.round(y);
+   const leftSide=x-m-lead>=vw-(x+width)-m;
+   out.panel={left:x,top:y,width,height};out.side=leftSide?'left':'right';
+   out.room=leftSide?{left:lead,top:0,right:x-m,bottom:vh}:{left:x+width+m,top:0,right:vw,bottom:vh};
+  }
+  return out;
+ }
+ // The place's sizes written back into what is remembered: a side width for this window class and page kind, the band's
+ // share, or the window's spot.
+ function rememberPlace(state,layout,{viewport,home=false}={}){
+  const next=placeState(state);next.place=layout.wanted||layout.place;
+  const vw=Number(viewport?.width),vh=Number(viewport?.height);
+  if((layout.place==='right'||layout.place==='left')&&layout.width)next.side[home?'home':'page'][widthClass(vw)]=layout.width;
+  else if(layout.place==='bottom'&&layout.height)next.bottom=Math.round(layout.height/vh*1000)/1000;
+  else if(layout.place==='float'&&layout.panel){
+    const area=Math.max(1,vw-(layout.lead||0)),p=layout.panel;
+    next.float={
+      x:Math.round((p.left-(layout.lead||0))/area*1000)/1000,
+      y:Math.round(p.top/vh*1000)/1000,
+      w:Math.min(1,Math.round(p.width/area*1000)/1000),
+      h:Math.min(1,Math.round(p.height/vh*1000)/1000)
+    };
+  }
+  return next;
+ }
+ // Double-press on the divider: this class's width is forgotten, and the default comes back.
+ function forgetSide(state,{viewport,home=false}={}){const next=placeState(state);delete next.side[home?'home':'page'][widthClass(Number(viewport?.width))];return next;}
  const api=Object.freeze({
    clampWidth,
    renderWindow,
@@ -214,8 +309,8 @@
    pdfToViewport,
    rectToPdf,
    locateQuote,
-   theme
- });
+   theme,
+  PLACES,PLACE,widthClass,railWidth,sideRange,sideDefault,snap,snapStops,nextStop,placeState,placeLayout,rememberPlace,forgetSide});
  root.ReservePdfModel=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

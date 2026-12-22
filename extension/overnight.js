@@ -94,7 +94,8 @@
   function serial(scope,fn){
     owner(scope);
     const key='folder-files',work=()=>fn();
-    if(env.navigator?.locks)return env.navigator.locks.request('ch-overnight:'+key,work);
+    const locks=env.ReserveSite?.locks?.(env.navigator)??env.navigator?.locks;
+    if(locks)return locks.request('ch-overnight:'+key,work);
     const next=(queues.get(key)||Promise.resolve()).catch(()=>{}).then(work);
     queues.set(key,next);
     next.finally(()=>{if(queues.get(key)===next)queues.delete(key);}).catch(()=>{});

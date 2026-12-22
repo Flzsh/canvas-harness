@@ -4,7 +4,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
 (function(){
   'use strict';
   const feature=id=>!globalThis.ReserveFeatures||globalThis.ReserveFeatures.enabled(id);
-  if(window.top!==window)return;
+  if(window.top!==window&&globalThis.ReserveSite?.pane?.()!==true)return;
   // Edge runs the scripts the worker registers (this one) and the manifest's own (site.js, startup.js, feature-loader.js)
   // in no fixed order: after a browser restart this file can run first. Wait a task for them instead of failing.
   let tries=0,ranFirst=false;
@@ -69,7 +69,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
    }
    function look(){
     if(!gone()||document.visibilityState==='hidden')return;
-    if(UPDATE_REFRESH==='auto'&&!writing()){location.reload();return;}
+    if(UPDATE_REFRESH==='auto'&&!writing()&&globalThis.ReserveMultitaskDesk?.busy?.()!==true){location.reload();return;}
     ask();
    }
    timer=globalThis.setInterval?.(look,10000)||0;
@@ -79,7 +79,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   const isDashboard=location.pathname==='/'||/^\/dashboard\/?$/.test(location.pathname);
   const params=new URLSearchParams(location.search);
   const startup=globalThis.ReserveStartup;
-  const build='4.2.0';
+  const build='4.5.0';
   // Local timings contain only milliseconds, never account or course data.
   // They make real startup measurable without delaying or storing the page.
   const stamp=()=>Math.round(globalThis.performance?.now?.()||0);
@@ -89,7 +89,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // stay on this device (chrome.storage.local, written when a start settles) for Tools > Developer, so a start that
   // ended on Canvas's own page can be read and copied afterwards.
   const RECORD='reserve:startup-record';
-  const record=isDashboard?
+  // (a side of Split keeps no start record: the record is of the tab's own starts, and two documents adding to the one
+  //  list at once could each drop the other's row)
+  const record=isDashboard&&!(window.top!==window&&globalThis.ReserveSite?.pane?.()===true)?
     {id:Math.random().toString(36).slice(2,8),at:localMinute(),nav:navigationKind(),via:arrivedVia(),order:'',seen:document.visibilityState==='hidden'?'hidden':'visible',steps:[],outcome:''}:
     null;
   let recordSaved='',recordSaving=null;
@@ -149,7 +151,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   let host,root,area,resumeCover,dashboard,session,snapshot,store,ready=false,wanted=true;
   let authorized=false,personalVerified=false,pendingDashboard=null,suspended=false,resumeGeneration=0,resumePending,verifiedAt=-Infinity,verifiedWall=-Infinity;
   let launchObserver,launchAttempt,bootStopped=false,pageLeft=false;
-  // "Open at once" (off unless the owner turns it on) remembers which account to open: an id, nothing else.
+  // "Open at once" (off unless the student turns it on) remembers which account to open: an id, nothing else.
   const HINT_KEY='reserve:lastAccount:'+location.origin;let ownerHint=null;
   const quickOpen=settings=>settings?.quickOpen==='on';
   if(isDashboard)
@@ -183,7 +185,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   const dock=document.createElement('div');dock.id='reserve-companion-dock';
   dock.style.cssText='position:fixed;bottom:16px;right:16px;z-index:1000';
   const dockRoot=dock.attachShadow({mode:'open'});
-  dockRoot.innerHTML='<style>.reserve-dock-button{position:relative;display:inline-flex;align-items:center;vertical-align:middle;gap:7px;font:600 13.5px Literata,Georgia,serif;color:#141413;background:#FAF9F5;border:0;border-radius:14px;padding:8px 16px 8px 11px;box-shadow:2px 3px 0 #E3D9C6;cursor:pointer;transition:transform 120ms cubic-bezier(.25,.1,.25,1),box-shadow 120ms cubic-bezier(.25,.1,.25,1),background-color 140ms}.reserve-dock-button::after{content:"";position:absolute;inset:-5px;border:14px solid transparent;pointer-events:none;background:color-mix(in srgb,#A9522F 70%,#141413);-webkit-mask-box-image:url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Cpath fill=%27none%27 stroke=%27%23000%27 stroke-width=%273%27 stroke-linecap=%27round%27 d=%27M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8%27/%3E%3C/svg%3E\") 30 30 30 30 stretch}.reserve-dock-button+.reserve-dock-button{margin-left:16px}.reserve-dock-button:hover{transform:translateY(-1px);background:#FFFDF8;box-shadow:2px 4px 0 #E3D9C6}.reserve-dock-button:active{transform:translateY(2px);background:#F1ECE0;box-shadow:0 1px 0 #E3D9C6}.reserve-dock-button:focus-visible{outline:3px solid #C96442;outline-offset:4px}.reserve-dock-button .dock-ic{width:22px;height:22px;flex:none;overflow:visible}.reserve-dock-button .k{fill:none;stroke:#2B2A27;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.reserve-dock-button[aria-busy=true]{cursor:progress;background:#F1ECE0;transform:translateY(1px)}.reserve-dock-button[aria-busy=true] .dock-ic{animation:dock-nod 900ms ease-in-out infinite}.reserve-dock-button[aria-busy=true] .dock-t::after{content:"";display:block;height:2px;margin-top:1px;border-radius:2px;background:#A9522F;transform-origin:left;animation:dock-line 1.1s ease-in-out infinite}@keyframes dock-nod{50%{transform:rotate(-8deg)}}@keyframes dock-line{0%{transform:scaleX(0)}60%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}@media(prefers-reduced-motion:reduce){.reserve-dock-button,.reserve-dock-button *{transition:none;animation:none!important}}</style><button class="reserve-dock-button" title="Show the Canvas Harness dashboard"><svg class="dock-ic" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M7.4 30.6h27.2v5H7.4z" fill="#E6C478"/><path d="M9.6 9.6h6.6v21.4H9.6z" fill="#B7CBA5"/><path d="M19 12.8l6.2-1.8 6.6 19-6.2 1.8z" fill="#DE9A7C"/><path class="k" d="M6.4 30.2c9.4-.3 18.8-.3 28.2 0 .3 1.6.3 3.4 0 5-9.4.3-18.8.3-28.2 0-.3-1.6-.3-3.4 0-5z"/><path class="k" d="M8.8 8.8c2.2-.2 4.4-.2 6.6 0 .3 7.1.3 14.2 0 21.3-2.2.2-4.4.2-6.6 0-.3-7.1-.3-14.2 0-21.3z"/><path class="k" d="M18.2 12.4l6.4-2 6.8 19.8-6.4 2z"/></svg><span class="dock-t">Canvas Harness</span></button>';
+  // (a side of Split: its strap carries Canvas Harness and Tools, so nothing floats over its page; multitask-bus.js faceOf)
+  if(globalThis.ReserveSite?.pane?.()===true)dock.setAttribute('data-chd-side','');
+  dockRoot.innerHTML='<style>:host([data-chd-side]) .reserve-dock-button{display:none!important}.reserve-dock-button{position:relative;display:inline-flex;align-items:center;vertical-align:middle;gap:7px;font:600 13.5px Literata,Georgia,serif;color:#141413;background:#FAF9F5;border:0;border-radius:14px;padding:8px 16px 8px 11px;box-shadow:2px 3px 0 #E3D9C6;cursor:pointer;transition:transform 120ms cubic-bezier(.25,.1,.25,1),box-shadow 120ms cubic-bezier(.25,.1,.25,1),background-color 140ms}.reserve-dock-button::after{content:"";position:absolute;inset:-5px;border:14px solid transparent;pointer-events:none;background:color-mix(in srgb,#A9522F 70%,#141413);-webkit-mask-box-image:url(\"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Cpath fill=%27none%27 stroke=%27%23000%27 stroke-width=%273%27 stroke-linecap=%27round%27 d=%27M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8%27/%3E%3C/svg%3E\") 30 30 30 30 stretch}.reserve-dock-button+.reserve-dock-button{margin-left:16px}.reserve-dock-button:hover{transform:translateY(-1px);background:#FFFDF8;box-shadow:2px 4px 0 #E3D9C6}.reserve-dock-button:active{transform:translateY(2px);background:#F1ECE0;box-shadow:0 1px 0 #E3D9C6}.reserve-dock-button:focus-visible{outline:3px solid #C96442;outline-offset:4px}.reserve-dock-button .dock-ic{width:22px;height:22px;flex:none;overflow:visible}.reserve-dock-button .k{fill:none;stroke:#2B2A27;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.reserve-dock-button[aria-busy=true]{cursor:progress;background:#F1ECE0;transform:translateY(1px)}.reserve-dock-button[aria-busy=true] .dock-ic{animation:dock-nod 900ms ease-in-out infinite}.reserve-dock-button[aria-busy=true] .dock-t::after{content:"";display:block;height:2px;margin-top:1px;border-radius:2px;background:#A9522F;transform-origin:left;animation:dock-line 1.1s ease-in-out infinite}@keyframes dock-nod{50%{transform:rotate(-8deg)}}@keyframes dock-line{0%{transform:scaleX(0)}60%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}@media(prefers-reduced-motion:reduce){.reserve-dock-button,.reserve-dock-button *{transition:none;animation:none!important}}</style><button class="reserve-dock-button" title="Show the Canvas Harness dashboard"><svg class="dock-ic" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M7.4 30.6h27.2v5H7.4z" fill="#E6C478"/><path d="M9.6 9.6h6.6v21.4H9.6z" fill="#B7CBA5"/><path d="M19 12.8l6.2-1.8 6.6 19-6.2 1.8z" fill="#DE9A7C"/><path class="k" d="M6.4 30.2c9.4-.3 18.8-.3 28.2 0 .3 1.6.3 3.4 0 5-9.4.3-18.8.3-28.2 0-.3-1.6-.3-3.4 0-5z"/><path class="k" d="M8.8 8.8c2.2-.2 4.4-.2 6.6 0 .3 7.1.3 14.2 0 21.3-2.2.2-4.4.2-6.6 0-.3-7.1-.3-14.2 0-21.3z"/><path class="k" d="M18.2 12.4l6.4-2 6.8 19.8-6.4 2z"/></svg><span class="dock-t">Canvas Harness</span></button>';
   // The dock button answers at once: it presses in and says it is opening, until the workspace or an error arrives.
   const dockButton=dockRoot.querySelector('button'),dockLabel=dockButton.querySelector('.dock-t')||dockButton,dockText=dockLabel.textContent;let dockTimer=0;
   function dockBusy(on){
@@ -291,7 +295,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     const back=shownOnce&&(heal.gaveUp||heal.tries>0||heal.code!=='');
     if(heal.timer){globalThis.clearTimeout?.(heal.timer);heal.timer=0;}
     heal.tries=0;heal.kinds={};heal.code='';heal.gaveUp=false;
-    if(!shownOnce){shownOnce=true;settle('shown');try{sessionStorage.removeItem(RELOADED);}catch{}}
+    if(!shownOnce){shownOnce=true;settle('shown');if(tabFlag())try{sessionStorage.removeItem(RELOADED);}catch{}}
     else if(back){step('shown');saveRecord();}
   }
   // Retries spent, or none fit: Canvas's page shows, as before. Coming back to the tab may check again (recheck); any
@@ -305,7 +309,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // One automatic reload per visit (the flag clears once Canvas Harness shows), only for the Dashboard, in view, online, and never
   // after the student chose or used Canvas's page. The record is saved first (at most 0.4 s).
   function lastResort(code){
-    if(!isDashboard||canvasChoice||bootStopped||params.get('reserve')==='native'||loginForm())return false;
+    if(!isDashboard||canvasChoice||bootStopped||params.get('reserve')==='native'||loginForm()||!tabFlag())return false;
     if(document.visibilityState==='hidden'||globalThis.navigator?.onLine===false)return false;
     try{if(sessionStorage.getItem(RELOADED))return false;sessionStorage.setItem(RELOADED,'1');}catch{return false;}
     step('reload '+code);if(record&&!record.outcome)record.outcome='reload';
@@ -390,9 +394,21 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // Home's width rules follow the room Home has, not the window: beside the docked PDF reader the page is narrower
   // than the window, so each (min|max)-width rule in Home's own sheets is switched on or off for that width (pdf-host.js
   // no longer zooms Home). Without the reader the width is the window's, exactly what the browser itself would use.
+  // (the reader in any of its places, pdf-host.js: the room it leaves is on the panel, left,top,right,bottom; the width
+  // counted is the room's plus Canvas's menu on the left, as the window's would be)
+  // With Multitask (the desk) up, it is first the tab pane's room (ReserveMultitaskDesk.tabRoom(), chd-desk-room when it
+  // changes); the desk steps aside when the reader opens, so the two never share the page.
   function pageWidth(){
-    const panel=document.getElementById?.('reserve-pdf-host'),used=panel&&!panel.hidden&&!panel.classList?.contains('is-full')?panel.getBoundingClientRect?.().width||0:0;
-    return Math.max(0,(window.innerWidth||0)-used);
+    const panel=document.getElementById?.('reserve-pdf-host'),desk=globalThis.ReserveMultitaskDesk,tab=desk?.active===true?desk.tabRoom?.():null;
+    if(tab&&tab.width>0)return tab.width;
+    if(!panel||panel.hidden||panel.classList?.contains('is-full'))return Math.max(0,window.innerWidth||0);
+    const room=String(panel.dataset?.room||'').split(',').map(Number);
+    if(room.length===4&&room.every(Number.isFinite)){
+      // Canvas's menu counts only as the column at the window's left edge (a drawer, moved into the room, is not one)
+      const h=document.getElementById?.('header')?.getBoundingClientRect?.(),
+        column=!!h&&h.width>0&&h.left<=1&&h.right>0&&h.right<(window.innerWidth||0)/2&&h.height>=(window.innerHeight||0)/2;
+      const lead=column?Math.max(0,Math.min(room[0],h.right)):0;return Math.max(0,room[2]-room[0]+lead);}
+    return Math.max(0,(window.innerWidth||0)-(panel.getBoundingClientRect?.().width||0));
   }
   globalThis.ReservePageWidth=pageWidth;
   function fitMedia(text,width){
@@ -428,13 +444,20 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     }
     const width=Math.round(pageWidth());if(width===fitAt)return;fitAt=width;
     for(const item of fitRules){const next=fitMedia(item.text,width);if(item.rule.media.mediaText!==next)item.rule.media.mediaText=next;}
-    if(!fitWatch&&host&&typeof ResizeObserver==='function'){fitWatch=new ResizeObserver(()=>fitWidth());fitWatch.observe(host);window.addEventListener('resize',()=>fitWidth());}
+    if(!fitWatch&&host&&typeof ResizeObserver==='function'){
+      fitWatch=new ResizeObserver(()=>fitWidth());
+      fitWatch.observe(host);
+      window.addEventListener('resize',()=>fitWidth());
+      window.addEventListener('chd-desk-room',()=>fitWidth());
+    }
   }
   function makeHost(){
     if(host)return;
     const content=document.getElementById('content');if(!content)return;
     host=document.createElement('div');host.id='reserve-companion-host';host.hidden=true;
     host.setAttribute('data-reserve-build',build);
+    // Multitask (the desk): Home in a side of Split is marked data-ch-pane (what it leaves to the tab's side: below)
+    const paneHome=globalThis.ReserveSite?.pane?.()===true;if(paneHome){host.setAttribute('data-ch-pane','');host.setAttribute('data-chd-side','');}
     mark('containers');
     root=host.attachShadow({mode:'open'});
     const loadingHost=host;let loaded=0;
@@ -451,6 +474,16 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     resumeCover=document.createElement('div');resumeCover.className='reserve-resume';resumeCover.hidden=true;
     resumeCover.innerHTML='<header><img src="'+chrome.runtime.getURL('icon.svg')+'" alt=""><strong>Canvas Harness</strong><button type="button" data-native>Canvas dashboard</button></header><p role="status" aria-live="polite">Checking your Canvas session…</p><div class="reserve-resume-grid" aria-hidden="true"><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div></div>';
     resumeCover.querySelector('[data-native]').addEventListener('click',()=>{canvasChoice=true;showCanvas();});
+    // Home as a side of Split is a whole second Canvas Harness in the tab's look (as another browser tab is, and
+    // with no seam between the two): its whole bar, its course dock or rail and its corner button. Make it yours
+    // opens the one studio of the tab (pane-client.js asks the desk, which presses the tab's own): shown only while the
+    // tab's own side is Home (pane-client.js marks this host data-chd-studio), since without that there is no studio to
+    // open and the old list would read "Reload Canvas to apply.". The machine notice is said once, in the tab's own side.
+    if(paneHome){
+      const paneCSS=document.createElement('style');
+      paneCSS.textContent='.rd-machine-notice{display:none!important}:host(:not([data-chd-studio])) .rd-toolbar [data-rd-action="settings"]{display:none!important}';
+      root.append(paneCSS);
+    }
     root.append(area,resumeCover);content.append(host);
     document.head.append(pageStyle);
   }
@@ -514,7 +547,16 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // A copy left running after the extension reloaded has lost the extension: only a page reload starts the new one.
     if(chrome.runtime&&!chrome.runtime.id){location.reload();return;}
     dockBusy(true);
-    if(!isDashboard){location.assign(globalThis.ReserveSite.origin()+'/?reserve=open');return;}
+    // Multitask (the desk) up: Home opens as its Home pane, or that pane is focused, and this page stays; else Home here.
+    // (a side of Split goes to Home in itself, without a step in the tab's history, as a side's every move)
+    if(!isDashboard){
+      const desk=globalThis.ReserveMultitaskDesk,home=()=>{
+        if(globalThis.ReserveSite?.pane?.()===true)location.replace('/?reserve=open');else location.assign(globalThis.ReserveSite.origin()+'/?reserve=open');
+      };
+      if(desk?.active===true){dockBusy(false);Promise.resolve(desk.enter({with:{kind:'home'}})).then(took=>{if(took!==true)home();},home);return;}
+      home();
+      return;
+    }
     globalThis.clearTimeout?.(startWatch);
     globalThis.clearTimeout?.(heal.timer);
     heal.timer=0;
@@ -529,7 +571,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     const attempt=session;
     setTimeout(()=>{if(attempt&&session===attempt&&wanted&&!suspended&&!bootStopped&&host?.hidden&&document.visibilityState!=='hidden')location.reload();},15000);
   });
-  // Opening afresh (owner, 2026-10-27: Canvas's page showed and the Canvas Harness button did nothing until a reload). A pause
+  // Opening afresh (Canvas's page showed and the Canvas Harness button did nothing until a reload). A pause
   // left from the tab being hidden while Canvas Harness loaded blocked every later start, and a host Canvas had taken out of the
   // page was reused. The new start runs its own account check.
   function openAfresh(){
@@ -629,7 +671,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   window.addEventListener('focus',()=>recheck('focus'));
   // The cover's eight seconds ran out (or it could not cover Canvas) with the start still under way: Canvas shows
   // meanwhile and Canvas Harness still opens when its checked data arrives, unless the student starts using Canvas's page first
-  // (owner, 2026-10-27: Canvas's own dashboard stayed, with Canvas Harness's menu bar and button working).
+  // (then Canvas's own dashboard stays, with Canvas Harness's menu bar and button working).
   startup?.onNative(reason=>{
     // 'leave': the page is being hidden for good or kept for Back; pagehide above takes care of it (wanted stays, so a
     // page restored from the back-forward cache can still open).
@@ -657,8 +699,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     pageAppearance=feature('native-appearance')?globalThis.ReserveNativePage?.create():null;
     if(pageAppearance){globalThis.ReservePageAppearance=pageAppearance;pageAppearance.start().catch(()=>{});}
     dockButton.hidden=!feature('dashboard');
+    // (a side of Split has its own dock, Canvas Harness and Tools, as the tab's page has: a press on Canvas Harness opens Home in that side)
     document.body.append(dock);
-    if(isDashboard&&!feature('dashboard'))featureSettings=globalThis.ReserveSettingsDock?.mountLauncher(dockRoot);
+    if(isDashboard&&!feature('dashboard')&&globalThis.ReserveSite?.pane?.()!==true)featureSettings=globalThis.ReserveSettingsDock?.mountLauncher(dockRoot);
     if(!isDashboard||!feature('dashboard')){
       if(!feature('tools'))return;
       const button=document.createElement('button');
@@ -688,11 +731,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // limit) gets one fresh start, then one page reload per visit: never a loop, never after the student chose or used
   // Canvas's page, nor after Canvas refused the account. Each start runs its own account check.
   const RELOADED='reserve:start-reload';
+  // Multitask (the desk): the flag is the tab's (Canvas's session storage is shared with the top page), so a Home in a pane
+  // of the desk neither sets nor clears it, and never reloads by itself.
+  const tabFlag=()=>globalThis.ReserveSite?.pane?.()!==true;
   function watchStart(tries=0){
     globalThis.clearTimeout?.(startWatch);
     startWatch=setTimeout(()=>{
       if(canvasChoice||noRetry||bootStopped||!isDashboard||params.get('reserve')==='native')return;
-      if(host&&!host.hidden){try{sessionStorage.removeItem(RELOADED);}catch{}return;}
+      if(host&&!host.hidden){if(tabFlag())try{sessionStorage.removeItem(RELOADED);}catch{}return;}
       if(document.visibilityState==='hidden'){const shown=()=>{document.removeEventListener('visibilitychange',shown);watchStart(tries);};document.addEventListener('visibilitychange',shown);return;}
       if(document.querySelector('#login_form, #new_login, .ic-Login'))return;
       // A failure that was reported belongs to the quick retries above (and their own last resort); this watch is for a
@@ -702,7 +748,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       globalThis.ReserveStartupNote?.('start watch '+tries);step('stall '+tries);
       if(tries===0){openAfresh();watchStart(1);return;}
       // A page that still cannot start stays on Canvas, with the Canvas Harness button to try again.
-      try{if(sessionStorage.getItem(RELOADED))return;sessionStorage.setItem(RELOADED,'1');}catch{return;}
+      try{if(!tabFlag()||sessionStorage.getItem(RELOADED))return;sessionStorage.setItem(RELOADED,'1');}catch{return;}
       step('reload stall');if(record&&!record.outcome)record.outcome='reload';
       Promise.race([saveRecord(),new Promise(done=>globalThis.setTimeout?.(done,400))]).then(()=>location.reload(),()=>location.reload());
     },20000);

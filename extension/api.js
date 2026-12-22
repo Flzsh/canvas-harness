@@ -154,7 +154,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           throw new CanvasError(response.status === 403 ? 'Canvas did not allow this course to be read.' : `Canvas could not load this information (${response.status}).`, String(response.status));
         if (!(response.headers.get('content-type') || '').includes('json')) throw signedOutError('Your Canvas session needs attention. Open Canvas and sign in again.');
         let data;
-        try { data = await response.json(); } catch (error) { if(controller.signal.aborted) throw error; throw new CanvasError('Canvas returned unreadable data. Try refreshing.', 'data'); }
+        // (parsed here: in Firefox response.json() answers the page's objects, and a field of ours cannot be put into one)
+        try { data = JSON.parse(await response.text()); } catch (error) { if(controller.signal.aborted) throw error; throw new CanvasError('Canvas returned unreadable data. Try refreshing.', 'data'); }
         if (signal?.aborted) throw new CanvasError('Refresh cancelled.', 'cancelled');
         return {data, link:response.headers.get('link') || ''};
       } catch (error) {
@@ -187,6 +188,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       for (const key of ['name','short_name']) if (typeof data[key] === 'string') user[key] = data[key];
       verifiedProfiles.set(user,{at:Date.now(),id:String(user.id)});
       return user;
+    }
+    // The Calendar feed's own read (calendar.js): only the address of the student's own calendar feed, for the press
+    // that copies it. It is handed to that caller alone, kept in memory there, and never saved or put in a snapshot.
+    async function calendarFeed(options) {
+      const {data} = await request('/api/v1/users/self/profile', options);
+      return typeof data?.calendar?.ics === 'string' ? data.calendar.ics : '';
     }
     function createReadScope(found,signal){
       const verified=verifiedProfiles.get(found);
@@ -715,6 +722,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       invalidateSources:()=>sourceCache.clear(),
       list,
       profile,
+      calendarFeed,
       loadSnapshot,
       loadCourseResources,
       readCoursePage:shared('page',readCoursePage),

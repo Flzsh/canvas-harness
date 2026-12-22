@@ -93,7 +93,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   }
   function normalizeInbox(raw){
     var source=Array.isArray(raw)?raw:Array.isArray(raw?.conversations)?raw.conversations:[];
-    // (pages-42) who else is in the conversation (never the student: raw.accountId), how many messages, and whether
+    // who else is in the conversation (never the student: raw.accountId), how many messages, and whether
     // any carries a file, so a row can say "Course Teacher · 3 messages" before the thread is read.
     var self=text(raw?.accountId);
     return source.map(function(item){

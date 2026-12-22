@@ -1,0 +1,9 @@
+
+/* Firefox: its scrollbars lie over the page (Windows 11, macOS), and a stable gutter keeps no room for those. Without this
+   the paper edge at the right of a full-width panel ended with the column; the room is the one Chrome's scrollbar keeps.
+   (A scene sets the column's sides itself: 26px, !important.) */
+@media (min-width: 801px) {
+  .rd:not([data-course-navigation=dock], [data-course-navigation=topbar]) .rd-shell > .rd-workspace,
+  .rd:not([data-course-navigation=dock], [data-course-navigation=topbar]) .rd-roomhost > .rd-roomlayer { padding-right: 10px; }
+  .rd[data-theme-kit]:not([data-course-navigation=dock], [data-course-navigation=topbar]) .rd-shell > .rd-workspace { padding-right: 36px !important; }
+}

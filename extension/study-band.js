@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const load=(name,file)=>root[name]||(typeof module==='object'&&module.exports?require(file):null);
- // Card sizes are quarters of the band (owner, 2026-10-28): s, m, l and xl take 1/4, 2/4, 3/4 and 4/4 of it. Cards
+ // Card sizes are quarters of the band: s, m, l and xl take 1/4, 2/4, 3/4 and 4/4 of it. Cards
  // written in quarters carry grid:4; older cards counted thirds and take the next size up, so none is narrower than it
  // was (s to m, m to l, l to xl).
  const sizes={s:1,m:2,l:3,xl:4},SIZE_NAMES=['s','m','l','xl'],UP={s:'m',m:'l',l:'xl'},record=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
@@ -141,8 +141,8 @@
  function archived(entry){
    return entry.aid.data===entry.data?record(entry.aid.progress).archived===true:record(record(entry.aid.progress).cards)[entry.index]?.archived===true;
  }
- // Lapped stacks (owner, 2026-10-28: "lap these cards together and let the user swap the card, leaving just the
- // title"). A card that needs a big size (l or xl) and holds several questions or problems laps them: one part in
+ // Lapped stacks (cards lapped together, the student swaps them, each one behind showing just its
+ // title). A card that needs a big size (l or xl) and holds several questions or problems laps them: one part in
  // front, the others behind it showing only their titles, in order. Big cards of the same kind for the same course (or
  // from the same answer) lap the same way, most important in front. Small and medium cards sit side by side. Ticked
  // cards make one done pile at the end of their day. A stack takes the place of its most important card and the size of
@@ -218,7 +218,7 @@
     }
   })(data,0);
   return [...new Set(out)].join('\n').slice(0,6000);}
- // Most important first (owner, 2026-10-28): missing work and what is due soonest, then tests, quizzes, exams and
+ // Most important first: missing work and what is due soonest, then tests, quizzes, exams and
  // projects before homework before reading, then more points (or a heavier grade group), then the AI's own order;
  // ties keep the newest answer first, then the saved order (the sort is stable). Done cards follow the rest.
  // One total order (so the same cards always sort the same way): the weighted group's weight (0 when the course does
@@ -346,7 +346,7 @@
   const zoneNow=()=>{
     try{return typeof timeZone==='function'?timeZone():timeZone;}catch{return undefined;}
   },timeNow=()=>{const v=typeof clock==='function'?Number(clock()):NaN;return Number.isFinite(v)?v:Date.now();};
-  // Each day's help (owner, 2026-10-28: "I should be able to know each day's AI content"): every saved day, newest
+  // Each day's help (each day's AI help can be found again): every saved day, newest
   // first; a day's pages ranked most important first, with its ticked cards in one done pile at the end.
   const readFacts=()=>{try{return typeof itemFacts==='function'?itemFacts():itemFacts;}catch{return null;}};let builtPrint='',narrow=false;
   // The facts a card's rank reads, as one string: a new list with the same facts (Home builds one on every store write)
@@ -462,7 +462,7 @@
   };
   env.document?.addEventListener?.('visibilitychange',lookBack);env.addEventListener?.('focus',lookBack);
   // The run's action is a control like the band's others: its drawing and its name (Stop is a drawn stop square).
-  const ACTION_ART={'Stop':'stop','Try again':'again','Refresh Canvas':'again','Continue':'fwd','Read reply':'ask','Open chat':'ask','Review draft':'list','Review settings':'list'};
+  const ACTION_ART={'Stop':'stop','Try again':'again','Refresh Canvas':'again','Continue':'fwd','Read reply':'ask','Open chat':'ask','Review draft':'list','Review settings':'list','Allow access':'done'};
   function actionAs(name){
     if(prepareButton.dataset.label===name)return;
     prepareButton.dataset.label=name;
@@ -606,7 +606,7 @@
    }
    if(daily){const busy=!finished.includes(value.state);daily.disabled=busy;if(dailyLabel)dailyLabel.textContent=busy?'Preparing…':'Daily AI help';}
    // A run this band watches turns it to the first page, where the new help sits, once: when its first card is made
-   // (owner, 2026-11-02), or at Ready when the band did not see that card arrive. Later cards and Ready leave the page
+   // or at Ready when the band did not see that card arrive. Later cards and Ready leave the page
    // the student is on. A run started from a card (Ask or Check my work on it, More) lands in that card, on its own
    // day: the band stays there.
    const toFirst=()=>{flippedRun=value.id;following=true;if(dayAt!==0)stepDay(-dayAt);else if(pages.length)flip(0);};
@@ -672,9 +672,13 @@
      }
      items.push(line);
    }
-   for(const f of list){const line=make('p',undefined,'ch-band-week-item');line.dataset.kind=String(f.kind||'');line.append(make('span',String(f.text||''),'ch-band-week-text'));
-    if(f.action?.label){const go=drawn(button(String(f.action.label),()=>weekAct(f,go),'ch-band-act ch-band-chip ch-band-week-act'),'plan');line.append(go);}
-    const no=button('Dismiss',()=>weekAct(f,no,true),'ch-band-week-dismiss');no.setAttribute('aria-label','Dismiss: '+String(f.text||''));line.append(no);items.push(line);}
+   for(const f of list){
+     const line=make('p',undefined,'ch-band-week-item');
+     line.dataset.kind=String(f.kind||'');
+     line.append(make('span',String(f.text||''),'ch-band-week-text'));
+     const acts=make('span',undefined,'ch-band-week-pair');
+    if(f.action?.label){const go=drawn(button(String(f.action.label),()=>weekAct(f,go),'ch-band-act ch-band-chip ch-band-week-act'),'plan');acts.append(go);}
+    const no=button('Dismiss',()=>weekAct(f,no,true),'ch-band-week-dismiss');no.setAttribute('aria-label','Dismiss: '+String(f.text||''));acts.append(no);line.append(acts);items.push(line);}
    // (the findings as slips beside their tag, the way the Planner shows the same thing: one look for one thing)
    const slips=make('div',undefined,'ch-band-week-list');slips.append(...items);
    weekRow.replaceChildren(...(items.length?[make('span','Your week','ch-band-week-label'),slips]:[]));weekRow.hidden=!items.length;measure();if(h0)easeHeight(h0);}
@@ -691,6 +695,37 @@
   env.chrome?.runtime?.onMessage?.addListener(receive);
   if(env.chrome?.runtime?.sendMessage&&UI.storageKey(ownerScope))
     Promise.resolve(env.chrome.runtime.sendMessage({target:'ch-ai-engine',op:'subscribe',scopeKey:ownerScope})).then(r=>{if(r?.ok)prepare(r.result);}).catch(()=>{});
+  // Split shows this band in two or three pages at once: a card put away, a tick, an answer or a note saved in one is taken
+  // over by the others, so a later save here never writes an old copy over it. Alone, the band listens to nothing new.
+  // While a save of its own is on its way it waits, then reads once what was saved meanwhile.
+  const inOrder=v=>JSON.stringify(v??{},(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x),
+    split=()=>env.ReserveSite?.pane?.()===true||env.document?.documentElement?.classList?.contains?.('chd-desk')===true;
+  const studyKey=store?UI.storageKey(scope):'',saving=new Map();let behind=false,self=null,showAI=()=>{};
+  function saveProgress(key,progress){
+    saving.set(key,(saving.get(key)||0)+1);
+    const end=()=>{
+      const left=(saving.get(key)||1)-1;
+      if(left)saving.set(key,left);else saving.delete(key);
+      if(behind&&!saving.size){
+        behind=false;
+        if(!disposed&&split())Promise.resolve(env.chrome?.storage?.local?.get?.(studyKey)).then(v=>takeOver(v?.[studyKey])).catch(()=>{});
+      }
+    };
+   let work;try{work=onProgress(key,progress);}catch(error){end();throw error;}Promise.resolve(work).then(end,end);return work;}
+  function takeOver(map){if(disposed||!map)return;let changed=false;
+   for(const [key,aid] of Object.entries(record(current))){
+     const theirs=record(map[key]);
+     if(!map[key]||inOrder(theirs.progress)===inOrder(aid.progress))continue;
+     if(saving.has(key)){behind=true;continue;}
+     aid.progress=theirs.progress;
+     changed=true;
+     if(lastArchived?.entry.key===key){lastArchived=null;undo.hidden=true;}
+   }
+   const list=(Array.isArray(map.$notes)?map.$notes:[]).filter(n=>n&&typeof n.text==='string');
+   if(store?.getNotes&&inOrder(list)!==inOrder(notes)){notes=list;showNotesCount();if(sheetKind==='notes')openSheet('notes');}
+   if(changed)self?.update(current);}
+  const follow=(changes,area)=>{if(area==='local'&&studyKey&&Object.hasOwn(changes||{},studyKey)&&split())takeOver(changes[studyKey].newValue);};
+  if(studyKey)env.chrome?.storage?.onChanged?.addListener?.(follow);
   // Daily AI help: Prepare runs now, through the same AI way as the automatic daily run.
   let daily=null,dailyLabel=null,readyTimer=0;
   if(typeof onPrepare==='function'){
@@ -714,7 +749,7 @@
   // it stays changeable in Tools → AI (Prepare every day). Until the student picks, Prepare runs only on a press.
   const choice=make('div',undefined,'ch-band-choice'),choiceText=make('span');
   choice.hidden=true;
-  // After the choice it stays at hand (2026-11-22): a small drawn button beside Daily AI help names how it runs now,
+  // After the choice it stays at hand: a small drawn button beside Daily AI help names how it runs now,
   // "Every day" or "When I ask"; a press brings the same two choices back. Nothing else changes it here.
   // (its words come from MODES, as the two choices' come from choose(): Biscuit's catalogue of Home controls, which leaves
   // AI help out, does not list it)
@@ -780,6 +815,7 @@
     for(const [id,name] of env.CanvasHarnessProviders?.list?.map(p=>[p.id,p.label])||AIS){const o=make('option',name);o.value=id;pick.append(o);}
     show();
     pick.addEventListener('focus',show);
+    const lists=[pick];
     let drawEffort=()=>{};
     pick.addEventListener('change',async()=>{
       pick.disabled=true;
@@ -802,7 +838,18 @@
        try{await onEffortChoice(box.value);}catch(error){drawEffort();if(!disposed)onError(error);}finally{if(!disposed)box.disabled=false;}
      });
      toolbar.append(box);
+     lists.push(box);
    }
+   // (in Split the choice may be made in another side: these two show it when the account's record brings it here)
+   let shownAI='';
+   showAI=()=>{
+     if(!split()||lists.some(list=>list.disabled))return;
+     const now=aiChoice()+'|'+(typeof effortChoice==='function'?effortChoice():'');
+     if(now===shownAI)return;
+     shownAI=now;
+     show();
+     drawEffort();
+   };
    if(typeof onAiCheck==='function'){
      const test=button('Test',async()=>{
        test.disabled=true;
@@ -850,7 +897,7 @@
    }
    // The page's inline style is mostly layout (where the dock sits, the rail's top, the status line's height, a panel's
    // size), written at load and whenever a panel opens; none of it colours the text, so it is left out of the key, or
-   // each such write read the page's colours again, a whole style pass (2026-11-06: 86 ms of the first load at 2x CPU).
+   // each such write read the page's colours again, a whole style pass (86 ms of the first load at 2x CPU).
    const layoutVar=/^\s*--rd-(dock|rail|status|panel|layout)-/,
      r=band.closest?.('.rd'),
      key=r?
@@ -1161,7 +1208,7 @@
       env.document?.documentElement?.dataset?.motion==='reduced'||
       ['off','still'].includes(band.closest?.('[data-motion-style]')?.dataset?.motionStyle);
   }
-  // Motion (owner: "extremely fluent and transitions well"): transform and opacity only, the band's one easing with a
+  // Motion (fluent, with smooth transitions): transform and opacity only, the band's one easing with a
   // little anticipation and settle, 190-300 ms. Every read comes before every write, and a new input starts from where
   // things are. Nothing moves while the band is off screen or the tab is hidden, or when motion is reduced or off.
   const EASE='cubic-bezier(.34,-.08,.22,1.14)',SETTLE='cubic-bezier(.22,1,.36,1)',AWAY='cubic-bezier(.55,0,.75,.25)',gone=node=>()=>node.remove();
@@ -1274,7 +1321,7 @@
      wasAct=wasField?({ask:'ask',check:'check',remember:'pin',paste:'paste'}[b?.dataset?.kind]||''):String(was.dataset?.act||'');
    }
    const focusedDot=Array.from(dots.children).indexOf(was),
-     focusedTab=String(was?.dataset?.lapTab||'');/* (a11y-42) focus looked up through the companion's shadow root (on Home d.activeElement is its host); the card control it was on, or the open drawer's field, gets it back after the redraw (below) */
+     focusedTab=String(was?.dataset?.lapTab||'');/* focus looked up through the companion's shadow root (on Home d.activeElement is its host); the card control it was on, or the open drawer's field, gets it back after the redraw (below) */
    const empty=pages.length===0;band.dataset.empty=String(empty);prev.hidden=next.hidden=dots.hidden=viewport.hidden=tab.hidden=empty;panel.hidden=!empty&&!open;
    band.dataset.reducedMotion=String(reduced());page=Math.max(0,Math.min(Math.max(0,pages.length-1),page));
    const today=dayKey(timeNow(),zoneNow()),day=model.days[dayAt]||'';
@@ -1388,14 +1435,14 @@
   }
   // A card's content (its viewer), kept while the card, its data and what the student revealed stay the same: a page
   // flip, a day change, a tick or a drawer opening puts the same content back instead of building it again (the maths
-  // is the slow part, power run 2026-10-28: 283 ms frames at 4x CPU). Questions asked on the card and a Doc CH could not
+  // is the slow part: 283 ms frames at 4x CPU). Questions asked on the card and a Doc CH could not
   // read sit at its top. build:false only says whether a kept one is ready.
   const views=new WeakMap();let sliding=false;
   function viewFor(entry,{build=true}={}){
    const {data,aid,key,index}=entry,view=entry.view||data,part=Number.isInteger(entry.part)?entry.part:-1,id=key+'#'+index+(part>=0?'#'+part:'');
    const own=()=>aid.data===data?record(aid.progress):record(record(record(aid.progress).cards)[index]),keep=progress=>{
      if(aid.data===data)aid.progress=progress;else aid.progress={...record(aid.progress),cards:{...record(aid.progress?.cards),[index]:progress}};
-     onProgress(key,aid.progress);
+     saveProgress(key,aid.progress);
    };
    const field=part>=0&&data.kind==='test'?'question:':'',progressShown=()=>{
      const p=own();
@@ -1468,8 +1515,8 @@
      }
    };
    ahead=env.setTimeout(()=>idle(work),450);}
-  // ---- Lapped stacks (owner, 2026-10-28: "lap these cards together and let the user swap the card, leaving just the
-  // title so the user knows the information in the card"). The front card shows in full; the cards behind it peek out as
+  // ---- Lapped stacks (cards lapped together, the student swaps them, each one behind showing just its
+  // title, so the student knows what is in the card). The front card shows in full; the cards behind it peek out as
   // index-card tabs, number and title, in order, never over the front card's text. A tab, a swipe or drag, the arrow
   // keys on the tabs, or Previous card / Next card bring a card to the front with a short slide (instant when motion is
   // reduced or off). For assistive tech it is a tablist of the titles with the front card as its tabpanel. ----
@@ -1690,7 +1737,7 @@
     };
    lastArchived={entry,before};
    if(drawerFor?.id===key+'#'+index)drawerFor=null;
-   onProgress(key,aid.progress);
+   saveProgress(key,aid.progress);
    reflow(()=>{rebuild();draw();});
    status.textContent=askStatus='Archived';
    undo.hidden=false;
@@ -1700,7 +1747,7 @@
     const {entry,before}=lastArchived;
     lastArchived=null;
     entry.aid.progress=before;
-    onProgress(entry.key,before);
+    saveProgress(entry.key,before);
     askStatus='';
     undo.hidden=true;
     reflow(()=>{rebuild();draw();});
@@ -1716,7 +1763,7 @@
       aid.progress={...record(aid.progress),cards};
     }
     if(lastArchived?.entry.key===key&&lastArchived.entry.index===index){lastArchived=null;undo.hidden=true;}
-    onProgress(key,aid.progress);
+    saveProgress(key,aid.progress);
     askStatus='';
     reflow(()=>{rebuild();draw();});
   }
@@ -1734,7 +1781,7 @@
     return box;
   }
   // Every card is read before any is written, and unchanged values are not written again: a write between two reads
-  // laid the page out again for each card, on every resize while Make it yours slid open (power run 2026-10-27).
+  // laid the page out again for each card, on every resize while Make it yours slid open.
   // A card whose content does not fit its size takes the next size up, never smaller text, up to the whole band; past
   // that it keeps Show all. Each raise packs the day's pages again (pages before it keep their cards). A raise holds
   // while the band is about as wide as when it was measured.
@@ -1910,9 +1957,9 @@
     release();
     onError(error);
   });
-  return {element:band,loaded,setOpen,flip,prepare,setWeek,get state(){
+  return self={element:band,loaded,setOpen,flip,prepare,setWeek,get state(){
     return {open,page,pages:pages.length,reducedMotion:reduced(),day:model.days[dayAt]||'',days:model.days.slice()};
-  },get pages(){return pages;},stepDay,update(values){showChoice();const wasEmpty=!model.days.length;observer?.disconnect();
+  },get pages(){return pages;},stepDay,update(values){showChoice();showAI();const wasEmpty=!model.days.length;observer?.disconnect();
     // Help cards arrive one at a time while a run goes on. A card whose saved content did not change keeps its object,
     // so its built view (open rows, typed text) is kept. An open card, or the page the student moved to, stays in view
     // when a new card ranks ahead of it (on the newest day's first page new help shows where it lands), and scrolled
@@ -1935,8 +1982,8 @@
     });
   },
    // New Canvas data (a due date moved, work handed in) ranks the cards again; the same data costs nothing.
-   refresh(){showChoice();if(disposed||factsPrint(readFacts())===builtPrint)return false;reflow(()=>{rebuild();draw();});return true;},measure,
-   // Speed (2026-11-05): the band moves into the page's new host when Home is drawn again (another tab and back), so
+   refresh(){showChoice();showAI();if(disposed||factsPrint(readFacts())===builtPrint)return false;reflow(()=>{rebuild();draw();});return true;},measure,
+   // Speed: the band moves into the page's new host when Home is drawn again (another tab and back), so
    // its cards are not built and measured again; what it observes is its own band and the page root, which move with it.
    rehost(next){
      if(disposed||!next||typeof next.replaceChildren!=='function')return false;
@@ -1951,6 +1998,7 @@
      stageAnim?.cancel();
      env.clearInterval?.(creepTimer);
      env.chrome?.runtime?.onMessage?.removeListener(receive);
+     env.chrome?.storage?.onChanged?.removeListener?.(follow);
      env.document?.removeEventListener?.('visibilitychange',lookBack);
      env.removeEventListener?.('focus',lookBack);
      observer?.disconnect();
