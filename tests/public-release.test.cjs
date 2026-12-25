@@ -41,9 +41,9 @@ test('manifest keeps required permissions and publishes only explicit page resou
 });
 test('release versions and contributor source credits agree',()=>{
  const version=JSON.parse(read('package.json')).version,m=JSON.parse(read('extension/manifest.json'));
- assert.equal(version,'4.5.0');assert.equal(m.version,version);assert.equal(m.version_name,version);
+ assert.equal(version,'4.6.0');assert.equal(m.version,version);assert.equal(m.version_name,version);
  assert.equal(JSON.parse(read('package.json')).versionName,m.version_name);
- assert.match(read('CHANGELOG.md'),/## 4\.5\.0 - 2026-12-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.3\.0 - 2026-12-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.2\.0 - 2026-11-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.1\.0 - 2026-11-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.0\.0 - 2026-11-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.0 Preview 1 - 2026-10-\d\d/);
+ assert.match(read('CHANGELOG.md'),/## 4\.6\.0 - 202[67]-\d\d-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.5\.0 - 2026-12-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.3\.0 - 2026-12-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.2\.0 - 2026-11-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.1\.0 - 2026-11-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.0\.0 - 2026-11-\d\d/);assert.match(read('CHANGELOG.md'),/## 4\.0 Preview 1 - 2026-10-\d\d/);
  assert.match(read('CHANGELOG.md'),/## 3\.8\.0 - 2026-10-28/);
  const entry38=read('CHANGELOG.md').split('## 3.8.0')[1]?.split('## ')[0]||'';for(const issue of [58,59,60,61])assert.match(entry38,new RegExp('@garywu000[^\\n]*#'+issue));
  const entry=read('CHANGELOG.md').split('## 3.5.0')[1]?.split('## ')[0]||'';for(const pr of [47,51,52])assert.match(entry,new RegExp('@garywu000[^\\n]*#'+pr));assert.match(entry,/@HarryX081125[^\n]*#53/);
@@ -63,5 +63,5 @@ test('no line of the extension\'s own text is longer than the release audit take
    read(name).split('\n').forEach((line,i)=>{const bytes=Buffer.byteLength(line.endsWith('\r')?line.slice(0,-1):line);if(bytes>LIMIT)long.push(name+':'+(i+1)+' ('+bytes+')');});
   }
  })('extension');
- assert.deepEqual(long,[],'run node scripts/readable-source.cjs');
+ assert.deepEqual(long,[],'run node scripts/readable-source.cjs, and node scripts/readable-data.cjs for drawings');
 });

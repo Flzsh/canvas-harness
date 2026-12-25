@@ -212,7 +212,10 @@
  // read-only capture and send only conflicting IDs, with no local byte payload.
  function backupConflicts(incoming,current){
   if(!incoming||!current)return;
-  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
+  // (the recovery copy comes back from the browser's storage with its keys in another order: that alone is no difference,
+  // or every Undo of a restore would add a second copy of each picture and kit)
+  const text=v=>Array.isArray(v)?'['+v.map(text)+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>k+':'+text(v[k]))+'}':JSON.stringify(v),
+    equal=(a,b)=>text(a)===text(b),
     media=new Map(current.assets.map(row=>[row.asset.mediaId,row])),
     kits=new Map(current.kits.map(row=>[row.id,row])),
     mediaIds=[],

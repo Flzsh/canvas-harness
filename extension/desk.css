@@ -14,8 +14,9 @@ html.chd-desk:not(.chd-desk-measure):not(.ch-studio,.ch-panel) body{padding-bott
 html.chd-desk:not(.chd-desk-measure):not(.ch-studio,.ch-panel) .ic-app-nav-toggle-and-crumbs{display:none!important}
 /* a Canvas cell narrower than 640 px: the page's content runs at --desk-zoom (never below .8). Kept while the
    desk measures (#wrapper's own margin and #header, outside #wrapper, are all it reads), so setting chd-desk-measure
-   no longer restyles every element in the page */
-html.chd-desk.chd-desk-zoom:not(.ch-studio,.ch-panel) #wrapper>*{zoom:var(--desk-zoom)}
+   no longer restyles every element in the page. Not while this Home is shown (html.reserve-inline-active): it lays itself
+   out for the width it has */
+html.chd-desk.chd-desk-zoom:not(.ch-studio,.ch-panel,.reserve-inline-active) #wrapper>*{zoom:var(--desk-zoom)}
 /* Canvas Harness's own fixed layers (the course dock, the update slip): each keeps its window corner, moved to the cell's corner.
    data-desk-x: l or r (or w, as wide as the window), then t or b; desk-shell.js reads it from where the layer is drawn. */
 html.chd-desk:not(.chd-desk-measure) .chd-desk-in-cell{translate:var(--desk-dx,0px) var(--desk-dy,0px)!important}

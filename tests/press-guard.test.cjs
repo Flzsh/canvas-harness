@@ -32,6 +32,11 @@ test('a control that is off, or gone from the page, gets nothing',()=>{
  for(const o of [{disabled:true},{off:true}]){const t=setup(o);t.g.down(t.ev(t.icon));assert.equal(t.g.click(t.ev(t.row)),false);assert.deepEqual(t.log,[]);}
  const t=setup();t.g.down(t.ev(t.icon));t.button.isConnected=false;assert.equal(t.g.click(t.ev(t.row)),false);assert.deepEqual(t.log,[]);
 });
+test('a slow page: the time the button was held counts, not the time the page took to hear of it',()=>{
+ let clock=1000;const slow=vm.runInNewContext(SRC.slice(a,z)+'\n;pressGuard',{Date:{now:()=>clock}});
+ const t=setup(),g=slow(t.scope);g.down(t.ev(t.icon,100.5,69.6,{timeStamp:5000}));clock=4300;assert.equal(g.click(t.ev(t.row,100.5,69.6,{timeStamp:5120})),true);assert.deepEqual(t.log,['click']);
+ const l=setup(),h=slow(l.scope);h.down(l.ev(l.icon,100.5,69.6,{timeStamp:5000}));assert.equal(h.click(l.ev(l.row,100.5,69.6,{timeStamp:7100})),false,'held for more than two seconds: as before');
+});
 test('the dashboard asks it at every press, before its own click work',()=>{
  assert.match(SRC,/const onPointerdown=event=>\{guard\.down\(event\);pressMark\(event\);/);
  assert.match(SRC,/function onClick\(event\)\{\n      if\(guard\.click\(event\)\)return;/);

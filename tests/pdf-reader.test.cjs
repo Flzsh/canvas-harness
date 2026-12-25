@@ -39,6 +39,7 @@ test('search finds literal case-insensitive spans and smoothed ink has finite SV
 function lockFixture(){const tails=new Map();return {request(key,fn){const next=(tails.get(key)||Promise.resolve()).catch(()=>{}).then(fn);tails.set(key,next);return next;}};}
 function fixture(shared={}){
  const listeners=new Map(),ids=new Map(),observers=[],resizeObservers=[],frames=new Map(),timers=new Map(),timerDelays=new Map(),sent=[],storage=shared.storage||{},renders=[],workers=[],cleanup=[];let seq=0,doc;const subscribers=shared.subscribers||new Set(),locks=shared.locks||lockFixture();
+ const heard=[];// (every listener of the document, in order; `listeners` keeps the last of each kind)
  class Element{
   constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.className='';this.hidden=false;this.style={setProperty(k,v){this[k]=v;}};this.handlers=new Map();this.value='';this.width=0;this.height=0;this.scrollTop=0;this.scrollLeft=0;this.disabled=false;this._text='';}
   get classList(){return {toggle:(name,on)=>{const set=new Set(this.className.split(' ').filter(Boolean));if(on??!set.has(name))set.add(name);else set.delete(name);this.className=[...set].join(' ');},contains:name=>this.className.split(' ').includes(name)};}
@@ -62,7 +63,7 @@ function fixture(shared={}){
   getContext(){return {}; }focus(){doc.activeElement=this;}select(){}setPointerCapture(id){this.pointer=id;}hasPointerCapture(id){return this.pointer===id;}releasePointerCapture(){this.pointer=null;}showModal(){this.open=true;}close(value){this.open=false;this.returnValue=value;}
  }
  const get=id=>{if(!ids.has(id)){const node=new Element(id==='find-input'?'input':'div');node.id=id;ids.set(id,node);}return ids.get(id);};
- doc={hidden:false,documentElement:new Element('html'),body:new Element('body'),getElementById:get,createElement:tag=>new Element(tag),createElementNS:(_ns,tag)=>new Element(tag),createTextNode:text=>{const e=new Element('#text');e.textContent=text;return e;},addEventListener(type,fn){listeners.set(type,fn);}};
+ doc={hidden:false,documentElement:new Element('html'),body:new Element('body'),getElementById:get,createElement:tag=>new Element(tag),createElementNS:(_ns,tag)=>new Element(tag),createTextNode:text=>{const e=new Element('#text');e.textContent=text;return e;},addEventListener(type,fn,options={}){listeners.set(type,fn);heard.push({type,fn,capture:!!options.capture});}};
  for(const id of ['side-view','find-bar','pen-palette','selection-menu','outline','marks'])get(id).hidden=true;
  const env={document:doc,location:{search:'?parentOrigin=https%3A%2F%2Fschool.instructure.com&token=test'},parent:{postMessage:(message,origin)=>{sent.push({message,origin});if(message.type==='reserve-pdf-account')void Promise.resolve().then(()=>env.accountResponse()).then(accountId=>listeners.get('message')({source:env.parent,origin:'https://school.instructure.com',data:{type:'reserve-pdf-account-result',token:'test',requestId:message.requestId,accountId}}));}},innerWidth:800,innerHeight:1000,devicePixelRatio:3,accountId:'7',accountResponse:()=>env.accountId,
   addEventListener(type,fn){listeners.set(type,fn);},setTimeout:(fn,delay)=>{const id=++seq;timers.set(id,fn);timerDelays.set(id,delay);return id;},clearTimeout:id=>{timers.delete(id);timerDelays.delete(id);},
@@ -76,7 +77,7 @@ function fixture(shared={}){
  const model=require('../extension/pdf-model.js'),reader=createReader(env,{library,model});
  const initialise=(extra={})=>reader.initialise({bytes:new ArrayBuffer(8),origin:'https://school.instructure.com',fileId:'42',name:'Algebra.pdf',url:'https://school.instructure.com/files/42/download',appearance:{theme:'dark'},...extra});
  const settle=async()=>{for(let i=0;i<35;i++){await Promise.resolve();await reader.queue.done;}};
- return {env,doc,get,reader,initialise,settle,observers,resizeObservers,frames,sent,storage,renders,workers,cleanup,timers,timerDelays,listeners,pages};
+ return {env,doc,get,reader,initialise,settle,observers,resizeObservers,frames,sent,storage,renders,workers,cleanup,timers,timerDelays,listeners,heard,pages};
 }
 
 test('local PDFs preserve their own download name, disable AI and keep annotations separate from Canvas migration',async()=>{
@@ -549,6 +550,33 @@ test('reopen restores the last page per account and local file while an explicit
  const linked=fixture(shared);t.after(()=>linked.reader.destroy());await linked.initialise({page:4});for(const run of [...linked.frames.values()])run();await linked.settle();assert.equal(linked.reader.state.currentPage,4);
  const local=fixture(shared);t.after(()=>local.reader.destroy());const extra={local:true,accountId:'7',fileId:'cf-private-notes',url:'blob:https://school.instructure.com/local-pdf'};await local.initialise(extra);await local.settle();readerKey(local,'PageDown');await local.reader.close();
  const again=fixture(shared);t.after(()=>again.reader.destroy());await again.initialise(extra);for(const run of [...again.frames.values()])run();await again.settle();assert.equal(again.reader.state.currentPage,1);
+});
+
+test('a text box or a note still being typed is saved as the page is about to go, once each',async t=>{
+ const h=fixture();t.after(()=>h.reader.destroy());await h.initialise();await h.settle();const slot=h.reader.state.slots[0],top=slot.node.getBoundingClientRect().top;
+ const press=y=>h.get('pages').fire('pointerdown',{target:slot.node,button:0,clientX:40,clientY:top+y}),kept=()=>Object.values(h.storage).flatMap(v=>v?.annotations||[]).map(a=>a.type+': '+a.text);
+ await toolButton(h,'Text box').fire('click');await press(60);slot.node.querySelector('.text-editor').value='Answer 4';
+ h.listeners.get('beforeunload')();await h.settle();assert.deepEqual(kept(),['text: Answer 4']);assert.equal(slot.node.querySelector('.text-editor'),null);
+ await toolButton(h,'Sticky note').fire('click');await press(90);h.get('note-text').value='Ask about this';
+ h.listeners.get('beforeunload')();await h.settle();assert.deepEqual(kept(),['text: Answer 4','note: Ask about this']);assert.equal(h.get('note-editor').open,false,'closed: Save cannot add it twice');
+ h.listeners.get('beforeunload')();await h.settle();assert.equal(kept().length,2,'the page stayed after all: nothing twice');
+});
+
+// On an extension's own page Firefox does not take a cancelled pointerdown: its mousedown still comes, and would take the focus from what the press opened.
+test('the mouse press after a press the reader took for itself is cancelled too; any other goes on as it was',async t=>{
+ const h=fixture();t.after(()=>h.reader.destroy());await h.initialise();await h.settle();const slot=h.reader.state.slots[0],top=slot.node.getBoundingClientRect().top;
+ const onDoc=(type,event)=>{for(const l of h.heard)if(l.type===type&&l.capture)l.fn({preventDefault(){},...event});};
+ const press=async()=>{
+  let cancelled=false;const event={target:slot.node,button:0,pointerId:5,clientX:40,clientY:top+60};
+  onDoc('pointerdown',event);await h.get('pages').fire('pointerdown',event);
+  onDoc('mousedown',{target:slot.node,button:0,preventDefault(){cancelled=true;}});return cancelled;
+ };
+ assert.equal(await press(),false,'no tool: words can be selected');
+ await toolButton(h,'Text box').fire('click');assert.equal(await press(),true);assert.ok(slot.node.querySelector('.text-editor'),'the text box stays open');
+ // a press inside the open box (it keeps its pointerdown to itself): the caret goes where it is pressed
+ {let cancelled=false;const target=slot.node.querySelector('.text-editor');onDoc('pointerdown',{target});onDoc('mousedown',{target,preventDefault(){cancelled=true;}});assert.equal(cancelled,false);}
+ assert.equal(await press(),true,'a press beside it closes it');assert.equal(slot.node.querySelector('.text-editor'),null);
+ await toolButton(h,'Sticky note').fire('click');assert.equal(await press(),true);assert.equal(h.get('note-editor').open,true);h.get('note-editor').close?.('cancel');
 });
 
 test('text commits before close and Canvas handoff refuses to discard unsaved edits',async t=>{

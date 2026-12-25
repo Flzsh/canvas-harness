@@ -77,6 +77,20 @@ test('mode planning honors course scope and validates duration and target before
 
 test('scoped planning rechecks concurrent completion instead of planning a different item',async t=>{let finish=false;const f=await fixture({beforeSave:d=>{if(finish)d.tasks['1']={checkedOff:true};}});t.after(()=>f.destroy());finish=true;assert.equal(await f.actions.plan({courseId:'2',itemId:'1',minutes:40}),false);assert.equal(f.store.get().tasks['1'].plannedDate,'');assert.equal(f.store.get().tasks['3'],undefined);});
 
+test('the timer on Home: Start and Reset use the length that was chosen; the lengths rest while a session is paused',async t=>{
+ const f=await fixture({epoch:Date.parse('2026-12-23T20:00:00Z')});t.after(()=>f.destroy());
+ const press=async data=>{f.click(new Node('button',data));await f.flush();},minutes=n=>press({rdAction:'timer-minutes',minutes:String(n)}),toggle=()=>press({rdAction:'timer-toggle'}),left=()=>Math.round(f.env.ReserveWidgets.focusState(f.store.get().focus,f.now()).left/60),settle=async()=>{await f.store.update(d=>{f.env.ReserveCore.settleFocus(d,f.now());});await f.flush();};
+ await minutes(45);await toggle();f.advance(45*60000);await settle();await press({rdAction:'focus-break',minutes:'5'});assert.equal(left(),5);f.advance(5*60000+1000);await settle();
+ await toggle();assert.equal(left(),45,'after a break');
+ await press({rdAction:'focus-control',focusAction:'adjust',minutes:'5'});assert.equal(left(),50);await press({rdAction:'timer-reset'});assert.equal(left(),45,'Reset after five more');
+ await toggle();f.advance(43*60000);await press({rdAction:'focus-control',focusAction:'adjust',minutes:'-5'});await press({rdAction:'focus-control',focusAction:'stop'});await toggle();assert.equal(left(),45,'after a stop');
+ f.advance(40*60000);await toggle();await minutes(15);assert.equal(left(),5,'a paused session is not thrown away by a length');assert.equal(f.store.get().focus.chosen,45);
+ await press({rdAction:'timer-reset'});await minutes(60);assert.equal(left(),60);
+ // asked for in words: that is a choice as well; an Open one comes back after its break
+ assert.equal(await f.actions.focus({minutes:40,itemId:'1'}),true);await press({rdAction:'timer-reset'});assert.equal(left(),40);
+ await press({rdAction:'timer-minutes',minutes:'180',open:'true'});assert.equal(f.env.ReserveCore.focusOpen(f.store.get().focus),true);await press({rdAction:'focus-break',minutes:'5'});await press({rdAction:'focus-back',minutes:'25'});assert.equal(f.env.ReserveCore.focusOpen(f.store.get().focus),true);
+});
+
 // 4.0: Your AI ships in 4.0, so the pet may offer AI and study help when the AI feature is on.
 for(const [action,courseId,id,kind] of [['quiz','3','2','practice'],['lab','2','1','lab'],['reading','2','3','reading'],['rubric','2','4','rubric']])test('study '+action+' opens the course\'s own open work; nothing for done work, another course, or with the AI feature off',async t=>{
  const f=await fixture();t.after(()=>f.destroy());assert.equal(await f.actions.study({action,courseId}),true);assert.ok(f.calls.some(x=>x[0]==='study'&&x[1]===kind&&x[2]===id));
@@ -94,4 +108,19 @@ test('a typed personal Planner block retains its title duration date and local t
  assert.equal(await f.actions.plan({title:'Pack bag',date,at:'19:30',minutes:35}),true);
  const data=f.store.get(),task=data.customTasks[0];assert.equal(task.name,'Pack bag');assert.equal(data.tasks[task.id].plannedDate,date);assert.equal(data.tasks[task.id].plannedTime,'19:30');assert.equal(data.tasks[task.id].estimate,35);
  assert.equal(await f.actions.plan({title:'Bad time',date,at:'25:00'}),false);assert.equal(f.store.get().customTasks.length,1);
+});
+test('a start the student chose on a card that names the timer takes the place of what is there; no other start does',async t=>{const f=await fixture();t.after(()=>f.destroy());await f.actions.focus({minutes:40,explicit:true});f.advance(60000);
+ assert.equal(await f.actions.focus({minutes:20,explicit:true}),false);assert.equal(await f.actions.break({minutes:5,explicit:true}),false);assert.equal(f.store.get().focus.minutes,40);
+ assert.equal(await f.actions.focus({minutes:20,explicit:true,replace:true}),true);let d=f.store.get().focus;assert.equal(d.minutes,20);assert.equal(d.endsAt,f.now()+20*60000);assert.equal(d.sessions,0);
+ assert.equal(await f.actions.break({minutes:10,explicit:true,replace:true}),true);d=f.store.get().focus;assert.equal(d.phase,'break');assert.equal(d.breakUntil,f.now()+10*60000);assert.equal(d.sessions,0);
+});
+test('setting the time left is said in plain words',async t=>{const f=await fixture();t.after(()=>f.destroy());await f.actions.focus({minutes:25,explicit:true});
+ for(const [minutes,words] of [[10,'10 min'],[60,'1 h'],[75,'1 h 15 min']])assert.equal((await f.actions['focus-control']({action:'set-remaining',minutes})).message,'Timer set to '+words+'.');assert.equal((await f.actions['focus-control']({action:'reset'})).message,'Timer reset.');
+});
+test('every press on a card about the timer does something, whatever the timer is doing',async t=>{
+ const Engine=require('../extension/biscuit-engine.js').create({}),Answer=require('../extension/biscuit-answer.js');
+ const states={none:async()=>{},stopped:async f=>{await f.actions.focus({minutes:25,explicit:true});f.advance(60000);await f.actions['focus-control']({action:'stop'});},runs:async f=>{await f.actions.focus({minutes:25,explicit:true});f.advance(60000);},paused:async f=>{await f.actions.focus({minutes:25,explicit:true});f.advance(60000);await f.actions['focus-control']({action:'pause'});},rounds:async f=>{await f.actions.focus({minutes:25,cycles:2,breakMinutes:5,explicit:true});f.advance(26*60000);f.pulse();await f.flush();},rest:async f=>{await f.actions.break({minutes:5,explicit:true});f.advance(60000);}};
+ const lines=['pause it','stop the timer','resume','keep going','add 5 minutes','5 min less','make it 30 min','reset the timer','restart the timer','start the timer','focus 20 min','timer 40','take a break','10 min break','im done focusing','finish the session','how much time is left','skip the break','more time'];
+ for(const [name,begin] of Object.entries(states))for(const line of lines){const f=await fixture();try{await begin(f);const focus=f.store.get().focus,s={now:f.now(),timeZone:'America/New_York',courses:f.courses,assignments:f.items.map(v=>({...v,title:v.name})),focus:{...focus,running:!!focus.endsAt}},card=Engine.evaluate(line,s,{}),a=Answer.build(card,s,{},{line});
+  for(const x of a.acts.filter(v=>v.primary&&['focus','break','focus-control'].includes(v.intent))){const done=await f.actions[x.intent]({...x.fields,explicit:true});assert.ok(done===true||done?.ok===true,name+': '+line+' → '+x.label);}}finally{f.destroy();}}
 });

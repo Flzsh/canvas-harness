@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {fixture}=require('./dashboard-heading-fixture.cjs');
-function setup({motion='gentle',reduced=false,narrow=false,motionEnabled=true,arrangeEnabled=true,dockSize='medium',resizeObserver=null}={}){
+function setup({motion='gentle',reduced=false,narrow=false,motionEnabled=true,arrangeEnabled=true,dockSize='medium',resizeObserver=null,arranger=null}={}){
  const frames=new Map(),listeners=new Map(),media=new Map();let seq=0,reads=0,widthReads=0;
  const f=fixture({assignments:[{id:'1',course_id:'10',name:'Late lab',due_at:'2026-10-16T10:00:00Z'},{id:'2',course_id:'20',name:'Next reading',due_at:'2026-10-18T10:00:00Z'},{id:'3',course_id:'30',name:'Hidden',due_at:'2026-10-16T10:00:00Z'}],setup({env,store,snapshot}){
   env.ReserveWorkspaceArrange={...require('../extension/workspace-arrange.js'),controls:()=>''};
@@ -10,7 +10,7 @@ function setup({motion='gentle',reduced=false,narrow=false,motionEnabled=true,ar
   env.requestAnimationFrame=fn=>{const id=++seq;frames.set(id,fn);return id;};env.cancelAnimationFrame=id=>frames.delete(id);
   env.addEventListener=(name,fn)=>listeners.set(name,fn);env.removeEventListener=(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);};
   env.matchMedia=q=>{if(!media.has(q))media.set(q,{matches:/reduced-motion/.test(q)?reduced:narrow,events:new Map(),addEventListener(name,fn){this.events.set(name,fn);},removeEventListener(name){this.events.delete(name);}});return media.get(q);};
-  if(resizeObserver)env.ResizeObserver=resizeObserver;
+  if(resizeObserver)env.ResizeObserver=resizeObserver;if(arranger){env.ReserveWorkspaceArrange.createController=arranger;env.ReserveWorkspaceGestures={create(){}};}
   env.innerWidth=narrow?390:1400;store.update(data=>{Object.assign(data.settings,{courseNavigation:'dock',dockSize,motion,courseOrder:['20','30','10','40'],hiddenCourses:['30']});});
   snapshot.courses=[{id:'10',name:'Chemistry studio'},{id:'20',name:'History seminar'},{id:'30',name:'Hidden course'},{id:'40',name:'Ethics seminar'}];
   env.ReserveCourseArt.mini=(course,{place})=>`<svg class="rd-mini" data-place="${place}" data-course="${course.id}"></svg>`;
@@ -64,6 +64,23 @@ test('the dock size radio change saves immediately and respects the Arrange feat
 });
 test('layout presets and Reset layout choices restore medium dock size',async t=>{
  const s=setup({dockSize:'large'});t.after(()=>s.f.dashboard.destroy());const model=require('../extension/customization-model.js'),arrange=require('../extension/workspace-arrange.js');Object.assign(s.f.env.ReserveCustomization,model);Object.assign(s.f.env.ReserveWorkspaceArrange,{snapshot:arrange.snapshot,resetCore:arrange.resetCore});for(const action of ['layout-preset','layout-reset']){await s.f.store.update(data=>{data.settings.dockSize='large';});s.flush();const button=s.f.document.createElement('button');Object.assign(button.dataset,{rdAction:action,value:'studio'});s.f.container.events.get('click')({target:button,detail:0,preventDefault(){}});for(let i=0;i<8;i++)await Promise.resolve();s.flush();assert.equal(s.f.store.get().settings.dockSize,'medium');}
+});
+test('a layout tile and Reset layout can be undone, one press after the other: every choice they wrote, not one made since',async t=>{
+ let arranger;const s=setup({dockSize:'large',arranger:options=>{arranger=options;return new Proxy({},{get:()=>()=>false});}});t.after(()=>s.f.dashboard.destroy());const model=require('../extension/customization-model.js'),arrange=require('../extension/workspace-arrange.js');Object.assign(s.f.env.ReserveCustomization,model);Object.assign(s.f.env.ReserveWorkspaceArrange,{...arrange,createController:s.f.env.ReserveWorkspaceArrange.createController});
+ const mine={courseNavigation:'dock',dockSize:'large',deskOrder:'work-first',workspaceOrder:['work','reader','context'],surfaceStyle:'contrast',courseCardStyle:'minimal',bannerSize:'large',showCourseIcons:false,showBookmarks:false,showDeadlinePreview:false,sceneTheme:'train',makeYourOwn:{theme:null,pet:null,installed:{},adjustments:{'builtin:scene:train':{parts:{frames:true}}}}};
+ await s.f.store.update(data=>{Object.assign(data.settings,structuredClone(mine));});s.flush();
+ const press=async(action,value)=>{const button=s.f.document.createElement('button');Object.assign(button.dataset,{rdAction:action,value});s.f.container.events.get('click')({target:button,detail:0,preventDefault(){},stopPropagation(){}});for(let i=0;i<12;i++)await Promise.resolve();s.flush();};
+ const keys=['courseNavigation','dockSize','deskOrder','surfaceStyle','courseCardStyle','bannerSize','showCourseIcons','showDeadlinePreview','showBookmarks','showCourseInformation','showCourseStrip'],now=()=>{const x=s.f.store.get().settings;return JSON.parse(JSON.stringify({...Object.fromEntries(keys.map(key=>[key,x[key]])),order:arrange.snapshot(x).order,parts:x.makeYourOwn.adjustments['builtin:scene:train'].parts,step:x.workspaceUndo??null}));};
+ const before=now();await press('layout-undo');assert.deepEqual(now(),before,'nothing pressed: nothing to undo');
+ // looking at one after the other, then back, a press at a time
+ await press('layout-preset','focus');const focus=now();assert.equal(focus.bannerSize,'compact');assert.notDeepEqual(focus,before);
+ await press('layout-reset');assert.equal(now().surfaceStyle,'paper');
+ await press('layout-undo');assert.deepEqual(now(),focus);await press('layout-undo');assert.deepEqual(now(),before);await press('layout-undo');assert.deepEqual(now(),before);
+ // Home's own Undo move, right after the press: the whole of it too
+ await press('layout-reset');await arranger.onChange({type:'undo'});assert.deepEqual(now(),before);
+ // what was chosen since stays as the student put it
+ await press('layout-reset');await s.f.store.update(data=>{data.settings.bannerSize='compact';data.settings.showBookmarks=false;});s.flush();await press('layout-undo');
+ assert.deepEqual(now(),{...before,bannerSize:'compact',showBookmarks:false});
 });
 test('layout switches and destruction remove dock listeners without installing bounce listeners',async t=>{
  const s=setup();t.after(()=>s.f.dashboard.destroy());const dock=s.dock();assert.equal(dock.events.has('animationend'),false);await s.f.store.update(data=>{data.settings.courseNavigation='sidebar';});s.flush();assert.equal(s.dock(),null);assert.equal(dock.events.size,0);assert.equal(s.listeners.has('resize'),false);s.f.dashboard.destroy();assert.equal(s.frames.size,0);

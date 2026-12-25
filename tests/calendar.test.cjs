@@ -327,7 +327,7 @@ test('Export calendar carries the plan, a plan alone is enough to export, and a 
  await c.action('export-calendar');
  assert.equal(downloads[0].name,'Canvas Harness-deadlines.ics');assert.match(downloads[0].type,/text\/calendar/);
  const list=calendar(downloads[0].value);assert.deepEqual(list.map(e=>e.summary).sort(),['Flashcards','Latin','Work on: Latin']);
- assert.match(c.state.status,/1 upcoming deadlines and 2 plans/);
+ assert.match(c.state.status,/^Prepared 1 upcoming deadline and 2 plans\./);
  const alone=[],c2=D.createPreferences({store,calendar:()=>[],plan:()=>({items:[own],local:{'own-1':{plannedDate:soon}},zone}),download:(v,n)=>alone.push({v,n})});t.after(()=>c2.destroy());
  await c2.action('export-calendar');assert.equal(alone.length,1);assert.equal(calendar(alone[0].v).length,1);
  assert.equal(c2.state.status,'Prepared 1 plan. Import the file into your calendar.');
@@ -342,11 +342,29 @@ test('Export calendar carries the plan, a plan alone is enough to export, and a 
  assert.ok(html.indexOf('data-art="Calendar feed"')>html.indexOf('preferences-export-calendar'));
  for(const kind of ['copy','google','apple','outlook'])assert.ok(html.includes('data-rd-action="preferences-feed-'+kind+'"'),kind);
  const where=preferences=>{const h=D.preferencesPane({customizeTab:'settings',s:{timeZone:zone},personal:{},preferences}),at=h.indexOf('role="status"');
-  return [(h.match(/role="status"/g)||[]).length,at<0?'':h.lastIndexOf('data-art="Calendar feed"',at)>h.lastIndexOf('data-art="Backups',at)?'feed':'backups'];};
+  return [(h.match(/role="status"/g)||[]).length,at<0?'':[['daily','Daily preferences'],['feed','Calendar feed'],['backups','Backups']].sort((x,y)=>h.lastIndexOf('data-art="'+y[1],at)-h.lastIndexOf('data-art="'+x[1],at))[0][0]];};
  assert.deepEqual(where({status:'Feed link copied.',feed:'Feed link copied.'}),[1,'feed']);
- assert.deepEqual(where({status:'Prepared 2 upcoming deadlines. Import the file into your calendar.',feed:'Feed link copied.'}),[1,'backups']);
+ assert.deepEqual(where({status:'Prepared 2 upcoming deadlines. Import the file into your calendar.',at:'daily',feed:'Feed link copied.'}),[1,'daily']);
  assert.deepEqual(where({status:'Personal workspace exported.'}),[1,'backups']);
  assert.deepEqual(where({status:''}),[0,'']);
+});
+
+test('what a press said stands once, in the group of the button that was pressed: in the settings list and on the studio bench',async t=>{
+ const {createDOM}=require('./addons-fixture.cjs'),Bench=require('../extension/studio-bench.js'),D=require('../extension/settings-dock.js'),zone='America/New_York';
+ const deadline={id:'17',name:'Latin',courseName:'Class',courseId:'7',dueAt:new Date(Date.now()+5*864e5).toISOString(),url:'https://school.instructure.com/courses/7/assignments/17'};
+ const store={update:async()=>{},get:()=>({settings:{timeZone:zone}}),exportBackup:async()=>({})},c=D.createPreferences({store,calendar:()=>[deadline],download(){}});t.after(()=>c.destroy());
+ const home=Bench.DRAWERS.find(d=>d.id==='home'),more=Bench.DRAWERS.find(d=>d.sets.some(s=>s.name==='Backups'));
+ const seen=()=>{
+  const doc=createDOM('<html><body><div class="rd-appearance">'+D.preferencesPane({customizeTab:'settings',s:{timeZone:zone},personal:{},preferences:c.state})+'</div></body></html>'),node=doc.querySelector('.rd-appearance');
+  const note=(drawer,name)=>Bench.build(drawer,drawer.sets.findIndex(s=>s.name===name),node,null,{dry:true}).filter(x=>x.kind==='note').map(x=>x.label);
+  return {list:[...doc.querySelectorAll('p[role="status"]')].map(p=>[p.parentElement.dataset.art,p.textContent]),deadlines:note(home,'Deadlines'),backups:note(more,'Backups')};
+ };
+ assert.deepEqual(seen(),{list:[],deadlines:[],backups:[]});
+ const made='Prepared 1 upcoming deadline. Import the file into your calendar.',saved='Personal workspace exported.';
+ await c.action('export-calendar');assert.deepEqual(seen(),{list:[['Daily preferences',made]],deadlines:[made],backups:[]});
+ await c.action('export-backup');assert.deepEqual(seen(),{list:[['Backups & portability',saved]],deadlines:[],backups:[saved]});
+ await c.action('export-calendar');await c.change({size:0});assert.deepEqual(seen().list.map(x=>x[0]),['Backups & portability'],'a file that is no backup is answered there');assert.deepEqual(seen().deadlines,[]);
+ await c.setting('timeZone','Nowhere/None');assert.deepEqual(seen().list.map(x=>x[0]),['Daily preferences'],'so is a time zone beside its own field');
 });
 
 test('the studio bench has Calendar feed beside Export calendar, its four presses each drawn',()=>{
@@ -358,3 +376,17 @@ test('the studio bench has Calendar feed beside Export calendar, its four presse
  for(const [name,sel,pic] of card.items){assert.match(sel,/^\[data-rd-action="preferences-feed-(copy|google|apple|outlook)"\]$/);assert.match(pic(),/<path/,name);}
 });
 
+test('words pasted from Word leave no control character in the calendar file',()=>{
+ const C=require('../extension/core.js'),text=C.exportICS([{id:'5',courseId:'101',courseName:'Chem',name:'Lab\u000breport\u0007',dueAt:'2026-11-05T04:59:59Z',description:'One\u000btwo\u000cthree\u007f\tfour'}],
+  {now:Date.parse('2026-10-28T15:00:00Z'),origin:'https://school.instructure.com'}),lines=text.replace(/\r\n /g,'').split('\r\n');
+ assert.doesNotMatch(text.replace(/\r\n/g,''),/[\u0000-\u0008\u000a-\u001f\u007f]/);
+ assert.ok(lines.includes('SUMMARY:Lab\\nreport'));assert.ok(lines.includes('DESCRIPTION:Chem\\nOne\\ntwo\\nthree\tfour\\nSource: https://school.instructure.com/courses/101/assignments/5'));
+});
+
+test('an assignment\'s lines stay lines in the calendar file',()=>{
+ const K=require('../extension/calendar.js'),words=html=>K.lines(html).replace(/<[^>]*>/g,'');
+ assert.equal(words('<p>Due <b>Friday</b><br>Bring a pencil</p>\r\n<ul>\n<li>One</li><li class="x">Two</li></ul><h3>Then</h3>rest'),'Due Friday\nBring a pencil\nOne\nTwo\nThen\nrest');
+ assert.equal(words('<div><div>Nested</div></div><table><tr><td>a</td></tr></table>'),'Nested\na');assert.equal(K.lines(null),'');assert.equal(K.lines('plain words'),'plain words');
+ const dashboard=require('node:fs').readFileSync(require('node:path').join(__dirname,'../extension/dashboard.js'),'utf8');
+ assert.match(dashboard,/text\.innerHTML=root\.ReserveCalendar\?\.lines\?\.\(item\.description\)/);
+});

@@ -265,6 +265,10 @@
 .rd .rd-toolbar:has(.rd-lift-ghost,.rd-move-hud) {z-index:1600!important;}
 .rd .rd-lift-ghost {position:fixed;z-index:1603;pointer-events:none;overflow:hidden;border-radius:14px;background:var(--rd-bg);box-shadow:0 0 0 1px color-mix(in srgb,var(--rd-line-strong) 65%,transparent),6px 9px 0 #3028191f;transform-origin:top left;will-change:transform;contain:layout paint;}
 .rd .rd-lift-ghost > * {width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;position:relative!important;inset:auto!important;box-sizing:border-box;opacity:1!important;}
+/* (a panel: the hand shows it whole, frame and all: .rd-lift-frame is an empty copy behind it, workspace-gestures.js; the panel itself stays cut) */
+.rd .rd-lift-ghost:not(.rd-lift-course) {overflow:visible;contain:layout;}
+.rd .rd-lift-ghost:not(.rd-lift-course) > [data-arrange-key]:not(.rd-lift-frame) {height:100%!important;overflow:hidden;}
+.rd .rd-lift-ghost:not(.rd-lift-course) > .rd-lift-frame {position:absolute!important;inset:0!important;overflow:visible!important;}
 .rd .rd-lift-ghost.rd-lift-course {overflow:visible;contain:layout;box-shadow:5px 8px 0 #30281924;background:var(--rd-sidebar);}
 .rd .rd-lift-ghost.rd-lift-course > .rd-course-rail.rd-lift-rail-context {display:block!important;height:100%!important;min-height:0!important;max-height:none!important;padding:0!important;border:0!important;overflow:visible!important;background:transparent!important;}
 .rd .rd-lift-ghost.rd-lift-course .rd-lift-rail-context > .rd-rail-course {width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box;isolation:isolate;z-index:1;}
@@ -408,6 +412,8 @@
 .rd .cz-scenes .cz-scene-poster {display:block;width:100%;height:100%;object-fit:cover;}
 /* Christmas: the picker shows the town and its tree (the poster's right end), not the quiet middle of the band */
 .rd .cz-scenes .cz-scene-poster[src*="themes/christmas/"] {object-position:88% 50%;}
+/* New Year: the picker shows the clock tower and its rays (the poster's right end) */
+.rd .cz-scenes .cz-scene-poster[src*="themes/newyear/"] {object-position:100% 50%;}
 /* Maple Wind and Maple Frost: the picker shows the great maple and the low sun (the poster's right end) */
 .rd .cz-scenes .cz-scene-poster:is([src*="themes/maple/"],[src*="themes/winter/"]) {object-position:95% 50%;}
 
@@ -420,6 +426,8 @@
 .rd .ch-kit-list .cz-row > span > small { color: var(--rd-muted); }
 .rd .ch-kit-list .cz-row > .ch-pack-preview { flex: 0 0 84px; display: flex; gap: 3px; }
 .rd .ch-kit-list .cz-row > .ch-pack-preview:empty { display: none; }
+/* (the last kit was removed: its Undo stands clear of the line under the name) */
+.rd .ch-kit-list:empty + .rd-text-button { margin-top: 12px; }
 
 .rd[data-theme-kit] .rd-course-heading > .rd-heading-art:has(> .ch-custom-banner) { display: block !important; position: relative !important; inset: auto !important; z-index: 0 !important; -webkit-mask-image: none !important; mask-image: none !important; }
 
@@ -442,7 +450,7 @@
 .rd .rd-dock-tile .rd-mini{height:46px;width:auto;max-width:52px}
 .rd .rd-dock-sep{align-self:center;transition:transform .14s cubic-bezier(.2,.8,.3,1);width:2px;height:40px;margin:0 3px;background:var(--rd-dock-ink);opacity:.38;border-radius:1px;rotate:2deg}
 .rd .rd-dock-it.on::after{content:"";position:absolute;bottom:-7px;width:5px;height:5px;border-radius:50%;background:var(--rd-dock-ink)}
-.rd .rd-dock-seal{position:absolute;top:-6px;right:-5px;z-index:2;display:grid;place-items:center;width:21px;height:21px;color:#fff;font:700 11px/1 var(--rd-ui-font,"Segoe UI",system-ui);background:#E2463B;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2720%27%20height%3D%2720%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M10%201.2%20L12%202.6%20L14.6%202.3%20L15.6%204.6%20L18%205.8%20L17.6%208.4%20L18.9%2010.6%20L17.3%2012.7%20L17.4%2015.3%20L14.9%2016.1%20L13.5%2018.4%20L11%2017.7%20L8.6%2018.8%20L6.9%2016.8%20L4.3%2016.5%20L3.8%2013.9%20L1.6%2012.4%20L2.6%2010%20L1.4%207.6%20L3.6%206.1%20L4.1%203.5%20L6.7%203.3%20L8.3%201.4%20Z%27%20fill%3D%27%23000%27%2F%3E%3C%2Fsvg%3E") center/100% 100%;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2720%27%20height%3D%2720%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M10%201.2%20L12%202.6%20L14.6%202.3%20L15.6%204.6%20L18%205.8%20L17.6%208.4%20L18.9%2010.6%20L17.3%2012.7%20L17.4%2015.3%20L14.9%2016.1%20L13.5%2018.4%20L11%2017.7%20L8.6%2018.8%20L6.9%2016.8%20L4.3%2016.5%20L3.8%2013.9%20L1.6%2012.4%20L2.6%2010%20L1.4%207.6%20L3.6%206.1%20L4.1%203.5%20L6.7%203.3%20L8.3%201.4%20Z%27%20fill%3D%27%23000%27%2F%3E%3C%2Fsvg%3E") center/100% 100%;rotate:-8deg}
+.rd .rd-dock-seal{position:absolute;top:-6px;right:-5px;z-index:2;display:grid;place-items:center;width:21px;height:21px;color:#fff;font:700 11px/1 var(--rd-ui-font,"Segoe UI",system-ui);background:#D43B30;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2720%27%20height%3D%2720%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M10%201.2%20L12%202.6%20L14.6%202.3%20L15.6%204.6%20L18%205.8%20L17.6%208.4%20L18.9%2010.6%20L17.3%2012.7%20L17.4%2015.3%20L14.9%2016.1%20L13.5%2018.4%20L11%2017.7%20L8.6%2018.8%20L6.9%2016.8%20L4.3%2016.5%20L3.8%2013.9%20L1.6%2012.4%20L2.6%2010%20L1.4%207.6%20L3.6%206.1%20L4.1%203.5%20L6.7%203.3%20L8.3%201.4%20Z%27%20fill%3D%27%23000%27%2F%3E%3C%2Fsvg%3E") center/100% 100%;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2720%27%20height%3D%2720%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M10%201.2%20L12%202.6%20L14.6%202.3%20L15.6%204.6%20L18%205.8%20L17.6%208.4%20L18.9%2010.6%20L17.3%2012.7%20L17.4%2015.3%20L14.9%2016.1%20L13.5%2018.4%20L11%2017.7%20L8.6%2018.8%20L6.9%2016.8%20L4.3%2016.5%20L3.8%2013.9%20L1.6%2012.4%20L2.6%2010%20L1.4%207.6%20L3.6%206.1%20L4.1%203.5%20L6.7%203.3%20L8.3%201.4%20Z%27%20fill%3D%27%23000%27%2F%3E%3C%2Fsvg%3E") center/100% 100%;rotate:-8deg}
 .rd .rd-dock-name{position:absolute;bottom:calc(100% + 10px);padding:3px 9px 4px;white-space:nowrap;font:600 12px/1.2 var(--rd-ui-font,"Segoe UI",system-ui);color:var(--rd-ink,#141413);background:var(--rd-dock-shelf);rotate:-1.5deg;opacity:0;translate:0 4px;transition:opacity .12s,translate .12s;box-shadow:2px 3px 0 var(--rd-dock-label-shadow),inset 0 0 0 1.4px var(--rd-dock-ink);border-radius:3px;pointer-events:none}
 .rd .rd-dock-it:hover .rd-dock-name,.rd .rd-dock-it:focus-visible .rd-dock-name,.rd .rd-dock-it.peek .rd-dock-name{opacity:1;translate:0 0}
 
@@ -512,8 +520,13 @@
 .rd[data-theme=dark][data-dock-shelf=kraft]:not([data-theme-kit]):not([data-night=paper]) .rd-dock-tile{--rd-dock-paper:color-mix(in srgb,#D4A27F 6%,var(--rd-surface))}
 /* A theme kit draws its own cards: they take its page colour and its ink, on any shelf. */
 .rd[data-theme-kit][data-dock-shelf] .rd-dock{--rd-dock-paper:var(--rd-bg);--rd-dock-label-ink:var(--rd-ink);--rd-dock-label-muted:var(--rd-muted);--rd-dock-label-late:var(--rd-danger,#B5452E)}
+/* The kraft shelf writes and draws in dark ink, so its icons stand on light paper on every scene; the train's shelf
+   is a light board whichever it is, over the land's own dark ground. */
+.rd[data-theme-kit]:is([data-dock-shelf=kraft],[data-theme-kit=train]):not([data-theme=dark]) .rd-dock[data-look=tiles]{--rd-dock-paper:#FFFDF8}
 /* ...and the course drawing (ink lines) sits on its own small paper patch there, so a dark theme card keeps it visible. */
 .rd[data-theme-kit] .rd-dock-card .rd-dock-tile::before{display:block;background:color-mix(in srgb,var(--rd-course,#9A8F7A) 16%,#FFFDF8)}
+/* ...but drawn in chalk (Dark chosen) it needs the dark patch the tiles have, or its light lines are lost on the paper. */
+.rd[data-theme=dark][data-night=chalk][data-theme-kit] .rd-dock-card .rd-dock-tile::before{background:color-mix(in srgb,var(--rd-course,#9A8F7A) 26%,var(--rd-dock-paper))}
 .rd .rd-dock-it .rd-dock-name{color:var(--rd-dock-shelf-ink,var(--rd-ink,#141413))}
 .rd[data-dock-shelf=none] .rd-dock::before,.rd[data-dock-shelf=none] .rd-dock::after,.rd[data-dock-shelf=none] .rd-dock-ink{opacity:0}
 .rd[data-dock-shelf=none] .rd-dock-ink::before{opacity:1}
@@ -614,7 +627,9 @@
 .rd .rd-dock-card .rd-dock-seal{top:-8px;right:-7px}
 .rd[data-dock-lively=true] .rd-dock-it:is(:hover,:focus-visible) .rd-dock-card{translate:0 -5px;rotate:-1.6deg;transition:translate .26s cubic-bezier(.3,1.7,.5,1),rotate .26s}
 .rd[data-dock-lively=true] .rd-dock-it:is(:hover,:focus-visible) .rd-dock-card .rd-dock-tile{translate:none;rotate:none}
-.rd .rd-dock[data-look=cards] .rd-dock-it.on::after{width:60%;bottom:-10px}
+.rd .rd-dock[data-look=cards] .rd-dock-it.on::after{width:60%;bottom:-8px}
+/* on the kraft shelf the chosen course's line is in the shelf's own ink wherever the scene's accent is a pale one (yellow or light blue on kraft barely shows) */
+.rd[data-theme-kit=starry][data-dock-shelf=kraft] .rd-dock .rd-dock-it.on::after,.rd[data-theme-kit=sea][data-dock-shelf=kraft] .rd-dock .rd-dock-it.on::after,.rd[data-theme-kit=stars][data-dock-shelf=kraft] .rd-dock .rd-dock-it.on::after,.rd[data-theme-kit=blueprint][data-dock-shelf=kraft] .rd-dock .rd-dock-it.on::after,.rd[data-theme-kit=walls][data-dock-shelf=kraft] .rd-dock .rd-dock-it.on::after,.rd[data-theme-kit=wisteria][data-dock-shelf=kraft] .rd-dock .rd-dock-it.on::after,.rd[data-theme-kit=newyear][data-dock-shelf=kraft] .rd-dock .rd-dock-it.on::after{background:var(--rd-dock-shelf-ink)}
 /* Show grades: each course's grade is written under its drawing, the course list's number over a drawn line
    (dashboard-view.js gradeMark), in the dock's own inks, sized with the dock. Under the drawing, so it takes nothing from
    the name or what is due next: a card or icon grows by the grade's height instead, the same at every width and with any
@@ -668,7 +683,11 @@
 /* Its card (right-click the dock): size slider, shelf and look pictures, switches. */
 .rd .rd-dock-menu{position:fixed;z-index:21;left:calc(var(--rd-dock-center,50%) + var(--rd-dock-shift,0px));bottom:calc(var(--rd-dock-t,54px) + 44px);translate:-50% 0;box-sizing:border-box;width:300px;max-width:min(calc(100vw - 24px),calc(var(--rd-dock-available,100vw) - 16px));padding:16px 18px 16px;isolation:isolate;color:var(--rd-ink);font:13px/1.35 var(--rd-ui-font,"Segoe UI",system-ui);animation:rd-dock-pop .22s cubic-bezier(.3,1.5,.5,1)}
 .rd[data-show-grades=true] .rd-dock-menu{bottom:calc(var(--rd-dock-t,54px) + 44px + var(--rd-dock-grade-room))}
-.rd .rd-dock-menu::before{content:"";position:absolute;inset:4px;z-index:-2;border-radius:12px;background:var(--rd-dock-shelf,#F3E9DA);translate:3px 3px}
+.rd .rd-dock-menu::before{content:"";position:absolute;inset:4px;z-index:-2;border-radius:12px;background:var(--rd-dock-card,#F3E9DA);translate:3px 3px}
+/* On a dark page the card is the page's own dark paper, a touch of kraft in it, so its light words read; its small
+   pictures are drawn in dark ink and keep a slip of light paper behind them. */
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .rd-dock-menu{--rd-dock-card:color-mix(in srgb,#D4A27F 9%,var(--rd-surface))}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .rd-dock-pick-art{margin-bottom:1px;border-radius:4px;background-color:#EFE6D4;background-size:58px auto}
 .rd .rd-dock-menu::after{content:"";position:absolute;inset:0;z-index:-1;border:15px solid transparent;background:var(--rd-ink);-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'90'%20height%3D'90'%20viewBox%3D'0%200%2090%2090'%3E%3Cpath%20d%3D'M24%206.2C34%205.4%2056%206.6%2066%205.8C77%205.6%2084.6%2012%2084.4%2024C85%2036%2083.8%2054%2084.6%2066C84.8%2077.6%2078%2084.6%2066%2084.4C54%2085%2036%2083.8%2024%2084.6C12.4%2084.8%205.4%2078%205.6%2066C5%2054%206.2%2036%205.4%2024C5.2%2012.6%2011.6%206%2021.4%206.4C24%206.3%2027%205.6%2029.6%204.8'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.4'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 30 30 30 30 stretch}
 .rd .rd-dock-menu{background:var(--rd-surface);border-radius:14px}
 .rd .rd-dock-menu h3{margin:0 0 10px;font:650 15px/1.2 var(--rd-heading-font,Literata,Georgia,serif)}

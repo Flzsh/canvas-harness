@@ -54,3 +54,44 @@ test('portable backups keep course files alongside artwork, Market receipts and 
  const targetFiles=Files.create({store:restored.store,indexedDB:targetDB});assert.equal(await (await targetFiles.getFile('10',saved.id)).text(),'Course notes');assert.equal(targetFiles.list('10').length,2);assert.equal(target.data['reserve:features'].preset,'lite');assert.equal(target.media.kits.length,1);
  files.destroy();targetFiles.destroy();page.store.destroy();restored.store.destroy();
 });
+
+test('the same backup restored twice still leaves Undo the student’s own work',async()=>{
+ const h=worker({indexedDB:indexedMemory()}),{env,store}=litePage(h,{courseFilesIndexedDB:require('./fake-indexeddb.cjs').fakeIndexedDB()});vm.runInContext(read('course-files.js'),env,{filename:'course-files.js'});
+ const notes=()=>plain(Object.fromEntries(Object.entries(store.get().tasks).map(([id,task])=>[id,task.notes]))),restore=async backup=>{await store.saveRecovery(backup);await store.importBackup(backup);};
+ await store.load();await store.update(d=>{d.tasks['1']={notes:'In the file'};});const file=JSON.stringify(await store.exportBackupWithPacks());
+ await store.update(d=>{d.tasks['1'].notes='Mine since';d.tasks['2']={notes:'A week of work'};});const own=notes();
+ await restore(file);assert.deepEqual(notes(),{1:'In the file'});
+ // (the timer and the look are no work: the file chosen again after them still keeps the copy)
+ await store.update(d=>{d.focus.minutes=45;d.settings.density='compact';});await restore(file);await restore(JSON.stringify({...JSON.parse(file),exportedAt:'2026-12-24T12:00:00.000Z'}));
+ await restore(await store.readRecoveryBackup());assert.deepEqual(notes(),own,'Undo brings back what the student had');
+ await restore(await store.readRecoveryBackup());assert.deepEqual(notes(),{1:'In the file'},'and a second Undo changes places, as ever');
+ await restore(await store.readRecoveryBackup());assert.deepEqual(notes(),own);
+ // work done since the restore is what the next restore keeps
+ await restore(file);await store.update(d=>{d.tasks['3']={notes:'New work'};});await restore(file);await restore(await store.readRecoveryBackup());assert.deepEqual(notes(),{1:'In the file',3:'New work'});store.destroy();
+});
+test('Undo of a restore adds no second copy of a picture or a kit',{timeout:15000},async()=>{
+ const h=worker({indexedDB:indexedMemory()}),{env,store}=litePage(h,{courseFilesIndexedDB:require('./fake-indexeddb.cjs').fakeIndexedDB()});vm.runInContext(read('course-files.js'),env,{filename:'course-files.js'});
+ h.env.ReservePackMedia={prepare:async()=>({asset:{mediaId:webcrypto.randomUUID(),name:'Pixel.png',type:'image/png',kind:'image',width:1,height:1,palette:[]},blob:new Blob([png],{type:'image/png'})})};
+ const kit={version:1,name:'One kit',assets:{bannerArt:{name:'Pixel.png',type:'image/png',data:png.toString('base64'),sha256:createHash('sha256').update(png).digest('hex')}},accent:'clay',font:'system',bannerSize:'standard',bannerFit:'contain',bannerPosition:'right',titlePlacement:'separate'};
+ assert.equal((await h.request(message('kit',kit,'one-kit'))).ok,true);await store.load();const file=JSON.stringify(await store.exportBackupWithPacks()),before=JSON.stringify(plain(h.media.kits));
+ await store.saveRecovery(file);await store.importBackup(file);
+ for(let n=1;n<=3;n++){const copy=await store.readRecoveryBackup();await store.saveRecovery(copy);await bounded(store.importBackup(copy),'Undo '+n,5000);assert.equal(h.media.kits.length,1,'one kit after Undo '+n);assert.equal(h.media.media.length,1);}
+ assert.equal(JSON.stringify(plain(h.media.kits)),before);store.destroy();
+});
+
+test('a restore of a file with a picture whose page was left, done again on the next page, still leaves Undo the student’s own work',{timeout:20000},async()=>{
+ const kitOf=name=>({version:1,name,assets:{bannerArt:{name:'Pixel.png',type:'image/png',data:png.toString('base64'),sha256:createHash('sha256').update(png).digest('hex')}},accent:'clay',font:'system',bannerSize:'standard',bannerFit:'contain',bannerPosition:'right',titlePlacement:'separate'});
+ const device=async(...kits)=>{const h=worker({indexedDB:indexedMemory()});h.env.ReservePackMedia={prepare:async()=>({asset:{mediaId:webcrypto.randomUUID(),name:'Pixel.png',type:'image/png',kind:'image',width:1,height:1,palette:[]},blob:new Blob([png],{type:'image/png'})})};for(const id of kits)assert.equal((await h.request(message('kit',kitOf('Kit '+id),id))).ok,true);return h;};
+ const open=h=>{const page=litePage(h,{courseFilesIndexedDB:require('./fake-indexeddb.cjs').fakeIndexedDB()});vm.runInContext(read('course-files.js'),page.env,{filename:'course-files.js'});return page;};
+ const names=store=>plain(store.get().customTasks.map(t=>t.name)),task=(id,name)=>({id:'local-'+id,name,courseId:'personal',dueAt:null,createdAt:null});
+ for(const own of [[],['own-kit']]){
+  const other=open(await device('from-file')).store;await other.load();await other.update(d=>{d.customTasks.push(task('file','In the file'));});const file=JSON.stringify(await other.exportBackupWithPacks());other.destroy();assert.equal(JSON.parse(file).media.kits.length,1);
+  const h=await device(...own),first=open(h);await first.store.load();await first.store.update(d=>{d.customTasks.push(task('mine','My own work'));});
+  // the worker does the whole of it, the page never hears of it
+  let wrote;const done=new Promise(resolve=>{wrote=resolve;}),send=first.env.chrome.runtime.sendMessage;first.env.chrome.runtime.sendMessage=async request=>{const reply=await send(request);if(request.op!=='restore')return reply;wrote(reply);return new Promise(()=>{});};
+  await first.store.saveRecovery(file);void first.store.importBackup(file);assert.equal((await bounded(done,'the worker’s part',8000)).ok,true);first.store.destroy();
+  const {store}=open(h);await store.load();assert.deepEqual(names(store),['In the file']);
+  await store.saveRecovery(file);await bounded(store.importBackup(file),'the second try',8000);const copy=await store.readRecoveryBackup();await store.saveRecovery(copy);await bounded(store.importBackup(copy),'Undo',8000);
+  assert.deepEqual(names(store),['My own work'],own.length?'with an own picture on the device':'no picture on the device');store.destroy();
+ }
+});

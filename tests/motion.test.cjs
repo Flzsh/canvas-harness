@@ -470,3 +470,17 @@ test('the source motion API exposes a 24 fps scene clock and authored seamless l
  assert.equal(frames[0].transform,frames.at(-1).transform,'a living loop rejoins its rest pose');
  assert.ok(frames.some(frame=>frame.transform!==frames[0].transform),'a loop has actual motion');
 });
+test('the chosen row changes its height while its list keeps its own: the ground follows, and a row that did not is left alone',()=>{
+ const {el}=dom(),rail=el('aside'),row=el('div',{y:42,w:220,offsetParent:rail}),other=el('div',{y:200,w:220,offsetParent:rail});let tall=146,on=row;
+ for(const r of [row,other])Object.defineProperty(r,'offsetHeight',{get:()=>tall});
+ rail.q=s=>s.includes('.rd-assignment--selected')?on:s===':scope>.rd-assignment'?[row,other]:null;
+ const shell=el('div',{q:s=>s==='.rd-assignment-list'?rail:null}),container=el('section',{dataset:{input:'pointer'},q:s=>s==='.rd-shell'?shell:null}),seen=[];
+ class Observer{constructor(fn){this.fn=fn;this.on=new Set();seen.push(this);}observe(n){this.on.add(n);}disconnect(){this.on.clear();}}
+ const motion=create(container,{media:media(false),ResizeObserverImpl:Observer}),of=node=>seen.find(o=>o.on.has(node)),height=()=>rail.style.props['--rd-sel-pick-h'];
+ motion.syncTabs(false);assert.equal(height(),'146px');assert.ok(of(row),'the chosen row is watched');
+ const set=rail.style.setProperty;let writes=0;rail.style.setProperty=(k,v)=>{writes++;set.call(rail.style,k,v);};
+ of(row).fn();assert.equal(writes,0,'the first word of a watcher, with nothing changed, writes nothing');
+ tall=126;of(row).fn();assert.equal(height(),'126px');
+ on=other;motion.syncTabs(false);assert.ok(of(other));assert.equal(of(row),undefined);
+ const last=of(other);motion.destroy();assert.equal(last.on.size,0);
+});

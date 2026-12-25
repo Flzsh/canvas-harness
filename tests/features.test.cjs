@@ -426,6 +426,13 @@ test('a navigation during the worker read rejects injection into a different doc
  assert.equal(w.executions.length,0);
 });
 
+test('a start does not wait for all of Canvas\'s own scripts: every step of putting the add-ons in is asked for at once',async()=>{
+ // Without injectImmediately the browser holds a step back until the page is idle, and Home cannot begin before that.
+ const w=worker();assert.equal((await w.request()).ok,true);
+ assert.ok(w.executions.length>=3,'the look at the document, the choice, the files');
+ assert.deepEqual(w.executions.map(step=>step.injectImmediately),w.executions.map(()=>true));
+});
+
 test('loader failure releases the opening cover and leaves a newer hint intact',async()=>{
  const f=earlyPage(JSON.stringify({preset:'lite'}));let released=0;
  f.env.ReserveStartup={release:()=>released++};f.env.console={warn(){}};
@@ -510,5 +517,5 @@ test('course file codecs load only for an explicit backup request in a trusted t
 test('every feature script has a place in the load order, so none is listed and silently never loaded',()=>{
  const missing=F.catalogue.flatMap(f=>f.files.js).filter(file=>!F.order.includes(file)&&file!=='startup-art.js');
  assert.deepEqual(missing,[]);
- assert.ok(F.resolve({preset:'full'}).js.includes('biscuit-mind.js'));
+ assert.ok(['biscuit-mind.js','biscuit-places.js'].every(file=>F.resolve({preset:'full'}).js.includes(file)));
 });

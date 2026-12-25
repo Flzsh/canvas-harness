@@ -1,16 +1,20 @@
 /* Scene lifecycle and motion controls; the packaged theme owns its artwork. */
 /* Counts on a chosen tab or filter take the chip's own text colour, so they stay readable on every scene's chip. */
 .rd[data-theme-kit] :is(.rd-workspace-tab[aria-selected=true],.rd-filter[aria-pressed=true],.rd-day-filter[aria-pressed=true],.rd-reader-tab[aria-pressed=true],.rd-reader-tab[aria-selected=true]) .rd-n,
-.rd[data-theme-kit] .rd-rail-all[aria-pressed=true] .rd-rail-count { color:inherit;opacity:.82; }
+.rd[data-theme-kit] .rd-rail-all[aria-pressed=true] .rd-rail-count { color:inherit;opacity:1; }
 /* (a scene's type for "All courses" is for the name: the count beside it is set as every other count in the list) */
 .rd[data-theme-kit][data-theme-kit]:not([data-course-navigation=topbar]) .rd-rail-all > .rd-rail-count { font-family:var(--rd-ui-font)!important;font-size:12px!important;font-weight:var(--rd-bold)!important; }
 .rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-rail-all > .rd-rail-art + span { white-space:nowrap; }
 .rd[data-theme-kit] > .tk-sky { pointer-events:none; }
 /* The ground's fade from one hour to the next is for a scene that has stood a moment (data-ground-live, scene-themes.js). */
 .rd[data-theme-kit]:not([data-ground-live]) { transition:none; }
+/* The words on a scene's banner stand on the date line and grow upwards: a second line of 46px letters went under the toolbar.
+   They are as large as one line holds (--rd-chars, written with them; --tk-letter, the width of a letter of the scene's type;
+   --tk-room, the room before the picture's own piece), and words that need two lines are set so that both have room. */
+@container work-area (min-width:640px) { .rd.rd.rd.rd[data-theme-kit] .rd-course-heading > h1[style*="--rd-chars"] { --tk-one:calc(var(--tk-room,calc(100cqi - var(--rd-band-hero) - 28px))/(var(--rd-chars)*var(--tk-letter,.55)));font-size:min(var(--tk-hello,44px),max(var(--tk-one),min(34px,calc(var(--tk-one)*1.45))))!important; } }
 /* Until the scene's own stylesheet has loaded (data-theme-kit-ready, scene-themes.js) its sky, star frames and pictures
    stay out of the page: unstyled, the sky's poster showed at full size and pushed the page down for a moment. */
-.rd[data-theme-kit]:not([data-theme-kit-ready]) > .tk-sky,.rd[data-theme-kit]:not([data-theme-kit-ready]) > .tk-starframes,.rd[data-theme-kit]:not([data-theme-kit-ready]) .tk-icon { display:none!important; }
+.rd[data-theme-kit]:not([data-theme-kit-ready]) > .tk-sky,.rd[data-theme-kit]:not([data-theme-kit-ready]) .tk-starframes,.rd[data-theme-kit]:not([data-theme-kit-ready]) .tk-icon { display:none!important; }
 /* The idle rest (no input for a while, motion.js): the scene rests with the drawings; the sky pauses too (scene-themes.js).
    Keyed on data-kit-rest, which only an applied scene writes (mirroring data-art-rest): a rule on data-art-rest itself
    would restyle the whole dashboard each time the rest starts or ends, with or without a scene. */
@@ -51,11 +55,33 @@
 .rd[data-theme-kit][data-course-navigation=topbar] .rd-course-rail .rd-rail-art > svg { display:block!important; }
 .rd[data-theme-kit][data-course-navigation=dock] .rd-dock .tk-icon,
 .rd[data-theme-kit][data-course-navigation=topbar] .rd-course-rail .rd-rail-art > .tk-icon { display:none!important; }
+/* A dark scene is night too, whatever the light or dark setting says. A subject's own drawing was black ink on the scene's dark
+   paper: on the course cards across the top, and, with the scene's own pictures or banner switched off, beside every course's
+   name and in the heading. It is drawn there as the dark page draws it (refresh.css, artwork at night), in the scene's own pale
+   ink. The dock's tiles and a painted room's cards are light paper and keep the dark line: they are not named here. */
+.rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) .art-ink, .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) .art-dots, .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) .art-grain, .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [stroke="#141413"] { stroke:var(--rd-scene-chalk,var(--rd-ink-2))!important; }
+.rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) .art-solid, .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#141413"] { fill:var(--rd-scene-chalk,var(--rd-ink-2))!important; }
+.rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#FAF9F5" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#FFFDF6" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#FFFFFF" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#FBF8F1" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#F3EEE3" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#F3EFE6" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#EEF1F0" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#F4EEDF" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) [fill="#EDE8DD" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) .art-head,
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) .rd-mini[data-art=computer-science] [fill="#EBDBBC" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) .rd-mini[data-art=economics] [fill="#EBDBBC" i],
+ .rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) .rd-art[data-art=computer-science] [fill="#E3DACC" i] { fill:var(--rd-surface,#2C2B28)!important; }
+.rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) .art-ground { opacity:0!important; }
+.rd[data-theme-kit]:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) :is(.rd-course-rail,.rd-heading-art,.rd-deck-header,.rd-assignment-course,.rd-reader-course,.rd-message-line,.rd-grade-table,.rd-shelf-art) :is(.rd-art,.rd-mini) .art-wash { opacity:.7!important; }
 /* The tools use the same plate as the Canvas dashboard button in each scene. */
 .rd[data-theme-kit][data-theme-kit=starry] { --rd-toolbar-plate:rgba(29,39,86,.85); --rd-toolbar-line:rgba(143,182,238,.4); }
 .rd[data-theme-kit][data-theme-kit=sea] { --rd-toolbar-plate:rgba(4,46,84,.8); --rd-toolbar-line:rgba(150,235,255,.35); }
 .rd[data-theme-kit][data-theme-kit=stars] { --rd-toolbar-plate:rgba(14,20,38,.8); --rd-toolbar-line:rgba(157,184,255,.3); }
 .rd[data-theme-kit][data-theme-kit=blueprint] { --rd-toolbar-plate:rgba(16,58,112,.8); --rd-toolbar-line:rgba(226,238,255,.35); }
+.rd[data-theme-kit][data-theme-kit=newyear] { --rd-toolbar-plate:#14110b; --rd-toolbar-line:rgba(206,164,88,.5); }
 .rd[data-theme-kit] .rd-toolbar .rd-tools > :is(.rd-button,.rd-icon-button,.rd-grade-switch,.rd-demo,.rd-focus-indicator:has(> .rd-focus-clock:not([hidden]))),
 .rd[data-theme-kit] .rd-toolbar > .rd-drawer-button { background:var(--rd-toolbar-plate)!important; color:var(--rd-ink)!important; border:1px solid var(--rd-toolbar-line)!important; border-radius:var(--rd-r-control)!important; box-shadow:inset 0 0 0 1px var(--rd-control-line); }
 .rd[data-theme-kit] .rd-toolbar .rd-focus-indicator > .rd-focus-clock { background:transparent; color:inherit; }
@@ -63,18 +89,31 @@
  .rd[data-theme-kit] .rd-toolbar .rd-tools > :is(.rd-button,.rd-icon-button,.rd-grade-switch,.rd-demo,.rd-focus-indicator:has(> .rd-focus-clock:not([hidden]))),
  .rd[data-theme-kit] .rd-toolbar > .rd-drawer-button { border-radius:999px!important; }
 }
+/* The search in the bar is a plate between two others: the same round ends, and no pen line across it (on the plain page that
+   line is the field itself). While it is typed in, its edge takes the mark's colour. New Year's plates are all square, and
+   the train's by day are its own paper labels: both keep theirs. */
+.rd.rd[data-theme-kit]:not([data-theme-kit=newyear],[data-theme-kit=train]:not([data-theme=dark])) .rd-toolbar > .rd-bar-search input { border-radius:999px; }
+.rd.rd[data-theme-kit]:not([data-theme-kit=newyear],[data-theme-kit=train]:not([data-theme=dark])) .rd-toolbar > .rd-bar-search input:focus { border-color:var(--rd-mark)!important; }
+.rd.rd[data-theme-kit]:not([data-theme-kit=newyear],[data-theme-kit=train]:not([data-theme=dark])) .rd-toolbar > .rd-bar-search > .rd-tb-line { display:none; }
 /* The Canvas menu drawer beside a scene (canvas-nav.js --chn-push, canvas-nav.css data-chn-scene): the dashboard's own
    content moves aside by the card's width, easing as Canvas's page did; the scene's layers (absolute children of .rd) stay
    under the card. */
 .rd[data-theme-kit] > .rd-toolbar, .rd[data-theme-kit] > .rd-warning, .rd[data-theme-kit] > .rd-shell, .rd[data-theme-kit] > .rd-status { margin-left:var(--chn-push,0px); transition:margin-left 260ms cubic-bezier(.25,.8,.3,1); }
 .rd[data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) > .rd-toolbar, .rd[data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) > .rd-warning, .rd[data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) > .rd-shell, .rd[data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) > .rd-status { transition:none; }
 @media (prefers-reduced-motion: reduce) { .rd[data-theme-kit] > .rd-toolbar, .rd[data-theme-kit] > .rd-warning, .rd[data-theme-kit] > .rd-shell, .rd[data-theme-kit] > .rd-status { transition:none; } }
+/* The warning strip ("Could not save", Canvas read only in part) stands over the scene like the toolbar and the page do: with no
+   place of its own the picture was drawn over it, and nobody could read it. Its soft tint is see-through in every scene, so it
+   has the page's own paper here. */
+.rd[data-theme-kit] > .rd-warning { position:relative; z-index:1; background:var(--rd-surface); }
 /* A scene's big title is the greeting's, over its picture. A page's own title stands on the page's sheet beside its buttons, so it
    is the size every page has (Messages and Grades were half as big again as Materials and Course hub), with no light behind it. */
 .rd.rd[data-theme-kit] :is(.rd-page-heading,.gi-head) h1{font-size:clamp(25px,calc(1.1vw + 12px),30px)!important;text-shadow:none!important}
 /* A scene's frame is drawn 18px outside its panel, and the days stand 9px above the panels: the battlements, the pixel snow and the
    wisteria beam ran over the foot of the week and hid the lines under busy days. The panels begin lower. (Train has its own room.) */
 .rd.rd[data-theme-kit]:is(:not([data-theme-kit=train]),[data-theme=dark]) .rd-main.rd-desk{margin-top:15px}
+/* With the courses across the top the whole page scrolls as one, so the scroller is the shell: it gives the frames of the first
+   and the last panel the room at the sides that the work area gives them in the other layouts (their outer sides were cut off). */
+.rd.rd[data-theme-kit][data-course-navigation=topbar] .rd-shell{margin-inline:-26px -20px;padding-inline:26px 20px}
 /* Late stays red on a dock card: a scene's small print is all one quiet ink. */
 .rd.rd[data-theme-kit] .rd-dock .rd-dock-words small[data-late]{color:var(--rd-dock-label-late,var(--rd-danger))!important}
 /* A count's seal is the same wax in every scene: white figures on red or on grey. A scene's own ink wrote dark figures on the red
@@ -92,7 +131,7 @@
 /* Standing still. Some scenes mark a loop !important on a longer selector than the rules above: a turning picture (Starry), the drift
    inside a panel (Sea, Starfield, Blueprint). It ran on with Motion off and with the computer's own "reduce motion". Only those two are
    named here: Review's cards and the notes fade in "still" on purpose, and must go on fading. */
-.rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .tk-icon.tk-icon, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-course-information::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-work-column::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-information::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-widget::after{animation:none!important}
+.rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .tk-icon.tk-icon, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-course-information::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-work-column::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-information::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .rd-widget::after, .rd[data-theme-kit][data-theme-kit]:is([data-motion-style=off],[data-motion-style=still]) .ch-band-host::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){
- .rd[data-theme-kit][data-theme-kit][data-theme-kit] .tk-icon.tk-icon, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-course-information::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-work-column::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-information::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-widget::after{animation:none!important}
+ .rd[data-theme-kit][data-theme-kit][data-theme-kit] .tk-icon.tk-icon, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-course-information::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-work-column::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-information::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .rd-widget::after, .rd[data-theme-kit][data-theme-kit][data-theme-kit] .ch-band-host::after{animation:none!important}
 }

@@ -4,7 +4,7 @@
  // The three panels every workspace has, and the modules a student may add beside them. The layout is one tree:
  // any module can sit beside or below any other. Up next and Assignment details always stay; the rest can go.
  const PANELS=['context','work','reader'];
- const EXTRA=['handin','week','timer','clock','notes','bookmarks','grades','impact','messages','pet','review'];
+ const EXTRA=['handin','rings','week','timer','clock','notes','bookmarks','grades','impact','messages','pet','review','feedback'];
  // Help (the daily AI help band) is a module too since 4.2: placed, sized and taken off like the others. Until a student
  // moves it, it is not in the saved layout and sits where the band always sat, on top across the whole width (drawn()).
  const HELP='help';
@@ -15,6 +15,7 @@
    reader:'Assignment details',
    rail:'Courses',
    handin:'To hand in',
+   rings:'Progress',
    help:'Help',
    week:'This week',
    timer:'Focus timer',
@@ -25,11 +26,12 @@
    impact:'Grade impact',
    messages:'Messages',
    pet:'Paddock',
-   review:'Review'
+   review:'Review',
+   feedback:'Feedback'
  };
  // How much of a row a module asks for beside its neighbours, and the narrowest it can usefully be.
- const WEIGHT={context:1,work:1.12,reader:1.12,help:1.5,week:.95,timer:.58,clock:.58,notes:.8,bookmarks:.8,grades:.8,impact:1.05,messages:.9,pet:.66,review:1};
- const MIN_WIDTH={context:260,work:300,reader:300,help:400,week:250,timer:170,clock:170,notes:210,bookmarks:210,grades:210,impact:240,messages:230,pet:190,review:260};
+ const WEIGHT={context:1,work:1.12,reader:1.12,help:1.5,rings:.95,week:.95,timer:.58,clock:.58,notes:.8,bookmarks:.8,grades:.8,impact:1.05,messages:.9,pet:.66,review:1,feedback:1};
+ const MIN_WIDTH={context:260,work:300,reader:300,help:400,rings:240,week:250,timer:170,clock:170,notes:210,bookmarks:210,grades:210,impact:240,messages:230,pet:190,review:260,feedback:250};
  const dynamic=key=>typeof key==='string'&&/^ai-[A-Za-z0-9_-]{1,36}$/.test(key),
    isKey=key=>ALL.includes(key)||dynamic(key),
    isExtra=key=>EXTRA.includes(key)||key===HELP||dynamic(key),
@@ -240,7 +242,12 @@
    const layout=strip(state.layout),help=leaves(state.layout).includes(HELP)?state.layout:null,{helpLayout:_,...rest}=state;
    return {...rest,order:leaves(layout),layout,...(help?{helpLayout:help}:{})};
  }
- const undoCopy=state=>stored(state);
+ // An undo step also says what its move changed: 'places' (the arrangement and its widths, which come back together) and each of
+ // the settings a move can change. Undo move gives back those and leaves what the student set since; a step without the list
+ // (saved before 4.6) gives back all it holds.
+ const SIDE=['courseNavigation','dockSize','showCourseInformation','showCourseStrip','showHelp'],arrangement=s=>[s.order,s.mode,s.layout];
+ const changedIn=(before,after)=>[...(same(arrangement(before),arrangement(after))?[]:['places']),...SIDE.filter(key=>before[key]!==after[key])];
+ const undoCopy=(state,after)=>({...stored(state),...(after?{changed:changedIn(state,after)}:{})});
  // The layout as Home draws it: Help on top across the whole width while it is shown and has no place of its own yet.
  function drawn(settings={}){const layout=snapshot(settings).layout;return settings.showHelp!==false&&!leaves(layout).includes(HELP)?split('y',[HELP,layout]):layout;}
  function legacyOrder(settings={}){return ['work-first','stacked'].includes(settings.deskOrder)?['work','reader','context']:[...PANELS];}
@@ -286,6 +293,7 @@
     showCourseInformation:value.showCourseInformation,
     showCourseStrip:value.showCourseStrip,
     showHelp:value.showHelp!==false,
+    ...(Array.isArray(value.changed)?{changed:['places',...SIDE].filter(key=>value.changed.includes(key))}:{}),
     ...(Array.isArray(value.courseOrder)?{courseOrder:value.courseOrder.filter(x=>typeof x==='string').slice(0,500)}:{}),
     ...(value.moduleSize!=null?cleanWidths(value.moduleSize,value.helpSize):{})
   };
@@ -443,14 +451,16 @@
    if(key===target||!order.includes(key)||!order.includes(target)||!['before','after'].includes(command.position))return false;
    const next=order.filter(id=>id!==key);next.splice(next.indexOf(target)+(command.position==='after'?1:0),0,key);
    if(same(order,next))return false;
-   settings.workspaceUndo={...stored(before),courseOrder:[...(settings.courseOrder||[])],...apart(sizes(settings))};settings.courseOrder=next;return true;
+   settings.workspaceUndo={...stored(before),changed:[],courseOrder:[...(settings.courseOrder||[])],...apart(sizes(settings))};
+   settings.courseOrder=next;
+   return true;
   }
   // A width (Narrow, Normal, Wide), from the menu, a drag of a module's edge or corner, or the keyboard.
   if(command?.type==='size'){
    const key=command.key,value=command.value;if(!isKey(key)||!Object.hasOwn(SIZES,value))return false;
    // (join-42c: widths read and written through sizes()/setSize(), so Help's stays in helpSize, fix-42)
    const widths=sizes(settings);if((widths[key]||'m')===value)return false;
-   if(WIDTH_IS_UNDO_STEP)settings.workspaceUndo={...stored(before),...apart(widths)};
+   if(WIDTH_IS_UNDO_STEP)settings.workspaceUndo={...stored(before),changed:['places'],...apart(widths)};
    return setSize(settings,key,value);
   }
   // "Reset this widget": its own place and Normal width again, in one step that Undo move takes back.
@@ -458,14 +468,18 @@
    const key=command.key;if(!isKey(key))return false;
    const help=key===HELP&&before.showHelp&&!before.order.includes(HELP),after=help?before:nextState(before,command),widths=sizes(settings);
    if(same(before,after)&&!Object.hasOwn(widths,key))return false;
-   writeSnapshot(settings,after);settings.workspaceUndo={...stored(before),...apart(widths)};setSize(settings,key,'m');return true;
+   writeSnapshot(settings,after);settings.workspaceUndo={...stored(before),changed:['places'],...apart(widths)};setSize(settings,key,'m');return true;
   }
   if(command?.type==='undo'){
    if(!settings.workspaceUndo)return false;
-   const previous=cleanSnapshot(settings.workspaceUndo);
-   writeSnapshot(settings,previous.helpLayout?{...previous,layout:previous.helpLayout,order:leaves(previous.helpLayout)}:previous);
-   settings.workspaceUndo=null;
-   return true;
+   const {helpLayout,...kept}=cleanSnapshot(settings.workspaceUndo),now=snapshot(settings),made=kept.changed;
+   let previous=helpLayout?{...kept,layout:helpLayout,order:leaves(helpLayout)}:kept;
+   if(made){
+    if(!made.includes('places'))previous={...now,...Object.fromEntries(SIDE.map(key=>[key,kept[key]])),...(kept.courseOrder?{courseOrder:kept.courseOrder}:{})};
+    for(const key of SIDE)if(!made.includes(key))previous[key]=now[key];
+    if(!previous.showHelp&&leaves(previous.layout).includes(HELP)){const layout=strip(previous.layout);previous={...previous,layout,order:leaves(layout)};}
+   }
+   writeSnapshot(settings,previous);settings.workspaceUndo=null;return true;
   }
   // A move that names Help while it has no place yet starts from where it is drawn (on top across the width), so a drop
   // beside it or onto it lands where the student saw it. Taking it off needs no place. So does a whole row or column of the
@@ -483,7 +497,7 @@
   const after=nextState(from,command);
   if(same(before,after))return false;
   // The undo copy holds the widths as they are now, so Undo move gives back the whole earlier arrangement.
-  const widths=apart(sizes(settings));writeSnapshot(settings,after);settings.workspaceUndo={...stored(before),...widths};
+  const widths=apart(sizes(settings));writeSnapshot(settings,after);settings.workspaceUndo={...undoCopy(before,after),...widths};
   return true;
  }
  // Home beside the PDF reader (dashboard.js createPdfRail): its modules as cards in one column the window holds. The open

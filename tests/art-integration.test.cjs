@@ -221,7 +221,7 @@ test('All courses shows a personal greeting for the student time zone instead of
   ['2026-10-11T23:00:00Z','weekend'],['2026-10-12T03:00:00Z','late']];
  for(const [at,id] of cases){
   const env=runtime(),{heading}=dashboard(env,{greeting:'on',timeZone:'America/New_York',now:Date.parse(at),user:{short_name:'Learner Example'}});
-  const said=heading.match(/<h1 data-greet="([a-z]+)">([^<]+), Learner<span class="rd-sr-only">/);
+  const said=heading.match(/<h1 data-greet="([a-z]+)" style="--rd-chars:\d+">([^<]+), Learner<span class="rd-sr-only">/);
   assert.ok(said,at);assert.equal(said[1],id,at);
   assert.ok(env.ReserveHomeBits.GREETINGS.find(g=>g.id===id).lines.map(line=>line.replace('{day}','Sunday')).includes(said[2]),at+': '+said[2]);
   assert.doesNotMatch(heading,/data-titled|rd-title-art|rd-generic-title/);

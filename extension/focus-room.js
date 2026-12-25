@@ -10,7 +10,7 @@
  'use strict';
  const enabled=()=>root.ReserveFeatures?.enabled('focus-room')===true;
  const blocked=()=>/\/quizzes\/[^/]+\/(?:take|resume)(?:\/|$)|\/assessment_sessions\//.test(root.location?.pathname||'');
- const Art=()=>root.ReserveFocusRoomArt;
+ const Art=()=>{const A=root.ReserveFocusRoomArt;A?.hand?.(shared.ruled===true);return A;};
  const PLACES=['lake','stream','rain','fire','winter'],NAMES={lake:'Lake',stream:'Stream',rain:'Rain',fire:'Fire',winter:'Winter'};
  const OPEN_MINUTES=180,BREAK_MINUTES=5;
   // The house curves (motion.js / refresh.css): settle for what arrives, letgo for what leaves, fade for opacity, pen for
@@ -46,15 +46,18 @@
  function view(focus,now){
   const C=root.ReserveCore,f=focus&&typeof focus==='object'?focus:{};
   const st=C?.focusState?C.focusState(f,now):{minutes:25,total:1500,running:false,paused:false,active:false,left:1500,elapsed:0,progress:0,sessions:0,phase:'focus'};
-  const rest=st.phase==='break',minutes=Math.round(st.minutes),open=!rest&&(f.open===true||minutes===OPEN_MINUTES);
+  let rest=st.phase==='break',minutes=Math.round(st.minutes),open=!rest&&(C?.focusOpen?C.focusOpen(f):f.open===true),total=st.total;
+  // (what Start would start: the length that was chosen, whatever ran last)
+  const chosen=C?.focusLength?C.focusLength(f):{minutes:rest?25:minutes,open};
   let mode='ready';
   if(st.running)mode=rest?'break':'running';
   else if(st.paused)mode=rest?'break-paused':'paused';
-  else if(rest&&!f.stoppedAt)mode='break-over';
+  else if(rest&&!f.stoppedAt&&now-(f.restedAt||0)<3600000)mode='break-over';
   else if(f.completedAt&&!f.stoppedAt&&now-f.completedAt<3600000&&st.left<=0)mode='done';
   const active=st.running||st.paused;
+  if(mode==='ready'){rest=false;minutes=Math.round(chosen.minutes);open=chosen.open;total=chosen.minutes*60;}
   const progress=mode==='ready'?0:mode==='done'||rest?1:open?Math.min(1,st.elapsed/(OPEN_MINUTES*60)):st.progress;
-  const time=mode==='done'?'00:00':open?clock(mode==='ready'?0:st.elapsed,true):clock(mode==='ready'?st.total:st.left);
+  const time=mode==='done'?'00:00':open?clock(mode==='ready'?0:st.elapsed,true):clock(mode==='ready'?total:st.left);
   const seal={ready:'Start',running:'Pause',paused:'Resume',done:'Again',break:'Back to it','break-paused':'Resume','break-over':'Back to it'}[mode];
   // a run of pomodoros (Biscuit's "4 pomodoros") shows where it is: "Focus · 25 · 2 / 4", "Break · 5 · 2 / 4"
   const seq=Number.isInteger(f.cycles)&&f.cycles>1&&Number.isInteger(f.cycle)&&f.cycle>0,cyc=seq?` · ${Math.min(f.cycle,f.cycles)} / ${f.cycles}`:'';
@@ -62,7 +65,7 @@
   const back=seq&&Number(f.focusMinutes)>0?Math.round(Number(f.focusMinutes)):0;
   return {mode,active,rest,open,minutes,progress,time,seal,label,back,sealAction:mode==='break'||mode==='break-over'?'focus-back':'timer-toggle',
    lengths:['ready','done','break-over'].includes(mode),adjust:active&&!rest,plus:active&&!rest&&!open,offerBreak:mode==='done'&&(Number(f.completedMinutes)||minutes)>=20,
-   pressed:open?'open':minutes===50?'50':minutes===25?'25':'',sessions:st.sessions,completedAt:f.completedAt||0,running:st.running,elapsed:st.elapsed,total:st.total};
+   pressed:chosen.open?'open':chosen.minutes===50?'50':chosen.minutes===25?'25':'',sessions:st.sessions,completedAt:f.completedAt||0,running:st.running,elapsed:st.elapsed,total};
  }
  // The work the session is for: the planner's item, otherwise the next thing due.
  function pickTask(focus,entries,courses,format,now=Date.now()){
@@ -117,6 +120,18 @@
   const pts=[];for(let t=0;t<=.6;t+=.01){const [x,y]=A.arc(t);pts.push([w/2+(x+40-720)*s,h/2+(y+40-450)*s]);}
   for(let tw=316;tw>=232;tw-=4){const R=L+tw*k;if(pts.every(([x,y])=>Math.hypot(Math.max(L-x,0,x-R),Math.max(T-y,0,y-B))>=r))return tw;}
   return 232;
+ }
+ // A window narrower than the picture shows only its middle, and in some places Biscuit sleeps near a side. How far the
+ // land (every ground but the sky) is moved over so that he is whole in it, and his kettle too where both fit; the sun,
+ // its arc and the clouds stay with the clock. Read from the drawing's own boxes; never past the picture's edge.
+ function panFor(w,s,place,isNight){
+  const half=w/2/s,most=720-half;if(!(most>0))return 0;
+  const boxes=Art()?.stage?.(place,{night:isNight})?.boxes||[],span=names=>{
+    const b=boxes.filter(([n])=>names.includes(n));
+    return b.length?[Math.min(...b.map(x=>x[1]))-26,Math.max(...b.map(x=>x[3]))+26]:null;
+  };
+  let at=span(['biscuit','biscuit-head','biscuit-joy','kettle']);if(at&&at[1]-at[0]>half*2)at=span(['biscuit','biscuit-head']);if(!at)return 0;
+  const pan=at[0]<720-half?720-half-at[0]:at[1]>720+half?720+half-at[1]:0;return Math.round(Math.max(-most,Math.min(most,pan)));
  }
  function taskMarkup(task,{big=true}={}){
   const meta=task?[task.course,task.due?`due ${task.due}`:''].filter(Boolean).map(esc).map(part=>`<span>${part}</span>`).join(' · '):'';
@@ -356,6 +371,7 @@
     afterEnd=false,
     night=null,
     kit=null,
+    scene='',
     builtKey='',
     sunAt='',
     lastMinute=-1,
@@ -424,9 +440,30 @@
   }
   // Theme: dark theme and the Fire place are night; a theme kit lends the room its own colours. Scene themes (sea,
   // starry, stars, blueprint) mark the dashboard with data-theme-kit; Market theme kits with data-rd-data-theme.
+  // On a scene whose rooms are painted, a place's still grounds are pictures (painted-rooms.js): the scene is then part of
+  // what is built. What moves, and every place on every other scene, is drawn as before.
+  const sceneOf=()=>container.getAttribute?.('data-theme-kit')||'';
+  const paintOf=(place,isNight)=>root.ReservePaintedRooms?.focus?.(sceneOf(),place,isNight)||null;
+  const keyOf=(place,isNight=night||place==='fire')=>place+(isNight?':n':':d')+(paintOf(place,isNight)?':'+sceneOf():'');
+  const plainStage=(place,isNight)=>Art().stage(place,{night:isNight}).html;
+  function stageOf(place,isNight){
+   const plain=plainStage(place,isNight),paint=paintOf(place,isNight);
+   return paint?{html:paint.html(plain),rescue(target){paint.lost();target.closest?.('.fr-room')?.removeAttribute('data-fr-painted');target.innerHTML=plain;}}:{html:plain,rescue:null};
+  }
+  // (a painted scene's cloths and small pictures: the card on Home wears them too)
+  const letCloths=root.ReservePaintedRooms?.cloths?.({container,win,doc});
+  function dressPanel(p,place,isNight){
+   p.dataset.place=place;p.dataset.night=String(!!isNight);p.dataset.pony=String(root.ReserveFeatures?.enabled?.('pony')!==false);
+   if(paintOf(place,isNight)){p.dataset.frPainted=sceneOf();letCloths?.lay();}else delete p.dataset.frPainted;
+  }
+  // a painted ground shows once its picture is ready; if one cannot be had, the place is drawn instead
+  const paintings=node=>[...(node?.querySelectorAll?.('img.fr-paint')||[])];
+  const decoded=list=>Promise.all(list.map(img=>img.decode?img.decode():null));
   function themeOf(){
    const scene=container.getAttribute?.('data-theme-kit')||'',market=container.getAttribute?.('data-rd-data-theme')||'';
-   const kitOn=!!container.hasAttribute?.('data-theme-kit')||!!market,key=scene+'|'+market+'|'+(container.dataset?.theme||'')+'|'+(container.dataset?.night||'');
+   // (a painted scene with hours has its own night, whatever the colours of its page)
+   const late=root.ReservePaintedRooms?.nightOf?.(container,scene)??null;
+   const kitOn=!!container.hasAttribute?.('data-theme-kit')||!!market,key=scene+'|'+market+'|'+(container.dataset?.theme||'')+'|'+(container.dataset?.night||'')+'|'+late;
    if(key===themeKey)return theme;themeKey=key;let dark=container.dataset?.theme==='dark';
    if(kitOn){
      try{
@@ -435,7 +472,7 @@
        if(rgb.length===3)dark=(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2])/255<.42;
      }catch{}
    }
-   return theme={kit:kitOn,dark};
+   return theme={kit:kitOn,dark,night:late??dark};
   }
   // A kit marks the room, and whether its page is dark: a dark kit's night is mixed from its own page; a light kit's
   // night (the Fire place) keeps the night palette with only a hint of its accent, so no night sky is ever pale.
@@ -472,15 +509,20 @@
   }
   // Build (or rebuild) the place on the stage. The heavy drawing is cached per place and night.
   function buildStage(force=false,stepwise=false){
-   if(!panel)return;const A=Art(),place=shared.prefs.place,isNight=night||place==='fire',key=place+(isNight?':n':':d');
-   panel.dataset.place=place;panel.dataset.night=String(!!isNight);panel.dataset.pony=String(root.ReserveFeatures?.enabled?.('pony')!==false);
+   if(!panel)return;const A=Art(),place=shared.prefs.place,isNight=night||place==='fire',key=keyOf(place,isNight);
+   dressPanel(panel,place,isNight);
    if(!force&&key===builtKey)return;builtKey=key;
    stageEl=stageEl||q('[data-fr-stage]');
    if(stageEl&&A){
      filling?.cancel();
      filling=null;
-     const html=A.stage(place,{night:isNight}).html;
-     if(stepwise){filling=fillStage(stageEl,html);filling.done.then(()=>{if(panel&&filling?.target===stageEl){sunAt='';sync();}});}else stageEl.innerHTML=html;
+     const {html,rescue}=stageOf(place,isNight);
+     if(stepwise){filling=fillStage(stageEl,html,rescue);filling.done.then(()=>{if(panel&&filling?.target===stageEl){sunAt='';seat(stageEl);sync();}});}
+     else{
+       stageEl.innerHTML=html;
+       const on=stageEl;
+       if(rescue)decoded(paintings(on)).catch(()=>{if(panel&&on===stageEl&&builtKey===key){rescue(on);sunAt='';shown();layout();sync();}});
+     }
    }
    shown();layout();
   }
@@ -499,7 +541,7 @@
     for(const c of node.querySelectorAll?.('[d]')||[])w+=c.getAttribute('d').length+60;
     return w;
   }
-  function fillStage(target,html){
+  function fillStage(target,html,rescue=null){
    const parts=String(html).split(/(?=<div class="fr-depth )/).filter(Boolean),make=()=>doc.createElement('template');
    if(!win.requestAnimationFrame||!('content' in make())){
      target.innerHTML=html;
@@ -536,14 +578,11 @@
     let spent=0;
     while(spent<limit){
      if(at>=queue.length){if(parsed>=parts.length)return false;expand(parsed++);spent+=parts[parsed-1].length/6;continue;}
-     const item=queue[at++];
-     if(item.end){
-       const shell=shells[item.i];
-       shell?.removeAttribute('data-fr-filling');
-       if(limit!==Infinity&&share>=BUDGET&&motion()==='gentle')shell?.animate?.([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});
-       marks[item.i]();
-       if(item.i===0&&limit===Infinity)return true;
-       continue;
+     const item=queue[at++];if(item.end){
+      const shell=shells[item.i],soft=limit!==Infinity&&share>=BUDGET&&motion()==='gentle',list=rescue?paintings(shell):[];
+      const show=()=>{shell?.removeAttribute('data-fr-filling');if(soft)shell?.animate?.([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});marks[item.i]();};
+      if(list.length)decoded(list).then(()=>{if(!cancelled)show();},()=>{if(!cancelled){stop();rescue(target);}});else show();
+      if(item.i===0&&limit===Infinity)return true;continue;
      }
      shells[item.i].append(item.node);spent+=item.w;
     }
@@ -564,20 +603,68 @@
    put(Infinity);win.requestAnimationFrame(step);
    return {target,ready,done:Promise.all(ready),cancel:stop};
   }
+  // Biscuit in the room is the student's own: the companion's drawn frames (pet-film.js), in their coat and harness and in
+  // the hand of the scene, over the place's own drawn pony, which stays until his frames are here. He sleeps through a
+  // session, wakes and stands up when it ends, hops twice, and lies down again when the next one starts.
+  const PONY={size:151,left:-20,top:-65.8},SECOND=1000;
+  let pony=null;
+  function seat(stage){
+   const Film=root.ReservePetFilm,Pets=root.ReservePetArt,seatEl=stage?.querySelector?.('.fr-biscuit');
+   if(!seatEl||!Film?.create||!Pets?.COATS||root.ReserveFeatures?.enabled?.('pony')===false)return;
+   if(pony?.seat===seatEl){pony.dress();return;}
+   pony?.stop();const canvas=doc.createElement('canvas'),film=canvas.getContext&&Film.create(canvas);if(!film){pony=null;return;}
+   canvas.className='fr-ponyfilm';canvas.setAttribute('aria-hidden','true');
+   let timer=0,acts=null,since=0,up=afterEnd,gone=false;
+   const run=(clip,from,to)=>Array.from({length:Math.abs(to-from)+1},(_,i)=>({clip,i:from+(to>from?i:-i)}));
+   const rest=t=>up?{clip:'stand',i:Math.floor(t/3200*36)%36,shut:t%4600>4420}:{clip:'sleep',i:Math.floor(t/4600*28)%28,shut:true,thing:'zz',at:t?t/2800%1:-1};
+   const wake=()=>[...Array(12).fill({clip:'sleep',i:0,shut:true}),...run('lower',5,0),...run('lie',19,0),...run('stand',0,5),
+    ...Array.from({length:32},(_,i)=>({clip:'cheer',i:i%16,thing:'sparks',at:i/22%1}))];
+   const moves=()=>motion()==='gentle'&&container.dataset?.gFilm!=='off'&&container.dataset?.livingArt!=='off'&&!doc.hidden;
+   function dress(){
+    const pet=store.get()?.pet||{},harness=Pets.HARNESS[pet.harness]?pet.harness:'red',hand=Film.handOf(container),scale=+scaleNow||1;
+    canvas.style.cssText=`left:${PONY.left}px;top:${PONY.top}px;width:${(Film.BOX.w/72*PONY.size).toFixed(1)}px;height:${(Film.BOX.h/72*PONY.size).toFixed(1)}px`;
+    if(film.dress({
+      coat:Pets.COATS[pet.coat]||Pets.COATS.oat,
+      harness:Pets.HARNESS[harness],
+      harnessName:harness,
+      gear:pet.gear||'full',
+      hand:hand==='plain'&&panel?.dataset.night==='true'?'room':hand,
+      size:PONY.size,
+      dpr:(win.devicePixelRatio||1)*scale
+    }))
+      draw();
+   }
+   function draw(){
+    let t=moves()?Math.max(0,Date.now()-since):0;const act=acts?.[Math.floor(t/SECOND*24)];if(acts&&!act){acts=null;since=Date.now();t=0;}
+    const pose=act||rest(t);if(film.show(pose)){if(!seatEl.hasAttribute('data-film'))seatEl.setAttribute('data-film','');return;}
+    void film.need(pose.clip).then(ok=>{if(ok&&!gone)draw();});
+   }
+   function tick(){timer=0;if(gone||!seatEl.isConnected)return;if(moves()&&panel?.hasAttribute?.('data-fr-live'))draw();timer=win.setTimeout(tick,acts?SECOND/24:up?90:160);}
+   // the clips of the end are read while the session runs, so he never wakes late
+   seatEl.append(canvas);dress();draw();tick();void film.need('sleep').then(()=>{for(const clip of ['stand','lie','lower','cheer'])if(!gone)void film.need(clip);});
+   pony={seat:seatEl,dress,stop(){gone=true;win.clearTimeout?.(timer);film.destroy();},
+    play(kind){up=kind==='end';acts=moves()?(up?wake():[...run('lie',0,19),...run('lower',0,5)]):null;since=Date.now();draw();win.clearTimeout?.(timer);tick();}};
+  }
   // A new place is on show: the sun and the sky are placed afresh (no slide from where the old place had them).
   function shown(){
-   sunAt='';sunT0=null;lastMinute=-1;skyKey='';rise=false;
+   sunAt='';sunT0=null;lastMinute=-1;skyKey='';rise=false;seat(stageEl);
   }
   // The place's scale is set on the stage itself and the controls' size on the room only when they change: a value set on
   // the room restyles every drawing in it (entering full screen, a resize).
   // (the room fills the window: its size is the window's, read without asking the browser to lay out the room first)
-  let scaleNow='',sizeNow='',tagNow=0;
+  let scaleNow='',sizeNow='',tagNow=0,panNow=0;
   function layout(){
    if(!panel)return;let w=win.innerWidth,h=win.innerHeight;
    if(!(w>0&&h>0)){const rect=panel.clientWidth?null:panel.getBoundingClientRect?.();w=panel.clientWidth||rect?.width||1440;h=panel.clientHeight||rect?.height||900;}
    const sv=Math.max(w/1440,h/900),kv=Math.max(.62,Math.min(1.5,Math.min(w/1440,h/900))),s=String(+sv.toFixed(4)),k=String(+kv.toFixed(4));
    for(const st of panel.querySelectorAll?.('[data-fr-stage]')||[])if(st.style?.getPropertyValue?.('--fr-s')!==s)st.style?.setProperty('--fr-s',s);scaleNow=s;
    if(sizeNow!==k){sizeNow=k;panel.style?.setProperty('--fr-k',k);}
+   const place=panel.dataset?.place||shared.prefs.place;panNow=panFor(w,sv,place,night||place==='fire');
+   const pan=panNow?panNow+'px':'';
+   if(stageEl&&(stageEl.style?.getPropertyValue?.('--fr-pan')||'')!==pan){
+     if(pan)stageEl.style?.setProperty('--fr-pan',pan);else stageEl.style?.removeProperty?.('--fr-pan');
+     if(sunT0!==null)placeGlint(sunT0,true);
+   }
    // the task tag keeps clear of the sun's arc: as wide as it can be at this shape of window, redrawn at that width
    const tw=tagWidth(w,h,sv,kv);if(tw!==tagNow){tagNow=tw;panel.style?.setProperty('--fr-tagw',String(tw));
     if(TAG.w!==tw){
@@ -594,7 +681,7 @@
   function liftFor(w,h,s,k){
    const A=Art(),place=panel?.dataset?.place||shared.prefs.place,ridge=A?.stage?.(place,{night:night||place==='fire'})?.ridge;
    if(!Array.isArray(ridge)||!ridge.length)return 0;
-   const bottom=.17*h+276*k,half=290*k,x0=720+(-half-8)/s,x1=720+(half+8)/s;let top=Infinity;
+   const bottom=.17*h+276*k,half=290*k,x0=720-panNow+(-half-8)/s,x1=720-panNow+(half+8)/s;let top=Infinity;
    for(const line of ridge)for(let i=0;i<line.length-1;i++){const [ax,ay]=line[i],[bx,by]=line[i+1];if(bx<x0||ax>x1)continue;
     for(const x of [Math.max(ax,x0),Math.min(bx,x1)])top=Math.min(top,ay+(by-ay)*(x-ax)/((bx-ax)||1));}
    if(!Number.isFinite(top))return 0;const ridgeAt=h/2+(top-450)*s;
@@ -693,10 +780,17 @@
    let k=0;for(let i=0;i<rows.length;i++){if(y0+10*i+4<top-8)k=i+1;else break;}
    if(glint.dataset.cut===String(k))return;glint.dataset.cut=String(k);rows.forEach((row,i)=>{row.style.opacity=i<k?'':'0';});
   }
+  // (the light on the water lies under the sun, in the land's own numbers: with the land moved over, by panNow less)
+  function placeGlint(t,now=false){
+   const glint=stageEl?.querySelector?.('.fr-glint'),A=Art();if(!glint||!A?.arc)return;
+   const x=A.arc(t)[0]-panNow,g=`translateX(${(x-40).toFixed(1)}px)`;
+   if(glint.style.transform!==g){if(now)glint.style.transition='none';glint.style.transform=g;if(now){void glint.getBoundingClientRect?.();glint.style.transition='';}}
+   cutGlint(glint,x+40);
+  }
   function placeSun(t){
    const A=Art(),sun=stageEl?.querySelector('.fr-sun');if(!sun||!A)return;
    const [x,y]=A.arc(t),at=at2([x,y]),prev=sunT0,lvl=motion();sunT0=t;
-   const glint=stageEl.querySelector('.fr-glint');if(glint){const g=`translateX(${(x-40).toFixed(1)}px)`;if(glint.style.transform!==g)glint.style.transform=g;cutGlint(glint,x+40);}
+   placeGlint(t);
    if(rise){rise=false;if(lvl==='gentle'&&prev!==null){sunAt=at;sunrise(sun,prev,t,at);return;}}
    if(at===sunAt)return;sunAt=at;
    if(moving.has(sun)){if(!retravel(sun,t,A.arc,at))sun.style.transform=at;return;}
@@ -834,15 +928,15 @@
    if(!panel)return;const lvl=motion(),id=++moment;
    if(kind==='end'){
     afterEnd=true;
-    if(lvl==='off'){panel.dataset.frAfter='end';panel.removeAttribute?.('data-fr-moment');sound.chime();return;}
-    panel.dataset.frMoment='end';panel.removeAttribute?.('data-fr-after');sound.chime();win.setTimeout(()=>{if(id===moment&&panel)stamp(q('[data-fr-seal]'));},350);
+    if(lvl==='off'){pony?.play('end');panel.dataset.frAfter='end';panel.removeAttribute?.('data-fr-moment');sound.chime();return;}
+    pony?.play('end');panel.dataset.frMoment='end';panel.removeAttribute?.('data-fr-after');sound.chime();win.setTimeout(()=>{if(id===moment&&panel)stamp(q('[data-fr-seal]'));},350);
     if(shared.prefs.place==='rain')win.setTimeout(()=>{if(id===moment)sound.thin();},900);
     if(shared.prefs.place==='fire')win.setTimeout(()=>{if(id===moment)sound.whistle();},2200);
     win.setTimeout(()=>{if(id===moment&&panel){panel.dataset.frAfter='end';panel.removeAttribute?.('data-fr-moment');}},lvl==='gentle'?5200:900);
     return;
    }
    if(kind==='start'){
-    const from=afterEnd;afterEnd=false;panel.removeAttribute?.('data-fr-after');
+    const from=afterEnd;afterEnd=false;panel.removeAttribute?.('data-fr-after');if(from)pony?.play('start');
     if(lvl==='off'){panel.removeAttribute?.('data-fr-moment');return;}
     panel.dataset.frMoment=from?'wake-start':'start';
     // the sun rises (light() carries it once the new session's point is known)
@@ -874,6 +968,8 @@
    const grew=lastSessions!==null&&v.sessions>lastSessions;lastSessions=v.sessions;
    // on a dark page (the dark theme, a dark scene or kit) the module's drawing takes the night palette, as the room does
    const darkPage=!!themeOf().dark;shared.modNight=darkPage;
+   // (a scene cut true has the seal, the tag and the board of places drawn by a ruled hand: painted-rooms.js, focus-room-art.js)
+   const cutTrue=root.ReservePaintedRooms?.ruled?.(sceneOf())===true;if(cutTrue!==(shared.ruled===true)){shared.ruled=cutTrue;redraw();}
    for(const mod of container.querySelectorAll?.('[data-fr-mod]')||[]){
      if((mod.dataset.frNight==='true')!==darkPage){if(darkPage)mod.dataset.frNight='true';else mod.removeAttribute?.('data-fr-night');}
      apply(mod,v,n);
@@ -887,16 +983,39 @@
    {const k=`${focus?.itemId||''}|${focus?.courseId||''}|${v.mode}`;if(k!==taskKey){taskKey=k;syncTask();}}
    if(settled)hideSiblings();
    // day turning to night (or back) while the room is open: the stroke washes the place over to its other light
-   const look=themeOf();if(look.dark!==night||look.kit!==kit){night=look.dark;kit=look.kit;markKit();const place=shared.prefs.place,key=place+(night||place==='fire'?':n':':d');
+   const look=themeOf();
+   if(look.night!==night||look.kit!==kit||sceneOf()!==scene){
+     night=look.night;
+     kit=look.kit;
+     scene=sceneOf();
+     markKit();
+     const place=shared.prefs.place,key=keyOf(place);
     if(settled&&motion()==='gentle'&&key!==builtKey){
       if(washing)
-        swapping=swapping.then(()=>{if(panel&&builtKey!==place+(night||place==='fire'?':n':':d'))return washTo(shared.prefs.place);}).catch(()=>{});
+        swapping=swapping.then(()=>{if(panel&&builtKey!==keyOf(shared.prefs.place))return washTo(shared.prefs.place);}).catch(()=>{});
       else swapping=washTo(place).catch(()=>{});
     }
     else buildStage();}
    panel.dataset.motion=motion();if(panel.dataset.motion==='gentle')panel.setAttribute('data-fr-gentle','');else panel.removeAttribute('data-fr-gentle');
    const turn=settled&&motion()==='gentle'&&panel.dataset.mode&&panel.dataset.mode!==v.mode?shelf():null;
    apply(panel,v,n);if(turn)restack(turn);transitions(v);light(v);
+  }
+  // the controls' drawings made again where they are, when the hand that draws them has changed
+  function redraw(){
+   const A=Art(),box=node=>(node.getAttribute?.('viewBox')||'').split(' ').map(Number),make=doc.createElement('template');
+   const again=(scope,sel,draw)=>{
+     for(const node of scope.querySelectorAll?.(sel)||[]){
+       make.innerHTML=draw(node,box(node))||'';
+       const made=make.content?.firstElementChild;
+       if(made)node.replaceWith(made);
+     }
+   };
+   for(const scope of [panel,...container.querySelectorAll?.('[data-fr-mod]')||[]]){
+    if(!scope)continue;
+    again(scope,'.fr-seal-art',(_,b)=>A.seal(b[2]));again(scope,'.fr-tag-art',(_,b)=>A.tagArt(b[2]-10,b[3]-10));again(scope,'.fr-bigtag-art',(_,b)=>A.bigTag(b[2]-16,b[3]-52));
+    again(scope,'.fr-knob > svg',()=>A.knobArt());again(scope,'.fr-picker-ground > svg',()=>A.pickerArt());again(scope,'.fr-close > svg',()=>A.closeArt());
+    again(scope,'.fr-card > svg',node=>A.cardArt(node.parentNode.dataset.place));again(scope,'.fr-mod-thumb > svg',()=>A.cardArt(shared.prefs.place));
+   }
   }
   // the room's moves stamp the dashboard with when they end, so the companion keeps still meanwhile (pets.js)
   const busyFor=ms=>{try{const t=Date.now()+ms;if(!(Number(container.dataset.chMoving)>=t))container.dataset.chMoving=String(t);}catch{}};
@@ -1040,15 +1159,15 @@
    themeKey='';
    const version=++opening,rect=sourceRect(from),look=themeOf(),v=view(store.get()?.focus,Date.now());
    openedFrom=rect?{node:moduleFrame(),rect}:null;
-   night=look.dark;kit=look.kit;settled=false;afterEnd=v.mode==='done';last=null;builtKey='';pickerOpen=false;
-   const place=shared.prefs.place,key=place+(night||place==='fire'?':n':':d'),ready=spare&&spare.key===key&&spare.kit===kit&&spare.dark===night&&spare.p.isConnected?spare:null;
+   night=look.night;kit=look.kit;scene=sceneOf();settled=false;afterEnd=v.mode==='done';last=null;builtKey='';pickerOpen=false;
+   const place=shared.prefs.place,key=keyOf(place),ready=spare&&spare.key===key&&spare.kit===kit&&spare.night===night&&spare.p.isConnected?spare:null;
    if(ready){spare=null;win.clearTimeout?.(spareTimer);panel=ready.p;}else{dropSpare();panel=makePanel(v);}
    panel.dataset.motion=motion();if(panel.dataset.motion==='gentle')panel.setAttribute('data-fr-gentle','');else panel.removeAttribute('data-fr-gentle');markKit();if(afterEnd)panel.dataset.frAfter='end';
    stageEl=q('[data-fr-stage]');skyKey='';scaleNow='';sizeNow='';tagNow=0;swapping=Promise.resolve();
    container.dataset.chRoom='open';host()?.setAttribute?.('data-ch-room','');
    // a room built while the pointer rested on the way in is only shown (its place went in over those idle frames)
    if(ready){builtKey=ready.key;filling=ready.fill;buildStage();shown();layout();syncTask();panel.style?.removeProperty?.('visibility');
-    const fill=filling;fill?.done?.then?.(()=>{if(panel&&filling===fill&&fill.target===stageEl){sunAt='';sync();}});}
+    const fill=filling;fill?.done?.then?.(()=>{if(panel&&filling===fill&&fill.target===stageEl){sunAt='';seat(stageEl);sync();}});}
    else{container.append(panel);buildStage(true,motion()==='gentle'&&!!rect?.width);}
    sync();
    const knob=q('.fr-knob');knob?.addEventListener?.('pointerdown',knobDown);
@@ -1090,12 +1209,12 @@
   function dropSpare(){if(!spare)return;win.clearTimeout?.(spareTimer);spare.fill?.cancel?.();spare.p.remove?.();spare=null;}
   function prebuild(){
    if(dead||panel||closing||spare||!enabled()||blocked()||motion()!=='gentle'||!win.requestAnimationFrame)return;
-   const look=themeOf(),place=shared.prefs.place,dark=!!look.dark,isNight=dark||place==='fire',A=Art();if(!A?.stage)return;
+   const look=themeOf(),place=shared.prefs.place,isNight=look.night||place==='fire',A=Art();if(!A?.stage)return;
    const p=makePanel(view(store.get()?.focus,Date.now()));p.style?.setProperty?.('visibility','hidden','important');
-   p.dataset.place=place;p.dataset.night=String(isNight);p.dataset.pony=String(root.ReserveFeatures?.enabled?.('pony')!==false);
-   if(look.kit){p.dataset.kit='true';p.dataset.kitDark=String(dark);}
+   dressPanel(p,place,isNight);
+   if(look.kit){p.dataset.kit='true';p.dataset.kitDark=String(!!look.dark);}
    container.append(p);const st=p.querySelector('[data-fr-stage]');if(!st){p.remove();return;}
-   spare={p,key:place+(isNight?':n':':d'),kit:!!look.kit,dark,fill:fillStage(st,A.stage(place,{night:isNight}).html)};
+   const {html,rescue}=stageOf(place,isNight);spare={p,key:keyOf(place,isNight),kit:!!look.kit,night:look.night,fill:fillStage(st,html,rescue)};
    spareTimer=win.setTimeout?.(dropSpare,30000)||0;
   }
   // The things that never stop (water, rain, fire, smoke, drifting cloud) start once the room has come in, so the
@@ -1125,7 +1244,7 @@
    // folding back, the room lets presses through: Room again lands on the module and takes the fold over (set on the
    // room and its few top-level controls only: a rule on every drawn shape restyled the whole room in the key press)
    letThrough(p,true);
-   sound.stop();win.removeEventListener?.('resize',layout);doc.removeEventListener?.('visibilitychange',visibility);
+   pony?.stop();pony=null;sound.stop();win.removeEventListener?.('resize',layout);doc.removeEventListener?.('visibilitychange',visibility);
    // the room's two thousand drawn shapes leave the page when the browser is idle: removed at once, they were the
    // long frame of the landing (it is out of sight already)
    const drop=()=>{p.style?.setProperty?.('display','none','important');if(win.requestIdleCallback)win.requestIdleCallback(()=>p.remove(),{timeout:1500});else p.remove();};
@@ -1259,9 +1378,8 @@
       stageEl=b.next;
       b.next.classList?.remove('fr-stage-next');
       old?.remove?.();
-      builtKey=b.place+(b.isNight?':n':':d');
-      panel.dataset.place=b.place;
-      panel.dataset.night=String(!!b.isNight);
+      builtKey=b.key;
+      dressPanel(panel,b.place,b.isNight);
       shown();
       layout();
       sync();
@@ -1312,23 +1430,24 @@
   // under the one on show, a share per frame, so choosing it finds it already built and the stroke never waits on it.
   let prepared=null;
   function buildNext(place){
-    const A=Art(),isNight=night||place==='fire',next=doc.createElement('div');
+    const isNight=night||place==='fire',next=doc.createElement('div');
     next.className='fr-stage fr-stage-next';
     next.setAttribute('data-fr-stage','');
     if(scaleNow)next.style?.setProperty('--fr-s',scaleNow);
     stageEl.parentNode.insertBefore(next,stageEl);
-    return {place,next,isNight,fill:fillStage(next,A.stage(place,{night:isNight}).html)};
+    const {html,rescue}=stageOf(place,isNight);
+    return {place,next,isNight,key:keyOf(place,isNight),fill:fillStage(next,html,rescue)};
   }
   function dropPrepared(){if(!prepared)return;prepared.fill.cancel();prepared.next.remove?.();prepared=null;}
   function takePrepared(place){
     const b=prepared;
-    if(!b||b.place!==place||b.isNight!==(night||place==='fire')||!b.next.isConnected){dropPrepared();return null;}
+    if(!b||b.place!==place||b.key!==keyOf(place)||!b.next.isConnected){dropPrepared();return null;}
     prepared=null;
     return b;
   }
   function prepare(place){
    if(!panel||closing||washing||motion()!=='gentle'||!PLACES.includes(place)||place===shared.prefs.place||!stageEl?.parentNode?.insertBefore||!Art()?.stage)return;
-   if(prepared?.place===place&&prepared.isNight===(night||place==='fire'))return;dropPrepared();prepared=buildNext(place);
+   if(prepared?.place===place&&prepared.key===keyOf(place))return;dropPrepared();prepared=buildNext(place);
   }
   function setVolume(v,quiet=shared.prefs.quiet){
    const p=shared.prefs;p.volume=Math.max(0,Math.min(1,Math.round(v*100)/100));p.quiet=quiet;savePrefs(store);sound.setLevel(p.volume,p.quiet);
@@ -1522,6 +1641,7 @@
   return {open,close,sync,click,keydown,closeDue,isOpen:()=>!!panel&&!closing,lastPause:()=>lastPause,
    destroy(){
      dead=true;
+     letCloths?.leave();
      closeDue();
      container.removeEventListener?.('pointerdown',dueOutside,true);
      container.removeEventListener?.('focusout',dueLeave);
@@ -1549,7 +1669,7 @@
      doc.removeEventListener?.('visibilitychange',visibility);
    }};
  }
- const api={create,module:moduleBody,view,pickTask,dueList,dueMarkup,tally,pageRoom,readerRoom,PLACES,NAMES,OPEN_MINUTES,prefs:shared.prefs};
+ const api={create,module:moduleBody,view,panFor,pickTask,dueList,dueMarkup,tally,pageRoom,readerRoom,PLACES,NAMES,OPEN_MINUTES,prefs:shared.prefs};
  root.ReserveFocusRoom=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

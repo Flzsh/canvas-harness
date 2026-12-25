@@ -95,13 +95,14 @@
  }
  // ours(): a record or bytes the page's own APIs answered, to keep, change or cut: in Firefox a copy that is ours. A file in it
  // (a Blob) stays the page's, which is fine as it is: cloning one there would give these scripts a Blob kind of their own, and
- // no file of the page's would be a Blob to them any more.
+ // no file of the page's would be a Blob to them any more. The pieces of a download (Uint8Array) are copied as whole bytes are:
+ // read one by one through the page's own array, their checksum (zip-writer.js) took longer than the download.
  function ours(value){
   if(typeof root.exportFunction!=='function'||!value||typeof value!=='object')return value;
   if(Array.isArray(value))return Array.from(value,row=>ours(row));
   const kind=Object.prototype.toString.call(value);
   if(kind==='[object Object]')return Object.fromEntries(Object.keys(value).map(key=>[key,ours(value[key])]));
-  return kind==='[object ArrayBuffer]'?structuredClone(value):value;
+  return kind==='[object ArrayBuffer]'||ArrayBuffer.isView(value)?structuredClone(value):value;
  }
  // Multitask (the desk): this document is a pane of the desk that the worker checked (pane-gate.js, pane-worker.js)
  function pane(){try{return root.top!==(root.window||root)&&root.ReservePaneGate?.verified===true;}catch{return false;}}

@@ -2,18 +2,19 @@
    top, the wind carrying leaves over it; below, warm cream paper where you read, in dark brown ink; cards and panels are
    framed in a drawn twig with a sprig of leaves in two corners; titles in the book serif; the motifs are autumn things,
    painted like the scene. Everything flat (no gloss, no glow); what moves moves by transform or opacity only. */
-.rd.rd.rd.rd[data-theme-kit]{--rd-bg:#FBF3E4;--rd-surface:#FFF9EE;--rd-surface-2:#F7EBD6;--rd-ink:#3A2A1E;--rd-muted:#7E6A55;--rd-ink-2:#4E3B2C;--rd-faint:#A08C76;--rd-line:rgba(122,84,38,.22);--rd-accent:#B9432A;--rd-soft:rgba(185,67,42,.11);--rd-course:#B9432A;--rd-danger:#A73A26;
+.rd.rd.rd.rd[data-theme-kit]{--rd-bg:#FBF3E4;--rd-surface:#FFF9EE;--rd-surface-2:#F7EBD6;--rd-ink:#3A2A1E;--rd-muted:#6F5E4B;--rd-ink-2:#4E3B2C;--rd-faint:#786653;--rd-line:rgba(122,84,38,.22);--rd-accent:#B9432A;--rd-soft:rgba(185,67,42,.11);--rd-course:#B9432A;--rd-danger:#A73A26;
   background:#F1D7AC url(ground.jpg) 0 0/1536px 1024px repeat!important;color:var(--rd-ink)!important;position:relative;isolation:isolate;overflow:hidden}
-.rd[data-theme-kit] :is(h1,h2,h3,.rd-rail-name,.rd-rail-heading){font-family:Literata,Georgia,"Palatino Linotype",serif!important;font-weight:700!important;letter-spacing:0;color:#3A2A1E!important}
+.rd[data-theme-kit] :is(h1,h2,h3,.rd-rail-name,.rd-rail-heading,.ch-band-title){font-family:Literata,Georgia,"Palatino Linotype",serif!important;font-weight:700!important;letter-spacing:0;color:#3A2A1E!important}
+.rd[data-theme-kit]{--tk-hello:44px;--tk-letter:.55}
 .rd[data-theme-kit] h1{font-weight:800!important;font-size:44px!important;text-shadow:0 1px 0 rgba(255,248,236,.85),0 0 20px rgba(255,244,226,.95)}
-.rd[data-theme-kit] .rd-rail-heading,.rd[data-theme-kit] .rd-heading-date,.rd[data-theme-kit] .rd-bookmarks :is(p,small,h2){text-shadow:0 1px 0 rgba(255,248,236,.85)}
-.rd[data-theme-kit] :is(button,label,span,b,strong,small,em,time,li,td,th,dt,dd){color:inherit}
+.rd[data-theme-kit] .rd-rail-heading, .rd[data-theme-kit] .rd-heading-date, .rd[data-theme-kit] .rd-bookmarks p, .rd[data-theme-kit] .rd-bookmarks small, .rd[data-theme-kit] .rd-bookmarks h2{text-shadow:0 1px 0 rgba(255,248,236,.85)}
+.rd[data-theme-kit] button, .rd[data-theme-kit] label, .rd[data-theme-kit] span, .rd[data-theme-kit] b, .rd[data-theme-kit] strong, .rd[data-theme-kit] small, .rd[data-theme-kit] em, .rd[data-theme-kit] time, .rd[data-theme-kit] li, .rd[data-theme-kit] td, .rd[data-theme-kit] th, .rd[data-theme-kit] dt, .rd[data-theme-kit] dd{color:inherit}
 .rd[data-theme-kit] :is(small,p,.rd-heading-date,.rd-rail-next){color:var(--rd-muted)!important}
-.rd[data-theme-kit] .rd-heading-date,.rd[data-theme-kit] .rd-bookmarks :is(p,small){color:#5E4632!important}
-.rd[data-theme-kit] :is(.rd-text-button,.rd-grade-switch,.rd-board-edit,.rd-toolbox-trigger){color:var(--rd-ink)!important}
+.rd[data-theme-kit] .rd-heading-date, .rd[data-theme-kit] .rd-bookmarks p, .rd[data-theme-kit] .rd-bookmarks small{color:#5E4632!important}
+.rd[data-theme-kit] .rd-text-button, .rd[data-theme-kit] .rd-grade-switch, .rd[data-theme-kit] .rd-board-edit, .rd[data-theme-kit] .rd-toolbox-trigger{color:var(--rd-ink)!important}
 .rd[data-theme-kit] :is(.rd-rail-next b,.rd-reader-facts span:first-child,[class*=due]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-]),[class*=time]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-])){color:#A8461E!important}
 .rd[data-theme-kit] .rd-reader-facts span:not(:first-child){color:var(--rd-muted)!important}
-.rd[data-theme-kit] .rd-rich-text,.rd[data-theme-kit] .rd-rich-text :is(p,li,ol,ul,span,em,strong,b,td,th,h4,h5,h6){color:var(--rd-ink)!important}
+.rd[data-theme-kit] .rd-rich-text, .rd[data-theme-kit] .rd-rich-text p, .rd[data-theme-kit] .rd-rich-text li, .rd[data-theme-kit] .rd-rich-text ol, .rd[data-theme-kit] .rd-rich-text ul, .rd[data-theme-kit] .rd-rich-text span, .rd[data-theme-kit] .rd-rich-text em, .rd[data-theme-kit] .rd-rich-text strong, .rd[data-theme-kit] .rd-rich-text b, .rd[data-theme-kit] .rd-rich-text td, .rd[data-theme-kit] .rd-rich-text th, .rd[data-theme-kit] .rd-rich-text h4, .rd[data-theme-kit] .rd-rich-text h5, .rd[data-theme-kit] .rd-rich-text h6{color:var(--rd-ink)!important}
 /* the scene: a wide painting (the landscape carried out on both sides, extended rather than
    zoomed out) across the whole top, as tall as the band (the strip above the widgets, --tk-band from scene-themes.js) so
    the sun and the maple's trunk show; on a narrower window it is cropped from the left, so the maple's side always shows;
@@ -29,21 +30,21 @@
 .rd[data-theme-kit] .rd-course-heading::before{position:absolute!important;inset:-30px auto -20px -50px!important;width:640px!important;height:auto!important;z-index:-1!important;background:radial-gradient(closest-side,rgba(251,243,228,.7),rgba(251,243,228,0))!important}
 /* the Help band and the rows over the scene's lower edge read on paper, never on the painted meadow */
 .rd[data-theme-kit] .ch-help-band{background:rgba(255,249,238,.94)!important}
-.rd[data-theme-kit] :is(.rd-bookmarks,.rd-heading-links){background:rgba(251,243,228,.82);border-radius:8px}
+.rd[data-theme-kit] .rd-bookmarks, .rd[data-theme-kit] .rd-heading-links{background:rgba(251,243,228,.82);border-radius:8px}
 /* Edit Home and Undo move end the row, often right over the maple (they could not be read there): on paper */
 .rd[data-theme-kit] .rd-arrange-guide > div:not(:empty){padding:0 8px;border-radius:8px;background:rgba(251,243,228,.9);box-shadow:inset 0 0 0 1px rgba(122,84,38,.18)}
 /* bars and choices: paper strips with a drawn edge; the chosen one in maple red */
 .rd[data-theme-kit] .rd-toolbar{background:transparent!important}
-.rd[data-theme-kit] :is(.rd-workspace-tabs,.rd-tools,.rd-filter-group,.rd-week,.rd-reader-tabs){background:rgba(255,249,238,.9)!important;box-shadow:inset 0 0 0 1.5px rgba(90,58,32,.32)!important;backdrop-filter:none}
-.rd[data-theme-kit] :is(.rd-workspace-tab,.rd-filter,.rd-day-filter,.rd-reader-tab){color:#4E3B2C!important}
-.rd[data-theme-kit] :is(.rd-workspace-tab[aria-selected=true],.rd-filter[aria-pressed=true],.rd-day-filter[aria-pressed=true],.rd-reader-tab[aria-pressed=true],.rd-reader-tab[aria-selected=true]),.rd[data-theme-kit] .rd-glance-chip{background:#B9432A!important;color:#FFF6E8!important;font-weight:700;box-shadow:inset 0 -2px 0 rgba(90,30,15,.28)!important}
-.rd[data-theme-kit] :is(.rd-workspace-tab,.rd-filter,.rd-day-filter)::before,.rd[data-theme-kit] :is(.rd-workspace-tabs,.rd-tools,.rd-filter-group,.rd-week,.rd-reader-tabs)::before{background:transparent!important;box-shadow:none!important}
+.rd[data-theme-kit] .rd-workspace-tabs, .rd[data-theme-kit] .rd-tools, .rd[data-theme-kit] .rd-filter-group, .rd[data-theme-kit] .rd-week, .rd[data-theme-kit] .rd-reader-tabs{background:rgba(255,249,238,.9)!important;box-shadow:inset 0 0 0 1.5px rgba(90,58,32,.32)!important;backdrop-filter:none}
+.rd[data-theme-kit] .rd-workspace-tab, .rd[data-theme-kit] .rd-filter, .rd[data-theme-kit] .rd-day-filter, .rd[data-theme-kit] .rd-reader-tab{color:#4E3B2C!important}
+.rd[data-theme-kit] .rd-workspace-tab[aria-selected=true], .rd[data-theme-kit] .rd-filter[aria-pressed=true], .rd[data-theme-kit] .rd-day-filter[aria-pressed=true], .rd[data-theme-kit] .rd-reader-tab[aria-pressed=true], .rd[data-theme-kit] .rd-reader-tab[aria-selected=true], .rd[data-theme-kit] .rd-glance-chip{background:#B9432A!important;color:#FFF6E8!important;font-weight:700;box-shadow:inset 0 -2px 0 rgba(90,30,15,.28)!important}
+.rd[data-theme-kit] .rd-workspace-tab::before, .rd[data-theme-kit] .rd-filter::before, .rd[data-theme-kit] .rd-day-filter::before, .rd[data-theme-kit] .rd-workspace-tabs::before, .rd[data-theme-kit] .rd-tools::before, .rd[data-theme-kit] .rd-filter-group::before, .rd[data-theme-kit] .rd-week::before, .rd[data-theme-kit] .rd-reader-tabs::before{background:transparent!important;box-shadow:none!important}
 .rd[data-theme-kit] .rd-search input{background:#FFFBF3!important;color:var(--rd-ink)!important;border:1.5px solid rgba(90,58,32,.35)!important}
-.rd[data-theme-kit] .rd-search input::placeholder{color:#9A8670}
+.rd[data-theme-kit] .rd-search input::placeholder{color:var(--rd-faint)}
 /* the course cards wear the twig frame, their own drawing kept out of the way; the motif stands in for it */
 .rd[data-theme-kit] .rd-frame > *{display:none!important}
-.rd[data-theme-kit] :is(.rd-rail-all,.rd-rail-course,.rd-course-name){background:transparent!important;box-shadow:none!important;outline:none!important}
-.rd[data-theme-kit] :is(.rd-rail-all,.rd-rail-course)::before,.rd[data-theme-kit] :is(.rd-rail-all,.rd-rail-course)::after,.rd[data-theme-kit] .rd-rail-art::after{display:none!important}
+.rd[data-theme-kit] .rd-rail-all, .rd[data-theme-kit] .rd-rail-course, .rd[data-theme-kit] .rd-course-name{background:transparent!important;box-shadow:none!important;outline:none!important}
+.rd[data-theme-kit] .rd-rail-all::before, .rd[data-theme-kit] .rd-rail-course::before, .rd[data-theme-kit] .rd-rail-all::after, .rd[data-theme-kit] .rd-rail-course::after, .rd[data-theme-kit] .rd-rail-art::after{display:none!important}
 .rd[data-theme-kit] .rd-rail-art > svg{display:none!important}
 .rd[data-theme-kit] .tk-icon{width:116%;height:116%;margin:-8%;object-fit:contain}
 .rd[data-theme-kit] .rd-frame{border:22px solid transparent!important;border-image:url(maple-card.png) 56 fill round!important;background:none!important;box-shadow:none!important;border-radius:0!important}
@@ -57,13 +58,13 @@
 .rd[data-theme-kit] .rd-rail-all[aria-pressed=true] .rd-frame::after,.rd[data-theme-kit] .rd-rail-course:has([aria-pressed=true]) .rd-frame::after{content:"";position:absolute;inset:-10px;border-radius:12px;background:rgba(217,154,43,.16);animation:tk-warm 8s ease-in-out infinite;will-change:opacity;pointer-events:none}
 @keyframes tk-warm{0%,100%{opacity:.55}50%{opacity:1}}
 /* panels: cream paper inside the larger twig frame; no rectangle of background inside or outside the drawn line */
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget,.rd-course-rail){background:transparent!important;backdrop-filter:none!important;isolation:isolate;border-radius:0!important}
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget,.rd-course-rail)::after{display:none!important}
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget)::before{display:block!important;content:""!important;position:absolute!important;inset:-18px!important;z-index:-1!important;border:40px solid transparent!important;border-image:url(maple-panel.png) 100 fill round!important;background:none!important;pointer-events:none!important;-webkit-mask-box-image:none!important;-webkit-mask:none!important;mask:none!important;opacity:1!important;filter:none!important;box-shadow:none!important;outline:none!important;border-radius:0!important}
+.rd[data-theme-kit] .rd-course-information, .rd[data-theme-kit] .rd-work-column, .rd[data-theme-kit] .rd-information, .rd[data-theme-kit] .rd-widget, .rd[data-theme-kit] .ch-band-host, .rd[data-theme-kit] .rd-course-rail{background:transparent!important;backdrop-filter:none!important;isolation:isolate;border-radius:0!important}
+.rd[data-theme-kit] .rd-course-information::after, .rd[data-theme-kit] .rd-work-column::after, .rd[data-theme-kit] .rd-information::after, .rd[data-theme-kit] .rd-widget::after, .rd[data-theme-kit] .ch-band-host::after, .rd[data-theme-kit] .rd-course-rail::after{display:none!important}
+.rd[data-theme-kit] .rd-course-information::before, .rd[data-theme-kit] .rd-work-column::before, .rd[data-theme-kit] .rd-information::before, .rd[data-theme-kit] .rd-widget::before, .rd[data-theme-kit] .ch-band-host::before{display:block!important;content:""!important;position:absolute!important;inset:-18px!important;z-index:-1!important;border:40px solid transparent!important;border-image:url(maple-panel.png) 100 fill round!important;background:none!important;pointer-events:none!important;-webkit-mask-box-image:none!important;-webkit-mask:none!important;mask:none!important;opacity:1!important;filter:none!important;box-shadow:none!important;outline:none!important;border-radius:0!important}
 .rd[data-theme-kit] .rd-course-rail::before{display:none!important}
 .rd[data-theme-kit] .rd-course-rail{box-shadow:none!important}
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget,.rd-reader,.rd-work,.rd-course-deck,.rd-course-rail){border-color:transparent!important;box-shadow:none!important;outline:none!important}
-.rd[data-theme-kit] :is(.rd-announcement,.rd-reader,.rd-work-item,.rd-deck-section){background:transparent!important}
+.rd[data-theme-kit] .rd-course-information, .rd[data-theme-kit] .rd-work-column, .rd[data-theme-kit] .rd-information, .rd[data-theme-kit] .rd-widget, .rd[data-theme-kit] .ch-band-host, .rd[data-theme-kit] .rd-reader, .rd[data-theme-kit] .rd-work, .rd[data-theme-kit] .rd-course-deck, .rd[data-theme-kit] .rd-course-rail{border-color:transparent!important;box-shadow:none!important;outline:none!important}
+.rd[data-theme-kit] .rd-announcement, .rd[data-theme-kit] .rd-reader, .rd[data-theme-kit] .rd-work-item, .rd[data-theme-kit] .rd-deck-section{background:transparent!important}
 .rd[data-theme-kit] .rd-bookmarks{border-bottom:1px solid rgba(122,84,38,.22)!important}
 .rd[data-theme-kit] .rd-assignment-list::before,.rd[data-theme-kit] .rd-assignment-list::after{background:rgba(217,154,43,.12)!important;box-shadow:inset 0 0 0 1px rgba(122,84,38,.35)!important}
 .rd[data-theme-kit] .rd-assignment--selected{background:transparent!important;box-shadow:none!important}
@@ -73,7 +74,7 @@
 /* small things in the autumn's language: tick circles are acorn caps, section headings sit on a line of drifting leaves */
 .rd[data-theme-kit] .rd-check-off{border:0!important;background:radial-gradient(circle at 50% 50%,#FFF9EE 0 46%,#7A4E2D 50% 60%,transparent 64%)!important;box-shadow:none!important}
 .rd[data-theme-kit] .rd-check-off:hover{background:radial-gradient(circle at 50% 50%,rgba(217,154,43,.3) 0 46%,#7A4E2D 50% 60%,transparent 64%)!important}
-.rd[data-theme-kit] :is(.rd-sheet-heading h3,.rd-deck-header h2,.rd-work-heading h2){padding-bottom:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='9'%3E%3Cpath d='M1 5.5c9-1.6 18 1.4 27 0s17-1.8 26-.4 7 .9 9 .6' fill='none' stroke='%237a4e2d' stroke-width='1.5' stroke-linecap='round' stroke-opacity='.75'/%3E%3Cpath d='M44 4.2l2.4-2.6.4 1.9 2-.9-.5 2 2 .5-2.2 1.4z' fill='%23c2452d'/%3E%3C/svg%3E") 0 100%/64px 9px repeat-x}
+.rd[data-theme-kit] :is(.rd-sheet-heading h3,.rd-deck-header h2,.rd-work-heading h2,.ch-band-title){padding-bottom:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='9'%3E%3Cpath d='M1 5.5c9-1.6 18 1.4 27 0s17-1.8 26-.4 7 .9 9 .6' fill='none' stroke='%237a4e2d' stroke-width='1.5' stroke-linecap='round' stroke-opacity='.75'/%3E%3Cpath d='M44 4.2l2.4-2.6.4 1.9 2-.9-.5 2 2 .5-2.2 1.4z' fill='%23c2452d'/%3E%3C/svg%3E") 0 100%/64px 9px repeat-x}
 /* the motifs sway or bob a little, by transform only (the compositor carries it; the page does not repaint) */
 @keyframes tk-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 @keyframes tk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
@@ -97,9 +98,12 @@
 .rd[data-theme-kit][data-course-navigation=topbar][data-show-course-icons=false]:not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail > .rd-rail-all:has(> .rd-frame){padding-left:26px!important}
 /* The course list: the line is drawn 9 to 10 px inside the frame's box, where a card's name, its count and what is due stand; the box stands outside the card, so the line lies on the card's edge and crosses no word. The cards stand apart for it, and none is shorter than its small picture. */
 .rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-frame:not(.ch-custom-frame){inset:-9px!important}
-.rd[data-theme-kit]:not([data-course-navigation=topbar]):not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail :is(.rd-rail-all,.rd-rail-course){margin-top:4px!important;margin-bottom:4px!important}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]):not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail .rd-rail-all, .rd[data-theme-kit]:not([data-course-navigation=topbar]):not([data-course-card-style=rounded]):not([data-course-card-style=minimal]) .rd-course-rail .rd-rail-course{margin-top:4px!important;margin-bottom:4px!important}
 .rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course:has(> .rd-frame){min-height:52px!important}
 /* More views stands on the scene beside the views, so it has their paper: its words were the scene's own colour */
 .rd[data-theme-kit] .rd-more-views > select{background:rgba(255,249,238,.9);box-shadow:inset 0 0 0 1.5px rgba(90,58,32,.32);color:#4E3B2C}
 .rd[data-theme-kit] .rd-more-views > select:hover{background:#FFF9EE;color:#3A2A1E}
 .rd[data-theme-kit] .rd-more-views option{background:#FFF9EE;color:#3A2A1E}
+/* (the Help box wears the same frame as the panels under it, with their room inside) */
+.rd[data-theme-kit]{--rd-help-pad:14px 18px 18px}
+.rd[data-theme-kit] .ch-band-host > .ch-help-band{background:transparent!important}

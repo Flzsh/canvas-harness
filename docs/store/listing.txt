@@ -1,75 +1,62 @@
 Canvas Harness
 
 Short description
-A Canvas workspace you build yourself: assignments beside their instructions, a weekly planner, study tools and a study companion.
+For students on Canvas LMS: every course, assignment and deadline on one calm page, with a planner, study rooms and themes.
 
 Description
-Canvas shows you everything. Canvas Harness shows you what to do next.
+Canvas Harness turns Canvas LMS into one calm, hand-drawn page that you arrange yourself. Open your school's Canvas the way you always do: your courses, what is due and what is late are all on one page. Your Canvas login, courses and grades stay exactly where they are.
 
-It turns your Canvas dashboard into one calm page that you arrange yourself: what is due, how to do it, when you plan to do it, and the tools you study with. The page fits your window, and the original Canvas pages are always one click away.
+EVERYTHING IN ONE PLACE
+• Home: your courses, what is due next and what is late, in modules you switch on and drag where you like. Switch between Up next, Today, Week and My plan.
+• Assignments: every assignment on one page, late work first. Open one to read its instructions, rubric and files side by side.
+• Course hub: each course's announcements, pages and files, next to your Canvas Inbox.
+• What's new: new work, grades, comments, announcements, files and moved due dates, course by course.
+• Quick open (Ctrl+K): type a word and find the pages, assignments, announcements and discussions that hold it, and files by name, in the courses you have opened.
+• Deadline alerts: a notification from your computer before work is due, at the times you choose, while your browser is open. Off until you turn them on.
 
-★ NEW IN 3.4
-• Biscuit the pony now understands plain words: "25 minute focus", "remind me at 4pm to email my teacher", "plan essay fri 45m", "dark mode", "open Messages".
-• Scene themes: Starry Night, Under the Sea, Starfield and Blueprint.
-• Your own picture or short video as a banner, framed the way you want.
-• The Market: add themes, banners, pets and presets in one click, or make your own.
-• After you submit, a little scene and a play tool to celebrate.
-• Modules progress, To hand in, and three optional extras: Focus room, Review deck and Grade impact.
+STUDY TOOLS
+• Planner: the day as a tick list, with the week or the month beside it, for your Canvas work and your own tasks. Type "essay fri 45m" and it lands on Friday. Your plan can go into your calendar.
+• Split: a second and a third page beside the one you are on, so two assignments, or your plan and a PDF, stand open next to each other.
+• Review deck: flashcards kept by subject, in boxes that space out your review.
+• Focus room: a study timer in a calm drawn scene, with soft background sound.
+• Grades and Grade impact: grades stay hidden until you choose to show them. See the score you need to keep a grade, and try pretend assignments to plan ahead. GPA estimates are worked out on your computer.
+• Feedback, beside Grades: the comments and rubric notes your teachers have posted on your graded work, in one place.
+• PDF reader: course PDFs open beside your work. Highlight, underline, add notes and drawings, search, and turn your marks into a study sheet. The original file never changes.
+• Save files: a course's files in a ZIP, in the course's own folders.
+• A graphing calculator (Desmos) and a scientific calculator.
 
-★ BUILD YOUR OWN HOME
-Add the modules you want: Today, This week, Focus timer, Clock, Notes, Bookmarks, Grades and Messages. Make them narrow or wide and drag them into place. Hold a heading, watch the hand-drawn circle close, and move it. Put your courses in a dock along the bottom if you like them close at hand.
+MAKE IT YOURS
+• A drawn studio: your page stands on a canvas, the settings are things on the bench in front of it, and the page changes as you press.
+• Light or dark, also by the clock, colors, outlines and fonts, course banners (even your own photo or short video) and drawn course art. Canvas's own pages can be dark too.
+• Animated scene themes, sorted into packs: Holiday (Thanksgiving, Christmas, New Year), Seasonal (Maple Wind, Maple Frost) and Everyday (Starry Night, Under the Sea, Starfield, Blueprint).
+• Soul Passage: a study carriage on a train that never stops, with a different land outside on each day of the week. Its pictures (about 67 MB) download from the Market when you choose it.
+• The Market: free community themes, companions and presets. They are data only and are checked before they install.
+• Biscuit: a small pony that walks along your page and understands short lines like "calc hw", "whats due tmrw", "any tests this week" or "calculator". He answers with cards you can act on, runs on your computer, and one switch turns him off.
+• Little extras: a celebration when you hand something in, and play tools for a short break.
+• Optional AI help add-on: off and out of sight until you add it from the Market and accept an academic-honesty notice. It then works with the AI chat site or API key you pick, and sends nothing until you press for it or choose Every day.
 
-★ ASSIGNMENTS WITHOUT THE TAB MAZE
-Every assignment sits beside its instructions, with teacher updates and your bookmarks close by. Tick things off as you finish them. Work you hand in on paper, in class or by talking to your teacher goes in To hand in, so nothing finished keeps looking unfinished.
+NEW IN 4.6
+• Course search, Feedback, What's new, Deadline alerts and Save files, as above.
+• Progress on Home: a ring for each course that fills as the week's work gets done.
+• My other computers: the same plans, checklists and review cards on each computer where you turn it on, through your own browser account. Off until you turn it on.
+• Screen sharing: a made-up name and grades in place of yours while you share your screen, with a Demo tag so nobody takes them for real.
+• Dark hours: dark by the clock, or with your computer's own setting.
+• New Year, a new scene: fireworks over a black and gold city, and the tower's clock strikes twelve.
+• Biscuit is drawn anew and understands far more short lines. Under Starry Night, New Year and Soul Passage the Review deck, Grade impact and the Focus room are painted in the scene's own art.
+• A discussion with two due dates stays on your list until both halves are handed in.
+• Grade impact leaves out the scores your course drops, and work handed in on another site, such as Gradescope, says so.
 
-★ READ YOUR PDFS RIGHT WHERE YOU WORK
-Click a PDF in an assignment, the Files page, Modules, a page, an announcement or your course materials, and it opens in a reader beside your work instead of a new tab. Jump by page or outline, find words, highlight in colour and leave notes in the margin. Your highlights and notes stay on this device.
+PRIVACY
+Everything you make stays in your browser: notes, plans, flashcards, marks, artwork and settings, unless you export a backup, turn on My other computers or use AI help. My other computers is off at first; it keeps a copy of what you plan and note in Canvas Harness (plans, your own tasks, checklists, notes, done marks, saved materials, course names, GPA choices and review cards) in your own browser account (Google, Microsoft or Mozilla), so your other computers have it too. There are no ads, no analytics and no Canvas Harness account or data server. Canvas Harness reads Canvas only through your own signed-in session, read-only, and never changes submissions or grades. Other websites are contacted only when you use them: the AI site or AI service you choose, the optional Market, the Desmos calculator, the Google or Outlook calendar page and PDF links you open. Full policy: https://github.com/Flzsh/canvas-harness/blob/main/PRIVACY.md
 
-★ CANVAS'S OWN PAGES, DRAWN TO MATCH
-The course menu and the Modules page are drawn in the same hand-drawn style, with Canvas's order and names kept. Modules shows how far through each module you are. Assignment and submission pages stay exactly as Canvas made them.
+WORKS WITH
+Canvas at *.instructure.com right away. If your school uses its own Canvas address (for example canvas.your-school.edu), add it in the popup and allow that one site. Chrome and Edge 126 or newer.
 
-★ A PLANNER THAT UNDERSTANDS YOU
-Type "essay outline fri 45m #english" and the task lands on Friday, 45 minutes, in English. Drag cards between days. Finished work gets out of the way. Canvas due dates are never changed.
+Free and open source (GPL-3.0): https://github.com/Flzsh/canvas-harness
+Canvas Harness is an independent project, not affiliated with or endorsed by Instructure, Desmos or any AI provider. Canvas is a trademark of Instructure, Inc.; other product names are trademarks of their owners.
 
-★ BISCUIT, YOUR STUDY COMPANION
-A small hand-drawn pony walks along your page, tells you what is next, studies beside your focus timer and cheers when you finish. Ask it in your own words to start a focus session or a break, set a reminder, plan a block, change a setting, switch a feature, open a page, save a note or a bookmark, and undo it if you change your mind. It never scolds, and one switch turns it off.
-
-★ MAKE IT YOURS
-Hand-drawn artwork for every course, outline styles, colors, text sizes and layout presets, all chosen by picture. Give the whole page a scene theme, from a swirling starry sky to a quiet sea. Use your own photo, GIF or short muted video as a banner: drag to move it, zoom, pin the part that matters, and it stays in view on any window size. Even Canvas's own menu bar on the left is drawn to match, with your school's logo.
-
-★ THE MARKET
-Open the Market from the popup and add a theme, a course banner, a new pet or a preset in one click. Every download is checked against its published fingerprint before it is used, and Remove takes it out again exactly. Free skills on GitHub teach your AI to make your own themes, banners, pets and presets in any style you like, and you can share them back to the Market.
-
-★ A LITTLE FUN AFTER YOU SUBMIT
-Hand something in and a small scene plays, then you get a play tool for the page: balloons, a garden, portals, a magnet, a painter and more, with rare ones like the black hole that are worth the wait. One switch turns it off.
-
-★ STUDY TOOLS BESIDE YOUR WORK
-A Desmos calculator, GPA estimates, and an optional AI hand-off: ask about the assignments, course materials or PDF pages you pick, and see exactly what is shared before anything is sent. Optional extras: a full-screen Focus room with just your timer, a Review deck of flashcards that come back when you need them, and Grade impact, which shows what 100, 85 or 70 percent on an upcoming assignment would do to your course grade.
-
-★ ONLY WHAT YOU USE
-Choose Full, Lite or Custom in the popup. Features you switch off are not loaded at all, so a slower laptop does less, and everything you saved is still there when you switch them back on.
-
-LIGHT ON SLOWER LAPTOPS
-Tuned to come back quickly when you return to the tab and to do very little while it sits idle. Moving themes and videos pause when they are off screen, when the tab is hidden, or when your system asks for reduced motion.
-
-PRIVATE BY DESIGN
-• Uses the Canvas session you are already signed in to. It never changes submissions or grades.
-• Plans, notes, highlights, bookmarks, artwork, pictures and settings stay in your browser. No ads, no analytics, no developer server.
-• By default nothing saved is shown until Canvas confirms who is signed in.
-• The Market is a public GitHub page. The extension asks before opening it the first time, downloads only what you add, checks each file's fingerprint, and sends nothing about you.
-• The optional AI tool sends only what you select, to the AI website you choose, after you review it. Desmos loads from its own website when opened.
-
-GOOD TO KNOW
-• Works on school Canvas sites under *.instructure.com. If your school uses its own Canvas address, add it in the extension's popup; your browser asks to allow that one site.
-• What you can see depends on your school's Canvas permissions.
-• GPA values and Grade impact are estimates, not official transcript calculations.
-• The AI tool may need an account with the provider, and changes to their websites can affect it.
-• Free and open source (GPL-3.0): github.com/Flzsh/canvas-harness. Thanks to Gary Wu for Modules progress, To hand in, Focus room, Review deck and Grade impact.
-
-Canvas Harness is an independent project by Flzsh. It is not affiliated with or endorsed by Instructure, Desmos, or the AI providers.
-
-Suggested category
-Productivity
+Category
+Education
 
 Language
 English
@@ -85,3 +72,5 @@ https://github.com/Flzsh/canvas-harness/blob/main/PRIVACY.md
 
 Edge search terms
 Canvas; assignments; coursework; study tools; course dashboard; planner; PDF reader
+
+Thanks to Gary Wu for Modules progress, To hand in, Focus room, Review deck and Grade impact.

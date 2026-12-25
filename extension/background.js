@@ -8,9 +8,15 @@ if(typeof importScripts==='function')importScripts('features.js','site.js','core
  // Your AI (4.0): providers by API key, Google Docs text, study aids, the Today and overnight runs and their records.
  'ai-api-provider.js','ai-api.js','google-docs.js','study-kind.js','study-prompts.js','study-writes.js','study-ui.js','overnight.js','api.js','study-band.js','ai-context.js',
  'agent-prompts.js','agent-data.js','agent-actions.js','agent-runtime.js','agent-client.js','ai-run-store.js','study-tools.js','prepare-brief.js','ai-canvas-bridge.js','ai-canvas.js',
- 'ai-guard.js','ai-delivery-web.js','ai-delivery-api.js','ai-results.js','ai-runner.js','ai-engine.js','ai-prepare.js');
+ 'ai-guard.js','ai-delivery-web.js','ai-delivery-api.js','ai-results.js','ai-runner.js','ai-engine.js','ai-prepare.js',
+ // Deadline alerts, and the same plans on another computer: the rules and the worker's part of each.
+ 'deadline-alerts.js','deadline-alerts-worker.js','sync-model.js','sync-worker.js');
 // Appearance changes from every page are applied here, one at a time (page-preferences.js).
 globalThis.ReservePagePreferences?.serve();
+// Deadline alerts outside the Canvas tab (deadline-alerts-worker.js): listening from the worker's first turn.
+globalThis.ReserveDeadlineAlertsWorker?.start();
+// The same plans on another computer (sync-worker.js): off until the student turns it on; listening from the first turn.
+globalThis.ReserveSync?.start();
 (function(){
  'use strict';
  const channels=new Map(),
@@ -98,8 +104,9 @@ globalThis.ReservePagePreferences?.serve();
    const prefs=await documentPrefs(sender),selection=ReserveFeatures.resolve(prefs),target=featureTarget(sender);
    // The preference read can finish after another document becomes current.
    // Probe the top frame without changing it, then publish only this document's snapshot.
+   // (injectImmediately: without it the browser runs this only when Canvas's own page is idle, and Home waits for all of Canvas's scripts)
    if(sender.documentId){
-    const frames=await chrome.scripting.executeScript({target:{tabId:sender.tab.id,frameIds:[0]},world:'ISOLATED',func:()=>null});
+    const frames=await chrome.scripting.executeScript({target:{tabId:sender.tab.id,frameIds:[0]},world:'ISOLATED',injectImmediately:true,func:()=>null});
     if(frames?.[0]?.documentId&&frames[0].documentId!==sender.documentId)throw Error('This Canvas document changed before its add-ons finished loading.');
    }
    if(featureCurrent.get(sender.tab.id)===key){

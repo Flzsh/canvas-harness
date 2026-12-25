@@ -238,7 +238,7 @@ test('account writes: a verified pane writes as its top page does; an unverified
 test('in a pane, only the once-per-tab features are off, and a feature that needs one that is off is off too; the GPA calculator and screen sharing stay',()=>{
  const w=worker(),{F,P}=w;
  assert.deepEqual([...F.paneOffIds()].sort(),['canvas-nav','desk','pony']);
- for(const id of ['ai','play','tools','customization','deadline-changes','focus-room','scene-themes','quick-upload','developer'])assert.equal(F.paneOffIds().includes(id),false,id+' runs in every side');
+ for(const id of ['ai','play','tools','course-search','customization','deadline-changes','focus-room','scene-themes','quick-upload','developer'])assert.equal(F.paneOffIds().includes(id),false,id+' runs in every side');
  assert.deepEqual([...F.PANE_KEEP],['gpa','demo-mode']);
  assert.equal(F.paneOffIds().includes('gpa'),false,'gpa stays (its Home and Grades parts)');
  // made up here: features with the needs that would put them out of a side

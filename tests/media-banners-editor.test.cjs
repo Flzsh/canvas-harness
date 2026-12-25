@@ -105,9 +105,27 @@ test('tapping cropped artwork centers the selected source point in both previews
 });
 
 test('wheel zoom is clamped, previews immediately and commits only after wheel input settles',t=>{
- const f=fixture(t),node=f.part('[data-ch-frame-preview="wide"]');
+ const f=fixture(t),node=f.part('[data-ch-frame-preview="wide"]');node.focus();
  const event=f.send(node,'wheel',{deltaY:-5000,deltaMode:0});assert.equal(event.defaultPrevented,true);assert.equal(f.part('[data-ch-frame-zoom]').textContent,'400%');assert.equal(f.calls.length,0);assert.equal(f.timers.size,1);
  f.controller.sync();assert.equal(f.part('[data-ch-frame-zoom]').textContent,'400%');f.send(node,'wheel',{deltaY:-5000});assert.equal(f.timers.size,1);f.tick();assert.equal(f.calls.length,1);assert.equal(f.calls[0].frame.zoom,4);assert.equal(f.timers.size,0);
+});
+test('the wheel over a picture scrolls the panel; it zooms the picture that was pressed or tabbed to, or with Ctrl held',t=>{
+ const f=fixture(t),wide=f.part('[data-ch-frame-preview="wide"]'),narrow=f.part('[data-ch-frame-preview="narrow"]'),zoom=()=>f.part('[data-ch-frame-zoom]').textContent;
+ let event=f.send(wide,'wheel',{deltaY:-120});assert.equal(event.defaultPrevented,false);assert.equal(zoom(),'100%');assert.equal(f.timers.size,0);
+ event=f.send(wide,'wheel',{deltaY:-120,ctrlKey:true});assert.equal(event.defaultPrevented,true);assert.equal(zoom(),'127%');f.tick();assert.equal(f.calls.length,1);
+ f.send(wide,'pointerdown');assert.equal(f.document.activeElement,wide,'a press gives the picture focus');f.send(wide,'pointerup');
+ event=f.send(wide,'wheel',{deltaY:-120});assert.equal(event.defaultPrevented,true);assert.equal(zoom(),'162%');
+ event=f.send(narrow,'wheel',{deltaY:-120});assert.equal(event.defaultPrevented,false,'the other picture was not pressed');assert.equal(zoom(),'162%');
+});
+test('a zoom by the wheel is kept when its editor goes before it was saved, a drag still held is not',async t=>{
+ const f=fixture(t),node=f.part('[data-ch-frame-preview="wide"]');f.send(node,'wheel',{deltaY:-120,ctrlKey:true});f.container.replaceChildren();f.controller.sync();await settle();
+ assert.equal(f.calls.length,1);assert.ok(Math.abs(f.calls[0].frame.zoom-1.271)<.001);assert.equal(f.timers.size,0);
+ const x=fixture(t),there=x.part('[data-ch-frame-preview="wide"]');x.send(there,'wheel',{deltaY:-120,ctrlKey:true});assert.equal(x.send(there,'keydown',{key:'Escape'}).defaultPrevented,false,'Escape is the panel’s');x.tick();assert.equal(x.calls.length,1);
+ const g=fixture(t),again=g.part('[data-ch-frame-preview="wide"]');g.send(again,'wheel',{deltaY:-120,ctrlKey:true});g.controller.destroy();await settle();assert.equal(g.calls.length,1);
+ const h=fixture(t),held=h.part('[data-ch-frame-preview="wide"]');h.send(held,'pointerdown');h.send(held,'pointermove',{clientX:160});h.container.replaceChildren();h.controller.sync();await settle();assert.equal(h.calls.length,0);
+ // the render kept the node and gave it to another course: what was zoomed is saved for the course it was zoomed for
+ const seen=[],k=fixture(t),kept=k.part('[data-ch-frame-preview="wide"]');k.controller.destroy();const second=k.api.create(k.container,{read:id=>framed(image,{zoom:id==='20'?2:1}),save:(id,kind,frame)=>void seen.push([id,frame.zoom.toFixed(2)])});t.after(()=>second.destroy());
+ k.send(kept,'wheel',{deltaY:-120,ctrlKey:true});k.editor('banner').dataset.chFrameId='20';second.sync();await settle();assert.deepEqual(seen,[['10','1.27']]);assert.equal(k.part('[data-ch-frame-zoom]').textContent,'200%');
 });
 test('dragging from a clamped edge moves the crop immediately without a dead zone',t=>{
  const value=framed(image,{zoom:2,focus:{x:0,y:0}}),f=fixture(t,{value}),node=f.part('[data-ch-frame-preview="wide"]'),before=parseFloat(node.querySelector('[data-ch-frame-art]').style.left)||0;

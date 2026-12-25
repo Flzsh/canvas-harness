@@ -52,7 +52,7 @@ test('an assignment’s last line ends before the buttons that stand over it',()
 });
 
 test('Soul Passage: each panel keeps the beam’s height under it at every width, also where the window is narrow (a side of Split)',()=>{
- const panel=TRAIN.match(/> :is\(\.rd-course-information,\.rd-widget,\.rd-work-column,\.rd-information\)\{border-bottom:(\d+)px solid transparent!important;background-clip:padding-box!important\}/);
+ const panel=TRAIN.match(/> \.rd-course-information, [^{}]*> \.rd-widget, [^{}]*> \.rd-work-column, [^{}]*> \.rd-information\{border-bottom:(\d+)px solid transparent!important;background-clip:padding-box!important\}/);
  assert.ok(panel,'the room is there');assert.ok(+panel[1]>=46,'more than the beam stands out (32 px below one panel) less the 18 px between panels, and 32 px of the next one');
  const before=TRAIN.slice(0,panel.index);assert.equal(before.split('{').length,before.split('}').length,'not inside a width rule');
  assert.match(TRAIN,/@media \(max-width:1499\.98px\)\{[^}]*\.rd-main\.rd-desk\{margin-top:34px!important\}\}/);

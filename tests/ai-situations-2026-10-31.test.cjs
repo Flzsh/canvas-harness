@@ -45,7 +45,7 @@ const SITUATIONS=[
  ['No courses at all','','no course at all asks no AI; a question still goes'],
  ['Fifteen courses','','fifteen heavy courses fit: every item and every announcement survive, within the request ceiling'],
  ['Future course not open yet (access_restricted_by_date)','','a course that is not open yet is left out without one request'],
- ['Drop rules','old:drop rules, unknown rules, grade overrides and invalid weights refuse every calculation',''],
+ ['Drop rules','old:unknown or broken rules, grade overrides and invalid weights refuse every calculation; Canvas drop rules are weighed (4.3)',''],
  ['Pass/fail','','no score reaches a prompt with grades off, hidden totals, muted scores or pass/fail'],
  ['Letter grades only','old:restrict_quantitative_data',''],
  ['Observer or TA with no student enrollment','','no course at all asks no AI; a question still goes'],
@@ -75,11 +75,18 @@ test('the situation table stays honest: at least 40 rows, and every test it name
 
 // ---- One piece fails, the run goes on ----
 for(const [status,body]of [[401,refused],[403,{}],[404,{message:'That page has been disabled for this course'}]])test('a hidden tab costs one piece, whichever of 401, 403 or 404 Canvas answers: '+status,async()=>{
- for(const [piece,match]of [['files',/\/courses\/1\/files\?/],['pages',/\/courses\/1\/pages\?/],['modules',/\/courses\/1\/modules\?/],['announcements',/\/api\/v1\/announcements/],['syllabus',/\/api\/v1\/courses\/1\?include/]]){
+ for(const [piece,match]of [['files',/\/courses\/1\/files\?/],['pages',/\/courses\/1\/pages\?/],['modules',/\/courses\/1\/modules\?/],['announcements',/\/api\/v1\/announcements/],['syllabus',/\/api\/v1\/courses(?:\/1)?\?.*syllabus_body/]]){
   const h=harness({assignments:{1:[task()]},routes:[{match,status,body}]}),{run,prompt}=await h.prepare();
   assert.equal(run.state,'awaiting-reply',piece);assert.match(prompt,/Finish the sample task/,piece);assert.match(prompt,new RegExp('Canvas would not show these[^\\n]*\\n- Sample Science: '+piece),piece);
  }
  for(const match of [/\/quizzes\?/,/\/assignment_groups\?/,/\/late_policy/,/\/peer_reviews/,/\/tabs\?/]){const {run,prompt}=await harness({assignments:{1:[task({peer_reviews:true})]},routes:[{match,status,body}]}).prepare();assert.equal(run.state,'awaiting-reply',String(match));assert.match(prompt,/Finish the sample task/);assert.doesNotMatch(prompt,/Canvas would not show/,'a side list is not worth a line');}
+});
+test('a course that hides its list of pages costs that list alone: its home page, and a page that only the instructions link, are still read',async()=>{
+ const link='<a href="/courses/1/pages/lab-rules">Rules</a>',home={url:'home',title:'Home',front_page:true,body:'<p>Lab 3 on Friday: bring the signed form.</p>'},pages={1:[home,{url:'lab-rules',title:'Lab rules',body:'<p>Bring goggles.</p>'}]};
+ const spec={assignments:{1:[task({name:'Lab 3',description:link})]},pages,front:{1:home}},off={match:/\/courses\/1\/pages\?/,body:{message:'That page has been disabled for this course'}},counted=h=>[...new Set(h.calls.filter(c=>/\/courses\/1(?:\?|\/(?:front_page|files\?|pages\/[^/]+$))/.test(c)))].sort();
+ for(const status of [401,403,404]){const h=harness({...spec,routes:[{...off,status}]}),{prompt}=await h.help('21');assert.match(prompt,/bring the signed form/,String(status));assert.match(prompt,/Bring goggles/,String(status));}
+ // With its list, the same pages reach the AI and Canvas counts none of them.
+ const h=harness(spec),{prompt}=await h.help('21');assert.match(prompt,/bring the signed form/);assert.match(prompt,/Bring goggles/);assert.deepEqual(counted(h),['/api/v1/courses/1/files?per_page=100']);
 });
 test('a section the teacher hid is told to the AI but is no fault on the student\'s screen',()=>{
  const read=name=>require('node:fs').readFileSync(require('node:path').join(__dirname,'../extension',name),'utf8');

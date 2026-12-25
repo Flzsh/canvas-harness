@@ -25,6 +25,9 @@ html[data-theme=dark]{color-scheme:dark;--paper:#222320;--sheet:#2C2E29;--ink:#E
  --accent:#E08A6A;--rd-ink:#F5F4EE;--surface:#262624;--soft:color-mix(in srgb,var(--accent) 14%,var(--surface));
  --rd-pen-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23D2C8B2' stroke-width='3.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E")}
 *{box-sizing:border-box}
+/* A panel taller than the browser lets a popup be (600 px: many courses under Deadline alerts) scrolls behind a thin bar
+   that stands in the page's own margin: no bar across the foot, nothing pushed or cut at the right. */
+html{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 60%,transparent) transparent}
 body{width:330px;margin:0;padding:14px 18px 9px;background:var(--paper);color:var(--ink);font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
 button,input,select{font:inherit}button{cursor:pointer;color:inherit;border:0}button:disabled,input:disabled,select:disabled{cursor:wait;opacity:.55}[hidden]{display:none!important}
 button,a,input,select{-webkit-tap-highlight-color:transparent}

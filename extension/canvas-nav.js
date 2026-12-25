@@ -228,29 +228,33 @@
  }
  // The workspace's colours (accent, page colour, ink, motion) as the dashboard last showed them, so every Canvas page
  // matches; the dashboard refreshes them whenever they change.
- const VARS={accent:'--rd-accent',sidebar:'--rd-sidebar',sidebarSel:'--rd-sidebar-sel',ink:'--rd-ink',ink2:'--rd-ink-2',page:'--rd-bg',font:'--rd-ui-font'};
+ const VARS={accent:'--rd-accent',sidebar:'--rd-sidebar',sidebarSel:'--rd-sidebar-sel',ink:'--rd-ink',ink2:'--rd-ink-2',page:'--rd-bg',font:'--rd-ui-font',shape:'--rd-nav-shape'};
  const NAMES={accent:'--chn-accent',sidebar:'--chn-sidebar',sidebarSel:'--chn-sidebar-sel',ink:'--chn-ink',ink2:'--chn-ink2',font:'--chn-font'};
  const safe=value=>typeof value==='string'&&value.length<200&&!/[;{}<>]|url\(/i.test(value);
  function applyPalette(palette,rd){
   const style=root.document.documentElement.style;
-  for(const [key,name] of Object.entries(NAMES))if(safe(palette?.[key]))style.setProperty(name,palette[key]);
+  for(const [key,name] of Object.entries(NAMES))if(safe(palette?.[key]))style.setProperty(name,palette[key]);else style.removeProperty(name);
+  // A scene drawn with square corners asks for a square menu (--rd-nav-shape: square in its own sheet).
+  if(palette?.shape==='square')root.document.documentElement.dataset.chnShape='square';else delete root.document.documentElement.dataset.chnShape;
   root.document.documentElement.dataset.chnMotion=root.ReserveFeatures?.enabled('motion')===false||palette?.motion==='off'||palette?.motion==='still'?'off':'on';
   // Beside the dashboard (rd given) the bar's column takes the workspace's own page, its colour and its gradient, so no
-  // white strip runs down the left of a themed dashboard. Other Canvas pages keep
-  // their own background; a dark workspace lends none (the bar stays light).
+  // white strip runs down the left of a themed or a dark dashboard. Other Canvas pages keep
+  // their own background.
   if(rd){const page=palette?.page,ok=safe(page)&&!/rgba\(0, 0, 0, 0\)|transparent/.test(page),html=root.document.documentElement;
    if(ok)style.setProperty('--chn-dash',page);else style.removeProperty('--chn-dash');
    if(ok&&safe(palette?.pageImage))style.setProperty('--chn-dash-image',palette.pageImage);else style.removeProperty('--chn-dash-image');
    if(ok)html.dataset.chnDash='';else delete html.dataset.chnDash;}
  }
  function workspace(){return root.document.getElementById('reserve-companion-host')?.shadowRoot?.querySelector('.rd')||null;}
- function readPalette(rd){
+ function readPalette(rd,beside=false){
   const cs=root.getComputedStyle(rd),palette={};
   for(const [key,name] of Object.entries(VARS)){const value=cs.getPropertyValue(name).trim();if(value)palette[key]=value;}
-  const image=String(cs.backgroundImage||'');if(rd.dataset.theme!=='dark'&&/^linear-gradient\(/.test(image)&&safe(image))palette.pageImage=image;
+  const image=String(cs.backgroundImage||'');if((beside||rd.dataset.theme!=='dark'||rd.dataset.themeKit)&&/^linear-gradient\(/.test(image)&&safe(image))palette.pageImage=image;
   palette.motion=rd.dataset.motionStyle||rd.dataset.motion||'gentle';
-  // Canvas's own pages stay light, so a dark workspace lends the bar only its accent and motion.
-  if(rd.dataset.theme==='dark')for(const key of ['sidebar','sidebarSel','ink','ink2','page'])delete palette[key];
+  // Canvas's own pages stay light, so a dark workspace lends the bar only its accent and motion. (A scene is one picture
+  // whatever Light or Dark says: it always lends its own colours, or the menu would lie on it as a white card. And beside the
+  // dashboard itself the menu wears all of them, dark ones too.)
+  if(!beside&&rd.dataset.theme==='dark'&&!rd.dataset.themeKit)for(const key of ['sidebar','sidebarSel','ink','ink2','page'])delete palette[key];
   return palette;
  }
 
@@ -271,6 +275,7 @@
     workspaceTimer,
     workspaceObserver,
     workspaceSizes=null,
+    workspaceClasses=null,
     workspaceQueued=0,
     undo=[],
     keepHint=false,
@@ -284,7 +289,7 @@
    // what it had before (the position, the colours lent to it and the titles given to its links come off too).
    keepHint=root.ReserveSite?.pageOff?.(root.location)===true;
    stopped=true;apply('original');
-   observer?.disconnect();pending?.disconnect();workspaceObserver?.disconnect();workspaceSizes?.disconnect();
+   observer?.disconnect();pending?.disconnect();workspaceObserver?.disconnect();workspaceSizes?.disconnect();workspaceClasses?.disconnect();
    root.clearInterval?.(workspaceTimer);root.clearTimeout?.(workspaceQueued);
    for(const remove of listeners)remove();
    for(const name of Object.keys(html.dataset))if(name.startsWith('chn'))delete html.dataset[name];
@@ -391,13 +396,31 @@
     html.style.setProperty('--chn-push',by+'px');
    }
    const open=()=>{root.clearTimeout(timer);if(html.dataset.chnDrawer!=='open'){html.dataset.chnDrawer='open';push(true);}};
+   // The page slides back as the bar goes, so whatever a student is about to press would slide from under the pointer, and
+   // the press would land on its neighbour (Course hub for Planner). While the pointer is on its way over the page, rests
+   // on something that can be pressed, or presses it, the bar and the page wait; they go a moment after the press, or once
+   // the pointer rests on nothing in particular, or after four seconds.
+   const REST=450,LONGEST=4000,PRESSABLE='a[href],button,input,select,textarea,summary,label,[role=button],[role=tab],[role=link],[role=switch],[role=menuitem]';
+   let moved=0,down=false,aimed=false;
+   const note=event=>{
+    moved=Date.now();
+    if(event.type==='pointerdown')down=true;
+    else if(event.type!=='pointermove')down=aimed=false;
+    else if(pushed)aimed=!!event.composedPath?.().some(node=>node.matches?.(PRESSABLE));
+   };
+   const HEARD=['pointermove','pointerdown','pointerup','pointercancel'];
+   for(const type of HEARD)root.addEventListener(type,note,{capture:true,passive:true});
    const close=(ms=420)=>{
-     root.clearTimeout(timer);
-     timer=root.setTimeout(()=>{
-       if(header.matches(':hover')||header.contains(doc.activeElement)||trayOpen()||header.dataset.chnMoreOpen!==undefined)return;
-       html.dataset.chnDrawer='closed';
-       push(false);
-     },ms);
+    root.clearTimeout(timer);
+    const since=Date.now();
+    const go=()=>{
+     if(header.matches(':hover')||header.contains(doc.activeElement)||trayOpen()||header.dataset.chnMoreOpen!==undefined)return;
+     const now=Date.now(),wait=down||aimed?120:moved+REST-now;
+     if(pushed&&wait>0&&now-since<LONGEST){timer=root.setTimeout(go,Math.max(40,wait));return;}
+     html.dataset.chnDrawer='closed';
+     push(false);
+    };
+    timer=root.setTimeout(go,ms);
    };
    edge.addEventListener('pointerenter',open,{signal});
    // A pointer that touched the edge above or below the card and went back to the page never entered the bar, so no
@@ -408,6 +431,7 @@
    for(const t of trays){const o=new MutationObserver(()=>{if(!trayOpen())close();});o.observe(t,{childList:true});watching.push(o);}
    undo.push(()=>{
     off.abort();for(const o of watching)o.disconnect();root.clearTimeout(timer);edge.remove();
+    for(const type of HEARD)root.removeEventListener(type,note,{capture:true});
     html.style.removeProperty('--chn-push');delete html.dataset.chnDrawer;delete html.dataset.chnMoving;delete header.dataset.chnDrawer;
    });
   }
@@ -503,16 +527,17 @@
   }
   // On the dashboard: take the workspace's colours, and line the bar's top up with the workspace's top row.
   function followWorkspace(){
-   let tries=0;const timer=workspaceTimer=root.setInterval(()=>{
+   let tries=0,ownDark=false;const timer=workspaceTimer=root.setInterval(()=>{
     if(stopped)return;
-    const rd=workspace();if(!rd&&++tries<30)return;root.clearInterval(timer);if(!rd)return;
+    let rd=workspace();if(!rd&&++tries<30)return;root.clearInterval(timer);if(!rd)return;
     const sync=()=>{
      if(stopped)return;
-     const palette=readPalette(rd),text=JSON.stringify(palette);
+     const worn=readPalette(rd,true),palette=readPalette(rd),text=JSON.stringify(worn),kept=JSON.stringify(palette);
      if(text!==lastPalette){
        lastPalette=text;
-       applyPalette(palette,rd);
-       if(text!==JSON.stringify(saved[PALETTE]))store.set({[PALETTE]:palette}).then(()=>{saved[PALETTE]=palette;}).catch(()=>{});
+       ownDark=kept!==text;
+       applyPalette(worn,rd);
+       if(kept!==JSON.stringify(saved[PALETTE]))store.set({[PALETTE]:palette}).then(()=>{saved[PALETTE]=palette;}).catch(()=>{});
      }
      // Read both edges before writing either: a write on <html> between the two reads restyles the whole page twice.
      const bar=rd.querySelector('.rd-toolbar');
@@ -527,7 +552,17 @@
      // (canvas-nav.css data-chn-scene, scene-themes.css); written only when it changes.
      const scene=!!rd.dataset?.themeKit;if(scene!==('chnScene' in html.dataset)){if(scene)html.dataset.chnScene='';else delete html.dataset.chnScene;}
     };
-    const later=()=>{if(!stopped&&!workspaceQueued)workspaceQueued=root.setTimeout(()=>{workspaceQueued=0;watch();sync();},400);};
+    // Home can be put away ("Canvas dashboard") and shown again, and is then a new .rd: only the one in place is read, and
+    // in a scene only once the scene's sheet is in. (The old one, off the page, has no colours: read once more, it took
+    // the menu's away on every Canvas page.)
+    const shown=()=>html.classList?.contains('reserve-inline-active')!==false;
+    const home=()=>{
+     const now=workspace();if(!now||!shown())return false;
+     if(now!==rd){rd=now;follow();}
+     return !(rd.dataset?.themeKit&&rd.hasAttribute&&!rd.hasAttribute('data-theme-kit-ready'));
+    };
+    const again=()=>{if(home()){watch();sync();}};
+    const later=()=>{if(!stopped&&!workspaceQueued)workspaceQueued=root.setTimeout(()=>{workspaceQueued=0;again();},400);};
     // The dashboard writes only values that changed, so this follows the settings that recolour or re-font .rd (font,
     // surface, scene, kit, page tint, theme) and where the course rail sits. The two measured boxes are watched for size:
     // that catches the host shown after the startup cover or a background-tab open, density and text size, and a box
@@ -538,10 +573,23 @@
      if(parts[0]===sized[0]&&parts[1]===sized[1])return;sized=parts;
      try{workspaceSizes?.disconnect();workspaceSizes=new root.ResizeObserver(later);for(const part of parts)if(part)workspaceSizes.observe(part);}catch{}
     };
-    sync();
-    watch();
-    workspaceObserver=new MutationObserver(later);
-    workspaceObserver.observe(rd,{attributes:true,attributeFilter:['style','data-motion-style','data-motion','data-accent','data-page-tint','data-theme','data-font','data-surface-style','data-scene-theme','data-theme-kit','data-course-navigation']});
+    const follow=()=>{
+      workspaceObserver?.disconnect();
+      workspaceObserver=new MutationObserver(later);
+      workspaceObserver.observe(rd,{attributes:true,attributeFilter:['style','data-motion-style','data-motion','data-accent','data-page-tint','data-theme','data-font','data-surface-style','data-scene-theme','data-theme-kit','data-theme-kit-ready','data-course-navigation']});
+    };
+    follow();if(home())sync();watch();
+    // Canvas's own page has its own paper: put away, the dashboard takes back what it lent it, in that very moment (dark
+    // words stood on a dark scene's page); shown again, it lends it anew.
+    let out=!shown();
+    workspaceClasses=new MutationObserver(()=>{
+     if(stopped||out===!shown())return;out=!out;
+     if(!out){lastPalette='';again();return;}
+     if(ownDark)applyPalette(saved[PALETTE]);
+     for(const name of ['--chn-dash','--chn-dash-image'])html.style.removeProperty(name);
+     delete html.dataset.chnDash;delete html.dataset.chnScene;
+    });
+    workspaceClasses.observe(html,{attributes:true,attributeFilter:['class']});
     // A page scrolled when the edges were read is measured again once it is back at the top.
     listen(root,'scroll',()=>{if(!root.scrollY)later();},{passive:true});
     listen(root,'resize',later,{passive:true});

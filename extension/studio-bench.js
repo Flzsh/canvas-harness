@@ -93,6 +93,10 @@
    return F(pen(401).ell(x,y,6,6,.3),C.gold)+S(pen(402).ell(x,y,6,6,.3)+`M${x} ${y-11}v2.800M${x} ${y+8.200}v2.800M${x-11} ${y}h2.800M${x+8.200} ${y}h2.800M${x-7.800} ${y-7.800}l2 2M${x+7.800} ${y-7.800}l-2 2M${x-7.800} ${y+7.800}l2 -2M${x+7.800} ${y+7.800}l-2 -2`,1.3);
  };
  const moon=()=>{const d='M14 3.500q-10 2 -10 8t10 8q-5.500 -3 -5.500 -8t5.500 -8z';return F(d,C.lilac)+S(d,1.3);};
+ // when it is dark (dark-hours.js): by hand (a switch on its plate), with the computer (a screen, half dark), by the clock
+ const plate=()=>Wa(rc(5,1.500,12,19.500),C.manila)+S(wr(pen(403),5,1.500,12,19.500,.3),1.3)+S(wr(pen(404),8.500,5.500,5,11,.2),1.1)+F(rc(9.200,6.300,3.600,5),C.ink);
+ const screen=()=>Wa(rc(1,3,20,13),C.sky)+F(rc(11,3.700,9.300,11.600),C.night)+S(wr(pen(405),1,3,20,13,.3),1.3)+S('M11 16.500v3.500M6.500 21q4.500 -1.200 9 0',1.2);
+ const clock=()=>Wa(pen(406).ell(11,11.500,9,9,.2),C.lilac)+S(pen(407).ell(11,11.500,9,9,.3)+'M11 11.500V5.800M11 11.500l4 2.400',1.3);
 
  // (Canvas Harness calendar, calendar.js) the small drawings before Calendar feed's presses: a chain, a calendar page, an apple, a letter
  const CAL=name=>()=>root.ReserveCalendar?.ICON?.(name)||'';
@@ -152,6 +156,8 @@
  // it changes (where the courses are: Courses; the outline of Home's modules: On Home); the features stand in
  // cards by where they are (pages, tools, Canvas's own pages, drawings) and not by the list's own groups. Every set
  // names the place its changes show (at): the canvas shows that page.
+ // (the clock is what says when it is dark: its two hours are written then)
+ const BYCLOCK=p=>p.qa('input[type="radio"][data-setting="darkWhen"][value="clock"]').some(i=>i.checked);
  const DRAWERS=[
   {id:'scenes',name:'Scenes',tabs:['scenes'],sets:[
    {name:'Scenes',at:ANY,things:[
@@ -176,6 +182,10 @@
    {name:'Colors',at:ANY,things:[
     {t:'rows',key:'theme',rows:[['light','Light',sun],['dark','Dark',moon]]},
     {t:'cells',title:'Canvas’s pages',key:'darkPages',cells:[['light','Canvas’s own',PIC['pages-light']],['dark','Dark',PIC['pages-dark']]]},
+    // (dark-hours.js: the clock's row is named by its hours, which are written under it while it is the one chosen)
+    {t:'rows',title:'Dark',key:'darkWhen',get rows(){return [['hand','By hand',plate],['system','With system',screen],['clock',root.ReserveDarkHours?.label?.()||'By the clock',clock]];}},
+    {t:'field',title:'Dark from',sel:'input[data-rd-field="dark-hours"][data-end="from"]',w:104,when:BYCLOCK},
+    {t:'field',title:'Dark until',sel:'input[data-rd-field="dark-hours"][data-end="to"]',w:104,when:BYCLOCK},
     {
       t:'cells',
       title:'Accent color',
@@ -200,7 +210,8 @@
       ]
     },
     {t:'cells',title:'Paper',key:'surfaceStyle',cells:[['paper','Warm paper',PIC['paper-paper']],['clean','Clean',PIC['paper-clean']],['contrast','High contrast',PIC['paper-contrast']]]},
-    {t:'act',name:'Reset appearance',sel:'[data-rd-action="preferences-reset-appearance"]'}]},
+    {t:'act',name:'Reset appearance',sel:'[data-rd-action="preferences-reset-appearance"]'},
+    {t:'act',name:'Undo',sel:'[data-rd-action="preferences-undo-appearance"]',late:true}]},
    {name:'Text',at:{part:HEAD},things:[
     {t:'cells',title:'Letters',key:'font',cells:[['system','Modern',aa(431,FONT.system)],['humanist','Humanist',aa(432,FONT.humanist)],['serif','Bookish',aa(433,FONT.serif)]]},
     {t:'cells',title:'Size',key:'textSize',cells:[['standard','Standard',aa(434,UI,19)],['large','Larger',aa(435,UI,27)]]},
@@ -221,9 +232,10 @@
      key:'canvasNav',
      cells:[['drawn','From the left edge',PIC.drawn],['shown','Full height',PIC.shown],['top','Across the top',PIC.top],['original','Canvas’s own',PIC.original]]
     },
-    {t:'act',name:'Reset layout',sel:'[data-rd-action="layout-reset"]'}]},
+    {t:'act',name:'Reset layout',sel:'[data-rd-action="layout-reset"]'},
+    {t:'act',name:'Undo',sel:'[data-rd-action="layout-undo"]',late:true}]},
    {name:'On Home',at:HOME,things:[
-    {t:'ticks',title:'What shows',items:[['showBookmarks','Bookmarks shelf'],['showCourseInformation','Course information'],['showRecentGrades','Recent scored work'],['greeting','Greeting'],['quickOpen','Open at once']]},
+    {t:'ticks',title:'What shows',items:[['showBookmarks','Bookmarks shelf'],['showCourseInformation','Course information'],['showProgress','Progress'],['showRecentGrades','Recent scored work'],['greeting','Greeting'],['quickOpen','Open at once']]},
     {
      t:'cells',
      title:'Module outline',
@@ -238,7 +250,8 @@
     {t:'rows',title:'Display deadlines in',select:'select[data-rd-field="preferences-timezone"]'},
     {t:'act',name:'Export calendar',sel:'[data-rd-action="preferences-export-calendar"]'},
     {t:'acts',title:'Calendar feed',items:[['Copy link','[data-rd-action="preferences-feed-copy"]',CAL('copy')],['Google','[data-rd-action="preferences-feed-google"]',CAL('google')],['Apple','[data-rd-action="preferences-feed-apple"]',CAL('apple')],['Outlook','[data-rd-action="preferences-feed-outlook"]',CAL('outlook')]]},
-    {t:'said',sel:'[data-pane="settings"] p[role="status"]'}]}
+    // (its own two groups only: what a backup said is told in Backups)
+    {t:'said',sel:'[data-pane="settings"] [data-art="Daily preferences"]>p[role="status"],[data-pane="settings"] [data-art="Calendar feed"]>p[role="status"]'}]}
   ]},
   {id:'courses',name:'Courses',tabs:['courses'],sets:[
    {name:'Courses',at:{part:RAIL},things:[
@@ -249,7 +262,7 @@
    {name:'Each course',at:CHOSEN,first:CHOOSER,things:[
     {t:'rows',select:CHOOSER,title:'Course',only:/^\d+$/},
     {t:'field',title:'Name',course:'input[data-rd-field="course-name"]',w:250},
-    {t:'colour',title:'Colour'},
+    {t:'colour',title:'Color'},
     {t:'order',title:'Order'},
     {t:'hidden'}]},
    {name:'Artwork',at:COURSE,things:[
@@ -269,6 +282,7 @@
      ['Card','[data-pane="courses"] [data-rd-action="art-clipboard"][data-kind="card"]'],
      ['Background','[data-pane="courses"] [data-rd-action="art-clipboard"][data-kind="background"]']]},
     {t:'act',name:'Reset this course’s artwork',sel:'[data-rd-action="course-reset"]'},
+    {t:'act',name:'Undo',sel:'[data-pane="courses"] .ch-art-controls [data-rd-action="art-undo"]:not([data-key])',late:true},
     {t:'act',name:'Get more',sel:'[data-pane="courses"] [data-rd-action="make-get-more"][data-kind="course-art"]'}]},
    // (the bar along the bottom has a look of its own: the list has it only while the courses are there, and so has
    //  the bench. Its size is a slider in the list: here, a step smaller and a step larger)
@@ -307,20 +321,22 @@
     {t:'cells',pet:'nudges',from:'panel'},
     {t:'boxes',all:'input[type="checkbox"][data-rd-field="pet-skill"]',by:'key'},
     {t:'boxes',all:'input[type="checkbox"][data-setting="biscuitOffers"]',by:'setting',title:''},
-    {t:'acts',all:'[data-pane="pet"] [data-rd-action="pet-reset-learning"]',by:'rdAction'}]}
+    {t:'acts',all:'[data-pane="pet"] [data-rd-action="pet-reset-learning"]',by:'rdAction'},
+    {t:'act',name:'Undo',sel:'[data-pane="pet"] [data-rd-action="pet-undo"][data-id="learned"]',late:true}]}
   ]},
   
   {id:'features',name:'Features',tabs:['settings','features'],sets:[
    {name:'Pages',at:ANY,things:[
     {t:'cells',title:'How much',pick:v=>`#features-panel button[data-preset="${v}"]`,from:'presets'},
     {t:'features',title:'Pages',ids:['dashboard','planner','grades','materials','course-hub','course-files','review-deck','focus-room','desk','grade-impact']},
-    {t:'features',title:'Tools',ids:['tools','math','gpa','ai','deadline-changes','developer']},
+    {t:'features',title:'Tools',ids:['tools','course-search','math','gpa','ai','deadline-changes','demo-mode','developer']},
     {t:'act',name:'Reload Canvas',sel:'#features-reload',late:true},
     {t:'act',name:'Retry',sel:'#features-retry',late:true},
     {t:'said',sel:'#features-error'}]},
    {name:'Extras',at:ANY,things:[
     {t:'features',title:'On Canvas’s own pages',ids:['course-nav','native-appearance','pdf','play']},
-    {t:'features',title:'Look and drawings',ids:['customization','scene-themes','arrange','canvas-nav','course-art','quick-pack','pony','motion']},
+    {t:'features',title:'Look and drawings',ids:['customization','scene-themes','dark-hours','arrange','canvas-nav','course-art','quick-pack','pony','motion']},
+    {t:'ticks',title:'Screen sharing',items:[['demoMode','Demo mode'],['demoCourses','Course names too']]},
     {t:'features',title:'More',rest:true},
     {t:'act',name:'Reload Canvas',sel:'#features-reload',late:true}]},
    {name:'Backups',at:UNSEEN,things:[
@@ -328,11 +344,15 @@
      ['Export my backup','[data-rd-action="preferences-export-backup"]'],
      ['Import backup…','input[type="file"][data-rd-field="preferences-backup"]'],
      ['Undo last restore','[data-rd-action="preferences-recover-backup"]']]},
+    {t:'ticks',title:'My other computers',items:[['sync','Same plans there']]},
+    {t:'said',sel:'[data-sync="said"]',stands:true},
+    {t:'act',name:'Clear it everywhere…',sel:'[data-rd-action="preferences-sync-clear"]'},
+    {t:'ask',sel:'[data-sync="ask"]'},
     {t:'act',name:'Get more',sel:'#features-panel button[data-market="open"]'},
     {t:'act',name:'Add from a file…',sel:'input[type="file"][data-rd-field="make-file"]',falls:'settings'},
     {t:'bridge',name:'The full list…'},
     {t:'ask',sel:'[data-pane="settings"] .cz-group .cz-group'},
-    {t:'said',sel:'[data-pane="settings"] p[role="status"]'}]}
+    {t:'said',sel:'[data-pane="settings"] [data-art="Backups & portability"]>p[role="status"]'}]}
   ]}
  ];
  const NAMED=new Set(DRAWERS.flatMap(d=>d.sets.flatMap(s=>s.things.flatMap(t=>t.t==='features'&&Array.isArray(t.ids)?t.ids:[]))));
@@ -367,7 +387,8 @@
   ['[data-rd-action="make-clear"]','“Use default theme”, the built-in companion’s own row'],
   ['input[data-setting="nightArt"]','Artwork at night'],
   ['textarea,[data-rd-action="art-paste"],[data-rd-action="quick-pack-review"]','a drawing or a pack pasted as text'],
-  ['[data-rd-field="kit-name"],[data-rd-action="kit-save"]','kits'],
+  ['[data-rd-field="kit-name"],[data-rd-action^="kit-"]','kits'],
+  ['.ch-legacy-image button,.ch-legacy-image input','the picture an older build saved for a course'],
   ['[data-rd-action="art-template"]','artwork templates'],
   ['[data-use-pack],[data-reset-pack],[data-remove-pack]','added things: Use, Reset, Remove'],
   ['[data-rd-action^="preferences-"][data-rd-action$="-scratchpad"]','the saved scratchpad'],
@@ -416,6 +437,7 @@
    showCourseStrip:{part:RAIL},showCourseIcons:{part:'.rd-course-rail,.rd-assignment-course'},showDeadlinePreview:{part:RAIL},courseCardStyle:{part:RAIL},
    showBookmarks:{tab:['work','assignments'],part:'.rd-bookmarks'},
    showCourseInformation:{tab:'work',part:'.rd-course-information'},
+   showProgress:{tab:'work',part:'.rd-widget-rings'},
    showRecentGrades:{tab:'work',part:'[data-rd-key="recent-grades"]',else:['.rd-toolbar .rd-grade-switch input:not(:checked)','Grades are hidden']},
    deskOrder:HOME,quickOpen:UNSEEN,biscuitOffers:UNSEEN,bedtime:UNSEEN,canvasNav:{part:'#header'},bannerFit:COURSE,bannerPosition:COURSE,
    dockStyle:{part:BAR,sure:true},
@@ -424,7 +446,11 @@
    dockNamesAlways:{part:BAR,sure:true},
    dockCounts:{part:BAR,sure:true},
    dockLively:{part:BAR,sure:true},
-   dockHide:{part:BAR,sure:true}
+   dockHide:{part:BAR,sure:true},
+   darkWhen:ANY,
+   demoMode:ANY,
+   demoCourses:ANY,
+   sync:UNSEEN
   },
   feature:{
    dashboard:HOME,
@@ -437,6 +463,7 @@
    math:{part:TOOLS},
    gpa:{part:TOOLS},
    tools:{part:TOOLS},
+   'course-search':{part:TOOLS},
    ai:{part:TOOLS},
    developer:{part:TOOLS},
    customization:ANY,
@@ -454,11 +481,14 @@
    'focus-room':{part:'.rd-toolbar .rd-tb-tool'},
    desk:{part:'.rd-toolbar .rd-desk-split'},
    'review-deck':{part:'.rd-workspace-tab[data-tab="review"]'},
-   'grade-impact':{tab:'grades'}
+   'grade-impact':{tab:'grades'},
+   'dark-hours':ANY,
+   'demo-mode':ANY
   },
   action:{
    accent:ANY,
    'preferences-reset-appearance':ANY,
+   'preferences-undo-appearance':ANY,
    'make-reset':ANY,
    'make-select':ANY,
    'make-clear':ANY,
@@ -467,8 +497,10 @@
    'board-frame':{tab:'work',part:MODULES},
    'layout-preset':HOME,
    'layout-reset':HOME,
+   'layout-undo':HOME,
    'board-edit':HOME,
    'course-reset':COURSE,
+   'art-undo':COURSE,
    'course-up':{part:RAIL},
    'course-down':{part:RAIL},
    'preferences-export-calendar':UNSEEN,
@@ -478,8 +510,13 @@
    'preferences-feed-outlook':UNSEEN,
    'preferences-export-backup':UNSEEN,
    'preferences-recover-backup':UNSEEN,
+   'preferences-sync-clear':UNSEEN,
+   'preferences-sync-on':UNSEEN,
+   'preferences-sync-wipe':UNSEEN,
+   'preferences-sync-cancel':UNSEEN,
    'make-get-more':UNSEEN,
-   'pet-reset-learning':UNSEEN
+   'pet-reset-learning':UNSEEN,
+   'pet-undo':UNSEEN
   },
   field:{
    'course-visible':{part:RAIL},
@@ -489,6 +526,7 @@
    'make-motion':{part:BANNER},
    'megapack-adjust':{part:BANNER},
    'graphics-detail':{part:BANNER},
+   'dark-hours':ANY,
    'preferences-timezone':DUE,
    'preferences-backup':UNSEEN,
    'make-file':UNSEEN,
@@ -794,7 +832,7 @@
       return !c||c.disabled===true;
      },getAttribute:n=>n==='aria-checked'?String(same(hex)):null,click(){const c=get();if(!c||c.disabled||same(hex))return;c.value=hex;fire(c);}});
      const list=HUES.map(([hex,name])=>({name,role:'radio',find:()=>dabOf(hex)}));
-     list.push({name:'Colour code',role:'textbox',type:'text',max:7,hex:true,find:get,...(all?{also:()=>panel.qa(ALL)}:{})});
+     list.push({name:'Color code',role:'textbox',type:'text',max:7,hex:true,find:get,...(all?{also:()=>panel.qa(ALL)}:{})});
      cardOf('colour',{title:spec.title,small:true,cells:HUES.map(([hex],i)=>({name:'',pic:dry?'':dab(461+i,hex)()})),field:{w:104}},list);continue;
     }
     // the chosen course's place among the courses: one earlier, one later (the list's own two arrows), named by the
@@ -1042,7 +1080,19 @@
   }
   return Object.freeze({GAP,TURN,seedOf,randOf,ring,loop,reach,place,frame,tag,turned,hangs});
  })();
- const api={DRAWERS,PARTS,PANEL_ONLY,NOT_YET,PLACE,place,build,sets,reach,settle,fire,reader,pressed,gone,PIC,miniOf,miniArt,INK};
+ // Where the keys go when a press took its own control off the bench. list: the presses as they stand now, {name, off}; from:
+ // the one that was pressed ({name, at: its place, undos: the Undos there were, on: where the keys went already}). The control
+ // itself while it stays (-2: it only rests while its save is under way), else the Undo that has come for it, else the next one,
+ // else -1: Done.
+ const isUndo=name=>/^Undo\b/.test(name);
+ function landing(from,list){
+  const find=name=>list.findIndex(x=>x.name===name&&!x.off),same=find(from.name);
+  if(!from.on||from.on===from.name){if(same>=0)return same;if(list.some(x=>x.name===from.name))return -2;}
+  const undo=isUndo(from.name)?-1:list.findIndex(x=>isUndo(x.name)&&!x.off&&!from.undos.includes(x.name));if(undo>=0)return undo;
+  const on=from.on?find(from.on):-1;if(on>=0)return on;if(same>=0)return same;
+  const next=list.findIndex((x,i)=>i>=from.at&&!x.off);return next>=0?next:list.findLastIndex(x=>!x.off);
+ }
+ const api={DRAWERS,PARTS,PANEL_ONLY,NOT_YET,PLACE,place,build,sets,reach,settle,fire,reader,pressed,gone,PIC,miniOf,miniArt,INK,landing};
  root.ReserveStudioBench=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

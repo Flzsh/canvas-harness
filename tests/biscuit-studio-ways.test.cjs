@@ -38,7 +38,7 @@ test('asked where a setting is, Biscuit says the studio\'s words in a large wind
 test('only the way is said anew: the sentence around it stays',()=>{
  const say=Replies.studioWords;
  assert.equal(say('Open Make it yours > Companion > Name and enter the name (up to 24 characters).'),'Open Make it yours > Biscuit > Name and enter the name (up to 24 characters).');
- assert.equal(say('Choose Light or Dark in Make it yours > Look > Light or dark. System is a legacy saved value.'),'Choose Light or Dark in Make it yours > Look > Colors. System is a legacy saved value.');
+ assert.equal(say('Choose Light or Dark in Make it yours > Look > Light or dark. System is a legacy saved value.'),'Choose Light or Dark in Make it yours > Look > Colors > Dark. System is a legacy saved value.');
  assert.equal(say('Stand is required. Open Make it yours > Companion > Poses to review the poses.'),'Stand is required. Open Make it yours > Features > Backups > The full list… to review the poses.');
  assert.equal(say('Open Make it yours > Courses > Customize course > Banner.'),'Open Make it yours > Courses > Artwork.');
  assert.equal(say('Review deck is off. Turn it on in Make it yours, under Settings.'),'Review deck is off. Turn it on in Make it yours, under Features.');
@@ -54,8 +54,8 @@ test('the studio is only named where it opens: a window large enough, and not af
 });
 
 test('an everyday word is never heard as a misspelt course, and a misspelt course still is one',()=>{
- const names=['CL Ethics','French 2','Creative Writing','Reading Seminar','World History','Physics','Spanish','Earth Science','AP Biology','Statistics'];
+ const names=['AP Ethics','French 2','Creative Writing','Reading Seminar','World History','Physics','Spanish','Earth Science','AP Biology','Statistics'];
  const courses=names.map((name,i)=>({id:String(i+1),name})),mind=require('../extension/biscuit-mind.js'),of=line=>mind.courseOfLine(line,{courses})?.name||'';
  for(const line of ['what do i do this week','plan this','is this late','waiting for this','what is pending','story of my life','my physical is on friday','since when'])assert.equal(of(line),'',line);
- for(const [line,name] of [['etics hw','CL Ethics'],['ehtics','CL Ethics'],['hstory hw','World History'],['hisotry','World History'],['hstry','World History'],['spnsh','Spanish'],['spansh quiz','Spanish'],['phsyics lab','Physics'],['biolgy','AP Biology'],['statistcs','Statistics']])assert.equal(of(line),name,line);
+ for(const [line,name] of [['etics hw','AP Ethics'],['ehtics','AP Ethics'],['hstory hw','World History'],['hisotry','World History'],['hstry','World History'],['spnsh','Spanish'],['spansh quiz','Spanish'],['phsyics lab','Physics'],['biolgy','AP Biology'],['statistcs','Statistics']])assert.equal(of(line),name,line);
 });

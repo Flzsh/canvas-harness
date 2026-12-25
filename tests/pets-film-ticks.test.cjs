@@ -4,7 +4,7 @@
 // the film's clock runs, a reel or a walk step that falls due before the next tick is drawn on this one: the same frames
 // at the same rates, one page frame for both. Deterministic fake DOM and clock (pony-fixture.cjs); no browser.
 const test=require('node:test'),assert=require('node:assert/strict');
-const {fixture}=require('./pony-fixture.cjs');
+const {fixture}=require('./pony-fixture.cjs'),{CLIPS}=require('../extension/pet-film.js');
 
 // A stand-in for motion.js's side: the listeners of ReserveMotion.onFilmTick.
 function bus(){const subs=new Set();return {subs,api:{onFilmTick:fn=>{subs.add(fn);return ()=>{subs.delete(fn);};}}};}
@@ -16,18 +16,18 @@ function play(f,b,ms,clocks){
  for(;;){const c=clocks.reduce((x,y)=>y.at<x.at?y:x);if(c.at>end)break;f.advance(c.at-f.clock);ticks.push(f.clock);for(const fn of [...b.subs])fn(f.clock,c.fps);c.at+=c.every;}
  f.advance(end-f.clock);return ticks;
 }
-// An endless CSS loop on the pony (its tail), as the reel finds it.
-function loop(f,times){let time=0;return {animationName:'pet-tail',playState:'running',effect:{getTiming:()=>({duration:3400,iterations:Infinity}),getKeyframes:()=>[{computedOffset:0,transform:'rotate(5deg)'},{computedOffset:1,transform:'rotate(-7deg)'}]},pause(){this.playState='paused';},get currentTime(){return time;},set currentTime(v){time=v;times.push({at:f.clock,time:v});}};}
+// The frames the pony was drawn with: every one his player (pet-film-stand-in.cjs) was asked for, with the moment.
+const LOOP={stand:3200,rest:3200,read:6400},shown=f=>f.player.asked;
 // The reel's writes over ms after warm ms; frames = the distinct moments the page draws (film ticks and pony writes).
 // The first reel waits FIRST_REEL_MS (1.5 s) after the pony mounts, so every run warms up for 2 s first.
 function reels({shared,clocks=[clock(24)],warm=2000,ms=2000}){
- const b=bus(),f=fixture(shared?{film:b.api}:{}),times=[];f.animations.push(loop(f,times));f.node.emit('animationstart');
+ const b=bus(),f=fixture(shared?{film:b.api}:{}),times=shown(f);if(warm>2000)f.controller.setFocus(true);/* settled over his book: no step of his falls in a quiet window */
  play(f,b,warm,clocks);times.length=0;const ticks=play(f,b,ms,clocks),on=new Set(ticks);
- const out={writes:times.length,onTicks:times.filter(w=>on.has(w.at)).length,frames:new Set([...ticks,...times.map(w=>w.at)]).size,subs:b.subs.size,times:[...times]};
+ const out={writes:times.length,onTicks:times.filter(w=>on.has(w.when)).length,frames:new Set([...ticks,...times.map(w=>w.when)]).size,subs:b.subs.size,times:[...times]};
  f.controller.destroy();out.left=b.subs.size;return out;
 }
-// (the reel's clock is the fixture's epoch + ms, a 13-digit number: equal to a thousandth of a millisecond)
-const realTime=times=>times.every((w,i)=>!i||Math.abs((w.time-times[i-1].time)-(w.at-times[i-1].at))<1e-3);
+// A loop's frame is the one of the moment it is drawn: never a step behind or ahead, whatever the gap.
+const realTime=times=>times.every((w,i)=>{const p=times[i-1],n=CLIPS[w.clip],ms=LOOP[w.clip];if(!p||!ms||p.clip!==w.clip)return true;const went=(w.i-p.i+n)%n,due=(w.when-p.when)/ms*n;return Math.abs(went-due)<=1.001;});
 
 test('reels draw on the film\'s ticks at the same 24 a second, so the page draws one frame for both instead of two',()=>{
  const alone=reels({shared:false}),shared=reels({shared:true});
@@ -82,7 +82,7 @@ test('a walk keeps an even 24 a second on a film at 24 or on twos, at any phase 
 
 test('hidden, Still and an unmounted pony take no film ticks; mounting again listens again',()=>{
  for(const setup of ['hidden','still']){
-  const b=bus(),f=fixture({film:b.api}),times=[],c=[clock(24)];f.animations.push(loop(f,times));f.node.emit('animationstart');play(f,b,2000,c);assert.ok(times.length>10);
+  const b=bus(),f=fixture({film:b.api}),times=shown(f),c=[clock(24)];play(f,b,2500,c);assert.ok(times.length>10);
   if(setup==='hidden'){f.doc.hidden=true;f.doc.emit('visibilitychange');}
   else{f.container.dataset.motionStyle='still';f.mutate([{type:'attributes',attributeName:'data-motion-style',target:f.container}]);}
   f.advance(50);f.clear();times.length=0;play(f,b,1000,c);
@@ -96,7 +96,7 @@ test('hidden, Still and an unmounted pony take no film ticks; mounting again lis
 });
 
 test('without the film (Living drawings off: motion.js not loaded) the pony keeps its own clock',()=>{
- const f=fixture(),times=[];f.animations.push(loop(f,times));f.node.emit('animationstart');f.advance(2000);times.length=0;f.advance(2000);
+ const f=fixture(),times=shown(f);f.advance(2500);times.length=0;f.advance(2000);
  assert.ok(times.length>=46&&times.length<=50,`${times.length} reel frames in 2 s`);f.controller.destroy();
 });
 
@@ -104,9 +104,9 @@ test('without the film (Living drawings off: motion.js not loaded) the pony keep
 // allowed a whole tick early drew some frames 125-130 ms apart instead of about 167: a visible hitch in a slow loop.
 test('a slow reel on a fast film lands at most half a tick early, at any phase of the film\'s ticks',()=>{
  for(const phase of [3,17,29,40]){
-  const b=bus(),f=fixture({film:b.api}),times=[],c=[clock(24,phase)];f.animations.push(loop(f,times));f.node.emit('animationstart');
+  const b=bus(),f=fixture({film:b.api}),times=shown(f),c=[clock(24,phase)];f.controller.setFocus(true);
   play(f,b,30000,c);times.length=0;play(f,b,3000,c);
-  const gaps=times.slice(1).map((w,i)=>w.at-times[i].at),label=`phase ${phase}: ${times.length} reel frames, gaps ${Math.min(...gaps)}-${Math.max(...gaps)} ms`;
+  const gaps=times.slice(1).map((w,i)=>w.when-times[i].when),label=`phase ${phase}: ${times.length} reel frames, gaps ${Math.min(...gaps)}-${Math.max(...gaps)} ms`;
   assert.ok(times.length>=16&&times.length<=19,label);
   assert.ok(Math.min(...gaps)>=1000/6-1000/24/2-1,label);assert.ok(Math.max(...gaps)<=1000/6+1000/24+1,label);
   f.controller.destroy();
@@ -115,9 +115,9 @@ test('a slow reel on a fast film lands at most half a tick early, at any phase o
 
 test('a reel keeps an even 24 a second on a film at 24 or on twos, at any phase of the film\'s ticks',()=>{
  for(const fps of [24,12])for(const phase of [3,17,29,40]){
-  const b=bus(),f=fixture({film:b.api}),times=[],c=[clock(fps,phase)];f.animations.push(loop(f,times));f.node.emit('animationstart');
+  const b=bus(),f=fixture({film:b.api}),times=shown(f),c=[clock(fps,phase)];
   play(f,b,2000,c);times.length=0;const ticks=new Set(play(f,b,2000,c));
-  const gaps=times.slice(1).map((w,i)=>w.at-times[i].at),on=times.filter(w=>ticks.has(w.at)).length,label=`film ${fps} phase ${phase}: ${times.length} reel frames (${on} on ticks), gaps ${Math.min(...gaps).toFixed(1)}-${Math.max(...gaps).toFixed(1)} ms`;
+  const gaps=times.slice(1).map((w,i)=>w.when-times[i].when),on=times.filter(w=>ticks.has(w.when)).length,label=`film ${fps} phase ${phase}: ${times.length} reel frames (${on} on ticks), gaps ${Math.min(...gaps).toFixed(1)}-${Math.max(...gaps).toFixed(1)} ms`;
   assert.ok(times.length>=46&&times.length<=50,label);assert.ok(Math.min(...gaps)>=1000/24-1000/48-.5&&Math.max(...gaps)<=1000/24+1000/48+.5,label);
   // On a film at 24 every reel frame is one of its ticks; on twos the reel is the faster clock and keeps its own even grid.
   if(fps===24)assert.ok(on>=times.length-1,label);

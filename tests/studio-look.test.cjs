@@ -267,3 +267,25 @@ test('a tab lifted under the pointer keeps the strip it rose from as its own: a 
  // (the chosen tab stands lifted all the time: it gets no strip, so nothing under it changes)
  assert.doesNotMatch(desk,/\.tab(?:\[aria-selected="true"\])?:hover::after|\.tab\[aria-selected="true"\]::after/);
 });
+
+// (how wide the paper of a drawing is, and its words with the width each is drawn at)
+const paper=svg=>Math.max(...[...svg.matchAll(/M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)V/g)].map(m=>+m[3]-+m[1])),inked=svg=>[...svg.matchAll(/<text[^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)].map(m=>({size:+m[1],text:m[2]}));
+const WIDE='The Little Harbour In The Evening Rain',ONE='W'.repeat(120);
+
+test('a name on a canvas’s slip is never wider than the canvas: two lines, then a mark that it goes on',()=>{
+ for(const name of ['Harbour','Northern Light',WIDE,ONE,'Alpine_Village-Special-Edition','日本の冬の山と湖の静かな夜の長い名前と雪']){
+  const it=Kit.easel(113,name,'',0),said=inked(it.svg);assert.equal(it.w,124);assert.ok(paper(it.svg.split('class="lift"').at(-1).split('rotate(').at(-1))<=124,name);
+  assert.ok(said.length<=2,name);for(const l of said)assert.ok(Kit.tw(l.text,l.size,600)<=110,name+': '+l.text);
+ }
+ assert.deepEqual(inked(Kit.easel(113,'Harbour','',0).svg),[{size:14,text:'Harbour'}],'a short name stands as it did');
+ const two=inked(Kit.easel(113,WIDE,'',0).svg);assert.equal(two.length,2);assert.ok(WIDE.startsWith(two[0].text));assert.ok(two[1].text.endsWith('…'));
+ assert.deepEqual(inked(Kit.easel(113,'Alpine_Village-Special-Edition','',0).svg).map(l=>l.text).join(''),'Alpine_Village-Special-Edition','broken after its own hyphen');
+});
+
+test('one very long word makes no card, slab or note wider than its longest line may be',()=>{
+ const card=Kit.card(605,{title:ONE,rows:[{name:ONE},{name:'Short'}]});assert.ok(card.w<=350,'card '+card.w);assert.equal(wordsOf(card.opt[0].svg).length,2);assert.ok(wordsOf(card.opt[0].svg)[1].endsWith('…'));
+ const slab=Kit.slab('Remove '+WIDE,{seed:7}),long=Kit.slab('Remove '+ONE,{seed:7});assert.ok(slab.w<=246&&long.w<=246,'slab '+slab.w+' '+long.w);assert.equal(inked(slab.svg).length,2);assert.equal(slab.vb[3],Kit.slab('Undo',{seed:7}).vb[3],'as tall as its neighbours');
+ const note=Kit.note(3,ONE+' could not be read.',{title:ONE,max:300,most:4});assert.ok(note.w<=342,'note '+note.w);assert.ok(inked(note.svg).length<=5);
+ // a word of a course's name is not broken while the card can be made wider for it
+ assert.deepEqual(wordsOf(Kit.card(601,{rows:[{name:'AP Chemistry-Alderwood-Bancroft'}]}).opt[0].svg),['AP','Chemistry-Alderwood-Bancroft']);
+});

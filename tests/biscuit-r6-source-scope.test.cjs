@@ -13,7 +13,7 @@ test('requested document and control ownership precedes message and approval top
  const result=Engine.create({pack}).evaluate('Who approved this accommodation guide?',snapshot());assert.equal(result.items[0].id,'guide');assert.notEqual(result.action,'none');assert.doesNotMatch(result.message,/No matching conversation/);
 });
 test('explicit unavailable conversations still abstain, while inferred approval is not an authoritative empty container',()=>{
- const s=snapshot(),result=Engine.create({pack}).evaluate('Open the unread conversation about accommodation.',s);assert.equal(result.action,'none');assert.match(result.message,/No matching unread conversation/);
+ const s=snapshot(),result=Engine.create({pack}).evaluate('Open the unread conversation about accommodation.',s);assert.equal(result.action,'none');assert.match(result.message,/I don’t see an unread conversation/);
  assert.equal(Selection.sourceIntent('Who approved this?').explicit,false);assert.equal(Selection.sourceIntent('Open the approval conversation.').explicit,true);
 });
 test('a current replacement request does not inherit the antecedent original preference',()=>{

@@ -9,12 +9,14 @@ function sourceFixture(){
  const mounted=env.CanvasHarnessAISource.mount({container:{append(){}},getContext:()=>context,store:{owner:{origin:'https://school.instructure.com',accountId:'7'},get:()=>({})},demo:true});
  return {context,mounted,messages,ports,get catalog(){return messages.findLast(m=>m.kind==='catalog').data;},get network(){return network;},request(action,data={}){return new Promise((resolve,reject)=>{const id='test-'+(++seq);pending.set(id,{resolve,reject});ports.at(-1).receive({...data,kind:'source-request',id,action});});}};
 }
+// (the clock may move on to the next minute between the two)
+const steady=text=>text.replace(/^Today: .*$/m,'Today').replace(/^Current time: .*$/m,'Now');
 for(const [kind,itemId] of [['practice','1'],['lab','2'],['reading','3']])test('pony '+kind+' handoff opens that mode with only its item and leaves Send/Copy to the student',async t=>{
  const source=sourceFixture();t.after(()=>source.mounted.destroy());assert.equal(source.mounted.setStudy({kind,itemId}),true);
  const catalog=source.catalog;assert.deepEqual(Array.from(catalog.selectedIds),['assignment:'+(itemId==='1'?'10':'20')+':'+itemId]);assert.equal(catalog.active.assignmentId,itemId);
  const f=panelFixture({catalog,collect:data=>source.request('collect',data)});t.after(()=>f.close());await tick();
  assert.ok(f.controller.state.context,f.controller.state.error);assert.equal(f.controller.state.mode,kind);assert.deepEqual([...f.controller.state.selected],Array.from(catalog.selectedIds));
- assert.equal(f.controller.state.catalog.active.assignmentId,itemId);assert.equal(f.get('ch-study-preview').textContent,Study.build(kind,{level:'high school',course:catalog.active.courseName,item:catalog.active.title,due:'',sources:f.controller.state.context.sources,toolContext:{courseId:catalog.active.courseId,itemId:catalog.active.assignmentId,sources:Array.from(catalog.sources).filter(s=>catalog.selectedIds.includes(s.id)).map(s=>({id:s.id,courseId:s.courseId,title:s.title})),aids:[]}}));
+ assert.equal(f.controller.state.catalog.active.assignmentId,itemId);assert.equal(steady(f.get('ch-study-preview').textContent),steady(Study.build(kind,{level:'high school',course:catalog.active.courseName,item:catalog.active.title,due:'',sources:f.controller.state.context.sources,toolContext:{courseId:catalog.active.courseId,itemId:catalog.active.assignmentId,sources:Array.from(catalog.sources).filter(s=>catalog.selectedIds.includes(s.id)).map(s=>({id:s.id,courseId:s.courseId,title:s.title})),aids:[]}})));
  assert.equal(f.requests.some(r=>r.action==='web'||r.action==='native'),false);assert.equal(f.copied.length,0);assert.equal(source.network,0);
  const reply=await source.request('catalog');assert.equal(reply.ponyStudy.kind,kind);assert.deepEqual(Array.from(reply.selectedIds),Array.from(catalog.selectedIds));
 });

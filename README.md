@@ -30,7 +30,7 @@
 </tr>
 <tr>
 <td valign="top"><img src="docs/media/pdf-reader.gif" width="100%" alt="A PDF opening beside the course page, with a highlight and a margin note"><br><b>Course PDFs beside your work</b><br><sub>Open a Canvas file, then highlight, note and mark up without a new tab.</sub></td>
-<td valign="top"><img src="docs/media/make-it-yours.gif" width="100%" alt="Make it yours: choosing a layout, a page colour and an outline by picture"><br><b>Make it yours</b><br><sub>Every choice is a picture: layout, colour, type, outline.</sub></td>
+<td valign="top"><img src="docs/media/make-it-yours.gif" width="100%" alt="Make it yours: choosing a layout, a page color and an outline by picture"><br><b>Make it yours</b><br><sub>Every choice is a picture: layout, color, type, outline.</sub></td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/media/themes.gif" width="100%" alt="The workspace switching between the Under the Sea, Starry Night, Starfield and Blueprint themes"><br><b>Themes</b><br><sub>Under the Sea, Starry Night, Starfield and Blueprint.</sub></td>
@@ -38,18 +38,32 @@
 </tr>
 </table>
 
-<p align="center"><sub>Every demo is Canvas with Canvas Harness switched on, using made-up courses and assignments.</sub></p>
+<p align="center"><sub>Every demo uses made-up courses and assignments. They show an earlier version.</sub></p>
+
+## New in 4.6
+
+- **Course search**: type a word in Quick open and see the pages, assignments, announcements and discussions that hold it, with the line it stands in, and files by name, in the courses you have opened.
+- **Feedback**, beside Grades: the comments and rubric notes your teachers have posted on your graded work, in one place.
+- **What’s new**: new work, graded work, comments, announcements, files and moved due dates, course by course.
+- **Deadline alerts**: a notification from your computer before work is due, at the times you choose, with quiet hours. They come while your browser is open. Off until you turn them on.
+- **Screen sharing**: a made-up name and grades in place of yours while you share your screen, and made-up course names if you choose.
+- **Save files** in Materials: a course’s files in a ZIP, in the course’s own folders.
+- **My other computers**: the same plans, checklists and review cards on each computer where you turn it on, through your own browser account. Off until you turn it on.
+- **New Year**, a new scene in the Holiday pack: fireworks over a city in black and gold, and a clock that strikes twelve.
+- **Painted rooms**: under Starry Night, New Year and Soul Passage the Review deck, Grade impact and the Focus room are painted in the scene’s own art.
+- **Biscuit** is drawn anew in the page’s own ink, and understands many more short lines.
+- **Progress** rings on Home, **Dark hours**, and **Undo** after many more things.
 
 ## New in 4.5
 
 - **Split** on Home's bar opens a second Canvas Harness beside the page, and a third beside that. Each side is a whole one, with its own bar, tabs and courses, so you can plan on one side and read on the other. A side can also hold a Canvas page, an assignment or a PDF, and the strap between them moves.
 - **Your plan in your calendar**: **Export calendar** now writes your planned days and sessions with the deadlines, and **Calendar feed** beside it copies the calendar link Canvas already gives you and opens Google's or Outlook's page for adding it.
-- **Canvas's pages in the dark**: pick **Dark** and assignments, discussions, announcements, content pages and the syllabus turn dark too. Quizzes, editors and pages that run another tool stay as Canvas draws them.
+- **Canvas's pages in the dark**: pick **Dark** under **Canvas pages** in the popup and assignments, discussions, announcements, content pages and the syllabus turn dark too. Quizzes, editors and pages that run another tool stay as Canvas draws them.
 - **The PDF reader has Place**: right, left, bottom or a floating window.
 - **Due**, beside Focus room on the top bar, lists the work that is late and what is due next.
 - **A top bar that fits itself**, and courses that scroll in a row of their own when they do not all fit.
 - **A new first run**: one question (your school's Canvas address), then your own Canvas page with eight looks to try.
-- **Make it yours in a drawn studio**: every setting is a thing on the bench in front of your page, and the page changes as you press it.
+- **Make it yours in a drawn studio**: the settings are things on a bench in front of your page, and the page changes as you press them.
 - With **Show grades** on, each course's grade stands on the course bar.
 
 ## New in 4.2
@@ -86,11 +100,13 @@ Also in 3.10: the Thanksgiving and Maple Wind scenes, scenes that fit above your
 
 **From GitHub:** download the ZIP from the [latest release](https://github.com/Flzsh/canvas-harness/releases/latest), open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**.
 
+**Firefox:** a test build for Firefox 153 or newer is in the same release. [How to try it](INSTALL.md#firefox)
+
 Works on `*.instructure.com` and on your school's own Canvas address once you add it in the popup. Needs Chrome or Edge 126 or newer. [Help](INSTALL.md)
 
 ## Privacy
 
-Everything you make stays in your browser: no ads, no analytics, no server of ours. It never changes submissions or grades. [Details](PRIVACY.md)
+What you make stays in your browser, unless you turn on My other computers (a copy in your own browser account) or AI help (the AI you pick). No ads, no analytics, no server of ours. It never changes submissions or grades. [Details](PRIVACY.md)
 
 <p align="center">
   <a href="docs/GETTING-STARTED.md">Guide</a> ·

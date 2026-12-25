@@ -89,7 +89,7 @@ test('none at all: says so, offers what is due, adds nothing',()=>{
 test('a named test outside the window is still that one, with its own day; a subject with no course says none',()=>{
  let {r}=ask('when is the calc midterm exam');assert.equal(r.next.fields.itemId,'a9');assert.match(r.message,/^Midterm exam \(Calc BC\) is Tuesday, Dec 8 at 8:30 AM\.$/);
  ({r}=ask('midterms'));assert.equal(r.action,'none');assert.match(r.message,/^No midterms found in the next two weeks\. The next one is Midterm exam \(Calc BC\), Tuesday, Dec 8 at 8:30 AM\.$/);
- ({r}=ask('bio quiz tmrw?'));assert.equal(r.action,'none','no biology course: none, never another course\'s quiz');assert.match(r.message,/^No quiz found for bio tomorrow\./);
+ ({r}=ask('bio quiz tmrw?'));assert.equal(r.message,'I don’t see a bio class in your Canvas.','no biology course: said so, never another course\'s quiz');assert.equal((r.items||[]).length,0);
  ({r}=ask('when is the german test'));assert.deepEqual({...r.next.fields,url:undefined},{itemId:'n1',entryId:'n1',kind:'announcement',url:undefined},'an announcement\'s test opens the announcement');
 });
 test('two courses of the same name: Biscuit asks which, as before (not this reading)',()=>{

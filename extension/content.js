@@ -79,7 +79,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   const isDashboard=location.pathname==='/'||/^\/dashboard\/?$/.test(location.pathname);
   const params=new URLSearchParams(location.search);
   const startup=globalThis.ReserveStartup;
-  const build='4.5.0';
+  const build='4.6.0';
   // Local timings contain only milliseconds, never account or course data.
   // They make real startup measurable without delaying or storing the page.
   const stamp=()=>Math.round(globalThis.performance?.now?.()||0);
@@ -147,7 +147,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // Nothing polls: every try is one timer or one event.
   const WAITS=[1500,4000,10000],ONE_TRY={render:1};
   const heal={tries:0,kinds:{},timer:0,code:'',gaveUp:false,events:0,lastEvent:-Infinity,attemptAt:-Infinity};
-  let shownOnce=false,initialized=false,launchReady=false;
+  let shownOnce=false,initialized=false,launchReady=false,failed='';
   let host,root,area,resumeCover,dashboard,session,snapshot,store,ready=false,wanted=true;
   let authorized=false,personalVerified=false,pendingDashboard=null,suspended=false,resumeGeneration=0,resumePending,verifiedAt=-Infinity,verifiedWall=-Infinity;
   let launchObserver,launchAttempt,bootStopped=false,pageLeft=false;
@@ -181,7 +181,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   let dashboardState,dashboardScroll=0,restoreScroll=false,nativeTools,pageAppearance,featureSettings,launchAppearance=params.get('appearance')==='true',launchItem=null;
   const hidden=new Map();
   const pageStyle=document.createElement('style');
-  pageStyle.textContent='html.reserve-inline-active #content-wrapper{max-width:none!important;width:100%!important}html.reserve-inline-active,html.reserve-inline-active :is(body,#application,#wrapper,#main,#not_right_side,#content-wrapper){scrollbar-width:none}html.reserve-inline-active::-webkit-scrollbar,html.reserve-inline-active :is(body,#application,#wrapper,#main,#not_right_side,#content-wrapper)::-webkit-scrollbar{display:none}html.reserve-inline-active body{margin:0!important}html.reserve-inline-active :is(#footer,.ic-app-footer,footer[role=contentinfo]){display:none!important}html.reserve-inline-active #content{width:100%!important;max-width:none!important;padding:0!important;box-sizing:border-box!important}html.reserve-inline-active #content-wrapper{flex:1 1 auto!important;min-width:0!important}html.reserve-inline-active #main{width:100%!important;min-width:0!important}html.reserve-inline-active #not_right_side{width:100%!important;min-width:0!important}html.reserve-inline-active #wrapper{max-width:none!important}html.reserve-inline-active #not_right_side{margin-right:0!important;padding-right:0!important}html.reserve-inline-active #right-side-wrapper,html.reserve-inline-active #right-side,html.reserve-inline-active #content>:not(#reserve-companion-host){display:none!important}#reserve-companion-host{min-width:0;width:100%}';
+  pageStyle.textContent='html.reserve-inline-active #content-wrapper{max-width:none!important;width:100%!important}html.reserve-inline-active,html.reserve-inline-active :is(body,#application,#wrapper,#main,#not_right_side,#content-wrapper){scrollbar-width:none}html.reserve-inline-active::-webkit-scrollbar,html.reserve-inline-active :is(body,#application,#wrapper,#main,#not_right_side,#content-wrapper)::-webkit-scrollbar{display:none}html.reserve-inline-active body{margin:0!important}html.reserve-inline-active :is(#footer,.ic-app-footer,footer[role=contentinfo]){display:none!important}html.reserve-inline-active #content{width:100%!important;max-width:none!important;min-height:0!important;padding:0!important;box-sizing:border-box!important}html.reserve-inline-active #content-wrapper{flex:1 1 auto!important;min-width:0!important}html.reserve-inline-active #main{width:100%!important;min-width:0!important}html.reserve-inline-active #not_right_side{width:100%!important;min-width:0!important}html.reserve-inline-active #wrapper{max-width:none!important}html.reserve-inline-active #not_right_side{margin-right:0!important;padding-right:0!important}html.reserve-inline-active #right-side-wrapper,html.reserve-inline-active #right-side,html.reserve-inline-active #content>:not(#reserve-companion-host){display:none!important}#reserve-companion-host{min-width:0;width:100%}';
   const dock=document.createElement('div');dock.id='reserve-companion-dock';
   dock.style.cssText='position:fixed;bottom:16px;right:16px;z-index:1000';
   const dockRoot=dock.attachShadow({mode:'open'});
@@ -198,9 +198,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // Literata (OFL, bundled: roman and italic) sets Canvas Harness's titles and reading
   // text. @font-face does not apply inside a shadow root, so both faces are
   // registered on the page's font set once; each downloads only when first used.
+  // (the first run's studio has a face of its own there, which goes away with it: that one does not count)
   function registerFont(){
     try{
-      if(!document.fonts||[...document.fonts].some(face=>face.family.replace(/["']/g,'')==='Literata'))return;
+      const studio=document.getElementById('reserve-first-run-font');
+      if(!document.fonts||!studio&&[...document.fonts].some(face=>face.family.replace(/["']/g,'')==='Literata'))return;
       for(const [file,style] of [['fonts/literata-latin.woff2','normal'],['fonts/literata-latin-italic.woff2','italic']])
         document.fonts.add(new FontFace('Literata',`url(${chrome.runtime.getURL(file)}) format('woff2')`,{weight:'200 900',style,display:'swap'}));
     }catch{}
@@ -218,9 +220,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     host?.setAttribute('data-reserve-verifying',String(checking));
   }
   function reveal(){
-    if(!ready||!wanted||!authorized||suspended||bootStopped||!host||!snapshot||!dashboard||dashboard?.isReady?.()===false||document.visibilityState==='hidden')return;
+    if(!wanted||!authorized||suspended||bootStopped||!host||!snapshot||document.visibilityState==='hidden')return;
+    if(host.isConnected===false){comeBack();return;}
+    if(!ready||!dashboard||dashboard?.isReady?.()===false)return;
     if(startup){if(manualOpen)startup.dismiss?.();else if(!startup.complete())return;}
-    const content=host.parentElement;
+    const content=document.getElementById('content')||host.parentElement;
     for(const el of [...content.children,document.getElementById('right-side')]){
       if(!el||el===host||el.contains(host)||hidden.has(el))continue;
       hidden.set(el,el.hidden);el.hidden=true;
@@ -284,8 +288,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   // your Canvas session" cover; either way a fresh start tries again. false: retries spent, give up as before.
   function lostSignIn(error){
     if(error?.signedOut!==true||!healable())return false;
+    return holdPlace('signed-out');
+  }
+  function holdPlace(code){
     const covering=shownOnce&&host&&!host.hidden;
-    if(!retryLater('signed-out'))return false;
+    if(!retryLater(code))return false;
     authorized=false;personalVerified=false;dashboard?.closePersonalFiles?.({forget:true});
     if(covering)coverWorkspace(true);
     return true;
@@ -431,6 +438,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   }
   function fitWidthNow(fresh){
     if(!root||typeof root.querySelectorAll!=='function')return;
+    // (Home's size going to nothing may also mean that its box has left the page: reveal sees to that)
+    if(host?.isConnected===false){setTimeout(reveal,0);return;}
     if(fresh||!fitRules){
       fitRules=[];
       fitAt=-1;
@@ -451,6 +460,29 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       window.addEventListener('chd-desk-room',()=>fitWidth());
     }
   }
+  // WHERE HOME STANDS. Beside Canvas's own dashboard (#dashboard, in #content), as ever. Canvas's widget dashboard, which a
+  // student can switch to, has no #dashboard: its page comes with #content empty and React draws into #content itself, throwing
+  // out whatever is in there first. On such a page Home stands right after #content, out of that drawing's reach.
+  const besideCanvas=content=>document.getElementById('dashboard')?.parentElement===content;
+  // (which of the two it is shows once the page has been read past the start of #content)
+  function contentRead(){
+    const content=document.getElementById('content');
+    return !!content&&(besideCanvas(content)||!!content.nextSibling||document.readyState!=='loading');
+  }
+  // Thrown out of the page all the same (a box around it emptied or drawn anew): Home is drawn again in a new box, three times
+  // within a minute at most. Then Canvas's page stays, to be used, with the Canvas Harness button; nothing tries again by itself.
+  let returns=0,returnedAt=-Infinity;
+  function comeBack(){
+    returns=stamp()-returnedAt<60000?returns+1:1;
+    returnedAt=stamp();
+    step('out '+returns);
+    if(returns<=3){
+      try{if(dashboard)dashboardState=dashboard.getState();}catch{}
+      dashboard?.destroy();dashboard=null;host=null;ready=false;
+      makeHost();if(host){drawDashboard();return;}
+    }
+    showCanvas(false);gaveUp('other-place');
+  }
   function makeHost(){
     if(host)return;
     const content=document.getElementById('content');if(!content)return;
@@ -461,7 +493,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     mark('containers');
     root=host.attachShadow({mode:'open'});
     const loadingHost=host;let loaded=0;
-    const allSheets=startup?.styleFiles||['app.css','dashboard.css','workspace.css','refresh.css','customize.css','media-frame.css','frame-editor.css','addons-panel.css','settings-dock.css','gpa.css','selection.css','responsive-layout.css','widgets.css','pet.css','scene-themes.css','agent.css','study-band.css','course-links.css','focus-room.css','review-deck.css','grade-impact.css'];
+    const allSheets=startup?.styleFiles||['app.css','dashboard.css','workspace.css','refresh.css','customize.css','media-frame.css','frame-editor.css','addons-panel.css','settings-dock.css','gpa.css','selection.css','responsive-layout.css','widgets.css','pet.css','scene-themes.css','agent.css','study-band.css','course-links.css','focus-room.css','review-deck.css','grade-impact.css','feedback.css'];
     const sheets=globalThis.ReserveFeatures?.filterFiles(allSheets)||allSheets;
     if(!sheets.length){ready=true;mark('styles');}
     for(const file of sheets){
@@ -484,7 +516,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       paneCSS.textContent='.rd-machine-notice{display:none!important}:host(:not([data-chd-studio])) .rd-toolbar [data-rd-action="settings"]{display:none!important}';
       root.append(paneCSS);
     }
-    root.append(area,resumeCover);content.append(host);
+    root.append(area,resumeCover);
+    if(besideCanvas(content))content.append(host);else content.after(host);
+    fitWatch?.observe(host);
     document.head.append(pageStyle);
   }
   function receive(next,verifiedStore,meta){
@@ -517,11 +551,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     makeHost();heal.attemptAt=stamp();
     if(session)return session.start();
     session=ReserveSession.createSession({
-      client:ReserveAPI.createClient(),
+      // (each answer from Canvas is a sign of life: a start with many courses, or on a slow day, is not taken for a stuck one)
+      client:ReserveAPI.createClient({onAnswer:()=>{heal.attemptAt=stamp();}}),
       createStore:ReserveStorage.createStore,
       ...(ownerHint?{prefetchedProfile:ownerHint,quickOpen}:{}),
       onSnapshot:receive,onStatus:setStatus,onTiming:mark,onError:(error,{clear})=>{
-      const code=failCode(error);step('fail '+code);
+      const code=failCode(error);failed=code;step('fail '+code);
       // "Not signed in" may pass (just after a sign-in), and so may a network or server error while nothing shows yet.
       if(clear&&lostSignIn(error))return;
       if(!clear&&!dashboard&&retryLater(code))return;
@@ -567,9 +602,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     canvasChoice=false;
     noRetry=false;
     openAfresh();
-    // Still not shown 15 s after the click, with the tab in view: reload the page once.
-    const attempt=session;
-    setTimeout(()=>{if(attempt&&session===attempt&&wanted&&!suspended&&!bootStopped&&host?.hidden&&document.visibilityState!=='hidden')location.reload();},15000);
+    // Still not shown 15 s after the click, or after Canvas's last answer to it, with the tab in view: reload the page once.
+    const attempt=session,look=()=>setTimeout(()=>{
+      if(!attempt||session!==attempt||!wanted||suspended||bootStopped||!host?.hidden||document.visibilityState==='hidden')return;
+      if(stamp()-heal.attemptAt<15000)look();else location.reload();
+    },15000);
+    look();
   });
   // Opening afresh (Canvas's page showed and the Canvas Harness button did nothing until a reload). A pause
   // left from the tab being hidden while Canvas Harness loaded blocked every later start, and a host Canvas had taken out of the
@@ -627,9 +665,18 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     try{if(snapshot&&session&&quickOpen(store?.get().settings)){authorized=true;reveal();}}catch{}
     const operation=(async()=>{
       if(!snapshot||!session){session?.destroy();session=null;return start();}
+      failed='';
       const verified=await session.verify();
       if(epoch!==resumeGeneration||!wanted||suspended||bootStopped||document.visibilityState==='hidden')return;
-      if(!verified){if(!heal.timer)showCanvas(false);return;}
+      if(!verified){
+        // The network still waking (a laptop's lid just opened) or a passing server error: the place stays under its cover and
+        // the start tries again by itself, as a first start does. After a check that Canvas never answered (15 s), or with the
+        // tries spent, Canvas's page shows, and coming back to the tab or back online checks again (recheck).
+        if(heal.timer||failed!=='timeout'&&holdPlace(failed))return;
+        showCanvas(false);
+        if(retriable(failed)){heal.gaveUp=true;heal.code=failed;}
+        return;
+      }
       // The reopened files' render is the one redraw a return needs: it draws the current time, and the check above
       // already reloaded the account record (a change there renders through the store) and fetches newer Canvas data
       // when the saved copy is old (that arrives through receive). Handing the dashboard the same snapshot again only
@@ -645,7 +692,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // Leaving a tab while its first load still runs behind the opening cover keeps that load: the cover waits, unseen.
     if(document.visibilityState==='hidden'){if(startup?.active&&!manualOpen&&!suspended&&host?.hidden!==false)return;pauseWorkspace();}else resumeWorkspace();
   });
+  // (what is typed goes first, while a message can still be sent: storage.js leaving. A page kept for Back stays there, and may never come back.)
+  const lastSaves=fn=>{try{if(store?.leaving)store.leaving(fn);else fn();}catch{}};
+  // (Firefox: at pagehide a tab being closed is no tab any more, and the worker writes nothing for a page without one; a window
+  //  being closed has no worker. One event earlier both are there.)
+  window.addEventListener('beforeunload',()=>lastSaves(()=>dashboard?.keepTyped?.()));
   window.addEventListener('pagehide',event=>{
+    lastSaves(()=>dashboard?.keepTyped?.());
     bootStopped=true;
     stopWaiting();
     pauseWorkspace(!event.persisted);
@@ -653,7 +706,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     if(!event.persisted){
       pageLeft=true;
       if(record&&!record.outcome){record.outcome=globalThis.ReserveFeatureOrderHeal?'reload':'left';step(record.outcome);}
-      dashboard?.destroy();
+      lastSaves(()=>dashboard?.destroy());
       session?.destroy();
       nativeTools?.destroy();
       pageAppearance?.destroy();
@@ -729,7 +782,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   }
   // An automatic start that has not shown Canvas Harness after twenty seconds in view (longer than Canvas's fifteen-second answer
   // limit) gets one fresh start, then one page reload per visit: never a loop, never after the student chose or used
-  // Canvas's page, nor after Canvas refused the account. Each start runs its own account check.
+  // Canvas's page, nor after Canvas refused the account. Each start runs its own account check. A start that Canvas answered
+  // in the last fifteen seconds is still loading (many courses, much work, a slow day): it is left to finish.
   const RELOADED='reserve:start-reload';
   // Multitask (the desk): the flag is the tab's (Canvas's session storage is shared with the top page), so a Home in a pane
   // of the desk neither sets nor clears it, and never reloads by itself.
@@ -758,7 +812,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   function armLaunch(){
     launchAttempt=()=>{
       if(bootStopped)return;
-      if(!document.head||!document.body||(isDashboard&&!document.getElementById('content'))||(!isDashboard&&document.readyState==='loading'))return;
+      if(!document.head||!document.body||(isDashboard&&!contentRead())||(!isDashboard&&document.readyState==='loading'))return;
       stopWaiting();
       // A page on the domain without a Canvas layout (an Instructure website, a school page on its own address) is left untouched.
       if(!globalThis.ReserveSite.canvasPage?.(document)){startup?.release();return;}

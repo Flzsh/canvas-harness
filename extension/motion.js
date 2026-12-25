@@ -478,6 +478,12 @@
       }
       syncTabs(false);
     };
+    // The chosen row can change its height while its list keeps its own (a list that scrolls): the ground under it follows. In
+    // Demo mode a course's made-up, shorter name comes right after each render, so there it is looked at once more (place).
+    let pickRow=null;
+    const pickFits=()=>{const g=geo.pick;if(!dead&&g?.o&&pickRow&&Math.abs(pickRow.offsetHeight-g.h)>=.5)resized();};
+    const pickObserver=ResizeObserverImpl?new ResizeObserverImpl(pickFits):null;
+    function watchPick(row){if(!pickObserver||row===pickRow)return;pickObserver.disconnect();pickRow=row;if(row)pickObserver.observe(row);}
     const observer=ResizeObserverImpl?new ResizeObserverImpl(resized):null;
     const style=()=>{const value=container.dataset?.motionStyle||host().dataset?.motionStyle;return value==='still'||value==='off'?value:'gentle';};
     const reduced=()=>!!media?.matches||style()==='off';
@@ -786,7 +792,7 @@
       const at=on&&offset(on,box),w=at?on.offsetWidth:0;
       if(!at||!w)return {o:0,box};
       const rows=surface.rows?Array.from(box.querySelectorAll(surface.rows)):null;
-      return {x:at.x,y:at.y,w,h:on.offsetHeight,o:1,i:rows?rows.indexOf(on):0,box};
+      return {x:at.x,y:at.y,w,h:on.offsetHeight,o:1,i:rows?rows.indexOf(on):0,box,on};
     }
     const same=(a,b)=>!!a&&!!b&&a.o===b.o&&a.box===b.box&&(!a.o||['x','y','w','h'].every(k=>Math.abs((a[k]||0)-(b[k]||0))<.5));
     const travel=(a,b,surface)=>surface.rows?Math.abs(a.y-b.y)+Math.abs(a.h-b.h)/2:Math.abs(a.x-b.x)+Math.abs(a.w-b.w)/2;
@@ -819,7 +825,7 @@
     }
     function place(animate=false,snap=null,layout=measureSurfaces()){
       if(!layout||dead)return;const {shell,next}=layout;
-      watch([bar,shell,...SURFACES.map(s=>next[s.key].box)]);
+      watch([bar,shell,...SURFACES.map(s=>next[s.key].box)]);watchPick(next.pick.on||null);
       const moving=animate&&!first&&!reduced()&&pointer()&&(!snap||fresh(snap));
       // A save re-renders in the background before the change's own render (Undo, check-off): the surfaces
       // then move from where the student saw them at the click (the snapshot), not from that background frame.
@@ -854,6 +860,7 @@
         }
       }
       geo=next;first=false;
+      if(root.ReserveDemoMode?.state?.().on===true)root.requestAnimationFrame?.(pickFits);
     }
 
     // Tab pills (workspace tabs, the Tools dock): CSS owns the glide; the
@@ -1860,7 +1867,7 @@
         cancelAll();
         layer?.remove?.();
         layer=null;
-        observer?.disconnect();
+        observer?.disconnect();pickObserver?.disconnect();
         media?.removeEventListener?.('change',reduce);
         root.removeEventListener?.('resize',cancelAll);
         root.removeEventListener?.('scroll',onScroll,{passive:true,capture:true});

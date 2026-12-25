@@ -80,7 +80,10 @@
   let paste={text:'',course:'personal',twoWay:false,format:'auto',preview:null},schedule=null;
   // The room and its motion. None of this is data: it is the drawn place, kept between renders, and what should move next.
   const doc=container?.ownerDocument||root.document,win=doc?.defaultView||root;
-  let world=null,shownIn=null,lit='',queued=false,grow=null,fold=null,focusNext='',flights=[],moments=[],pageH=0,hadFocus=false;
+  let paints=null;const painted=()=>paints||=root.ReservePaintedRooms?.create({container,win,doc,onScene:()=>{if(ruledNow()!==ruled)changed();}})||null;
+  // (a scene cut true has the deck's own things drawn by a ruled hand: painted-rooms.js, review-deck-art.js hand)
+  let ruled=false;const ruledNow=()=>root.ReservePaintedRooms?.ruled?.(container?.dataset?.themeKit||'')===true;
+  let world=null,shownIn=null,lit='',queued=false,grow=null,fold=null,focusNext='',penFrom='',flights=[],moments=[],pageH=0,hadFocus=false;
   // One-shot moves for the next settled render: a box carried to the table's end, the card files pushed home, a card
   // put down after the pencil, the done pile carried to the middle.
   let opening=null,closing=null,putDown=false,doneFrom=null,turnFrom=null,leaving=null;
@@ -113,7 +116,10 @@
   // the time zone once per date and for the coming tests once per box, and each ask used to build the whole context
   // again (most of a render's time, and of the frame that starts each move).
   let held=null;
-  const context=()=>{if(!held){held=getContext()||{};later(()=>{held=null;});}return held;},settings=()=>context().s||context().settings||{};
+  const context=()=>{
+    if(!held){held=getContext()||{};ruled=ruledNow();Art()?.hand?.(ruled);later(()=>{held=null;});}
+    return held;
+  },settings=()=>context().s||context().settings||{};
   function dayOf(value){
     if(root.ReserveCore?.dayKey)return root.ReserveCore.dayKey(value,settings().timeZone||'America/New_York');
     const d=new Date(value);
@@ -173,7 +179,7 @@
   function wait(ms,fn){if(!win?.setTimeout)return;const t=win.setTimeout(()=>{timers.delete(t);if(!dead)fn();},ms);timers.add(t);}
 
   /* ---------- the controls: drawn frames with a name, nothing more ---------- */
-  const frame=(kind,salt=0,vw)=>art('frame',kind,salt,vw);
+  const frame=(kind,salt=0,vw,vh)=>art('frame',kind,salt,vw,vh);
   // a label tag's frame in drawing units (40 to its height): the hole, the words and a little paper past them
   const tagUnits=(label,{px=7.7,pad=42,min=0,h=30}={})=>Math.round(Math.max(min,pad+String(label).length*px)/(h/40));
   const keycap=k=>`<kbd class="rv-key" aria-hidden="true">${art('key',k.charCodeAt(0))}<span>${E(k)}</span></kbd>`;
@@ -186,10 +192,10 @@
   // small drawn caret, and the file button is a tag on the slip.
   const CARET='<svg class="rv-caret" viewBox="0 0 14 10" aria-hidden="true" focusable="false"><path d="M1.6 2.4Q4.4 5.2 7.1 8.1Q9.8 5.1 12.5 2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const field=(name,label,control)=>{
-    const html=control(name),choice=/^s*<select/.test(html);
+    const html=control(name),choice=/^\s*<select/.test(html),rows=+(/^\s*<textarea[^>]*\brows="(\d+)"/.exec(html)?.[1]||0);
     let salt=0;
     for(const ch of name)salt=(salt*31+ch.charCodeAt(0))%97;
-    return `<label class="rv-field"><span>${E(label)}</span><span class="rv-slip${choice?' rv-slip-choice':''}">${frame('paper',120+salt%9,480)}${html}${choice?CARET:''}</span></label>`;
+    return `<label class="rv-field"><span>${E(label)}</span><span class="rv-slip${choice?' rv-slip-choice':''}">${frame('paper',120+salt%9,480,rows?rows*21+16:40)}${html}${choice?CARET:''}</span></label>`;
   };
   function courseSelect(name,value,all=false){
     const list=courses();
@@ -240,20 +246,37 @@
   const current=()=>session&&session.index<session.list.length?session.list[session.index]:null;
   const finished=()=>!!session&&session.index>=session.list.length;
   const live=()=>!!session&&!session.away;
+  // what an edit can collide with: the card's words, course and sides, not the answers given meanwhile
+  const wordsOf=card=>JSON.stringify([card.c,card.f,card.b,card.two]);
   const reviewVersion=(card,side)=>
     JSON.stringify({c:card.c,f:card.f,b:card.b,two:card.two,paused:card.paused,s:card.s[side],forwardFirst:side==='b'?card.s.f.first:''});
-  const inSession=id=>!!session&&!finished()&&session.list.some((e,i)=>i>=session.index&&e.id===id);
+  // The queue keeps what can still be studied: a card deleted, paused or answered in another tab leaves it, one whose
+  // words changed there is taken as it is now. A new day changes nothing about it. (practice: answered here already and
+  // shown once more, so the card only has to be there.) With nothing left, a session on the table is a finished one, and
+  // one that was put away is over.
+  function freshen(d=deck(),day=today()){
+   const s=session;if(!s||finished())return;
+   const cards=new Map(d.cards.map(c=>[c.id,c]));
+   const stays=e=>{if(s.editing===e.id)return true;const card=cards.get(e.id);if(!card?.s[e.side]||card.paused)return false;if(e.practice)return true;
+    const now=reviewVersion(card,e.side);if(now===e.base)return true;if(!M.dueNow(d,e.id,e.side,day,{tests:tests(day)}))return false;e.base=now;return true;};
+   let at=s.index;while(at<s.list.length&&!stays(s.list[at]))at++;
+   s.list=[...s.list.slice(0,at),...s.list.slice(at).filter(stays)];
+   if(at!==s.index){s.index=at;s.revealed=s.peek=false;s.arrive=finished()?-1:at;}
+   if(finished()&&s.away)session=null;
+  }
+  // The minutes at the end are the ones spent on the cards: a card left lying (lunch, the night) counts five at most.
+  function spend(s){const t=now();s.spent=(s.spent||0)+Math.max(0,Math.min(300000,t-(s.at||t)));s.at=t;}
   function start(course=filter){
    const c=course==='all'||courseId(course)?String(course):filter,d=deck(),day=today(),list=M.queue(d,day,{tests:tests(day),course:c});
    session={day,course:c,list:list.map(item=>{
      const card=d.cards.find(x=>x.id===item.id);
      return {...item,base:reviewVersion(card,item.side)};
-   }),index:0,revealed:false,peek:false,count:0,done:0,repeated:[],away:false,editing:null,started:now(),arrive:0};
+   }),index:0,revealed:false,peek:false,count:0,done:0,repeated:[],away:false,editing:null,started:now(),at:now(),spent:0,arrive:0};
    drawer=false;say('');moment('dust');
   }
-  // A course's first test inside the boost window, if the session is for it.
+  // The first test inside the boost window of the courses whose cards the session holds.
   function firstTest(d,day){
-    const boost=M.activeTests(d,day,tests(day)),ids=session&&session.course!=='all'?[session.course]:Object.keys(boost);
+    const boost=M.activeTests(d,day,tests(day)),held=new Set(session?.list.map(item=>item.id)),ids=d.cards.filter(c=>held.has(c.id)).map(c=>c.c);
     const days=ids.map(id=>boost[id]).filter(Boolean).sort();
     return days[0]||'';
   }
@@ -324,7 +347,7 @@
    const tilt=[-1.1,.8,-.5,1.2,-.8,.4][s.index%6],arrive=s.arrive===s.index&&!grow&&!fold?'deal':'rest';
    // The card is named by what pressing it does; the face on show (the question, or the question and its answer) is
    // read out as its description.
-   const faces=`<span class="rv-card-in"><span id="rv-face-${where}-f" class="rv-face rv-front"${side==='back'?' aria-hidden="true"':''}>${art('cardFace','front',s.index%3)}<span class="rv-q rd-rich-text" data-len="${qLen}">${question(false)}</span><small class="rv-side">${item.practice?'once more':item.side==='b'?'back first':'front'}</small></span><span id="rv-face-${where}-b" class="rv-face rv-back"${side==='back'?'':' aria-hidden="true"'}>${art('cardFace','back',s.index%3)}${s.revealed?`<span class="rv-q2 rd-rich-text">${question(true)}</span>${answer?`<span class="rv-a rd-rich-text" data-len="${len(answer)}">${fmt(answer)}</span>`:''}`:''}</span></span>`;
+   const faces=`<span class="rv-card-in"><span id="rv-face-${where}-f" class="rv-face rv-front"${side==='back'?' aria-hidden="true"':''}>${art('cardFace','front',s.index%3)}<span class="rv-q rd-rich-text" data-len="${qLen}">${question(false)}</span><small class="rv-side">${item.practice?'once more':item.side==='b'?'back first':'front'}</small></span><span id="rv-face-${where}-b" class="rv-face rv-back"${side==='back'?'':' aria-hidden="true"'}>${art('cardFace','back',s.index%3)}${s.revealed?`<span class="rv-q2 rd-rich-text" data-len="${qLen}">${question(true)}</span>${answer?`<span class="rv-a rd-rich-text" data-len="${len(answer)}">${fmt(answer)}</span>`:''}`:''}</span></span>`;
    const shown=`aria-describedby="rv-face-${where}-${side==='back'?'b':'f'}" aria-keyshortcuts="Space"${busy?' disabled':''}`;
    const face=editing?editFace(card):s.revealed?`<button type="button" class="rv-card" data-rd-key="rv-cardbtn" data-rd-action="review-deck-turn" aria-label="Turn the card" ${shown}>${faces}</button>`
     :`<button type="button" class="rv-card" data-rd-key="rv-cardbtn" data-rd-action="review-deck-reveal" aria-label="Show answer" ${shown}>${faces}</button>`;
@@ -344,8 +367,8 @@
   }
   const pileBlock=(kind,n,label,extra='')=>`<div class="rv-pile rv-pile-${kind}" data-rd-key="rv-pile-${kind}" data-n="${n}"${extra}><span class="rv-pile-art" aria-hidden="true">${art('pile',Math.min(9,n),{salt:kind==='done'?0:5})}</span><span class="rv-pile-n">${E(label)}</span></div>`;
   function doneCard(sum){
-    const s=session,mins=Math.max(1,Math.round((now()-(s.started||now()))/60000));
-    return `<div class="rv-donecard" data-rd-key="rv-donecard"><span class="rv-donestack" aria-hidden="true">${art('pile',9,{salt:3})}</span><span class="rv-doneface">${art('cardFace','back',4)}<strong>Done</strong><span>${s.count} card${s.count===1?'':'s'} · ${mins} min</span><span>${sum.streak>1?`${sum.streak}-day streak`:'first day of a streak'}</span></span></div>`;
+    const s=session,mins=Math.max(1,Math.round((s.spent||0)/60000)),n=s.count||sum.today.reviewed;
+    return `<div class="rv-donecard" data-rd-key="rv-donecard"><span class="rv-donestack" aria-hidden="true">${art('pile',9,{salt:3})}</span><span class="rv-doneface">${art('cardFace','back',4)}<strong>Done</strong><span>${n} card${n===1?'':'s'} · ${mins} min</span><span>${sum.streak>1?`${sum.streak}-day streak`:'first day of a streak'}</span></span></div>`;
   }
 
   /* ---------- the drawer: every card, adding, importing and the schedule (the cabinet's catalogue drawer) ---------- */
@@ -369,7 +392,9 @@
     +(list.length?`<ul class="rv-list">${list.slice(0,limit).map(row).join('')}</ul>${list.length>limit?btn('more','Show more'):''}`:'<p class="rv-empty">No cards.</p>');
   }
   function editorView(){const d=editor(),cloze=M.isCloze(d.front);return `<div class="rv-editor">${field('editor-course','Course',name=>courseSelect(name,d.course))}${field('front','Front',name=>`<textarea data-rd-field="${PREFIX+name}" rows="4">${E(d.front)}</textarea>`)}${field('back','Back',name=>`<textarea data-rd-field="${PREFIX+name}" rows="4">${E(d.back)}</textarea>`)}<label class="rv-check"><input type="checkbox" data-rd-field="${PREFIX}two-way"${d.twoWay&&!cloze?' checked':''}${cloze?' disabled':''}><span>Two-way</span></label><div class="rv-actions">${btn('save',d.edit?'Save changes':'Add card',{kind:'clay'})}${d.edit?btn('new','New card'):''}</div></div>`;}
-  function previewView(p){if(!p)return '';return `<div class="rv-preview" data-review-deck-preview>${p.problems.length?`<ul role="alert">${p.problems.map(e=>`<li>Line ${e.line}: ${E(e.message)}</li>`).join('')}</ul>`:`<p role="status">${p.cards.length} cards</p><ul>${p.cards.slice(0,5).map(c=>`<li>${E(c.front)}${c.back?' · '+E(c.back):''}</li>`).join('')}</ul>`}</div>`;}
+  // the lines that could not be read: the first ones by number, the others counted
+  const lines=n=>`${n} more line${n===1?'':'s'}`;
+  function previewView(p){if(!p)return '';return `<div class="rv-preview" data-review-deck-preview>${p.problems.length?`<ul role="alert">${p.problems.slice(0,20).map(e=>`<li>Line ${e.line}: ${E(e.message)}</li>`).join('')}${p.problems.length>20?`<li>${lines(p.problems.length-20)}</li>`:''}</ul>`:`<p role="status">${[p.cards.length||!p.there?`${p.cards.length} card${p.cards.length===1?'':'s'}`:'',p.there?`${p.there} there already`:''].filter(Boolean).join(' · ')}</p><ul>${p.cards.slice(0,5).map(c=>`<li>${E(c.front)}${c.back?' · '+E(c.back):''}</li>`).join('')}</ul>`}</div>`;}
   function importView(){return `<div class="rv-editor">${field('import-course','Course',name=>courseSelect(name,paste.course))}${field('import-format','Format',name=>`<select data-rd-field="${PREFIX+name}">${[['auto','Auto'],['text','Plain text'],['csv','CSV'],['tsv','TSV']].map(([key,label])=>`<option value="${key}"${paste.format===key?' selected':''}>${label}</option>`).join('')}</select>`)}${field('import-text','Cards',name=>`<textarea data-rd-field="${PREFIX+name}" rows="8">${E(paste.text)}</textarea>`)}${field('file','Text file',name=>`<input type="file" data-rd-field="${PREFIX+name}" accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values">`)}<label class="rv-check"><input type="checkbox" data-rd-field="${PREFIX}import-two-way"${paste.twoWay?' checked':''}><span>Two-way</span></label>${previewView(paste.preview)}<div class="rv-actions">${btn('preview','Preview')}${btn('import','Import cards',{kind:'clay'})}</div><div class="rv-actions rv-export">${btn('export','Export cards')}</div></div>`;}
   function scheduleView(d){
     if(!schedule)schedule={...d.settings,course:filter==='all'?'personal':filter,date:d.testDates[filter==='all'?'personal':filter]||'',revision:0};
@@ -385,7 +410,8 @@
   function pageMode(){return live()?finished()?'done':'study':'home';}
   function renderReviewDeck(){
    if(!allowed())return '';try{
-    const d=deck(),day=today(),sum=M.stats(d,day,{tests:tests(day)}),mode=pageMode(),s=session;let head,body;
+    const d=deck(),day=today();if(!busy)freshen(d,day);
+    const sum=M.stats(d,day,{tests:tests(day)}),mode=pageMode(),s=session;let head,body;
     const foldBtn=`<button type="button" class="rv-fold" data-rd-key="rv-fold" data-rd-action="review-deck-fold" data-rv-fold aria-label="Fold" aria-keyshortcuts="Escape">${frame('paper',9)}<span class="rv-fold-word">Fold <span aria-hidden="true">↙</span></span></button>${goButton('work')}`;
     if(mode==='home'){
      // A count rides in a <small>: read out with the name, but not a part of it.
@@ -413,13 +439,8 @@
   function renderModule(c={}){const html=moduleMarkup(c);moduleDrawn=html;return html;}
   function moduleMarkup(c={}){
    if(!allowed())return '';moduleArgs=c;try{
-    const sz=c?.s?.moduleSize?.review??settings().moduleSize?.review,
-      size=SIZES.includes(sz)?sz:'m',
-      d=deck(),
-      day=today(),
-      sum=M.stats(d,day,{tests:tests(day)}),
-      list=boxes(d,day,sum),
-      s=session;
+    const sz=c?.s?.moduleSize?.review??settings().moduleSize?.review,size=SIZES.includes(sz)?sz:'m',d=deck(),day=today();if(!busy)freshen(d,day);
+    const sum=M.stats(d,day,{tests:tests(day)}),list=boxes(d,day,sum),s=session;
     const here=size==='l',studying=here&&live(),open=!here;let body;
     const carry=s&&!finished()&&(open||s.away);
     const primary=carry?open?`<button type="button" class="rv-btn rv-btn-clay rv-primary" data-rd-key="rv-primary" data-rd-action="review-deck-open" data-resume="true">${frame('clay')}<span>Carry on<small class="rv-n"> · ${s.list.length-s.index} left</small></span></button>`:`<button type="button" class="rv-btn rv-btn-clay rv-primary" data-rd-key="rv-primary" data-rd-action="review-deck-resume"${busy?' disabled':''}>${frame('clay')}<span>Carry on<small class="rv-n"> · ${s.list.length-s.index} left</small></span></button>`
@@ -596,6 +617,7 @@
    // each move on its own: one that cannot play never keeps the others, or the focus, from their turn
    const once=fn=>{try{fn();}catch{}};
    if(grow&&page){const g=grow;grow=null;once(()=>growIn(page,g));}
+   if(mod||page)painted()?.cloths();
    if(fold&&mod&&!page){const o=fold;fold=null;once(()=>foldIn(mod,o));}
    if(flights.length){const list=flights;flights=[];for(const f of list)once(()=>fly(f));}
    if(doneFrom){const o=doneFrom;doneFrom=null;once(()=>settleDone(o));}
@@ -675,6 +697,7 @@
       if(over&&!grow?.sheet)unseenWhileArriving(page);
     }
     else slot.replaceChildren(world);}
+   if(painted()){const w=world,dress=()=>{if(world===w&&!dead)paints.dress(w);};if(arriving)arriving.done.then(dress);else dress();}
    if(shownIn!==page){shownIn=page;enter();}
    if(doc?.visibilityState==='hidden')world.setAttribute('data-paused','');else world.removeAttribute('data-paused');
    measure(page);
@@ -1182,14 +1205,13 @@
    const day=today(),made=M.makeCard({front:captured.front,back:captured.back,course:captured.course,twoWay:captured.twoWay,today:day});
    if(!made){say('The card could not be made.',true);changed();return false;}
    const key=activeEditor,midSession=!!captured.edit&&session?.editing===captured.edit;
-   return transact(d=>{
-     if(captured.edit){
-       const at=d.cards.findIndex(c=>c.id===captured.edit),old=d.cards[at];
-       if(!old)throw Error('This card was deleted. Your edit is kept here.');
-       if(JSON.stringify(old)!==captured.base)throw Error('This card changed elsewhere. Your edit is kept here.');
-       made.id=old.id;
-       made.added=old.added;
-       made.paused=old.paused;
+   return transact(d=>{if(captured.edit){const at=d.cards.findIndex(c=>c.id===captured.edit),old=d.cards[at];if(!old)throw Error('This card was deleted. Your edit is kept here.');
+     // (told once: the edit stays in the form, and a second Save is the student's choice of these words over the others)
+     const words=wordsOf(old);
+     if(words!==captured.base){if(draft.base===captured.base)draft.base=words;throw Error('This card changed elsewhere. Your edit is kept here.');}
+     made.id=old.id;
+     made.added=old.added;
+     made.paused=old.paused;
      // A card fixed during a session keeps its place in the schedule, so the session carries on with it (#64).
      made.s.f=old.s.f;if(made.two)made.s.b=old.s.b||M.cleanSide();d.cards[at]=made;}
    else{if(d.cards.length>=M.LIMITS.cards)throw Error(`A review deck holds up to ${M.LIMITS.cards} cards.`);d.cards.push(made);}},saved=>{
@@ -1199,28 +1221,36 @@
      }
      if(editors.get(key)===draft){
        if(draft.revision===captured.revision){editors.delete(key);if(activeEditor===key){activeEditor='new';if(captured.edit&&!midSession)tab='cards';}}
-       else if(captured.edit)draft.base=JSON.stringify(saved.cards.find(c=>c.id===captured.edit));
+       else if(captured.edit)draft.base=wordsOf(saved.cards.find(c=>c.id===captured.edit));
      }
-     if(midSession&&session){session.editing=null;putDown=true;focusNext='[data-rd-key="rv-pencil"]';}
+     if(midSession&&session){session.editing=null;putDown=true;focusNext=penFrom;}
      if(!captured.edit)lastAdded={course:captured.course,twoWay:captured.twoWay};moment('filed');say(captured.edit?'Saved.':'Card added.');},{here:midSession});
   }
+  const readPaste=(from,d)=>M.parseList(from.text,{format:from.format,remaining:M.LIMITS.cards-d.cards.length,among:d.cards.filter(c=>c.c===from.course)});
+  // "12 cards came in." "9 cards came in, 3 were there already." "All 12 cards were there already."
+  const cameIn=(n,there)=>!n?(there===1?'This card was there already.':`All ${there} cards were there already.`):`${n} card${n===1?'':'s'} came in${there?`, ${there} ${there===1?'was':'were'} there already`:''}.`;
   async function importCards(){
     const captured={...paste},revision=importRevision;
+    let read=null;
     return transact(d=>{
-      const p=M.parseList(captured.text,{format:captured.format,remaining:M.LIMITS.cards-d.cards.length});
+      const p=read=readPaste(captured,d);
       if(importRevision===revision)paste.preview=p;
-      if(!p.ok)throw Error(p.problems.map(e=>'Line '+e.line+': '+e.message).join(' '));
+      if(!p.ok)throw Error([...p.problems.slice(0,3).map(e=>'Line '+e.line+': '+e.message),...(p.problems.length>3?[lines(p.problems.length-3)+'.']:[])].join(' '));
       const added=p.cards.map(c=>M.makeCard({...c,course:captured.course,twoWay:captured.twoWay,today:today()}));
       if(added.some(c=>!c))throw Error('A card could not be imported.');
       d.cards.push(...added);
-    },()=>{if(importRevision===revision){paste.text='';paste.preview=null;if(paste.byFile)paste.format='auto';paste.byFile=false;importRevision++;}moment('filed');say('Cards imported.');});
+    },()=>{
+      if(importRevision===revision){paste.text='';paste.preview=null;if(paste.byFile)paste.format='auto';paste.byFile=false;importRevision++;}
+      if(read.cards.length)moment('filed');
+      say(cameIn(read.cards.length,read.there));
+    });
   }
   async function grade(value){
-   const s=session,item=current();
-   if(!s||!s.revealed||s.editing||!item||!['again','good','easy'].includes(value))return false;
-   if(today()!==s.day){say('The day changed. Start review again.',true);changed();return false;}
+   const s=session,item=current();if(!s||!s.revealed||s.editing||!item||!['again','good','easy'].includes(value))return false;
+   const day=today(),opts={tests:tests(day)};s.day=day;// (past midnight the answer belongs to the new day)
    const flight=captureFlight(item.practice?'good':value);
    const advance=()=>{
+     spend(s);
      s.index++;
      s.revealed=false;
      s.peek=false;
@@ -1229,18 +1259,30 @@
      if(s.index>=s.list.length){s.arrive=-1;moment('end');if(flight?.pile)doneFrom={rect:flight.pile,where:flight.where};}
    };
    if(item.practice){advance();s.done++;say(`${Math.max(0,s.list.length-s.index)} to go`,false,true);if(!renderHere())changed();return true;}
+   // An answer counts for the card as it is now. One answered, paused or deleted in another tab leaves the queue instead.
+   let took=false;
    return transact(d=>{
      const card=d.cards.find(c=>c.id===item.id);
-     if(!card||reviewVersion(card,item.side)!==item.base||!M.queue(d,s.day,{tests:tests(s.day),course:s.course}).some(e=>e.id===item.id&&e.side===item.side))
-       throw Error('This card changed elsewhere. Start review again.');
-     if(!M.answer(d,item.id,item.side,value,s.day,{tests:tests(s.day)}))throw Error('This review could not be saved.');
-     M.finishDay(d,s.day,{tests:tests(s.day)});
-   },()=>{
-     advance();
-     s.count++;
-     if(value!=='again')s.done++;
-     if(value==='again'&&!s.repeated.includes(item.id+':'+item.side)){s.repeated.push(item.id+':'+item.side);s.list.push({...item,practice:true});}
-     say(`${Math.max(0,s.list.length-s.index)} to go`,false,true);
+     took=!!card&&
+       (!!card.s[item.side]&&reviewVersion(card,item.side)===item.base||M.dueNow(d,item.id,item.side,day,opts))&&
+       !!M.answer(d,item.id,item.side,value,day,opts);
+     if(took)M.finishDay(d,day,opts);
+   },saved=>{
+    if(!took){
+      if(s.index>=s.list.length)return;
+      s.index++;
+      s.revealed=s.peek=false;
+      s.arrive=s.index;
+      freshen(saved,day);
+      if(finished()){s.arrive=-1;moment('end');}
+      say(`${Math.max(0,s.list.length-s.index)} to go`,false,true);
+      return;
+    }
+    advance();
+    s.count++;
+    if(value!=='again')s.done++;
+    if(value==='again'&&!s.repeated.includes(item.id+':'+item.side)){s.repeated.push(item.id+':'+item.side);s.list.push({...item,practice:true});}
+    say(`${Math.max(0,s.list.length-s.index)} to go`,false,true);
    },{here:true});
   }
   async function exportCards(format){
@@ -1271,7 +1313,7 @@
    try{switch(name.slice(PREFIX.length)){
     case 'tab':
       {
-        if(d.tab==='review'){if(session){drawer=false;session.away=false;say('');changed();}break;}
+        if(d.tab==='review'){freshen();if(session){drawer=false;session.away=false;session.at=now();}say('');changed();break;}
         if(!['cards','add','import','settings'].includes(d.tab))break;
         if(d.course&&(d.course==='all'||courseId(d.course))&&d.course!==filter){filter=String(d.course);limit=100;}
         openDrawer(d.tab,d.rvOpener||(drawer?drawerOpener:''));
@@ -1287,8 +1329,9 @@
      if(grow.rect?.width&&!tabbed){const g=grow.rect;modRect={left:g.left,top:g.top,width:g.width,height:g.height};}busyFor(900);openerTab=tabbed;
      // the control that opened the room is where focus comes back to when it folds (its key survives redraws)
      openerKey=String(d.rdKey||'').replace(/[^\w-]/g,'');
+     if(d.resume==='true')freshen();
      if(d.start==='all'||courseId(d.start)){start(d.start);session.arrive=0;}
-     else if(d.resume==='true'&&session&&!finished()){session.away=false;session.arrive=-1;}else if(live())session.arrive=-1;
+     else if(d.resume==='true'&&session&&!finished()){session.away=false;session.arrive=-1;session.at=now();}else if(live())session.arrive=-1;
      if(d.open==='add'||d.open==='cards'){if(d.course==='all'||courseId(d.course))filter=String(d.course);if(d.open==='add')activeEditor='new';openDrawer(d.open,'cabinet');}else focusNext='card';
      if(motion()==='gentle'&&grow.rect?.width&&doc?.createElement&&win?.requestAnimationFrame){const g=grow;g.sheet=growSheet(g.rect,frameNode,()=>go('review'));
       // (a room not built ahead of time is built while the sheet grows, once the press has answered: the sheet moves on the
@@ -1336,7 +1379,7 @@
         bigFrom={card:at('.rv-cardwrap'),under:at('.rv-study .rv-under')};
         big=!bigOn();
         rememberBig(big);
-        focusNext='[data-rd-key="rv-big"]';
+        focusNext=d.by==='key'?'card':'[data-rd-key="rv-big"]';
         if(!renderHere())changed();
         break;
       }
@@ -1345,9 +1388,10 @@
       {
         const card=deck().cards.find(c=>c.id===d.id);
         if(!card)break;
-        if(!editors.has(card.id))editors.set(card.id,{edit:card.id,front:card.f,back:card.b,course:card.c,twoWay:card.two,base:JSON.stringify(card),revision:0});
+        if(!editors.get(card.id)?.revision)editors.set(card.id,{edit:card.id,front:card.f,back:card.b,course:card.c,twoWay:card.two,base:wordsOf(card),revision:0});
         activeEditor=card.id;
-     if(live()&&current()?.id===card.id&&(d.session==='true'||!drawer)){session.editing=card.id;drawer=false;focusNext='edit';}else openDrawer('add',drawerOpener);
+     if(live()&&current()?.id===card.id&&(d.session==='true'||!drawer)){session.editing=card.id;drawer=false;focusNext='edit';penFrom=d.by==='key'?'card':'[data-rd-key="rv-pencil"]';}
+     else openDrawer('add',drawerOpener);
      say('');
      if(!renderHere())changed();
      break;
@@ -1358,15 +1402,15 @@
         if(activeEditor===session.editing)activeEditor='new';
         session.editing=null;
         putDown=true;
-        focusNext='[data-rd-key="rv-pencil"]';
+        focusNext=penFrom;
         say('');
         if(!renderHere())changed();
       }
       break;
     case 'save':await saveCard();break;
-    case 'preview':paste.preview=M.parseList(paste.text,{format:paste.format,remaining:M.LIMITS.cards-deck().cards.length});say('');changed();break;
+    case 'preview':paste.preview=readPaste(paste,deck());say('');changed();break;
     case 'import':await importCards();break;
-    case 'search':appliedQuery=query;limit=100;rowMenu='';changed();break;
+    case 'search':appliedQuery=query;limit=100;rowMenu='';changed();if(!query.trim())container?.querySelector?.(`[data-rd-field="${PREFIX}query"]`)?.focus?.();break;
     case 'filter':
       if(d.course==='all'||courseId(d.course)){
         filter=String(d.course);
@@ -1391,7 +1435,12 @@
       },()=>{confirmDelete='';say('Card deleted.');});
       break;
     case 'start':start(d.course);opening=captureOpen();focusNext='card';if(!renderHere())changed();break;
-    case 'resume':if(session&&!finished()){session.away=false;session.arrive=session.index;drawer=false;focusNext='card';say('');if(!renderHere())changed();}break;
+    case 'resume':
+      freshen();
+      if(session&&!finished()){session.away=false;session.arrive=session.index;session.at=now();drawer=false;focusNext='card';}
+      say('');
+      if(!renderHere())changed();
+      break;
     case 'leave':
       if(session){
         leaving=captureLeave();
@@ -1402,18 +1451,27 @@
       }
       break;
     case 'finish':leaving=captureLeave();session=null;focusNext='.rv-primary';say('');if(!renderHere())changed();break;
-    case 'reveal':if(session?.list[session.index]&&!session.editing){session.revealed=true;session.peek=false;if(!turnHere())changed();}break;
+    case 'reveal':if(session?.list[session.index]&&!session.editing){spend(session);session.revealed=true;session.peek=false;if(!turnHere())changed();}break;
     case 'turn':if(session?.revealed&&!session.editing){turnFrom=captureTurn();session.peek=!session.peek;if(!turnHere())changed();}break;
     case 'grade':await grade(d.grade);break;
-    case 'skip':if(session){session.index++;session.revealed=false;session.peek=false;session.arrive=session.index;if(!renderHere())changed();}break;
-    case 'export':await exportCards('tsv');break;
-    case 'save-limits':
-      {
-        if(!schedule)scheduleView(deck());
-        const captured={...schedule};
-        await transact(value=>{value.settings={...value.settings,newPerDay:Number(captured.newPerDay),maxReviews:Number(captured.maxReviews)};},()=>say('Saved.'));
-        break;
+    case 'skip':
+      if(session){
+        if(session.editing){editors.delete(session.editing);activeEditor='new';session.editing=null;}
+        session.index++;
+        session.revealed=false;
+        session.peek=false;
+        session.arrive=session.index;
+        if(!renderHere())changed();
       }
+      break;
+    case 'export':await exportCards('tsv');break;
+    // An empty field keeps the number that was there. A number that cannot be is said with the one that can, and stays in
+    // its field to be put right.
+    case 'save-limits':{if(!schedule)scheduleView(deck());const captured={...schedule},was=deck().settings,limit=(key,label)=>{
+      const typed=String(captured[key]??'').trim(),[least,most]=M.LIMITS[key];if(!typed)return was[key];const n=Number(typed);
+      if(n>most)throw Error(`${label}: ${most} at most.`);if(n<least)throw Error(`${label}: ${least} at least.`);if(!Number.isInteger(n))throw Error(`${label}: a whole number.`);return n;};
+     const next={newPerDay:limit('newPerDay','New cards per day'),maxReviews:limit('maxReviews','Reviews per day')};
+     await transact(value=>{Object.assign(value.settings,next);},()=>{if(schedule?.revision===captured.revision)Object.assign(schedule,next);say('Saved.');});break;}
     case 'save-date':
     case 'clear-date':
       {
@@ -1468,8 +1526,7 @@
      if(typeof file.text!=='function')throw Error('The text file could not be read.');
      const value=await file.text();
      if(!allowed()||sequence!==fileSequence||revision!==importRevision)return false;
-     const format=paste.format==='auto'&&/\.(csv|tsv)$/i.test(file.name||'')?(file.name.toLowerCase().endsWith('.csv')?'csv':'tsv'):paste.format,
-       p=M.parseList(value,{format,remaining:M.LIMITS.cards-deck().cards.length});
+     const format=paste.format==='auto'&&/\.(csv|tsv)$/i.test(file.name||'')?(file.name.toLowerCase().endsWith('.csv')?'csv':'tsv'):paste.format,p=readPaste({text:value,format,course:paste.course},deck());
      if(p.problems.some(e=>/bytes/.test(e.message)))throw Error(p.problems[0].message);
      paste.text=value;
      paste.preview=p;
@@ -1516,18 +1573,19 @@
    const s=session;
    if(event.key==='Escape'){
     if(s?.editing){event.preventDefault();action(PREFIX+'edit-cancel');return true;}
-    if(drawer&&!inMod){event.preventDefault();action(PREFIX+'drawer-close');return true;}
+    if(drawer&&!inMod){event.preventDefault();action(PREFIX+(tab==='cards'&&rowMenu?'rowmenu':'drawer-close'),{id:rowMenu});return true;}
     // a big card goes back down first; the next Escape folds the room
-    if(!inMod&&live()&&!finished()&&bigOn()){event.preventDefault();action(PREFIX+'big');return true;}
+    if(!inMod&&live()&&!finished()&&bigOn()){event.preventDefault();action(PREFIX+'big',{by:'key'});return true;}
     if(!inMod){if(!container?.querySelector?.('[data-rv-fold]'))return false;event.preventDefault();action(PREFIX+'fold');return true;}
     if(live()&&!finished()){event.preventDefault();action(PREFIX+'leave');return true;}
     return false;
    }
+   // (a key is pressed from the card, so the card has the focus again: from a button, the next Space would press that button)
    const item=current();if(!live()||!item||s.editing||inMod&&!container?.querySelector?.('[data-rv-mod][data-rv-mode="study"]'))return false;
    if(event.key===' '&&!target?.closest?.('button,a,summary')){event.preventDefault();action(PREFIX+(s.revealed?'turn':'reveal'));return true;}
    if(s.revealed&&['1','2','3'].includes(event.key)){event.preventDefault();action(PREFIX+'grade',{grade:['again','good','easy'][Number(event.key)-1]});return true;}
-   if(event.key==='e'||event.key==='E'){event.preventDefault();action(PREFIX+'edit',{id:item.id,session:'true'});return true;}
-   if((event.key==='b'||event.key==='B')&&!inMod){event.preventDefault();action(PREFIX+'big');return true;}
+   if(event.key==='e'||event.key==='E'){event.preventDefault();action(PREFIX+'edit',{id:item.id,session:'true',by:'key'});return true;}
+   if((event.key==='b'||event.key==='B')&&!inMod){event.preventDefault();action(PREFIX+'big',{by:'key'});return true;}
    return false;
   }
   function visibility(){if(world){if(doc.visibilityState==='hidden')world.setAttribute('data-paused','');else world.removeAttribute('data-paused');}}
@@ -1536,6 +1594,7 @@
   function listen(){if(listening)return;listening=true;doc?.addEventListener?.('visibilitychange',visibility);win?.addEventListener?.('resize',resize);}
   function destroy(){
     dead=true;
+    paints?.destroy();
     if(sheet){try{sheet.anim?.cancel();}catch{}sheet.el?.remove();sheet=null;}
     fileSequence++;
     erase();

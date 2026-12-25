@@ -898,18 +898,21 @@
    // The page's inline style is mostly layout (where the dock sits, the rail's top, the status line's height, a panel's
    // size), written at load and whenever a panel opens; none of it colours the text, so it is left out of the key, or
    // each such write read the page's colours again, a whole style pass (86 ms of the first load at 2x CPU).
-   const layoutVar=/^\s*--rd-(dock|rail|status|panel|layout)-/,
-     r=band.closest?.('.rd'),
-     key=r?
-       [
-         r.dataset?.theme,
-         r.dataset?.themeKit,
-         r.dataset?.rdDataTheme,
-         r.dataset?.sceneTheme,
-         r.dataset?.surfaceStyle,
-         String(r.getAttribute?.('style')||'').split(';').filter(d=>!layoutVar.test(d)).join(';')
-       ].join('|'):
-       null;
+   const layoutVar=/^\s*--rd-(dock|rail|status|panel|layout)-/,r=band.closest?.('.rd');
+   // A scene marks the page first; its colours follow when its sheet is in (data-theme-kit-ready, scene-themes.js). Read
+   // between the two, a dark scene gave the plain page's dark ink, and nothing asked again: its cards kept light washes
+   // under light words (2026-12-23, every dark scene). So it waits for that mark, which the watch below hears.
+   if(r?.dataset?.themeKit&&r.hasAttribute&&!r.hasAttribute('data-theme-kit-ready'))return;
+   const key=r?
+     [
+       r.dataset?.theme,
+       r.dataset?.themeKit,
+       r.dataset?.rdDataTheme,
+       r.dataset?.sceneTheme,
+       r.dataset?.surfaceStyle,
+       String(r.getAttribute?.('style')||'').split(';').filter(d=>!layoutVar.test(d)).join(';')
+     ].join('|'):
+     null;
    if(key!==null&&key===toneKey&&lastInk){if(band.dataset.ink!==lastInk)band.dataset.ink=lastInk;return;}
    toneKey=key;toneNow();
   }
@@ -924,7 +927,7 @@
   }
   tone();
   const themeHost=band.closest?.('.rd')||d.documentElement,themeWatch=typeof env.MutationObserver==='function'&&themeHost?new env.MutationObserver(()=>tone()):null;
-  themeWatch?.observe(themeHost,{attributes:true,attributeFilter:['data-theme','data-theme-kit','class','style']});
+  themeWatch?.observe(themeHost,{attributes:true,attributeFilter:['data-theme','data-theme-kit','data-theme-kit-ready','data-rd-data-theme','class','style']});
   function showNotesCount(){
     if(!remembered)return;
     const label=remembered.querySelector?.('.ch-band-act-label')||remembered.children?.[1];

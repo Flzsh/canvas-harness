@@ -875,7 +875,7 @@
    if(!inventory(getContext()).courses.some(c=>String(c.id)===id))throw Error('Choose an available course.');
    await verify(signal);
    if(!client?.loadCourseResources)throw Error('Course materials are unavailable on this page.');
-    const raw=await client.loadCourseResources(id,{user:{id:accountId},signal,force,assignments:inventory(getContext()).items});assertScope(key);
+    const raw=await client.loadCourseResources(id,{user:{id:accountId},signal,force,assignments:inventory(getContext()).items,whole:true});assertScope(key);
    if(!demo&&(raw.origin!==origin||String(raw.accountId)!==accountId))throw Error('The course materials belong to another Canvas session.');
    resources.set(id,raw);
    if(client.loadCourseUpdates){
@@ -1013,7 +1013,7 @@
    if(source.kind==='assignment'&&!source.assignmentId.startsWith('quiz-')&&client?.readAssignment&&!demo&&source.relationship!=='Recent related work')
      return readAssignment(source.courseId,source.assignmentId,signal);
    if(source.kind==='page'&&client?.readCoursePage){
-    const html=await client.readCoursePage(source.courseId,source.slug,{user:{id:accountId},signal,authScope:readScopes.get(signal)});
+    const html=await client.readCoursePage(source.courseId,source.slug,{user:{id:accountId},signal,authScope:readScopes.get(signal),whole:true});
     return {...source,text:C().plain(html),links:C().links(html,origin,source.courseId)};
    }
    if(source.kind==='file'){
@@ -1283,14 +1283,23 @@
    const agent=pdfHandoff?null:root.CanvasHarnessAgentClient?.ensure({getContext,store,client,user,demo});
    let engineHelp=null,prefillEngine=null,engineHelpSeq=0;
    // The AI page wears the tool it stands in. Where a theme painted the dashboard, the tool's own paper, ink, lines and accent
-   // go to it with the catalog, each as one plain colour; on the plain page nothing goes (the AI page has its own two looks).
+   // go to it with the catalog, each as one plain colour, and the word 'square' where the theme is drawn with straight lines
+   // (--rd-nav-shape in its sheet); on the plain page nothing goes (the AI page has its own two looks).
    let lookRaw='',lookNow=null,lookPen=null,wornFrom,wornLook,worn;
    function pageLook(){
     const page=pdfHandoff?null:container.closest?.('.rd');
     if(!page?.hasAttribute||!page.hasAttribute('data-theme-kit')&&!page.hasAttribute('data-rd-data-theme')){lookRaw='';return lookNow=null;}
     try{
      const style=root.getComputedStyle(container),read=name=>style.getPropertyValue(name).trim(),
-      names=[root.getComputedStyle(container.closest('.rd-utility-dialog')||page).backgroundColor,read('--rd-surface'),read('--rd-ink'),read('--rd-muted'),read('--rd-line-strong'),read('--rd-accent')],
+      names=[
+        root.getComputedStyle(container.closest('.rd-utility-dialog')||page).backgroundColor,
+        read('--rd-surface'),
+        read('--rd-ink'),
+        read('--rd-muted'),
+        read('--rd-line-strong'),
+        read('--rd-accent'),
+        read('--rd-nav-shape')
+      ],
       raw=names.join('|');
      if(raw===lookRaw)return lookNow;lookRaw=raw;lookNow=null;
      lookPen??=Object.assign(root.document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
@@ -1308,7 +1317,8 @@
        ink:hex(ink),
        muted:hex(mix(ground,names[3])),
        line:hex(mix(ground,names[4])),
-       accent:hex(mix(ground,names[5]))
+       accent:hex(mix(ground,names[5])),
+       ...(names[6]==='square'?{shape:'square'}:{})
      };
     }catch{return lookNow=null;}
    }

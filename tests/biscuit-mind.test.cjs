@@ -54,12 +54,12 @@ for(const [line,action,words] of [
  ['i did that already','chat',/^Which one/],
  ['not that one','chat',/^Which one/],
  ['yes','chat',/^Okay/],
- ['maybe later','chat',/I am here/],
- ['thanks','chat',/^You are welcome/],
+ ['maybe later','chat',/I’m here/],
+ ['thanks','chat',/^You’re welcome/],
  ['asdfgh','none',/^I didn\u2019t catch that/],
  ['study chem','focus',/Equilibrium Worksheet/],
  ['quiz me','ai',/quiz you on Aeneid/],
- ['this is too hard','ai',/^Stuck happens/],
+ ['this is too hard','ai',/^That happens/],
  ['i go to bed at 11','setting',/^Bedtime 11:00 PM/],
  ['go away','setting',/^Hide the companion/],
 ])test('talk: '+line,()=>{const r=ask(line);assert.equal(r.action,action);assert.match(r.message,words);});
@@ -82,5 +82,5 @@ test('a follow-up event does not take "and" for its name',()=>assert.match(ask('
 
 test('what is new reads the list Home already keeps',()=>{
  assert.match(ask('whats new').message,/^Nothing new/);
- const r=E.evaluate('whats new',world('lite',{newWork:['7','10']}),{});assert.match(r.message,/^2 new since you last looked: Solar Car Build, Equilibrium Worksheet\.$/);
+ const r=E.evaluate('whats new',world('lite',{newWork:['7','10']}),{});assert.match(r.message,/^2 new: Solar Car Build, Equilibrium Worksheet\.$/);
 });

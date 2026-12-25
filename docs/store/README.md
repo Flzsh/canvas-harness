@@ -1,6 +1,6 @@
-# Store submission kit — Canvas Harness 4.5.0
+# Store submission kit — Canvas Harness 4.6.0
 
-4.5.0 is a Chrome Web Store submission, and the same ZIP is the GitHub release. Upload `dist/Canvas-Harness-4.5.0.zip` after the local release checks below pass.
+4.6.0 is a Chrome Web Store submission, and the same ZIP is the GitHub release. Upload `dist/Canvas-Harness-4.6.0.zip` after the local release checks below pass.
 
 The publisher must register their own developer accounts before either store can accept this extension. This folder is preparation for submission, not evidence of approval or a published store listing.
 
@@ -13,9 +13,9 @@ Use a public publisher name such as **Flzsh**. Check which contact details each 
 
 ## Upload
 
-- Run `npm.cmd run check`, `node scripts/test.cjs` and `npm.cmd run build` one at a time, then extract and audit the ZIP as described in [TESTING.md](../TESTING.md) with `node scripts/release-audit.cjs dist/unpacked-4.5.0`. Compare the ZIP SHA-256 with `dist/release-manifest.json`.
-- Upload `dist/Canvas-Harness-4.5.0.zip`. Its `manifest.json` is at the ZIP root. Do not upload the source repository, a personal backup, or a private test build.
-- Use [listing.txt](listing.txt) for the description and links. Enter the manifest's actual description where the store derives the short description from the package.
+- Run `npm.cmd run check`, `node scripts/test.cjs` and `npm.cmd run build` one at a time, then extract and audit the ZIP as described in [TESTING.md](../TESTING.md) with `node scripts/release-audit.cjs dist/unpacked-4.6.0`. Compare the ZIP SHA-256 with `dist/release-manifest.json`.
+- Upload `dist/Canvas-Harness-4.6.0.zip`. Its `manifest.json` is at the ZIP root. Do not upload the source repository, a personal backup, or a private test build.
+- Paste the whole description from [listing.txt](listing.txt); it is the text for this version. Enter the manifest's actual description where the store derives the short description from the package.
 - Use `icon-128.png` for Chrome and `logo-300.png` for Edge. Both come from the original large Canvas Harness logo.
 - Use `promo-440x280.png` for the small promotional image and `marquee-1400x560.png` for the marquee image.
 - Ten 1280 × 800 pictures are supplied, drawn in the project's hand-drawn style with nothing covering the screens. Chrome accepts five: use numbers 1 to 5 (the title, Efficient, Versatile, Move anything, Comfortable). Numbers 6 to 10 (Your own artwork, Planner, Study companion, Home, Make it yours) are spares, or for stores that allow more.

@@ -1,6 +1,6 @@
 // Adapted from Gary Wu's pull request #47 to Canvas Harness.
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-function fixture(pathname='/',search='',{deferDashboard=false,lateSite=false,quickOpen=false,features,assignments=[]}={}){
+function fixture(pathname='/',search='',{fonts,sheets=[],deferDashboard=false,lateSite=false,quickOpen=false,features,assignments=[]}={}){
  const nodes=new Map(),events={},winEvents={};
  class El{
   constructor(tag='div'){this.tagName=tag;this.children=[];this.hidden=false;this.style={};this.events={};this.dataset={};this._query={};}
@@ -17,12 +17,13 @@ function fixture(pathname='/',search='',{deferDashboard=false,lateSite=false,qui
  }
  const body=new El('body'),head=new El('head'),html=new El('html');html.classList={add(){},remove(){}};
  const content=new El();content.id='content';const native=new El();native.id='dashboard';const sidebar=new El();sidebar.id='right-side';content.append(native);const application=new El();application.id='application';body.append(content,sidebar,application);
- const document={body,head,documentElement:html,visibilityState:'visible',getElementById:id=>nodes.get(id),querySelector:()=>null,createElement:tag=>new El(tag),addEventListener:(key,fn)=>events[key]=fn};
- let callbacks,started=0,dashboardOptions,nativeToolsCreated=0,mounts=0,dashboardDestroys=0,fileCloses=0,fileResumes=0,settingsOpens=0,painted=!deferDashboard;const statuses=[],trail=[];
+ for(const id of sheets){const sheet=new El('style');sheet.id=id;}
+ const document={...(fonts?{fonts}:{}),body,head,documentElement:html,visibilityState:'visible',getElementById:id=>nodes.get(id),querySelector:()=>null,createElement:tag=>new El(tag),addEventListener:(key,fn)=>events[key]=fn};
+ let callbacks,started=0,dashboardOptions,nativeToolsCreated=0,mounts=0,dashboardDestroys=0,fileCloses=0,fileResumes=0,settingsOpens=0,painted=!deferDashboard;const statuses=[],trail=[],typed=[];
  const window={scrollY:460,scrollTo(){},addEventListener:(key,fn)=>winEvents[key]=fn};window.top=window;
- const verifiedStore={get:()=>({settings:{showGrades:false,quickOpen:quickOpen?'on':'off'}})};
+ const verifiedStore={get:()=>({settings:{showGrades:false,quickOpen:quickOpen?'on':'off'}}),leaving(fn){typed.push('leaving');fn();typed.push('left');}};
  const session={start(){started++;},refresh:async()=>null,verify:async()=>true,suspend(){},destroy(){}};
- const mockView=()=>({destroy(){},closePersonalFiles(){fileCloses++;},resumePersonalFiles(){fileResumes++;trail.push('files');},setStatus:message=>statuses.push(message),updateSnapshot(next){const cover=nodes.get('reserve-companion-host')?.shadowRoot?.children.find(el=>el.className==='reserve-resume');trail.push('snapshot:'+(next?.courses?'data':'none')+':'+(cover&&!cover.hidden?'covered':'open'));},getState:()=>({query:'gas',mode:'tomorrow',courseId:'7',day:'',limit:60})});
+ const mockView=()=>({destroy(){},keepTyped(){typed.push('typed');},closePersonalFiles(){fileCloses++;typed.push('files closed');},resumePersonalFiles(){fileResumes++;trail.push('files');},setStatus:message=>statuses.push(message),updateSnapshot(next){const cover=nodes.get('reserve-companion-host')?.shadowRoot?.children.find(el=>el.className==='reserve-resume');trail.push('snapshot:'+(next?.courses?'data':'none')+':'+(cover&&!cover.hidden?'covered':'open'));},getState:()=>({query:'gas',mode:'tomorrow',courseId:'7',day:'',limit:60})});
  const context={document,window,requestAnimationFrame:fn=>fn(),location:{origin:'https://school.instructure.com',pathname,search,reload(){}},URLSearchParams,Date,
   // The controller's start watch waits twenty seconds; it must not outlive these short tests.
   setTimeout:(fn,ms)=>{const timer=setTimeout(fn,ms);timer.unref?.();return timer;},ReserveSite:lateSite?undefined:require('../extension/site.js'),
@@ -33,16 +34,27 @@ function fixture(pathname='/',search='',{deferDashboard=false,lateSite=false,qui
   ReserveSession:{createSession:options=>{callbacks=options;return session;}},
   ReserveStorage:{createStore(){}},ReserveAPI:{createClient:()=>({})},ReserveDashboard:{mount:(_target,options)=>{_target._query['[data-rd-action="settings"]']={click(){settingsOpens++;}};dashboardOptions=options;mounts++;const view=mockView();view.destroy=()=>dashboardDestroys++;if(deferDashboard)view.isReady=()=>painted;return view;}}};
  if(features)context.ReserveFeatures=features;
+ if(fonts)context.FontFace=class{constructor(family,source,more){Object.assign(this,{family,source},more);}};
  context.ReserveNativeTools={create:()=>{nativeToolsCreated++;return {destroy(){}};}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../extension/content.js'),'utf8'),context);
  // Edge can inject the registered content.js before the manifest's site.js; site.js then runs in the same pass
  if(lateSite)context.ReserveSite=require('../extension/site.js');
- return {document,session,nodes,body,head,native,sidebar,events,winEvents,statuses,trail,get settingsOpens(){return settingsOpens;},get mounts(){return mounts;},get dashboardDestroys(){return dashboardDestroys;},get fileCloses(){return fileCloses;},get fileResumes(){return fileResumes;},get nativeToolsCreated(){return nativeToolsCreated;},get dashboardOptions(){return dashboardOptions;},get started(){return started;},get callbacks(){return callbacks;},paintDashboard(){painted=true;dashboardOptions.onReady();},deliver(meta={stale:false}){callbacks.onSnapshot({courses:[],assignments},verifiedStore,meta);},loadStyles(){for(const el of nodes.get('reserve-companion-host').shadowRoot.children)el.onload?.();}};
+ return {document,session,nodes,body,head,native,sidebar,events,winEvents,statuses,trail,typed,get settingsOpens(){return settingsOpens;},get mounts(){return mounts;},get dashboardDestroys(){return dashboardDestroys;},get fileCloses(){return fileCloses;},get fileResumes(){return fileResumes;},get nativeToolsCreated(){return nativeToolsCreated;},get dashboardOptions(){return dashboardOptions;},get started(){return started;},get callbacks(){return callbacks;},paintDashboard(){painted=true;dashboardOptions.onReady();},deliver(meta={stale:false}){callbacks.onSnapshot({courses:[],assignments},verifiedStore,meta);},loadStyles(){for(const el of nodes.get('reserve-companion-host').shadowRoot.children)el.onload?.();}};
 }
 test('controller preloads hidden styles and waits for verified data before replacing Canvas',async()=>{
  const f=fixture();await new Promise(setImmediate);assert.equal(f.started,1);assert.equal(f.native.hidden,false);assert.equal(f.sidebar.hidden,false);assert.equal(f.nodes.get('reserve-companion-host').hidden,true);
  f.deliver();assert.equal(f.native.hidden,false);assert.equal(f.nodes.get('reserve-companion-host').hidden,true);
  f.loadStyles();assert.equal(f.native.hidden,true);assert.equal(f.nodes.get('reserve-companion-host').hidden,false);assert.equal(f.body.style.overflow,undefined);assert.equal(f.body.inert,undefined);
+});
+test('the heading font stays when the first run takes its own away',async()=>{
+ const run=async(faces,studio)=>{
+  const added=[],fonts={[Symbol.iterator]:()=>[...faces,...added][Symbol.iterator](),add:face=>added.push(face)};
+  const f=fixture('/','',{fonts,sheets:studio?['reserve-first-run-font']:[]});await new Promise(setImmediate);f.deliver();f.loadStyles();return added.map(x=>x.family+' '+x.style);
+ };
+ const both=['Literata normal','Literata italic'];
+ assert.deepEqual(await run([],false),both);
+ assert.deepEqual(await run([{family:'"Literata"'}],true),both,'the studio’s face goes with the studio');
+ assert.deepEqual(await run([{family:'Literata'}],false),[],'one that stays is enough');
 });
 test('Canvas dashboard button restores the native dashboard without deleting it',async()=>{
  const f=fixture();await new Promise(setImmediate);f.deliver();f.loadStyles();const root=f.nodes.get('reserve-companion-host').shadowRoot;
@@ -169,6 +181,18 @@ test('leaving the dashboard for another page takes it down without covering the 
  f.document.visibilityState='hidden';f.events.visibilitychange();
  assert.equal(area.hidden,false);assert.equal(cover.hidden,true);assert.equal(f.fileCloses,1);assert.equal(f.dashboardDestroys,1);
 });
+test('what is typed is sent off first as a page goes, one kept for Back too',async()=>{
+ for(const persisted of [false,true]){
+  const f=fixture();await new Promise(setImmediate);f.deliver();f.loadStyles();f.typed.length=0;f.winEvents.pagehide({persisted});
+  assert.deepEqual(f.typed,['leaving','typed','left','files closed',...(persisted?[]:['leaving','left'])]);
+ }
+});
+
+test('what is typed is sent off one event earlier too: in Firefox a page being closed has no tab at pagehide, and no worker once its window closes',async()=>{
+ const f=fixture();await new Promise(setImmediate);f.deliver();f.loadStyles();f.typed.length=0;f.winEvents.beforeunload();
+ assert.deepEqual(f.typed,['leaving','typed','left']);assert.equal(f.dashboardDestroys,0,'the page may still stay: nothing is taken down');
+});
+
 test('a page kept for Back still covers its workspace on pagehide and reopens after the account check',async()=>{
  const f=fixture();await new Promise(setImmediate);f.deliver();f.loadStyles();
  const host=f.nodes.get('reserve-companion-host'),root=host.shadowRoot,area=root.children.find(el=>el.className==='reserve-workspace'),cover=root.children.find(el=>el.className==='reserve-resume');

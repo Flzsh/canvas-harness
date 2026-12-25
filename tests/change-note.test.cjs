@@ -69,7 +69,7 @@ test('the slip ships alone: no look switch, no other looks in its stylesheet or 
 });
 
 // ---- the note's life on Home, in the dashboard itself (a small DOM: the dashboard's own node and the note's)
-const {fixture,idle}=require('./dashboard-small-dom-fixture.cjs');
+const {fixture,idle}=require('./dashboard-small-dom-fixture.cjs'),plain=v=>JSON.parse(JSON.stringify(v));
 
 test('Archive draws the slip at the dashboard root, out of the page, as one line; Show opens each thing with its course',async t=>{
  const f=fixture();t.after(()=>f.view.destroy());
@@ -119,6 +119,18 @@ test('Mark done joins the note; putting it back anywhere takes it off',async t=>
  f.click('note-open');assert.match(n.html,/Rates lab[\s\S]*Chemistry/);
  f.click('select-item','17');f.click('selection-archive');await idle();assert.equal(n.children[0].textContent,'2 put away in Canvas Harness: Gas laws, Rates lab');
  f.click('undo-check-off','19');await idle();assert.equal(f.data.tasks['19'].checkedOff,false);assert.equal(n.children[0].textContent,'1 archived in Canvas Harness: Gas laws');
+});
+
+test('a step taken out in the reader: the note says which; Undo puts it back in its place, ticked as it was',async t=>{
+ const steps=[{id:'s1',text:'Find the table',done:true},{id:'s2',text:'Write the method',done:false},{id:'s3',text:'Hand it in',done:false}];
+ const f=fixture({tasks:{'17':{checklist:structuredClone(steps),notes:'keep'}}});t.after(()=>f.view.destroy());
+ const cross=step=>f.click('remove-step','17',{step});
+ cross('s1');await idle();assert.deepEqual(f.data.tasks['17'].checklist.map(x=>x.id),['s2','s3']);
+ const n=f.note();assert.equal(n.children[0].textContent,'Step taken out: Find the table');assert.match(n.html,/<span>Step taken out<\/span> <span class="rd-note-one">Find the table<\/span>/);
+ cross('s3');await idle();assert.equal(n.children[0].textContent,'2 steps taken out: Hand it in, Find the table');f.click('note-open');assert.match(n.html,/Hand it in[\s\S]*Gas laws/,'and in which task');
+ f.click('selection-undo');await idle();assert.deepEqual(plain(f.data.tasks['17'].checklist),steps,'both back in their places');assert.equal(f.data.tasks['17'].notes,'keep');
+ // pressed again on a step that is gone: nothing is said
+ cross('s9');await idle();assert.deepEqual(f.data.tasks['17'].checklist.length,3);
 });
 
 test('a failed save keeps the note and its Undo; Close and Escape end it without changing anything',async t=>{

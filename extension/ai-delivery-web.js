@@ -28,7 +28,7 @@
    return !!node&&(node.children||[]).some(c=>nodes[c]?.message&&nodes[c].message.author?.role!=='user');
  }
  // detail: {reply} when the answer is there, {stopped:true} when ChatGPT finished the turn without one (thinking only).
- async function chatRecord({fetch=root.fetch?.bind(root),conversationURL,turnId,since=0,opened=since,timeout=10000,detail=false}){
+ async function chatRecord({fetch=root.fetch?.bind(root),conversationURL,turnId,timeout=10000,detail=false}){
   const origin='https://chatgpt.com',get=async(pathname,token)=>{
     const res=await Promise.race([
       fetch(origin+pathname,{credentials:'include',headers:token?{authorization:'Bearer '+token}:{}}).catch(()=>null),
@@ -37,29 +37,18 @@
     return res?.ok?res.json().catch(()=>null):null;
   };
   const none=detail?{}:'';if(typeof fetch!=='function'||!/^turn-[\w-]+$/.test(String(turnId||'')))return none;
-  const session=await get('/api/auth/session'),token=session?.accessToken;if(typeof token!=='string'||!token)return none;
+  // Only the chat Canvas Harness sent to, by its own address. A temporary chat has none, and the student's list of chats
+  // is never asked for it.
   let id='';try{id=/^\/c\/([\w-]{8,80})\/?$/.exec(new URL(conversationURL||origin).pathname)?.[1]||'';}catch{}
-  const stamp=t=>typeof t==='number'?t*1000:Date.parse(t)||0;
-  // A chat seen only at its temporary local address: the list of the newest chats (ids and times, no messages) names the
-  // one created when this chat was sent (opened), and only that chat is read. With no chat created then, nothing is read.
-  let ids=id&&!id.startsWith('local-')?[id]:[];
-  if(!ids.length){
-    const at=Number(opened)||0,
-      near=((await get('/backend-api/conversations?offset=0&limit=6&order=updated',token))?.items||[]).filter(c=>
-        /^[\w-]{8,80}$/.test(String(c?.id||''))&&stamp(c.update_time)>=since-60000&&stamp(c.create_time)>=at-120000&&stamp(c.create_time)<=at+600000);
-    if(at&&near.length)ids=[String(near.sort((a,b)=>Math.abs(stamp(a.create_time)-at)-Math.abs(stamp(b.create_time)-at))[0].id)];
+  if(!id||id.startsWith('local-'))return none;
+  const session=await get('/api/auth/session'),token=session?.accessToken;if(typeof token!=='string'||!token)return none;
+  const chat='/backend-api/conversation/'+encodeURIComponent(id),read=async()=>(await get(chat,token))?.mapping,mapping=await read(),answer=answerAfter(mapping,turnId);
+  if(answer)return detail?{reply:answer}:answer;
+  // begun: the AI is still at work on this turn, so a closed or sleeping tab is worth waiting for a while longer
+  if(detail&&replyBegun(mapping,turnId)){
+    if((await get(chat+'/stream_status',token))?.status==='COMPLETE'){const late=answerAfter(await read(),turnId);return late?{reply:late}:{stopped:true};}
+    return {begun:true};
   }
-  for(const conversation of ids){
-    const read=async()=>(await get('/backend-api/conversation/'+encodeURIComponent(conversation),token))?.mapping,mapping=await read(),answer=answerAfter(mapping,turnId);
-    if(answer)return detail?{reply:answer}:answer;
-   // begun: the AI is still at work on this turn, so a closed or sleeping tab is worth waiting for a while longer
-   if(detail&&replyBegun(mapping,turnId)){
-     if((await get('/backend-api/conversation/'+encodeURIComponent(conversation)+'/stream_status',token))?.status==='COMPLETE'){
-       const late=answerAfter(await read(),turnId);
-       return late?{reply:late}:{stopped:true};
-     }
-     return {begun:true};
-   }}
   return none;
  }
  // Claude keeps its chat record behind its own API: the reply after this turn's marker, read with the signed-in
@@ -136,14 +125,9 @@
       const open=await chrome.tabs.get(receipt.tabId).catch(()=>null);
       try{const u=new URL(open?.url||'');if(u.origin===receipt.origin&&/^\/(?:c|chat)\/[\w-]{8,}/.test(u.pathname))where=open.url;}catch{}
     }
-    // The chat this turn went to was opened by the run's latest turn that started a new chat (this one, or the one this
-    // follow-up continues); that send time picks the chat out of the newest chats when its address is not known yet.
-    let first=run.turnIndex;
-    while(first>0&&!run.turns[first]?.fresh)first--;
-    const openedBy=first===run.turnIndex?receipt:run.turns[first]?.deliveryReceipt,opened=Number(openedBy?.intentAt||openedBy?.sentAt||sentAt);
     record=run.provider==='claude'?
       await claudeRecord({fetch,conversationURL:where,turnId:turn.id}):
-      await chatRecord({fetch,conversationURL:where,turnId:turn.id,since:sentAt,opened,detail:true});
+      await chatRecord({fetch,conversationURL:where,turnId:turn.id,detail:true});
     await guard();
     if(record.reply)return {status:'reply',receipt:{...receipt,conversationURL:where},reply:record.reply};
     if(record.stopped)return blocked(receipt,'Your AI stopped without an answer','Try again');
@@ -154,6 +138,14 @@
    const recorded=['chatgpt','claude'].includes(run.provider)&&turn.expectedKind==='prepare';
    // The student decides after a closed or sleeping tab: nothing is sent again on its own (manual).
    const stuck=(reason,extra={})=>({status:'needs-you',receipt,needsYou:{reason,action:'Try again',manual:true,...extra}});
+   // A temporary chat (passing: true) lives in its tab alone: once that tab was reloaded or shows another page there is no
+   // chat to go back to, so the student decides, as with a closed tab. What the tab shows now may be the student's own:
+   // it is let go, and the next chat opens in a tab of its own.
+   const chatKey=(run.kind==='ask'?'ch-ai-ask:v1:':'ch-ai-prepare:v1:')+run.scope+':'+run.provider;
+   const gone=async()=>{
+     if((await chrome.storage.session.get(chatKey))[chatKey]?.tabId===receipt.tabId)await chrome.storage.session.remove(chatKey);
+     return stuck(receipt.status==='send-intent'?'Send could not be confirmed':'The chat with your question was closed');
+   };
    if(!receipt&&aiGuard){
     // Signed out: one plain message and nothing else until the student is back (Open chat, then this carries on).
     const out=await signedOut({fetch,provider:run.provider});
@@ -161,21 +153,16 @@
     if(out===true)return blocked(null,outWords(provider.label));
    }
    if(!receipt){
-    // CH's chats stay out of the student's chat history: ChatGPT's temporary chat, Claude's incognito chat (the local
-    // switch ch-ai-temporary-chat set to false turns this off).
+    // These chats stay out of the student's chat history: ChatGPT's temporary chat, Claude's incognito chat.
     const away={chatgpt:'?temporary-chat=true',claude:'?incognito'}[run.provider];
-    let temp=!!away;
-    try{if(away&&(await chrome.storage.local.get('ch-ai-temporary-chat'))['ch-ai-temporary-chat']===false)temp=false;}catch{}
-    // The local test switch ch-ai-test-model opens ChatGPT chats on that model (for checking weaker models).
-    let model='';
-    try{if(run.provider==='chatgpt')model=String((await chrome.storage.local.get('ch-ai-test-model'))['ch-ai-test-model']||'');}catch{}
-    const base=temp?provider.url+away:provider.url,chatURL=/^[\w.-]{2,40}$/.test(model)?base+(base.includes('?')?'&':'?')+'model='+model:base;
+    const temp=!!away,chatURL=temp?provider.url+away:provider.url;
     // A fresh turn (a retry after the AI stopped) starts a new chat in the same tab instead of following the last one.
-    const previous=turn.fresh?null:run.turns.slice(0,run.turnIndex).at(-1)?.deliveryReceipt;let tab,bound=previous?.conversationURL;
+    const previous=turn.fresh?null:run.turns.slice(0,run.turnIndex).at(-1)?.deliveryReceipt;
+    let tab,bound=previous?.conversationURL,passing=previous?previous.passing===true:temp;
     if(previous){
-      receipt={v:1,tabId:previous.tabId,origin:previous.origin,conversationURL:bound,status:'target',at:now()};
+      receipt={v:1,...(passing?{passing}:{}),tabId:previous.tabId,origin:previous.origin,conversationURL:bound,status:'target',at:now()};
       await checkpoint(receipt);
-      try{tab=await chrome.tabs.get(previous.tabId);}catch{return blocked(receipt,'Open the original chat');}
+      try{tab=await chrome.tabs.get(previous.tabId);}catch{return passing?stuck('The AI tab was closed'):blocked(receipt,'Open the original chat');}
      // A new chat gets its own address only after the first message is sent; follow it once the earlier turn is found there.
      if(tab?.url&&tab.url!==bound&&initial(bound)&&!initial(tab.url)&&new URL(tab.url).origin===previous.origin&&!tab.pendingUrl){
        const prior=run.turns[run.turnIndex-1];
@@ -192,9 +179,9 @@
        await guard();
        if(seen?.[0]?.result?.status==='sent'){bound=tab.url;receipt={...receipt,conversationURL:bound};await checkpoint(receipt);}
      }
-     if(!tab||tab.url!==bound||tab.pendingUrl&&tab.pendingUrl!==bound)return blocked(receipt,'Return to the original chat');}
+     if(!tab||tab.url!==bound||tab.pendingUrl&&tab.pendingUrl!==bound)return passing?gone():blocked(receipt,'Return to the original chat');}
     else{
-     const key=(run.kind==='ask'?'ch-ai-ask:v1:':'ch-ai-prepare:v1:')+run.scope+':'+run.provider,saved=(await chrome.storage.session.get(key))[key];
+     const key=chatKey,saved=(await chrome.storage.session.get(key))[key];
      if(saved?.origin===new URL(provider.url).origin)try{tab=await chrome.tabs.get(saved.tabId);}catch{}
      // Each run starts its own new chat. A tab another unfinished run still holds keeps its chat; this run opens its own.
      if(tab)try{await guard();await claimProvider(tab.id);}catch(error){if(!/in use by another run/i.test(String(error?.message||error)))throw error;tab=null;}
@@ -212,16 +199,24 @@
     }
     await guard();
     await claimProvider(tab.id);
-    receipt={v:1,tabId:tab.id,origin:new URL(provider.url).origin,conversationURL:bound||tab.url,status:'target',at:now()};
+    receipt={v:1,...(passing?{passing}:{}),tabId:tab.id,origin:new URL(provider.url).origin,conversationURL:bound||tab.url,status:'target',at:now()};
     await checkpoint(receipt);
    }
    // The chat tab was closed. Before the send, the runner's one fresh chat applies (Try again). After it, the AI's own
    // record answers for a while (5 minutes, or 30 once the AI has begun); otherwise the student decides.
+   const readable=()=>receipt.status==='sent'&&recorded&&realChat(receipt.conversationURL)&&now()-Number(receipt.sentAt||receipt.intentAt||0)<(receipt.begunAt?30:5)*60000;
    let tab;try{tab=await chrome.tabs.get(receipt.tabId);}catch{
     if(['target','staged'].includes(receipt.status))return blocked(receipt,'The AI tab was closed','Try again');
-    if(receipt.status==='sent'&&recorded&&realChat(receipt.conversationURL)&&now()-Number(receipt.sentAt||receipt.intentAt||0)<(receipt.begunAt?30:5)*60000)
-      return {status:'waiting',receipt};
+    if(readable())return {status:'waiting',receipt};
     return stuck('The AI tab was closed');}
+   // (it has to look that way for 15 s, so a page still drawing itself is not taken for one without the question)
+   const passed=()=>receipt.passing===true&&['send-intent','sent'].includes(receipt.status);
+   async function left(){
+    if(readable())return {status:'waiting',receipt};
+    if(!receipt.leftAt){receipt={...receipt,leftAt:now()};await checkpoint(receipt);}
+    if(now()-receipt.leftAt<15000)return {status:'waiting',receipt};
+    return gone();
+   }
    // A tab that is still loading its chat page gets up to a minute before it counts as moved away.
    const pending=tab.pendingUrl||'',loading=tab.status==='loading'||!tab.url||pending&&pending!==tab.url;
    let pendingOrigin='';
@@ -235,12 +230,12 @@
      if(aiGuard)await aiGuard.signedOut(run.provider).catch(()=>{});
      return blocked(receipt,outWords(provider.label));
    }
-   if(!tab?.url||new URL(tab.url).origin!==receipt.origin||tab.pendingUrl&&tab.pendingUrl!==tab.url)return blocked(receipt,'Open the original chat');
+   if(!tab?.url||new URL(tab.url).origin!==receipt.origin||tab.pendingUrl&&tab.pendingUrl!==tab.url)return passed()?left():blocked(receipt,'Open the original chat');
    // A temporary local chat address ("/c/local-…") is replaced by the real one; the turn check below confirms it.
    const temporary=url=>{try{return new URL(url).pathname.startsWith('/c/local-');}catch{return false;}};
-   // ChatGPT drops the test switch's ?model= once the chat opens; the address is the same chat without it.
+   // ChatGPT drops a ?model= in its address once the chat opens; the address is the same chat without it.
    const same=(a,b)=>{try{const x=new URL(a),y=new URL(b);x.searchParams.delete('model');y.searchParams.delete('model');return x.href===y.href;}catch{return a===b;}};
-   if(!same(tab.url,receipt.conversationURL)&&!initial(receipt.conversationURL)&&!temporary(receipt.conversationURL))return blocked(receipt,'Return to the original chat');
+   if(!same(tab.url,receipt.conversationURL)&&!initial(receipt.conversationURL)&&!temporary(receipt.conversationURL))return passed()?left():blocked(receipt,'Return to the original chat');
    const args={id:run.provider,origin:receipt.origin,expectedURL:tab.url,turnId:turn.id,text:turn.text,kind:turn.expectedKind,after:0,answerId:turn.id};
    // A sleeping tab (frozen or discarded by the browser, or a page script that never answers) is waited for while the
    // AI's own record can still bring the answer (up to 30 minutes after the send). Without one it is not waited for: a
@@ -322,11 +317,13 @@
     const page=await look();if(page?.asleep)return asleepNow();
     const told=await noticed(page,{sent:['send-intent','sent'].includes(receipt.status)});if(told)return told;
    }
-   if(!same(tab.url,receipt.conversationURL)&&evidence?.status!=='sent')return blocked(receipt,'Return to the original chat');
+   if(!same(tab.url,receipt.conversationURL)&&evidence?.status!=='sent')return passed()?left():blocked(receipt,'Return to the original chat');
+   // (the student's own words are in the box, and the question is nowhere)
+   if(passed()&&/^Review the existing (?:attachment )?draft$/.test(evidence?.message||''))return left();
    if(evidence?.status==='needs-you'&&!(receipt.status==='target'&&evidence.message==='Review the existing draft'))
      return blocked(receipt,evidence.message,/draft/i.test(evidence.message)?'Review draft':'Open chat');
    if(evidence?.status==='sent'){
-    receipt={...receipt,status:'sent',conversationURL:tab.url,sentAt:receipt.sentAt||now()};await checkpoint(receipt);
+    receipt={...receipt,...(receipt.leftAt?{leftAt:0}:{}),status:'sent',conversationURL:tab.url,sentAt:receipt.sentAt||now()};await checkpoint(receipt);
     if(receipt.effortBefore!=null){
       await execute(inject.setEffort,{
         id:run.provider,
@@ -373,6 +370,8 @@
    }
    // Even if Send threw or the worker vanished before it clicked, never replay this intent.
    if(['send-intent','sent'].includes(receipt.status)){
+    // (neither in the chat nor in the box any more)
+    if(passed()&&evidence?.message==='Waiting for the matching student turn'&&(receipt.status==='sent'||now()-receipt.intentAt>45000))return left();
     // A site can take a while to show a message it has taken (Gemini's first message of a chat once took 14 s on the
     // real page): while the page shows the message still staged, or already gone from the box, it gets 45 s, not 15.
     if(now()-(receipt.intentAt||receipt.sentAt)>(['ready','waiting'].includes(evidence?.status)?45000:15000))return blocked(receipt,'Send could not be confirmed. Review the chat','Review draft');

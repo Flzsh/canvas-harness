@@ -239,16 +239,16 @@ button:disabled{cursor:default;opacity:.36}
    if(Math.abs(k-1)<1e-4&&Math.abs(b.left-x0)<.01&&Math.abs(b.top-y0)<.01)return r;
    return new DOMRect(x0+(r.x-b.left)/k,y0+(r.y-b.top)/k,r.width/k,r.height/k);
   }
+  // (Firefox gives a content script the page's prototypes through a wrapper: a plain assignment there makes a property
+  //  that can never be changed again, and Make it yours could then be drawn once per page; so it is defined in full)
+  const measureBy=(proto,value)=>Object.defineProperty(proto,'getBoundingClientRect',{value,writable:true,enumerable:true,configurable:true});
   function lens(on){
    if(!realRect||typeof DOMRect!=='function'||on===lensOn)return;lensOn=on;
    if(on){
-    Element.prototype.getBoundingClientRect=function(){const r=realRect.call(this);return lensOn&&onPage(this)?laidOut(r):r;};
-    if(realRange)Range.prototype.getBoundingClientRect=function(){const r=realRange.call(this);return lensOn&&onPage(this.commonAncestorContainer)?laidOut(r):r;};
+    measureBy(Element.prototype,function(){const r=realRect.call(this);return lensOn&&onPage(this)?laidOut(r):r;});
+    if(realRange)measureBy(Range.prototype,function(){const r=realRange.call(this);return lensOn&&onPage(this.commonAncestorContainer)?laidOut(r):r;});
    }else{
-   // (Firefox gives a content script the page's prototypes through a wrapper: what was set there comes off by being
-   //  deleted, and the browser's own function cannot be assigned back; elsewhere it is assigned back)
-   const back=(proto,real)=>{try{proto.getBoundingClientRect=real;}catch{try{delete proto.getBoundingClientRect;}catch{}}};
-   back(Element.prototype,realRect);if(realRange)back(Range.prototype,realRange);
+   measureBy(Element.prototype,realRect);if(realRange)measureBy(Range.prototype,realRange);
   }
   }
   const remeasure=()=>{try{window.dispatchEvent(new Event('resize'));}catch{}};
@@ -1081,6 +1081,15 @@ button:disabled{cursor:default;opacity:.36}
   // ---- the bench follows the panel: what is there, what is chosen, what cannot be had
   const watcher=new MutationObserver(records=>{if(records.some(r=>r.type==='childList'))dirty=true;later();});
   const later=()=>{cancelAnimationFrame(syncFrame);syncFrame=requestAnimationFrame(sync);};
+  // (the control the keys were on as it was pressed: where they go when it leaves with its press, studio-bench.js landing)
+  let kept=null;const onBench=()=>$$('.things button,.things input.in'),nameOf=el=>el?.getAttribute?.('aria-label')||'',told=()=>onBench().map(el=>({name:nameOf(el),off:el.disabled}));
+  const keep=(el,pressed)=>{
+    const list=told();
+    kept={name:nameOf(el),at:onBench().indexOf(el),undos:list.map(x=>x.name).filter(name=>/^Undo\b/.test(name)),on:'',pressed,until:Date.now()+4000};
+  };
+  function land(){
+   const j=Bench.landing(kept,told());if(j===-2)return;const el=onBench()[j]||doneEl;kept.on=nameOf(el);if(root.activeElement!==el)el.focus({preventScroll:true});
+  }
   function sync(next){
    if(next&&typeof next==='object')o=next;   // (a frame calls this with its time: only a real set of options replaces them)
    if(dead||leaving)return;
@@ -1105,15 +1114,15 @@ button:disabled{cursor:default;opacity:.36}
    retab=false;
    if(fresh){
     const act=root.activeElement,
-      had=act?.dataset?.g||'',
+      had=act?.closest?.('.things')?act.dataset.g||'':'',
       typed=act?.matches?.('input.in')?{value:act.value,a:act.selectionStart,b:act.selectionEnd,label:act.getAttribute('aria-label')}:null;
+    if(had&&!typed&&(!kept||Date.now()>=kept.until||nameOf(act)!==kept.on&&nameOf(act)!==kept.name))keep(act);
     sig=now;drawThings();place();if(entered&&!still())arrive();
     if(typed){
       const to=$$('.things input.in').find(x=>x.getAttribute('aria-label')===typed.label&&x.dataset.g===had)||$$('.things input.in').find(x=>x.getAttribute('aria-label')===typed.label);
       if(to){to.value=typed.value;to.dataset.kept='1';to.focus({preventScroll:true});try{to.setSelectionRange(typed.a,typed.b);}catch{}}
       else doneEl.focus({preventScroll:true});
     }
-    else if(had)($(`.things [data-g="${had}"]`)||doneEl).focus({preventScroll:true});
     // (what the settings have just said is read out once)
     const said=list.filter(t=>t.kind==='note');for(const t of said)if(!notes.has(t.id))say(t.label);notes=new Set(said.map(t=>t.id));
    }
@@ -1121,6 +1130,10 @@ button:disabled{cursor:default;opacity:.36}
     const p=things[+el.dataset.t]?.parts[+el.dataset.p];if(!p||p.stack)continue;
     const c=p.find?.();if(el.hasAttribute('aria-checked'))el.setAttribute('aria-checked',String(Bench.pressed(c)));el.disabled=Bench.gone(c);
     if(p.field&&(root.activeElement!==el||!el.dataset.kept)){const v=shownOf(p,c?.value);if(el.value!==v)el.value=v;el.dataset.kept='1';}
+   }
+   if(kept){
+     const at=root.activeElement;
+     if(!at&&Date.now()<kept.until)land();else if(at&&nameOf(at)!==kept.on&&nameOf(at)!==kept.name)kept=null;else if(!kept.pressed||Date.now()>=kept.until)kept=null;
    }
    roving();
   }
@@ -1215,6 +1228,7 @@ button:disabled{cursor:default;opacity:.36}
    // (what has no place on the bench yet: the settings as a list, at this drawer's page)
    if(p.bridge){o.fall?.(DRAWERS[di].tabs[0]);return;}
    let control=p.find?.();const thing=things[+el.dataset.t];if(Bench.gone(control))return;
+   if(root.activeElement===el)keep(el,true);else kept=null;
    say(p.label);
    // (where its change shows: that page first, then the press, then the part of the page)
    const at=control.el===null?null:Bench.place(control,thing,DRAWERS[di].sets[si]);let moved=goTo(at);

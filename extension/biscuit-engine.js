@@ -78,7 +78,7 @@
      animation:'motion'
    };
  const STOP=new Set('a an the my me i you your our please can could would will is are was were be been of to for in on at by from with about some any this these those it that and also then do does did have has need want get give tell show find open know where when what how much doing am as now should all which asks ask actually actual need needs bring up pull too still currently exactly really task work assignment course class file instructions ugh pls plz lol okay ok just kinda like dr mr mrs ms professor prof '.split(' '));
- const tokens=v=>norm(v).split(/\s+/).flatMap(w=>(SYN[w]||w).split(' ')).filter(Boolean),
+ const tokens=v=>norm(v).split(/\s+/).flatMap(w=>(Object.hasOwn(SYN,w)?SYN[w]:w).split(' ')).filter(Boolean),
    content=v=>tokens(v).filter(w=>!STOP.has(w)),
    MUTATE=new Set(['setting','feature','module','note','bookmark','reminder','plan','focus','focus-control','break','move','remove','complete']);
  function distance(a,b){
@@ -565,7 +565,7 @@
       }
     }
     if(top?.kind==='grade'&&/\b(?:what.*get|grade|score|points)\b/i.test(q)&&!/\b(?:feedback|comment|say|said|wrong|change)\b/i.test(q)){
-      const value=top.value??top.score??top.grade;
+      const value=top.value??top.grade??load('ReserveBiscuitReplies','./biscuit-replies.js')?.record?.(top,s).score;
       if(value!==undefined)r.message=top.title+': '+value+((top.possible??top.pointsPossible??top.points)!==undefined?' out of '+(top.possible??top.pointsPossible??top.points):'')+'.';
     }
     if(r.action==='move'&&top)r.message='Move '+top.title+' to '+dayText(f.date)+(f.time?' '+timeText(Clock().wall(f.date,Number(f.time.slice(0,2))*60+Number(f.time.slice(3)),zone),s):'')+'.';
@@ -1393,7 +1393,7 @@
    const keep=kind==='file'||kind==='page';
    if(courses.size>1||(keep||need)&&courses.size!==1)return null;
    const used=new Set([...courses.values()].flat()),
-     rest=words.map(w=>kind==='file'?FILE_WORDS[w]||w:w).filter(w=>
+     rest=words.map(w=>kind==='file'&&Object.hasOwn(FILE_WORDS,w)?FILE_WORDS[w]:w).filter(w=>
        !used.has(w)&&(keep||!re.test(w))&&!STOP.has(w)&&!['office','hours','hrs','hour','left','leave','did','got','new','latest','last'].includes(w));
    const rows=prepare(s).filter(v=>v.kind===kind&&(!courses.size||courses.has(v.courseId)));if(!rows.length||!courses.size&&!rest.length)return null;
    const scored=rows.map((row,i)=>{
@@ -1862,7 +1862,7 @@
        line,
        s,
        session);
-   const tab=new RegExp('^(?:'+NAV_VERB+'\\s+)?(?:the\\s+|my\\s+)?(.+?)(?:\\s+(?:tab|view|workspace))?$').exec(lower),named=tab&&NAV_TABS[tab[1]];
+   const tab=new RegExp('^(?:'+NAV_VERB+'\\s+)?(?:the\\s+|my\\s+)?(.+?)(?:\\s+(?:tab|view|workspace))?$').exec(lower),named=tab&&Object.hasOwn(NAV_TABS,tab[1])&&NAV_TABS[tab[1]];
    if(named&&(tab[0]!==tab[1]||['calendar','announcements page','grades page','home page','homepage'].includes(tab[1])))return go({tab:named},'Open '+named+'.');
    /* "show me every class grade", "all my grades" (a bare "all grades" is the Home button of that name): the grades page, unless a course is named or a change is asked for */
    if(/\b(?:every\s+(?:(?:class|course|subject)(?:es|s)?\s+)?grades?|all\s+(?:of\s+)?my\s+(?:(?:class|course|subject)(?:es|s)?\s+)?grades|all\s+(?:my\s+)?(?:class|course|subject)(?:es|s)?\s+grades?)\b|\bgrades?\s+(?:for|in|across)\s+(?:every|all)\s+(?:of\s+)?(?:my\s+)?(?:class|course|subject)(?:es|s)?\b/.test(lower)&&!/\b(?:hide|remove|move|off|on|top|bottom|add|delete|turn|card|module|widget)\b/.test(lower)&&!mentionedCourses(lower.split(' '),s).size)
@@ -2227,7 +2227,7 @@
   const GROUND_SYN={
     showGrades:'grade grades score scores marks percent percentage',
     theme:'dark light night bright day mode theme',
-    sceneTheme:'scene theme background wallpaper starry night sea ocean stars starfield space blueprint maple wind autumn walls wisteria thanksgiving christmas xmas winter frost train cabin seat soul none plain',
+    sceneTheme:'scene theme background wallpaper starry night sea ocean stars starfield space blueprint maple wind autumn thanksgiving christmas xmas winter frost new year train cabin seat soul none plain',
     pageTint:'tint page color colour background paper accent sky sage lilac blush sand snow',
     accent:'accent color colour clay forest iris indigo rose ocean amber',
     motion:'motion animation animations moving move still gentle fades fade',
@@ -2542,24 +2542,24 @@
      skills.wellbeing!==false&&
      (state.pendingBreak||now-s.focus?.completedAt<5*MIN&&s.focus?.completedAt<=now&&(s.focus?.completedMinutes||s.focus?.minutes)>=25))
      return result('after-focus-'+s.focus?.completedAt,'break','Want a short break?','break',{minutes:5,explicit:true},95);
-   if(!night&&can('stretch')&&state.stretchDue&&(s.activity?.active||0)>=45*MIN)return result('stretch-'+local.day,'stretch','Want to stretch for a few minutes?','break',{minutes:5,explicit:true},90);
+   if(!night&&can('stretch')&&state.stretchDue&&(s.activity?.active||0)>=45*MIN)
+     return result('stretch-'+local.day,'stretch','You’ve been at it a while. Want to stretch?','break',{minutes:5,explicit:true},90);
    if(!night&&urgent&&can('next'))
      return result('next-'+urgent.id,'next','Want to open '+(urgent.title.length>70?urgent.title.slice(0,67)+'...':urgent.title)+'?','open',{itemId:urgent.id,courseId:urgent.courseId},90);
    const ready=Object.entries(s.studyAids||{}).find(([key,v])=>
      v&&can(v.kind)&&v.overnight&&!v.gradeAccess&&v.savedAt<=now&&now-v.savedAt<DAY&&!list(ledger.items).includes('biscuit:ready-'+key));
-   if(!night&&ready&&s.ai!==false)return result('ready-'+ready[0],'ready','Your saved study aid is ready.','ready',{aidKey:ready[0],itemId:ready[1].itemId},88);
+   if(!night&&ready&&s.ai!==false)return result('ready-'+ready[0],'ready','Something to study with is ready.','ready',{aidKey:ready[0],itemId:ready[1].itemId},88);
    if(night)return null;
-   if(can('plan')&&(s.lastAction?.type==='submission'||s.lastAction==='submission'))return result('after-submission','plan','Submitted. Want to see what fits next?','plan',{local:true},85);
+   if(can('plan')&&(s.lastAction?.type==='submission'||s.lastAction==='submission'))return result('after-submission','plan','Turned in. Want to see what’s next?','plan',{local:true},85);
    if(can('plan')&&page==='assignment'&&soon.some(v=>v.id===current)){
      const row=soon.find(v=>v.id===current);
      return result('plan-'+row.id,'plan','Want to give '+row.title+' a time?','plan',{local:true,itemId:row.id},85);
    }
-   if(can('plan')&&['dashboard','home'].includes(page)&&evening>=1020&&evening<bedEnd&&soon.length)
-     return result('plan-evening-'+local.day,'plan','Want a plan for the time before bed?','plan',{local:true},80);
+   if(can('plan')&&['dashboard','home'].includes(page)&&evening>=1020&&evening<bedEnd&&soon.length)return result('plan-evening-'+local.day,'plan','Want a plan for tonight?','plan',{local:true},80);
    // The announcement handoff already exists; include it in the active offer path.
    const unread=s.unreadAnnouncements,id='inbox-'+local.day+'-'+unread;
    if(can('inbox')&&Number.isInteger(unread)&&unread>0&&!list(ledger.items).includes('biscuit:'+id))
-     return result(id,'inbox',unread+' new announcement'+(unread===1?'':'s')+'. Want to read?','inbox',{count:unread},70);
+     return result(id,'inbox',unread+' new announcement'+(unread===1?'':'s')+'. Want to see?','inbox',{count:unread},70);
    // The first week after a new install (s.firstRun.doneAt, written on this device by the first run's Keep): one short
    // line a day that leads to one thing, days 0 to 6 on the student's calendar and not before 3 minutes. It comes last of all
    // (score 60), so any offer above takes the day's slot and the line waits for a later check. Its id carries the day it was
@@ -2578,11 +2578,11 @@
     const line=[
       ['plan',!!work,'Want to give '+(title.length>60?title.slice(0,57)+'...':title)+' a time?','plan',{local:true,itemId:work?.id}],
       ['focus',on('focus-room'),'Want to see the Focus room?','navigate',{tab:'focus-room'}],
-      ['impact',on('grade-impact')&&on('grades')&&on('planner')&&s.settings?.showGrades!==false,'Want to see what counts most for your grade?','navigate',{tab:'impact'}],
-      ['planner',on('planner'),'Your week is in the Planner. Look?','navigate',{tab:'planner'}],
-      ['scenes',on('customization')&&on('scene-themes'),'Want another look? Scenes has more.','find',{key:'sceneTheme',entryId:'sceneTheme',kind:'setting'}],
-      ['courses',on('customization')&&list(s.courses).length>=7,'Hide a course you never open?','make-it-yours',{tab:'courses'}],
-      ['ask',true,'Ask me where anything is.','help',{}]
+      ['impact',on('grade-impact')&&on('grades')&&on('planner')&&s.settings?.showGrades!==false,'Want to see what counts most in a class?','navigate',{tab:'impact'}],
+      ['planner',on('planner'),'Want to see your week?','navigate',{tab:'planner'}],
+      ['scenes',on('customization')&&on('scene-themes'),'Want a new look for this page?','find',{key:'sceneTheme',entryId:'sceneTheme',kind:'setting'}],
+      ['courses',on('customization')&&list(s.courses).length>=7,'Want to hide a class you never open?','make-it-yours',{tab:'courses'}],
+      ['ask',true,'Can’t find something? Ask me.','help',{}]
     ].find(([key,ok])=>
       ok&&!seen.some(v=>v.startsWith('biscuit:first-week-'+key+'-')));
     if(line)return result('first-week-'+line[0]+'-'+local.day,'welcome',line[2],line[3],line[4],60);
@@ -2590,8 +2590,30 @@
    return null;
   }
 
-  return {register:Registry.register,prepare,search,evaluate,offer,normalizeInput:everyday};
+  // The twelve places the reader of biscuit-places.js knows by what a line means; `late`: a plain "find X" that nothing else could answer.
+  function place(input,s,session,late){
+    const P=load('ReserveBiscuitPlaces','./biscuit-places.js');
+    let r=null;
+    try{
+      const again=late&&P?.weak(late,input,s);
+      if(late&&!again)return null;
+      const found=P?.read(input,s,session,{late:!!late})||again&&P.hunch(input,s,session,again);
+      r=found&&P.reply(found,s,card);
+    }catch{return null;}
+    if(!r)return null;
+    const said=r.message,out=routed(r,input,s,session);
+    if(said)out.message=said;
+    return readableTimes(Registry.sanitize(out,s),s);
+  }
+  return {register:Registry.register,prepare,search,evaluate,offer,normalizeInput:everyday,place};
  }
+ /* A timer that runs or stands paused leans the learned tables toward the timer whatever is asked ("science grade" was not understood then):
+    a line without a word about it is read as if none were there. What the answer is made of, a plan's free time above all, keeps it. */
+ const TIMER_LINE=/\d|\b(?:timers?|focus\w*|sessions?|pomo\w*|clock|countdown|br(?:ea|a)k\w*|braek|rest|resting|paus\w*|resum\w*|unpause|stop\w*|end|ends|ended|cancel|kill|quit|scrap|ditch|start\w*|restart|reset|again|back|continue|keep|going|go|done|finish\w*|enough|min|mins|minutes?|hours?|hrs?|time|longer|more|less|extend|add|cut|left|hold|wait|ready|concentrat\w*|lock\w*|study\w*|work|working|skip|off|shut|nap|it|that|this)\b/i,
+  timerAside=(line,s)=>
+    s?.focus&&(s.focus.running||s.focus.paused||s.focus.pausedAt)&&!TIMER_LINE.test(String(line).replace(/\bbreak(?:ing)?\s+(?:\S+\s+){0,3}?(?:up|down|into)\b/gi,' '))?
+      {...s,focus:{...s.focus,running:false,paused:false,endsAt:null,pausedAt:0}}:
+      s;
  // Every engine's replies pass the AI help check below.
  function create(options){
   const engine=build(options);
@@ -2599,6 +2621,13 @@
   // typed slips are mended first (biscuit-mind.js mend), and r42Repair mends two slips of the engine's own after it answers
   return {...engine,evaluate:(input,s={},session={})=>{
     if(s&&s.ai!==false&&!aiFiles())s={...s,ai:false};
+    if(typeof input==='string'){
+      let asked=null;try{asked=load('ReserveBiscuitMind','./biscuit-mind.js')?.early?.(input,s);}catch{asked=null;}
+      if(asked?.again)input=asked.again;else if(asked)return asked;
+      s=timerAside(input,s);
+    }
+    const place=(late=null)=>{const r=typeof input==='string'?engine.place(input,s,session,late):null;return r&&askChangesNothing(quietAI(r,s),input,s);},known=place();
+    if(known)return known;
     let line=input;
     if(typeof input==='string'){try{line=load('ReserveBiscuitMind','./biscuit-mind.js')?.mend?.(input,s)??input;}catch{line=input;}}
     const ask=l=>r42Repair(askChangesNothing(quietAI(engine.evaluate(l,s,session),s),l,s),l,s);
@@ -2609,7 +2638,7 @@
         out=r42Repair(askChangesNothing(quietAI(engine.evaluate(input,s,session),s),input,s),input,s);
       else if(act==='ai')out=r42Original(out,line,input);
     }
-    return out;
+    return place(out)||out;
   }};
  }
  // AI help locked or off (s.ai===false): no reply offers the AI, names it or points at one of its controls; a line that
@@ -2617,10 +2646,46 @@
  const AI_TEXT=/\b(?:your ai|ask ai|ai panel|ai workspace|ai help|help band|study aids?)\b/i,
    AI_HOME=new Set(['Help','Help with this','Help with…','Ask','Check my work','Choose an option','Choose {title}','Done','More','Next card','Next day',
      'Next page','Open chat','Paste','Previous card','Previous day','Previous page','Push Help up','Read','Remember','Remembered','Remove','Save and redo',
-     'Show all','Test','Undo','Choose folder','Copy','Allow the prep folder']);
+     'Show all','Test','Undo','Choose folder','Copy','Allow the prep folder','Use in AI']);
  function aiPlace(path){
   const p=Array.isArray(path)?path.map(v=>String(v)):[];
   return p.some(v=>/^(?:AI|Ask AI|Your AI|AI help|AI workspace)$/i.test(v))||p[0]==='Home'&&AI_HOME.has(p[1]);
+ }
+ // the last step: the same answer in the words a student reads (biscuit-replies.js)
+ {
+   const build=create;
+   create=function(options){
+     const engine=build(options);
+     return {...engine,evaluate:(input,s={},session={})=>{
+       const Replies=load('ReserveBiscuitReplies','./biscuit-replies.js'),Mind=load('ReserveBiscuitMind','./biscuit-mind.js');
+       let out=engine.evaluate(input,s,session);
+       let stray=typeof input==='string'?
+         Mind?.strayPlace?.(out,input,s)||
+           Mind?.strayGrade?.(out,input,s)||
+           Mind?.strayDone?.(out,input,s,session)||
+           Mind?.strayMake?.(out,input,s)||
+           Mind?.strayLook?.(out,input,s)||
+           Mind?.strayPapers?.(out,input,s)||
+           Mind?.strayLength?.(out,input,s)||
+           Mind?.ownLate?.(out,input,s):
+         null;
+       // (after talk about a piece of work a theme nobody has was first taken for a place, and given up there)
+       if(stray?.card)stray=Mind?.strayMake?.(stray.card,input,s)||Mind?.strayLook?.(stray.card,input,s)||stray;
+       if(stray){
+         const was=out;
+         out=stray.line?engine.evaluate(stray.line,s,session):stray.card;
+         if(stray.then)out=stray.then(out)||was;
+         if(stray.said)out=r42Original(out,stray.line,input);
+         if(stray.plain&&out?.route==='ai'&&!out.handoff?.sources?.length)out=stray.plain;
+       }
+       const learnt=typeof input==='string'?Mind?.studyAsk?.(out,input,s):null;
+       if(learnt)out=learnt.card||engine.evaluate(learnt.line,s,session);
+       out=Replies?.ownScores?.(out,s)||out;
+       // (a sentence put plainly can name the AI where it did not before: with AI help locked or off that is not said either)
+       const said=v=>Replies?.plain?.(v,input)||v,put=said(out),quiet=quietAI(put,s);
+       return quiet===put?put:said(quiet);
+     }};
+   };
  }
  // the AI is handed what the student typed, not the mended reading
  function r42Original(value,from,to){
@@ -2697,7 +2762,7 @@
   }
   // a grade found but its value not said: say it
   if(['find','open'].includes(act)&&f.kind==='grade'&&f.itemId&&r42Grades(s)){
-    const g=list(s.grades).find(v=>String(v.id)===String(f.itemId)),score=Number(g?.score??g?.value),points=Number(g?.points??g?.pointsPossible);
+    const g=list(s.grades).find(v=>String(v.id)===String(f.itemId)),score=Number(g?.score??g?.value),points=Number(g?.pointsPossible??g?.possible??g?.points);
     if(g&&Number.isFinite(score)&&!String(result.message||'').includes(String(score))){
       const value=Number.isFinite(points)&&points>0?score+' / '+points:String(score);
       return {...result,message:String(g.title||g.name||'Grade')+': '+value+'.',answer:{label:String(g.title||g.name||'Grade'),value}};
@@ -2750,7 +2815,7 @@
  const QUESTION=/^\s*(?:what|whats|what's|wat|wut|which|when|whens|where|who|whose|why|how|is|are|am i|was|were|did i|do i|does|has|have i)\b/i,DOING=/\b(?:plan|planning|schedule|mark|marked|done|finish|finished|complete|completed|hide|show|turn|set|change|add|remove|delete|bookmark|save|pin|remind|note|start|stop|pause|resume|focus|move|make|put|use|switch|enable|disable|mute|archive|undo|reset|open|do|doing|work|study|tackle|begin|clear|drop|give|get)\b/i,CHANGES=new Set(['plan','complete','bookmark','task','move','remove']);
  // Everyday lines the learned tables read the wrong way round ("dark mode off" set dark), or not at all ("do i have
  // spanish hw"), are asked once more in the plain words the rules know, and that answer is taken.
- const SAY_DARK=/\b(?:dark|night)\b/,SAY_LIGHT=/\b(?:light|bright|brighter|white)\b/;
+ const SAY_DARK=/\b(?:dark|night)\b/,SAY_LIGHT=/\b(?:light|bright|brighter|white|lights (?:back )?on)\b/;
  const SAY_AWAY=/\b(?:off|disable|no|not|dont|don't|remove|rid|stop|hate|without|too|exit|leave|less)\b/;
  const SAY_OTHER=/\b(?:pages?|scene|banner|picture|font|text|accent|dock|course|class)\b/;
  const SAY_HAVE=/^(?:(?:do|did) (?:i|we) have|(?:have (?:i|we) )?got) (?:any )?(.+)$/;
@@ -2789,6 +2854,8 @@
  function saidPlainly(line,out,s,ask){
   const text=String(line||'').toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
   if(!text||text.length>80||!out||typeof out!=='object'||out.requests)return out;
+  // (what is needed for a day is that day's work, not a score)
+  const day=/^what (?:all |else )?(?:do |will |would )?i need (?:to (?:do|have|finish|have done|get done|turn in|hand in) )?(?:for|by) (?:class |school )?(today|tonight|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/.exec(text);if(day)return ask('what do i have for '+day[1]);
   const act=r=>r?.next?.action||r?.action,f=out.next?.fields||{},key=act(out)==='setting'?f.key:'';
   const theme=r=>act(r)==='setting'&&r.next?.fields?.key==='theme',dark=SAY_DARK.test(text),light=SAY_LIGHT.test(text);
   if((dark||light)&&!SAY_OTHER.test(text)&&(key==='theme'||/\btoo (?:dark|bright)\b/.test(text)&&wildGuess(text,out,s))){
@@ -2808,8 +2875,20 @@
    return {...out,action:'none',items:[],message:'I could not find that in your Canvas.',next:{action:'none',fields:{},label:'Continue'}};
   const guess=wildGuess(text,out,s),meant=!guess?'':/^(?:(?:open|show|go to|find) )?(?:me )?(?:the |my )?settings$/.test(text)?'settings':/^(?:this is|its) (?:way )?too much$/.test(text)?'im overwhelmed':'';
   if(meant)return ask(meant);
-  if(guess)return {...out,action:'none',items:[],message:SAY_UNSURE,next:{action:'none',fields:{},label:'Continue'},ui:undefined,
+  if(guess&&!load('ReserveBiscuitMind','./biscuit-mind.js')?.courseWork?.(text,s))
+   return {...out,action:'none',items:[],message:SAY_UNSURE,next:{action:'none',fields:{},label:'Continue'},ui:undefined,
    listRows:undefined,answer:undefined};
+  // a course, a word for its work and perhaps a day, and nothing else ("bio hw", "hw for ap bio", "algebra hw tomorrow"):
+  // that course's list. Not a question back, not a new task of that name, not a plan, not one item of several
+  const told0=String(out.message||''),own=load('ReserveBiscuitMind','./biscuit-mind.js')?.courseWork?.(text,s);
+  // (two courses that fit, or none, are still asked about; a piece of work whose title says "Homework" is still the one meant)
+  const picked=list(out.items).find(v=>String(v?.id)===String(f.itemId||''))||list(out.items)[0],noun=/\b(?:homework|hw|assignment)\b/i;
+  if(own&&(act(out)==='none'
+   ?/ in that course do you mean\?$|^Go to .+ or open its homework\?$|^I didn’t catch that|^I don’t know that one yet|^I am not sure about that one/.test(told0)
+   :act(out)==='task'?String(f.name||'').toLowerCase()===text
+   :act(out)==='plan'?out.understanding?.reason==='linear-score'
+   :['find','open'].includes(act(out))&&(list(out.listRows).length||!noun.test(picked?.title||picked?.name||''))))
+   return {...own,route:'local',understanding:{step:'understanding',reason:'mind:r42-work-list'}};
   const have=SAY_HAVE.exec(text);if(!have||/^(?:to|a|an)\b/.test(have[1]))return out;
   const lists=list(out.listRows).length>0,one=['find','open'].includes(act(out))&&!lists,body=have[1],told=String(out.message||'');
   const asked=act(out)==='none'&&told===SAY_ASK,blank=asked||act(out)==='none'&&!list(out.choices).length&&told===SAY_UNSURE;

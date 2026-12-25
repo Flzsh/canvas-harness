@@ -1,0 +1,58 @@
+/*! Canvas Harness · Deadline alerts in the popup · Original creator Flzsh · GPL-3.0-only. */
+/* The row and panel of popup-alerts.js, in the popup's own parts (popup.css): its framed rows, its drawn button round every
+   press, its select and its switch. Clay only for what is chosen. The panel fits a real popup (330 x 600) with seven short names; a longer list scrolls (popup.css). */
+.al-row .al-clock{width:30px;height:30px;flex:none;overflow:visible}
+.al-clock *{transform-box:fill-box}
+:is(.al-row,.al-head):is(:hover,:focus-visible) .al-ring{transform-origin:50% 60%;animation:al-shake .7s ease-in-out}
+:is(.al-row,.al-head):is(:hover,:focus-visible) .al-buzz{animation:al-buzz .7s ease-in-out}
+@keyframes al-shake{20%{transform:rotate(-7deg)}45%{transform:rotate(6deg)}70%{transform:rotate(-3deg)}}
+@keyframes al-buzz{30%,70%{opacity:1}50%{opacity:.2}}
+.al-clock .hatch,.al-panel .hatch{opacity:.5}
+
+.al-panel fieldset,.al-panel .rows{margin:0 0 15px}
+.al-panel fieldset:last-child{margin-bottom:2px}
+.al-legend,.al-panel legend{margin:0 0 7px;padding:0;font:620 14px/1.3 Literata,Georgia,serif}
+
+/* the switch: one row in the popup's frame */
+.al-head.switch{gap:11px;font-size:inherit;cursor:pointer}
+.al-head.switch>.switch-track{flex:none}
+.al-head .al-big{width:32px;height:32px;margin:-1px 0;overflow:visible}
+.al-head.switch input{right:11px}
+
+.al-coming{list-style:none}
+.al-coming-row{position:relative;display:flex;align-items:baseline;gap:10px;min-width:0;padding:6px 11px 7px}
+.al-coming-row+.al-coming-row::before{content:"";position:absolute;left:9px;right:9px;top:-1.5px;height:3px;background:var(--rule);-webkit-mask:var(--pencil) center/100% 100% no-repeat;mask:var(--pencil) center/100% 100% no-repeat}
+.al-coming-row span{flex:1;min-width:0;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.al-coming-row b{flex:none;font-size:11.5px;font-weight:500;color:var(--muted)}
+
+/* every press: the popup's drawn button, washed in clay while chosen */
+.al-tile,.al-chip{display:flex;align-items:center;min-width:0;border:2px solid transparent;border-image:var(--rd-pen-line) 30 / 11px / 0 stretch;border-radius:9px;background:var(--surface) padding-box;color:var(--ink);text-align:left;transition:scale 260ms cubic-bezier(.2,.65,.3,1),background-color 140ms cubic-bezier(.25,.1,.25,1)}
+.al-tile:hover,.al-chip:hover{background-color:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.al-tile:active,.al-chip:active{scale:.97;transition-duration:90ms,140ms}
+.al-tile[aria-pressed=true],.al-chip[aria-pressed=true]{background-color:var(--soft);color:var(--clay-ink)}
+.al-tile b,.al-chip b{font-size:12px;font-weight:600;line-height:1.2}
+
+/* the four times, side by side: the drawing over its name */
+.al-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.al-grid .al-tile{flex-direction:column;justify-content:flex-start;gap:3px;padding:7px 3px 8px;text-align:center}
+.al-tile svg{width:42px;height:30px;flex:none;overflow:visible}
+.al-tile[aria-pressed=false] svg{opacity:.62}
+
+/* quiet hours: the press, then from and to */
+.al-quiet-row{display:flex;align-items:stretch;gap:7px}
+.al-quiet-row .al-tile{flex:1;gap:7px;padding:3px 8px 3px 7px;white-space:nowrap}
+.al-quiet-row .al-tile svg{width:26px;height:26px}
+.al-time{flex:none;display:flex;align-items:center}
+.al-time select{width:78px;padding:6px 20px 6px 9px;background-position:right 8px center;font-weight:600;cursor:pointer}
+.al-time i{margin:0 5px 0 -2px;font-style:normal;color:var(--muted)}
+.al-quiet-row .al-tile[aria-pressed=false]~.al-time{opacity:.5}
+
+.al-chips{display:flex;flex-wrap:wrap;gap:7px}
+.al-chip{gap:6px;max-width:100%;min-height:29px;padding:3px 10px 3px 7px}
+.al-chip .al-box{width:16px;height:16px;flex:none}
+.al-chip b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.al-chip[aria-pressed=false] .al-tick{display:none}
+.al-chip[aria-pressed=false] b{color:var(--muted)}
+html[data-theme=dark] .al-chip .al-box path[fill="#FFFDF8"]{fill:#222320}
+html[data-theme=dark] .al-chip .al-tick{stroke:#E2A785}
+@media (prefers-reduced-motion:reduce){.al-clock *{animation:none!important}.al-tile,.al-chip{transition:none}}

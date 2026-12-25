@@ -85,10 +85,10 @@ test('a change shows what it will change before it changes',()=>{
 test('timer, feature help, AI handoff, nothing found, not understood, small talk',()=>{
  const t=ask('focus on the kinetics test for 30 min').a;assert.equal(t.kind,'timer');assert.equal(t.title,'Focus 30 min');assert.match(t.summary,/^Until 5:00 PM$/);assert.equal(t.rows[0].name,'Kinetics Test');
  const f=ask('how do i change the theme').a;assert.equal(f.kind,'feature');assert.deepEqual(f.path,['Make it yours','Look','Theme'],'the public catalogue names the theme setting Theme');assert.equal(f.acts[0].intent,'point');
- // ("where is the focus room" with the room off: the off card comes from a featureControl this build does not have)
+ const off=ask('where is the focus room').a;assert.ok(off.off);
  const ai=ask('explain equilibrium').a;assert.equal(ai.kind,'ai');assert.equal(ai.rows[0].name,'Equilibrium notes.pdf');
  const u=ask('asdfgh').a;assert.equal(u.kind,'unknown');assert.ok(u.follow.length>=2);
- const chat=ask('what can you do').a;assert.equal(chat.title,'Things to try');assert.ok(chat.follow.includes('plan tonight'));
+ const chat=ask('what can you do').a;assert.equal(chat.kind,'choose');assert.ok(chat.rows.some(r=>r.line==='plan tonight'));
 });
 test('no work at all: lists and plans say so instead of drawing empty frames',()=>{
  const l=ask('what is due this week',{variant:'empty'}).a;assert.ok(['none','chat'].includes(l.kind));assert.equal(l.rows.length,0);
@@ -103,11 +103,25 @@ test('a plan edited before it is used: drop, earlier, later, and dropping everyt
  const later=A.edit(a,s,{op:'later',itemId:ids[0]});assert.deepEqual([...new Set(work(later).map(r=>r.itemId))].slice(0,2),[ids[1],ids[0]]);
  let left=a;for(const id of ids)left=A.edit(left,s,{op:'drop',itemId:id});assert.equal(left.kind,'none');
 });
+test('a day word after other words is a small one; weekdays and dates keep their capital',()=>{
+ const s=world({at:DAY,extra:lite}),row=(due,more={})=>{const v={...s.assignments[0],...more,dueAt:new Date(due).toISOString()};return A.build({action:'open',items:[v],message:v.title,next:{action:'open',fields:{itemId:v.id}}},{...s,assignments:[v]},{},{line:'x'}).rows[0].due.text;};
+ assert.match(row(wall(2026,11,10,2,59)),/^Was due yesterday 2:59 AM/);assert.match(row(wall(2026,11,11,9,0)),/^Was due today 9:00 AM/);
+ assert.match(row(wall(2026,11,10,2,59),{submitted:true,state:'submitted'}),/^Was due yesterday 2:59 AM/);
+ assert.match(row(wall(2026,11,11,23,0)),/^Due today 11:00 PM/);assert.match(row(wall(2026,11,12,23,0)),/^Due tomorrow 11:00 PM/);
+ assert.match(row(wall(2026,11,5,9,0)),/^Was due Thu, Nov 5/);assert.match(row(wall(2026,11,13,9,0)),/^Due Fri 9:00 AM/);
+ assert.equal(A.offline({...s,loadedAt:s.now-864e5}).summary,'Showing what loaded yesterday 4:30 PM');
+ // on its own it still begins with a capital
+ assert.match(ask('plan my day').a.title,/^Today, /);
+});
 test('after an act: what changed with undo, a failure with retry, offline, working',()=>{
  const {s,a}=ask('mark the cardboard bridge done');const d=A.result('complete',{},{ok:true,message:'Marked Cardboard Bridge done locally.'},s,a);
  assert.equal(d.kind,'done');assert.equal(d.rows[0].state,'done');
+ assert.match(d.rows[0].due.text,/^Was due /,'finished late: the day has passed');
+ // ticked before its day: the day is still ahead, so it "is" due, never "was"
+ const early=ask('mark the plate count data sheet done'),e=A.result('complete',{},{ok:true,message:'Marked Plate Count Data Sheet done locally.'},early.s,early.a);
+ assert.equal(e.rows[0].state,'done');assert.match(e.rows[0].due.text,/^Due /);assert.match(e.rows[0].due.long,/^Due /);
  assert.equal(A.result('plan',{},{ok:false,message:'The planner changed.'},s).acts[0].intent,'retry');
- assert.equal(A.offline({...s,loadedAt:s.now-3600e3}).summary,'Showing what loaded Today 3:30 PM');
+ assert.equal(A.offline({...s,loadedAt:s.now-3600e3}).summary,'Showing what loaded today 3:30 PM');
  assert.equal(A.progress('Making your plan').kind,'progress');
 });
 test('every kind draws, escapes what it shows, and keeps one main act',()=>{
@@ -139,4 +153,21 @@ test('a grade is the value, named busy time keeps its name, a date-only title le
  assert.ok(ask('i have swim practice 5 to 7 tomorrow').a.rows.some(r=>r.type==='busy'&&r.name==='Swim practice'));
  assert.equal(ask('what is homework for monday').a.title,'Latin · Homework for Monday, 11/9/2026');
  assert.match(draw(ask('homework for wednesday').a),/ba-lead[^>]*>Latin<\/span> Homework for Wednesday/);
+});
+test('once it is done he says what is true now, not the name of the button again',()=>{
+ const said=(a,act)=>A.doneWords(a,act),of=(line,extra={})=>{const s={...world({at:DAY,extra:lite}),...extra},c=C.featureControl(line,s)||E.evaluate(line,s,{});return {s,a:A.build(c,s,{},{line})};};
+ const dark=of('dark mode',{settings:{theme:'light'}});assert.equal(dark.a.kind,'change');assert.equal(said(dark.a,dark.a.acts[0]),'Light or dark: Dark');
+ const after=A.result('setting',{},{ok:true,message:'Light or dark: Dark'},dark.s,dark.a);assert.equal(after.kind,'done');assert.equal(after.title,'Light or dark: Dark');assert.deepEqual(after.rows,[],'the row under it would say it twice');
+ const hide=of('hide the rings on home',{homeModules:[{id:'rings',title:'Progress',on:true}]});assert.deepEqual(hide.a.rows.map(r=>[r.name,r.from,r.to]),[['Progress on Home','Shown','Hidden']]);assert.equal(said(hide.a,hide.a.acts[0]),'Progress on Home: Hidden');
+ const go=of('go to the planner');assert.equal(said(go.a,go.a.acts[0]),'Opened Planner.');
+ assert.equal(said({kind:'feature',title:'Grade impact',path:['Workspace','Grades','Chemistry','Grade impact'],rows:[]},{intent:'navigate',label:'Open',fields:{tab:'impact'}}),'Opened Grade impact.');
+ assert.equal(said({kind:'timer',title:'Focus 25 min',rows:[]},{intent:'focus',label:'Start',fields:{}}),'Started.');
+ assert.equal(said(null,{intent:'other',label:'Something',fields:{}}),'Something');
+});
+test('a change that is so already says so and offers nothing to press',()=>{
+ const card=(line,extra)=>{const s={...world({at:DAY,extra:lite}),...extra},c=C.featureControl(line,s)||E.evaluate(line,s,{});return A.build(c,s,{},{line});};
+ const grades=card('hide my grades',{settings:{showGrades:false},showGrades:false});assert.deepEqual([grades.title,grades.summary,grades.rows.length,grades.acts.length],['Show grades','Already off',0,0]);
+ const clock=card('hide the clock on home',{homeModules:[{id:'clock',title:'Clock',on:false}]});assert.deepEqual([clock.title,clock.summary,clock.acts.length],['Clock on Home','Already hidden',0]);
+ const there=card('hide the clock on home',{homeModules:[{id:'clock',title:'Clock',on:true}]});assert.deepEqual([there.rows[0].from,there.rows[0].to,there.acts.length],['Shown','Hidden',1]);
+ const unknown=card('hide the clock on home',{homeModules:[{id:'clock',title:'Clock'}]});assert.equal(unknown.acts.length,1);
 });

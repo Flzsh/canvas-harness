@@ -314,8 +314,8 @@ test('two topic-proven lab targets in one course abstain rather than using row o
  const s=relationshipWorld();s.workItems.push({id:'synth-duplicate-topic-lab',courseId:s.courses[1].id,title:'Another membrane lab',workKind:'lab',description:'Measure osmosis.'});
  for(const reverse of [false,true]){if(reverse)s.workItems.reverse();const r=evaluate(rt,'osmosis lab',s,{lastItemId:'synth-topic-lab'});assert.equal(r.action,'none');assert.ok(!r.next.fields.itemId);assert.deepEqual(r.items.map(row=>row.id).sort(),['synth-duplicate-topic-lab','synth-topic-lab']);}
 });
-test('a grounded course alias with two homework targets still abstains',()=>{
- const s=relationshipWorld();s.workItems.push({...s.workItems[0],id:'synth-second-calc-hw'});const r=evaluate(rt,'calc hw',s);assert.equal(r.action,'none');assert.ok(!r.next.fields.itemId);assert.deepEqual(r.items.map(row=>row.id).sort(),['synth-hw-0','synth-second-calc-hw']);
+test('a grounded course alias with two homework targets picks neither and lists the open work of that course',()=>{
+ const s=relationshipWorld();s.workItems.push({...s.workItems[0],id:'synth-second-calc-hw'});const r=evaluate(rt,'calc hw',s);assert.equal(r.action,'find');assert.ok(!r.next.fields.itemId);const rows=r.listRows.map(row=>row.id);assert.ok(rows.includes('synth-hw-0')&&rows.includes('synth-second-calc-hw'),JSON.stringify(rows));
 });
 test('teacher fields, teacher-bearing name suffixes and body mentions do not supply relationship proof',()=>{
  const s=relationshipWorld();s.courses[1].teacher='Dr. Kelrex';s.courses[1].name='Research Biology - Dr. Kelrex';

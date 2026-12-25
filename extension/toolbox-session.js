@@ -93,12 +93,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           if(finalId!==initialId)throw auth('Your Canvas account changed while the toolbox was loading.');
 
           const snapshot=cached||emptySnapshot(finalUser);
+          // (a copy kept without its texts, storage.js, is nothing to prepare from)
+          const whole=cached?.slim===true?null:cached;
           void root.CanvasHarnessAISource?.visit?.({
-            snapshot,
+            snapshot:whole||emptySnapshot(finalUser),
             store,
             client,
             user:finalUser,
-            canPrepare:!!cached&&!cached.partial&&Date.now()-Date.parse(cached.fetchedAt)>=0&&Date.now()-Date.parse(cached.fetchedAt)<300000
+            canPrepare:!!whole&&!whole.partial&&Date.now()-Date.parse(whole.fetchedAt)>=0&&Date.now()-Date.parse(whole.fetchedAt)<300000
           });
           return {user:finalUser,store,snapshot};
         }catch(error){

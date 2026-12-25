@@ -274,20 +274,17 @@ test('every agent snapshot drops teacher comments, their changes and their attac
  assert.match(on.text,/TEACHER_FEEDBACK use units/);assert.equal(on.text.includes('MY_OWN_COMMENT'),false);
 });
 
-test('the ChatGPT record read opens only the chat created when Canvas Harness sent, never the student\'s other chats',async()=>{
- const turnId='turn-5b1c2d3e-aaaa',sent=now,urls=[];
+test('the ChatGPT record read opens only the chat it sent to, by its own address, and never looks at the student\'s list of chats',async()=>{
+ const turnId='turn-5b1c2d3e-aaaa',urls=[];
  const mapping={u:{message:{author:{role:'user'},content:{content_type:'text',parts:['[[Canvas Harness agent '+turnId+']]\nprompt']}},children:['r']},r:{message:{author:{role:'assistant'},content:{content_type:'text',parts:['{"cards":[]}']},status:'finished_successfully',end_turn:true},children:[]}};
- const list=[{id:'older-chat-1111',title:'My essay',create_time:'2026-10-01T00:00:00Z',update_time:(sent+4000)/1000},{id:'mine-chat-2222',title:'Canvas help',create_time:(sent+1500)/1000,update_time:(sent+9000)/1000},{id:'newer-chat-3333',title:'Weekend plans',create_time:(sent+300000)/1000,update_time:(sent+300000)/1000}];
- const fetch=async url=>{urls.push(url);const json=url.endsWith('/api/auth/session')?{accessToken:'tok'}:url.includes('/backend-api/conversations?')?{items:list}:url.endsWith('/conversation/mine-chat-2222')?{mapping}:{mapping:{}};return {ok:true,json:async()=>json};};
- const opened=u=>urls.filter(x=>x.includes('/backend-api/conversation/'));
- assert.equal(await Web.chatRecord({fetch,conversationURL:'https://chatgpt.com/c/local-abc12345',turnId,since:sent,opened:sent}),'{"cards":[]}');
- assert.deepEqual(opened(),['https://chatgpt.com/backend-api/conversation/mine-chat-2222'],'an older chat updated since and a newer chat stay unopened');
- urls.length=0;
- assert.equal(await Web.chatRecord({fetch,conversationURL:'https://chatgpt.com/c/local-abc12345',turnId,since:sent,opened:sent+3600e3}),'');
- assert.deepEqual(opened(),[],'with no chat created at the send, no chat is opened');
- urls.length=0;
- await Web.chatRecord({fetch,conversationURL:'https://chatgpt.com/c/mine-chat-2222',turnId,since:sent});
+ const fetch=async url=>{urls.push(url);const json=url.endsWith('/api/auth/session')?{accessToken:'tok'}:url.includes('/backend-api/conversations?')?{items:[{id:'mine-chat-2222',create_time:now/1000,update_time:now/1000}]}:{mapping};return {ok:true,json:async()=>json};};
+ for(const conversationURL of ['https://chatgpt.com/?temporary-chat=true','https://chatgpt.com/c/local-abc12345','https://chatgpt.com/','']){
+  assert.equal(await Web.chatRecord({fetch,conversationURL,turnId,since:now,opened:now}),'',conversationURL);assert.deepEqual(await Web.chatRecord({fetch,conversationURL,turnId,detail:true}),{});
+ }
+ assert.deepEqual(urls,[],'with no address of its own nothing is asked for');
+ assert.equal(await Web.chatRecord({fetch,conversationURL:'https://chatgpt.com/c/mine-chat-2222',turnId}),'{"cards":[]}');
  assert.deepEqual(urls,['https://chatgpt.com/api/auth/session','https://chatgpt.com/backend-api/conversation/mine-chat-2222'],'a known chat is read without listing any');
+ assert.doesNotMatch(read('extension/ai-delivery-web.js'),/backend-api\/conversations/);
 });
 
 test('the permission page says what is sent, when, and which chats are read',()=>{
@@ -295,7 +292,7 @@ test('the permission page says what is sent, when, and which chats are read',()=
  for(const untrue of [/Nothing is sent automatically/,/does not read your passwords, cookies, or chat history/,/only when you explicitly click Send/])assert.doesNotMatch(text,untrue);
  assert.match(text,/Daily AI help, Help with this, Ask your AI and the questions you ask on a Help card start a chat, send their message and read the reply\./);
  assert.match(text,/Nothing is sent on its own unless you chose Every day for Daily AI help\./);
- assert.match(text,/On ChatGPT it may list your six newest chats \(their names and times\) to find that chat, and reads only the one created when it sent\./);
+ assert.match(text,/On ChatGPT it does not look at your list of chats\./);assert.doesNotMatch(text,/newest chats/);
  assert.match(text,/On Claude it looks up your account's organizations to reach that chat\./);
  assert.match(text,/keeps only the reply to its own message, and does not open your other chats\./);
 });

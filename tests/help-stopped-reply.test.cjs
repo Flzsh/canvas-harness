@@ -26,21 +26,17 @@ test('the plain form still returns the answer text only',async()=>{
 test('the instructions keep the AI on the message instead of connected apps',()=>{
  const Study=require('../extension/study-prompts.js');for(const m of [Study.buildPrepare({brief:'x',now:0,timeZone:'UTC'}),Study.buildAsk({question:'q',brief:'x',now:0,timeZone:'UTC'})])assert.match(m,/do not search Drive, connected apps, files or the web/);
 });
-test('a new ChatGPT chat opens as a temporary chat and a Claude chat as incognito by default; switched off, the normal new chat',async()=>{
- const open=async (flag,id='chatgpt',url='https://chatgpt.com/',model='')=>{const created=[];
-  const chrome={permissions:{contains:async()=>true},storage:{session:{get:async()=>({}),set:async()=>{}},local:{get:async key=>key==='ch-ai-temporary-chat'&&flag===false?{[key]:false}:key==='ch-ai-test-model'&&model?{[key]:model}:{}}},
+test('a new ChatGPT chat opens as a temporary chat and a Claude chat as incognito',async()=>{
+ const open=async (id='chatgpt',url='https://chatgpt.com/')=>{const created=[],asked=[];
+  const chrome={permissions:{contains:async()=>true},storage:{session:{get:async()=>({}),set:async()=>{}},local:{get:async key=>{asked.push(key);return {};}}},
    windows:{get:async()=>({type:'normal'})},tabs:{get:async id=>id===1?{id:1,windowId:1}:{id,status:'loading',url:''},create:async o=>{created.push(o.url);return {id:5,url:o.url};},update:async()=>{throw Error('no update');}}};
   const delivery=Delivery.create({chrome,inject:{},providers:{get:()=>({url,origins:[new URL(url).origin+'/*']})},now:()=>1000});
   const receipts=[],result=await delivery.deliver({id:turnId,text:'x',expectedKind:'prepare',fresh:true},async r=>{receipts.push(r);},{run:{provider:id,kind:'ask',scope:'s',sourceTab:1,turns:[],turnIndex:0},guard:async()=>{},claimProvider:async()=>{}});
-  return {created,result,receipt:receipts.at(-1)};};
- const on=await open(true);assert.deepEqual(on.created,['https://chatgpt.com/?temporary-chat=true']);assert.equal(on.receipt.conversationURL,'https://chatgpt.com/?temporary-chat=true');assert.equal(on.result.status,'waiting');
- const off=await open(false);assert.deepEqual(off.created,['https://chatgpt.com/']);
- assert.deepEqual((await open(true,'claude','https://claude.ai/new')).created,['https://claude.ai/new?incognito']);
- assert.deepEqual((await open(true,'deepseek','https://chat.deepseek.com/')).created,['https://chat.deepseek.com/'],'an AI without such a mode opens its normal new chat');
- assert.deepEqual((await open(true,'chatgpt','https://chatgpt.com/','gpt-6-instant')).created,['https://chatgpt.com/?temporary-chat=true&model=gpt-6-instant'],'the test switch picks the model');
- assert.deepEqual((await open(false,'chatgpt','https://chatgpt.com/','gpt-5-6-mini')).created,['https://chatgpt.com/?model=gpt-5-6-mini']);
- assert.deepEqual((await open(true,'chatgpt','https://chatgpt.com/','x y')).created,['https://chatgpt.com/?temporary-chat=true'],'never an odd value');
- assert.deepEqual((await open(true,'claude','https://claude.ai/new','gpt-6-instant')).created,['https://claude.ai/new?incognito'],'ChatGPT only');
+  return {created,asked,result,receipt:receipts.at(-1)};};
+ const on=await open();assert.deepEqual(on.created,['https://chatgpt.com/?temporary-chat=true']);assert.equal(on.receipt.conversationURL,'https://chatgpt.com/?temporary-chat=true');assert.equal(on.result.status,'waiting');
+ assert.deepEqual(on.asked,[],'no stored switch decides which chat is opened');
+ assert.deepEqual((await open('claude','https://claude.ai/new')).created,['https://claude.ai/new?incognito']);
+ assert.deepEqual((await open('deepseek','https://chat.deepseek.com/')).created,['https://chat.deepseek.com/'],'an AI without such a mode opens its normal new chat');
 });
 test('a typed draft that is ready is sent even when the chat took longer than the composer window to get there',async()=>{
  const clicks=[],chrome={permissions:{contains:async()=>true},storage:{session:{get:async()=>({}),set:async()=>{}},local:{get:async()=>({})}},tabs:{get:async id=>({id,status:'complete',url:'https://chatgpt.com/'})},scripting:{executeScript:async({args})=>{if(args[0]?.mode==='click'){clicks.push(1);return [{result:{status:'waiting',clicked:true}}];}return [{result:{status:'ready'}}];}}};

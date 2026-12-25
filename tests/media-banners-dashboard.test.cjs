@@ -13,6 +13,33 @@ test('upload, banner drop, card paste and clipboard button publish framed media 
  const theme=h.container.querySelector('[data-rd-field="art-upload"]');theme.dataset.id='theme';theme.files=[new Blob(['theme'],{type:'image/png'})];h.container.events.get('change')({target:theme});await flush();assert.equal(h.store.get().settings.themeArt.cardArt.asset.mediaId,[...rows.keys()].at(-1));
  const before=calls.length;h.container.events.get('paste')({type:'paste',target:h.container.querySelector('input'),clipboardData:{files:[]},preventDefault(){throw Error('Text paste must stay native');}});await flush();assert.equal(calls.length,before);
 });
+test('Use default and Reset this course’s artwork can be taken back: what was chosen since stays, an uploaded picture is held until then',async t=>{
+ const media=require('../extension/media-store.js'),custom=require('../extension/customization-model.js'),holds=[],released=[];let context;
+ const photo={mediaId:randomUUID(),name:'Lake.webp',type:'image/webp',kind:'image',width:1200,height:600,palette:[]},drawn=art.importSVG('<svg><rect width="20" height="10" fill="red"/></svg>','Mine.svg'),other=art.importSVG('<svg><rect width="8" height="8" fill="blue"/></svg>','Other.svg');
+ const local={async reserve(ids,token){holds.push([[...ids],token]);},async release(token){released.push(token);},async listKits(){return [];},close(){}};
+ const h=fixture({setup({env,store}){
+  store.owner={accountId:'7',origin:'https://canvas.example'};Object.assign(store.get().settings,{themeArt:{bannerArt:drawn},coursePrefs:{'10':{name:'My chemistry',color:'#123456',bannerFit:'cover',subjectArt:'chemistry',bannerArt:photo,iconArt:drawn},'999':{name:'Old course',iconArt:drawn}}});
+  env.crypto={randomUUID};env.ReserveCustomArt=art;env.ReserveCustomization=custom;env.ReserveMedia={...media,createStore:()=>local,createController:()=>({sync(){},destroy(){}})};
+  env.ReserveCustomizeUI={render(c){context=c;return '<div class="rd-appearance"><div class="t-acc-panel"><div class="t-acc-panel-inner"><button data-rd-action="course-reset" data-id="10">Reset</button><button data-rd-action="art-remove" data-id="theme" data-kind="banner">Use default</button><button data-rd-action="art-remove" data-id="999" data-kind="icon">Remove icon</button>'+['10','theme','999'].map(id=>'<button data-rd-action="art-undo" data-id="'+id+'">Undo</button>').join('')+'</div></div></div>';}};
+ }});t.after(()=>h.dashboard.destroy());
+ const flush=async()=>{await settle();h.tick(0);await settle();h.tick(0);},pref=id=>id==='theme'?h.store.get().settings.themeArt:h.store.get().settings.coursePrefs[id],owed=()=>JSON.parse(JSON.stringify(context.artUndo));
+ assert.deepEqual(owed(),{},'nothing taken off: no Undo');
+ h.click('course-reset',{id:'10'});await flush();
+ assert.equal(pref('10').bannerArt,undefined);assert.equal(pref('10').iconArt,undefined);assert.equal(pref('10').subjectArt,undefined);assert.equal(pref('10').name,'My chemistry');
+ assert.deepEqual(Object.keys(owed()),['10']);assert.deepEqual(holds.map(x=>x[0]),[[photo.mediaId]],'the picture is held');
+ await h.store.update(data=>{data.settings.coursePrefs['10'].iconArt=other;});h.tick(0);
+ h.click('art-undo',{id:'10'});await flush();
+ assert.equal(pref('10').bannerArt.mediaId,photo.mediaId);assert.equal(pref('10').subjectArt,'chemistry');assert.equal(pref('10').bannerFit,'cover');assert.equal(pref('10').iconArt.name,'Other.svg','an icon chosen since stays');
+ assert.deepEqual(released,[holds[0][1]]);assert.deepEqual(owed(),{});
+ // the theme's own banner, and a course that is no longer in the list; each has its own Undo
+ h.click('art-remove',{id:'theme',kind:'banner'});await flush();h.click('art-remove',{id:'999',kind:'icon'});await flush();
+ assert.equal(pref('theme').bannerArt,undefined);assert.equal(pref('999').iconArt,undefined);assert.deepEqual(owed(),{theme:['bannerArt'],'999':['iconArt']});
+ h.click('art-undo',{id:'theme'});await flush();assert.equal(pref('theme').bannerArt.name,'Mine.svg');assert.equal(pref('999').iconArt,undefined);
+ h.click('art-undo',{id:'999'});await flush();assert.equal(pref('999').iconArt.name,'Mine.svg');assert.deepEqual(owed(),{});
+ // another picture put there since: nothing is offered in its place
+ h.click('art-remove',{id:'theme',kind:'banner'});await flush();await h.store.update(data=>{data.settings.themeArt.bannerArt=other;});h.tick(0);assert.deepEqual(owed(),{});
+ h.click('art-undo',{id:'theme'});await flush();assert.equal(pref('theme').bannerArt.name,'Other.svg');
+});
 test('reconciliation keeps hydrated framed video and poster sources across background renders',()=>{
  const {createDOM}=require('./contributor-fixture.cjs'),{patchUI}=require('../extension/dashboard.js').helpers,a={mediaId:randomUUID(),name:'Clip',type:'video/mp4',kind:'video',width:600,height:300,duration:10,palette:[]},value=frame.resolve(a),doc=createDOM('<div>'+frame.render(value)+'</div>'),next=createDOM('<div>'+frame.render({...value,zoom:2})+'</div>'),node=doc.querySelector('[data-ch-frame]'),live=node.querySelector('video');live.src='blob:movie';live.setAttribute('src','blob:movie');live.setAttribute('poster','blob:still');live.hidden=false;const wanted=next.querySelector('[data-ch-frame]');for(const el of [node,wanted])Object.defineProperty(el,'attributes',{get(){return Object.entries(this.attrs).map(([name,value])=>({name,value}));}});patchUI(node,wanted);assert.equal(node.querySelector('video'),live);assert.equal(live.getAttribute('src'),'blob:movie');assert.equal(live.getAttribute('poster'),'blob:still');assert.equal(live.hidden,false);assert.equal(JSON.parse(node.dataset.chFrame).zoom,2);
 });
@@ -26,4 +53,33 @@ test('deferred video preparation keeps Artwork busy, publishes scaled framing an
  const prepared={asset:{mediaId:randomUUID(),name:'Scaled.webm',kind:'video',type:'video/webm',width:1920,height:528,duration:11.8,palette:['#112233','#445566','#778899']},blob:new Blob(['scaled recording'],{type:'video/webm'}),poster:new Blob(['still'],{type:'image/webp'}),framing:{loop:{start:0,end:11.8},still:2}};resolve(prepared);await flush();busy(false);assert.equal(calls[0].kind,'banner');assert.equal(writes.length,1);assert.equal(writes[0].items[0],prepared);assert.deepEqual(releases,[writes[0].options.hold]);assert.ok(releases[0]);
  const saved=JSON.parse(JSON.stringify(h.store.get().settings.coursePrefs['20'].bannerArt)),clean=frame.clean(saved,a=>media.cleanReference(a,'banner'));assert.deepEqual(clean.asset,prepared.asset);assert.deepEqual(clean.loop,prepared.framing.loop);assert.equal(clean.still,2);assert.equal(clean.zoom,1);assert.equal(h.store.get().settings.overviewArt?.bannerArt,undefined);
  upload();await flush();busy(true);reject(Error('This video could not be shrunk in this browser. Try one under 1920 pixels wide.'));await flush();busy(false);assert.match(h.container.querySelector('.ch-art-status').textContent,/could not be shrunk/);assert.deepEqual(JSON.parse(JSON.stringify(h.store.get().settings.coursePrefs['20'].bannerArt)),saved);assert.equal(writes.length,1);assert.equal(releases.length,1);
+});
+test('Use default hands focus to its Undo, and that Undo to the control beside it, without moving the page',async t=>{
+ const custom=require('../extension/customization-model.js'),drawn=art.importSVG('<svg><rect width="20" height="10" fill="red"/></svg>','Mine.svg');
+ const h=fixture({setup({env,store}){
+  store.owner={accountId:'7',origin:'https://canvas.example'};Object.assign(store.get().settings,{themeArt:{bannerArt:drawn}});env.crypto={randomUUID};env.ReserveCustomArt=art;env.ReserveCustomization=custom;
+  const panel=c=>'<div class="rd-appearance"><div class="t-acc-panel"><div class="t-acc-panel-inner"><section class="cz-group" data-art="Banner"><h3>Banner</h3><button data-rd-action="art-clipboard" data-id="theme" data-kind="banner">Paste</button>'+(store.get().settings.themeArt?.bannerArt?'<button data-rd-action="art-remove" data-id="theme" data-kind="banner">Use default</button>':'')+(c.artUndo?.theme?'<button data-rd-action="art-undo" data-id="theme">Undo</button>':'')+'</section></div></div></div>';env.ReserveCustomizeUI={render:panel};env.ReserveSettingsDock={createDock:()=>null,createPanelFocus:require('../extension/settings-dock.js').createPanelFocus,render:panel};
+ }});t.after(()=>h.dashboard.destroy());
+ const flush=async()=>{await settle();h.tick(0);await settle();h.tick(0);},on=()=>h.document.activeElement?.dataset?.rdAction,go=async action=>{const el=h.container.querySelector(`[data-rd-action="${action}"]`);el.focus();h.container.events.get('click')({target:el,preventDefault(){},stopPropagation(){}});await flush();};
+ await go('art-remove');assert.equal(h.store.get().settings.themeArt?.bannerArt,undefined);assert.equal(on(),'art-undo');assert.equal(h.document.activeElement.focusOptions?.preventScroll,true);
+ await go('art-undo');assert.ok(h.store.get().settings.themeArt.bannerArt);assert.equal(on(),'art-clipboard');
+});
+test('framing a picture has one Undo, back to how it stood, however many drags and zooms it took',async t=>{
+ const custom=require('../extension/customization-model.js'),media=require('../extension/media-store.js');let context,saveFrame;const holds=[],released=[];
+ const photo={mediaId:randomUUID(),name:'Lake.webp',type:'image/webp',kind:'image',width:1200,height:600,palette:[]},other={...photo,mediaId:randomUUID(),name:'Other.webp'},plain=v=>JSON.parse(JSON.stringify(v??null));
+ const local={async reserve(ids,token){holds.push(token);},async release(token){released.push(token);},async listKits(){return [];},close(){}};
+ const h=fixture({setup({env,store}){
+  store.owner={accountId:'7',origin:'https://canvas.example'};Object.assign(store.get().settings,{coursePrefs:{'10':{name:'My chemistry',bannerArt:photo,cardArt:photo}}});env.crypto={randomUUID};env.ReserveCustomArt=art;env.ReserveCustomization=custom;env.ReserveMediaFrame={...frame,createController:()=>({sync(){},destroy(){}})};env.ReserveMedia={...media,createStore:()=>local,createController:()=>({sync(){},destroy(){}})};
+  env.ReserveFrameEditor={create:(container,o)=>{saveFrame=o.save;return {sync(){},destroy(){}};}};
+  env.ReserveCustomizeUI={render(c){context=c;return '<div class="rd-appearance"><div class="t-acc-panel"><div class="t-acc-panel-inner"><button data-rd-action="art-undo" data-id="10">Undo</button></div></div></div>';}};
+ }});t.after(()=>h.dashboard.destroy());
+ const flush=async()=>{await settle();h.tick(0);await settle();h.tick(0);},pref=()=>h.store.get().settings.coursePrefs['10'],framedAs=(zoom,asset=photo)=>({asset,focus:{x:.5,y:.5},zoom,fit:'cover',height:'medium'}),go=async(kind,zoom)=>{await saveFrame('10',kind,framedAs(zoom));await flush();},undo=async()=>{h.click('art-undo',{id:'10'});await flush();};
+ await go('banner',1.5);await go('banner',2);await go('banner',3);assert.equal(pref().bannerArt.zoom,3);assert.deepEqual(plain(context.artUndo),{'10':['bannerArt']});assert.equal(holds.length,1);
+ await undo();assert.deepEqual(plain(pref().bannerArt),photo);assert.deepEqual(plain(context.artUndo),{});assert.deepEqual(released,holds);
+ // two pictures: each has its own, the newest first
+ await go('banner',2);await go('card',2);await undo();assert.deepEqual(plain(pref().cardArt),photo);assert.equal(pref().bannerArt.zoom,2);await undo();assert.deepEqual(plain(pref().bannerArt),photo);
+ // another picture since: it stays, and framing it is an Undo of its own
+ await go('banner',2);await h.store.update(data=>{data.settings.coursePrefs['10'].bannerArt=other;});h.tick(0);assert.deepEqual(plain(context.artUndo),{});await saveFrame('10','banner',framedAs(2,other));await flush();await undo();assert.deepEqual(plain(pref().bannerArt),other);
+ // framed back by hand to exactly how it was: nothing to undo
+ await h.store.update(data=>{data.settings.coursePrefs['10'].bannerArt=framedAs(1);});h.tick(0);await go('banner',2);await go('banner',1);assert.deepEqual(plain(context.artUndo),{});
 });

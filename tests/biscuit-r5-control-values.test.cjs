@@ -56,7 +56,7 @@ test('module metadata cannot introduce unknown keys or operations',()=>{
 test('feature dependency handoffs remain authoritative after contextual value inference',()=>{
  handoff('turn it off',['Make it yours','Settings','Dashboard & assignments'],'feature',{id:'dashboard'});
  handoff('turn it off',['Make it yours','Settings','Planner & home widgets'],'feature',{id:'planner'});
- handoff('turn it off',['Canvas Harness extension popup','Companion'],'feature',{id:'pony'});
+ handoff('turn it off',['Canvas Harness extension popup','Pony'],'feature',{id:'pony'});
  expect('turn it on','feature',{id:'focus-room',on:true},snapshot(),{},{id:'focus-room'});
  expect('turn it off','feature',{id:'grades',on:false},snapshot(),{},{id:'grades'});
  assert.equal(Request.resolve('feature','turn it on',snapshot(),{},{id:'unknown-feature'}),null);

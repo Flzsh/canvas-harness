@@ -254,7 +254,12 @@
     const place=[...(info.node.parentNode?.children||[])].indexOf(info.node);
     for(let i=0;i<place;i++){const before=doc.createElement('i');before.hidden=true;rail.append(before);}
     rail.append(clone);ghost.append(rail);
-   }else ghost.append(clone);
+   }else{
+    // A look's painted frame reaches past the panel's edge, while the panel in the hand is cut to its box and to the height the
+    // hand can show: an empty copy of the panel behind it carries the whole frame, as on the page.
+    const frame=info.node.cloneNode(false);for(const name of ['id','data-lifted','data-hold'])frame.removeAttribute(name);
+    frame.className+=' rd-lift-frame';frame.setAttribute('aria-hidden','true');frame.setAttribute('inert','');ghost.append(frame);ghost.append(clone);
+   }
    ghost.style.left=rect.left+'px';ghost.style.top=rect.top+'px';
    slot=make('rd-snap-preview');slot.setAttribute('aria-hidden','true');slot.hidden=true;
    info.node.dataset.lifted='true';container.dataset.arrangeDragging=info.kind;container.dataset.arranging='true';

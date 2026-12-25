@@ -110,7 +110,7 @@ test('across the top, the logo and the navigation take only their own width, and
 
 function storageFixture(){
  const listeners=new Set(),classes=new Set(),errors=[];let resolveRead,completion;
- const ready=new Promise(resolve=>{resolveRead=resolve;}),html={dataset:{},style:{setProperty(){}},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)}};
+ const ready=new Promise(resolve=>{resolveRead=resolve;}),html={dataset:{},style:{setProperty(){},removeProperty(){}},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)}};
  const local={get(keys){assert.deepEqual(Array.from(keys),['reserve:canvasNav','reserve:navPalette','reserve:navLogo','reserve:enabled']);return {then(fn){completion=ready.then(fn);completion.catch(error=>errors.push(error));return completion;}};}};
  const env=vm.createContext({chrome:{storage:{local,onChanged:{addListener:fn=>listeners.add(fn)}}},ReserveSite:{supported:()=>true},location:{href:'https://canvas.example.edu/'},document:{documentElement:html,getElementById:()=>null,addEventListener(){},removeEventListener(){}},MutationObserver:class{observe(){}disconnect(){}},addEventListener(){},requestAnimationFrame:()=>1});
  vm.runInContext('globalThis.top=globalThis;',env);
@@ -167,7 +167,7 @@ test('on the dashboard the bar follows the workspace’s font, surface, scene an
   ResizeObserver:class{constructor(fn){this.fn=fn;this.els=[];sizes.push(this);}observe(el){this.els.push(el);}disconnect(){this.els=[];this.off=true;}}};
  class MO{constructor(fn){this.fn=fn;observers.push(this);}observe(el,options){this.el=el;this.options=options;}disconnect(){}}
  const make=new Function('root','workspace','MutationObserver','listen','readPalette','applyPalette','store','saved','PALETTE','html','header',
-  'let stopped=false,lastPalette="",workspaceTimer,workspaceObserver,workspaceSizes=null,workspaceQueued=0;'+src.slice(from,to)+'return followWorkspace;');
+  'let stopped=false,lastPalette="",workspaceTimer,workspaceObserver,workspaceSizes=null,workspaceClasses=null,workspaceQueued=0;'+src.slice(from,to)+'return followWorkspace;');
  make(root,()=>rd,MO,(target,type,fn)=>{events[type]=fn;},()=>({font}),p=>applied.push(p.font),{set:()=>Promise.resolve()},{},'p',{dataset:{},style:{setProperty:k=>writes.push('html '+k)}},{style:{getPropertyValue:()=>'',setProperty:(k,v)=>writes.push(k+' '+v)}})();
  const flush=()=>{while(timers.length)timers.shift()();};
  intervals[0]();assert.deepEqual(applied,['Segoe UI']);assert.deepEqual(writes,[],'a hidden host has nothing to measure yet');
@@ -179,6 +179,35 @@ test('on the dashboard the bar follows the workspace’s font, surface, scene an
  const rail=box({top:120,bottom:780});parts['.rd-course-rail']=rail;watcher.fn([]);flush();
  assert.ok(watcher.off&&sizes.at(-1).els.includes(rail),'a replaced rail is watched instead of the old one');assert.equal(writes.at(-1),'--chn-bottom 20px');
  root.scrollY=300;events.scroll();assert.equal(timers.length,0,'scrolling down does nothing');root.scrollY=0;events.scroll();assert.equal(timers.length,1,'back at the top it measures again');
+});
+
+// 2026-12-23: "Canvas dashboard" under a dark scene left Canvas's own page in the scene's near-black with its dark words on it,
+// and Home shown again (a new .rd) was never read: the old one, off the page, emptied the menu's colours for every page.
+test('Home put away gives Canvas its own page back at once, and a Home shown again is followed again',()=>{
+ const src=read('canvas-nav.js'),from=src.indexOf('function followWorkspace(){'),to=src.indexOf('\n  }\n',from)+4;
+ const timers=[],intervals=[],observers=[],applied=[],saved=[];
+ const root={scrollY:0,innerHeight:800,setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval(){},setTimeout:fn=>{timers.push(fn);return timers.length;},ResizeObserver:class{observe(){}disconnect(){}}};
+ class MO{constructor(fn){this.fn=fn;observers.push(this);}observe(el,options){this.el=el;this.options=options;}disconnect(){this.off=true;}}
+ const home=(name,kit)=>{const marks=new Set();return {name,dataset:kit?{themeKit:kit}:{},querySelector:()=>null,hasAttribute:k=>marks.has(k),mark:k=>marks.add(k)};};
+ const classes=new Set(['reserve-inline-active']),vars={'--chn-dash':'#14110c','--chn-dash-image':'x'};
+ const html={classList:{contains:c=>classes.has(c)},dataset:{chnDash:'',chnScene:''},style:{setProperty(k,v){vars[k]=v;},removeProperty(k){delete vars[k];}}};
+ let now=home('first','newyear');now.mark('data-theme-kit-ready');const first=now;
+ const make=new Function('root','workspace','MutationObserver','listen','readPalette','applyPalette','store','saved','PALETTE','html','header',
+  'let stopped=false,lastPalette="",workspaceTimer,workspaceObserver,workspaceSizes=null,workspaceClasses=null,workspaceQueued=0;'+src.slice(from,to)+'return followWorkspace;');
+ make(root,()=>now,MO,()=>{},rd=>({page:rd.name}),(p,rd)=>{applied.push(p.page);html.dataset.chnDash='';},{set:v=>{saved.push(v.p.page);return Promise.resolve();}},{},'p',html,null)();
+ const flush=()=>{while(timers.length)timers.shift()();};
+ intervals[0]();assert.deepEqual(applied,['first']);
+ const watch=el=>observers.filter(o=>o.el===el&&!o.off).at(-1);
+ classes.delete('reserve-inline-active');watch(html).fn([]);
+ assert.deepEqual([Object.keys(vars),Object.keys(html.dataset)],[[],[]],'the page has its own paper again, with no wait');
+ watch(first).fn([]);flush();assert.deepEqual(applied,['first'],'put away, it lends nothing');
+ // shown again: a new Home, whose scene has marked the page but not brought its colours yet
+ now=home('second','newyear');classes.add('reserve-inline-active');watch(html).fn([]);flush();
+ assert.deepEqual(applied,['first'],'not read before the scene\'s own colours are in');
+ assert.ok(watch(now)&&!watch(first),'the new one is watched, the old one no longer');
+ assert.ok(watch(now).options.attributeFilter.includes('data-theme-kit-ready'));
+ now.mark('data-theme-kit-ready');watch(now).fn([]);flush();
+ assert.deepEqual(applied,['first','second']);assert.deepEqual(saved,['first','second'],'and only real colours are kept for the other pages');assert.equal(html.dataset.chnScene,'');
 });
 
 // Diagnosis of an earlier build (problem 6): with the drawer open beside a scene, Canvas's whole page was pushed right and a plain column
@@ -267,3 +296,58 @@ test('More: the last items fold into it, it carries the current page\'s mark whe
  }finally{globalThis.document=before;}
 });
 
+test('the page does not slide back under a pointer that is on its way to something, or pressing it',()=>{
+ const js=read('canvas-nav.js'),a=js.indexOf('const REST=450'),b=js.indexOf("edge.addEventListener('pointerenter',open",a);assert.ok(a>0&&b>a);
+ let now=1000,timer=null;const heard={},html={dataset:{chnDrawer:'open'}},pushes=[];
+ const root={addEventListener:(type,fn)=>{heard[type]=fn;},clearTimeout:()=>{timer=null;},setTimeout:(fn,ms)=>{timer={fn,at:now+ms};return 1;}};
+ const header={hover:false,matches(){return this.hover;},contains:()=>false,dataset:{}};
+ const close=new Function('root','header','doc','html','trayOpen','push','signal','Date','let timer=0,pushed=97;'+js.slice(a,b)+';return close;')(
+  root,header,{activeElement:null},html,()=>false,on=>pushes.push([now,on]),null,{now:()=>now});
+ const until=t=>{while(timer&&timer.at<=t){const x=timer;now=Math.max(now,x.at);timer=null;x.fn();}now=t;};
+ const reset=()=>{html.dataset.chnDrawer='open';pushes.length=0;timer=null;};
+ // left alone, or by the keyboard: as before
+ now=10000;close();until(10430);assert.deepEqual(pushes,[[10420,false]]);assert.equal(html.dataset.chnDrawer,'closed');
+ // on the way for 700 ms, then a press of 150 ms: nothing moves until after it
+ reset();now=20000;close();for(let t=20050;t<=20700;t+=50){until(t);heard.pointermove({type:'pointermove'});}
+ until(20820);heard.pointerdown({type:'pointerdown'});until(20970);assert.deepEqual(pushes,[],'the press lands where it was aimed');heard.pointerup({type:'pointerup'});
+ until(21300);assert.deepEqual(pushes,[],'and a second click too');until(21600);assert.equal(pushes.length,1);
+ // resting on a tab for a second and a half before the press: still there; it goes a moment after the press, the pointer still on it
+ const tab={matches:s=>s.includes('[role=tab]')},bare={matches:()=>false};
+ reset();now=60000;close();until(60200);heard.pointermove({type:'pointermove',composedPath:()=>[{},tab,bare]});until(61700);assert.deepEqual(pushes,[],'the pointer rests on a tab');
+ heard.pointerdown({type:'pointerdown'});until(61820);heard.pointerup({type:'pointerup'});until(62200);assert.deepEqual(pushes,[]);until(62500);assert.equal(pushes.length,1);
+ // resting on bare page: it goes; resting on a tab for ever: four seconds
+ reset();now=70000;close();until(70200);heard.pointermove({type:'pointermove',composedPath:()=>[bare]});until(70900);assert.equal(pushes.length,1);
+ reset();now=80000;close();until(80200);heard.pointermove({type:'pointermove',composedPath:()=>[tab]});until(83900);assert.deepEqual(pushes,[]);until(84700);assert.equal(pushes.length,1);
+ // a long press holds it; a pointer that never rests gets four seconds
+ reset();now=30000;heard.pointerdown({type:'pointerdown'});close(120);until(32000);assert.deepEqual(pushes,[]);heard.pointerup({type:'pointerup'});until(32600);assert.equal(pushes.length,1);
+ reset();now=40000;close();for(let t=40040;t<=46000&&!pushes.length;t+=40){until(t);heard.pointermove({type:'pointermove'});}
+ assert.equal(pushes.length,1);assert.ok(pushes[0][0]<=44500,String(pushes[0][0]));
+});
+
+test('a scene lends Canvas’s menu its own colours whatever Light or Dark says; a plain dark page lends only its accent',()=>{
+ const src=read('canvas-nav.js'),from=src.indexOf('function readPalette(rd,beside=false){'),to=src.indexOf('\n }\n',from)+3,vars=src.match(/const VARS=\{[^}]*\};/)[0],safe=src.match(/const safe=value=>[^\n]*/)[0];
+ assert.ok(from>0&&to>from,'readPalette is found');
+ const of=(data,image='none',beside=false)=>new Function('root',vars+safe+src.slice(from,to)+'return readPalette;')({getComputedStyle:()=>({getPropertyValue:name=>name==='--rd-bg'?' #14110c':name==='--rd-accent'?'#E9B44C':'#241c10',backgroundImage:image})})({dataset:data},beside);
+ const line='linear-gradient(#14110c, #0b0906)';
+ for(const theme of ['light','dark']){const p=of({theme,themeKit:'newyear'},line);assert.equal(p.page,'#14110c',theme);assert.equal(p.sidebar,'#241c10',theme);assert.equal(p.pageImage,line,theme);}
+ const plain=of({theme:'dark'},line);assert.equal(plain.accent,'#E9B44C');for(const key of ['sidebar','sidebarSel','ink','ink2','page','pageImage'])assert.equal(plain[key],undefined,key);
+ assert.equal(of({theme:'light'},line).pageImage,line);
+ // beside the dashboard itself it wears all of them, dark ones too
+ const worn=of({theme:'dark'},line,true);assert.deepEqual([worn.page,worn.sidebar,worn.pageImage],['#14110c','#241c10',line]);
+});
+
+// A scene taken off left its colours on Canvas's menu, and beside a plain dark dashboard the menu was a white card on a white strip.
+test('a colour that is no longer lent comes off the menu; beside a dark dashboard the menu is dark, on Canvas’s own page it is light',()=>{
+ const src=read('canvas-nav.js'),cut=(a,b)=>{const i=src.indexOf(a);assert.ok(i>0,a);return src.slice(i,src.indexOf(b,i)+b.length);};
+ const vars={},root={document:{documentElement:{dataset:{},style:{setProperty:(k,v)=>{vars[k]=v;},removeProperty:k=>{delete vars[k];}}}}};
+ const apply=new Function('root',src.match(/const NAMES=\{[^}]*\};/)[0]+src.match(/const safe=value=>[^\n]*/)[0]+cut('function applyPalette(palette,rd){','\n }\n')+'return applyPalette;')(root);
+ apply({accent:'#e9b246',sidebar:'#17130d',ink:'#f6eedb',page:'#14110c'},{});assert.deepEqual([vars['--chn-sidebar'],vars['--chn-ink'],vars['--chn-dash']],['#17130d','#f6eedb','#14110c']);
+ apply({accent:'#E08A6A'});assert.deepEqual([vars['--chn-accent'],vars['--chn-sidebar'],vars['--chn-ink']],['#E08A6A',undefined,undefined]);
+ // the dashboard in the dark: it wears the dark colours, the other pages keep only the accent, and so does this one once Home is put away
+ const observers=[],applied=[],kept=[],saved={},classes=new Set(['reserve-inline-active']);class MO{constructor(fn){this.fn=fn;observers.push(this);}observe(el){this.el=el;}disconnect(){}}
+ const html={classList:{contains:c=>classes.has(c)},dataset:{},style:{setProperty(){},removeProperty(){}}},rd={dataset:{theme:'dark'},querySelector:()=>null},ticks=[];
+ new Function('root','workspace','MutationObserver','listen','readPalette','applyPalette','store','saved','PALETTE','html','header','let stopped=false,lastPalette="",workspaceTimer,workspaceObserver,workspaceSizes=null,workspaceClasses=null,workspaceQueued=0;'+cut('function followWorkspace(){','\n  }\n')+'return followWorkspace;')(
+  {scrollY:0,innerHeight:800,setInterval:fn=>{ticks.push(fn);return 1;},clearInterval(){},setTimeout(){}},()=>rd,MO,()=>{},(n,beside)=>beside?{accent:'a',page:'dark'}:{accent:'a'},(p,own)=>applied.push([p?.page,!!own]),{set:v=>{kept.push(v.p);saved.p=v.p;return Promise.resolve();}},saved,'p',html,null)();
+ ticks[0]();assert.deepEqual(applied,[['dark',true]]);assert.deepEqual(kept,[{accent:'a'}]);
+ classes.delete('reserve-inline-active');observers.find(o=>o.el===html).fn([]);assert.deepEqual(applied.at(-1),[undefined,false]);assert.equal(applied.length,2);
+});

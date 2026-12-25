@@ -37,6 +37,16 @@ test('checker command prevents preview overwrite and detects extension mismatche
  const file=path.join(dir,'sample.chtheme'),source=load('01-colors.chtheme');fs.writeFileSync(file,source);const errors=[];assert.equal(await checker.main([file,'--preview',file],{out(){},error:v=>errors.push(v)}),1);assert.equal(fs.readFileSync(file,'utf8'),source);assert.match(errors.join('\n'),/differ/);await assert.rejects(()=>checker.validate(source,{extension:'chpet'}),/extension/);
 }));
 
+test('two files with neighbouring file numbers are two files (Windows numbers are longer than an ordinary number holds)',()=>temporary(async dir=>{
+ const file=path.join(dir,'sample.chtheme'),out=path.join(dir,'preview.html');fs.writeFileSync(file,load('01-colors.chtheme'));fs.writeFileSync(out,'old');
+ const A=64176294692957169n,B=64176294692957170n,real={statSync:fs.statSync,fstatSync:fs.fstatSync};assert.equal(Number(A),Number(B),'the two look alike when cut');
+ const give=(stat,n,o)=>{Object.defineProperty(stat,'ino',{value:o?.bigint?n:Number(n)});return stat;};
+ fs.statSync=(p,o)=>{const s=real.statSync(p,o),n=path.basename(String(p));return s&&(n==='sample.chtheme'||n==='preview.html')?give(s,n==='preview.html'?B:A,o):s;};
+ fs.fstatSync=(d,o)=>give(real.fstatSync(d,o),B,o);
+ const errors=[];let code;try{code=await checker.main([file,'--preview',out],{out(){},error:v=>errors.push(v)});}finally{Object.assign(fs,real);}
+ assert.equal(code,0,errors.join('\n'));assert.match(fs.readFileSync(out,'utf8'),/^<!doctype html>/);
+}));
+
 test('preview refuses hardlinks, symlinks and Windows case aliases before truncating the input',()=>temporary(async dir=>{
  const file=path.join(dir,'source.chtheme'),source=load('01-colors.chtheme'),hardlink=path.join(dir,'alias.html');fs.writeFileSync(file,source);fs.linkSync(file,hardlink);const targets=[hardlink];if(process.platform==='win32')targets.push(path.join(dir,'SOURCE.CHTHEME'));
  const symlink=path.join(dir,'symbolic.html');try{fs.symlinkSync(file,symlink,'file');targets.push(symlink);}catch(error){if(!['EPERM','EACCES','ENOTSUP'].includes(error.code))throw error;}

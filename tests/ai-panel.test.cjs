@@ -205,12 +205,23 @@ function pdfPanelFixture(intent,metadata={}){
  const catalog={...handoff.summary(),...metadata};
  const f=fixture({collect:data=>handoff.collect(data),catalog:async()=>({...await handoff.catalog(),...metadata})});f.controller.setCatalog(catalog);return {...f,handoff,catalog};
 }
-for(const intent of ['practice','reading'])for(const autoSend of [false,true])test('PDF '+intent+' receipt/reconnect only prepare context; explicit Send honors autoSend='+autoSend,async()=>{
+for(const intent of ['practice','reading'])for(const autoSend of [false,true])test('PDF '+intent+' receipt/reconnect only prepare context; explicit Send honors autoSend='+autoSend,async t=>{
+ const real=Date.now,at=real();Date.now=()=>at;t.after(()=>{Date.now=real;});// (the message names the minute)
  const {controller:c,calls,catalog,handoff}=pdfPanelFixture(intent,{autoSend});await tick();assert.equal(c.state.mode,intent);assert.equal(c.state.draft,'');
  assert.equal(calls.some(r=>r.action==='web'||r.action==='native'),false);assert.equal(c.state.autoSend,autoSend);
  c.disconnected('Reconnecting');await c.initialize();await tick();assert.equal(c.state.mode,intent);assert.equal(calls.some(r=>r.action==='web'),false);
  assert.equal(await c.inject(),true);const context=await handoff.collect({ids:catalog.selectedIds}),expected=require('../extension/study-prompts.js').build(intent,{level:'high school',course:'',item:'',due:'',sources:context.sources});
  const sent=calls.find(r=>r.op==='inject');assert.equal(sent.text,expected);assert.equal(sent.autoSend,autoSend);assert.equal(sent.scopeKey,catalog.scopeKey);
+});
+test('a minute that passes while the student reads the prepared message asks for no second look; a changed text still does',async t=>{
+ const real=Date.now,at=Date.UTC(2026,9,20,15,4,50);let ahead=0;Date.now=()=>at+ahead;t.after(()=>{Date.now=real;});
+ for(const intent of ['practice','reading']){
+  ahead=0;const {controller:c,calls}=pdfPanelFixture(intent);await tick();const shown=c.state.context.message,clock=/^Current time: .*$/m;assert.match(shown,clock);
+  ahead=61000;assert.equal(await c.inject(),true,intent);const sent=calls.find(r=>r.op==='inject').text;
+  assert.notEqual(sent.match(clock)[0],shown.match(clock)[0],'it carries the time it is sent');assert.equal(sent.replace(clock,''),shown.replace(clock,''));
+ }
+ const {controller:c,calls}=pdfPanelFixture('practice');await tick();c.state.context.message+='\nOne more line';
+ assert.equal(await c.inject(),false);assert.match(c.state.notice,/The message changed/);assert.equal(calls.some(r=>r.op==='inject'),false);
 });
 test('ordinary PDF Ask keeps a student question through refresh and reconnect',async()=>{
  const {controller:c,calls,catalog}=pdfPanelFixture(undefined);assert.equal(c.state.mode,'ask');assert.equal(c.state.draft,'');c.setDraft('Explain the diffusion example.');c.setCatalog({...catalog});c.disconnected('Reconnecting');await c.initialize();assert.equal(c.state.draft,'Explain the diffusion example.');assert.equal(calls.some(r=>r.action==='web'||r.action==='native'),false);
@@ -218,4 +229,35 @@ test('ordinary PDF Ask keeps a student question through refresh and reconnect',a
 test('a new Canvas selection resumes automatic aid choice and ignores obsolete practice options',async()=>{
  const {controller:c}=fixture({collect:()=>({scopeKey:'assignment-a',text:'Text',included:[{id:'a',title:'A'}],sources:[{id:'a',label:'A',text:'Text'}],omitted:[]})});await c.setMode('practice');
  c.setCatalog({...scope('different-selection'),selectedIds:['b'],count:5,kind:'explain'});assert.equal(c.state.mode,'reading');assert.equal(c.state.draft,'');await tick();
+});
+test('in a scene drawn with straight lines the AI page is drawn so too: the tool sends the word with the colours, and the page keeps it only while they are worn',()=>{
+ const panel=fs.readFileSync(panelFile,'utf8'),source=fs.readFileSync(path.join(__dirname,'../extension/ai-source.js'),'utf8'),css=fs.readFileSync(path.join(__dirname,'../extension/ai-panel.css'),'utf8');
+ const part=(text,a,b)=>{const i=text.indexOf(a),j=text.indexOf(b,i);assert.ok(i>0&&j>i,a);return text.slice(i,j);};
+ // the page: ai-panel.js wearLook
+ const wear=new Function(part(panel,"const LOOK=['paper'",'const agentSettings=')+';return wearLook;')();
+ const page={dataset:{},style:{set:{},setProperty(key,value){this.set[key]=value;},removeProperty(key){delete this.set[key];}}},look={paper:'#1a150d',surface:'#221b11',soft:'#2a2215',ink:'#f6eedb',muted:'#dbd2bd',line:'#695430',accent:'#e9b246'};
+ wear(page,{look:{...look,shape:'square'}});assert.deepEqual({...page.dataset},{theme:'dark',shape:'square'});assert.equal(page.style.set['--accent'],'#e9b246');assert.equal(page.style.set['--accent-ink'],'#141413');
+ wear(page,{look});assert.deepEqual({...page.dataset},{theme:'dark'});
+ wear(page,{look:{...look,shape:'square'}});wear(page,{theme:'light'});assert.deepEqual({...page.dataset},{theme:'light'});assert.deepEqual(page.style.set,{});
+ wear(page,{look:{...look,ink:'#2a2215',shape:'square'}});assert.equal('shape' in page.dataset,false,'colours that cannot be read are not worn, nor is their shape');
+ // the tool: ai-source.js pageLook
+ const sent=shape=>{
+  const pen={px:[0,0,0],clearRect(){},fillRect(){const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(this.fillStyle);if(m)this.px=m.slice(1).map(x=>parseInt(x,16));},getImageData(){return {data:[...this.px,255]};}};
+  const names={'--rd-surface':'#221b11','--rd-ink':'#f6eedb','--rd-muted':'#dbd2bd','--rd-line-strong':'#695430','--rd-accent':'#e9b246','--rd-nav-shape':shape};
+  const root={document:{createElement:()=>({getContext:()=>pen})},getComputedStyle:()=>({backgroundColor:'#1a150d',getPropertyValue:name=>names[name]||''})},container={closest:s=>s==='.rd'?{hasAttribute:name=>name==='data-theme-kit'}:null};
+  return new Function('root','container','pdfHandoff',part(source,"let lookRaw='',",'const withPrefill=')+';return pageLook();')(root,container,null);};
+ assert.deepEqual(sent(' square'),{...look,soft:sent('').soft,shape:'square'});assert.equal('shape' in sent(''),false);
+ assert.match(css,/\n:root\[data-shape=square\] \*:not\(\.connection-dot,\.ch-study-src\)\{border-radius:0!important/);
+});
+
+test('the "···" menu closes on Escape and on a press beside it, and stays for a press inside it',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../extension/ai-panel.js'),'utf8'),at=source.indexOf("const more=document.querySelector?.('.composer-toolbar .more-menu');"),end=source.indexOf('\n    }\n',at);
+ assert.ok(at>0&&end>at);
+ const on={},inside={},summary={focused:0,focus(){this.focused++;}},menu={open:true,contains:node=>node===inside,querySelector:()=>summary};
+ new Function('document',source.slice(at,end)+'\n}')({querySelector:selector=>selector==='.composer-toolbar .more-menu'?menu:null,addEventListener:(type,fn)=>{on[type]=fn;}});
+ on.pointerdown({target:inside});assert.equal(menu.open,true);
+ on.pointerdown({target:{}});assert.equal(menu.open,false);
+ let stopped=0;const key=(name)=>on.keydown({key:name,preventDefault(){stopped++;}});
+ key('Escape');assert.equal(stopped,0,'shut: Escape is the page\'s own');
+ menu.open=true;key('a');assert.equal(menu.open,true);key('Escape');assert.equal(menu.open,false);assert.equal(stopped,1);assert.equal(summary.focused,1,'back on its button');
 });

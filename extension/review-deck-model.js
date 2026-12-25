@@ -125,33 +125,100 @@
   if(quoted)return {rows:[],problems:[{line:start,message:'A quoted field is not closed.'}]};
   endRow();return {rows,problems};
  }
- function parseList(value,{format='auto',remaining=LIMITS.cards}={}){
-  const result={cards:[],problems:[],format,ok:false},fail=(message,line=1)=>{result.problems.push({line,message});return result;};
+ // A pasted list is read with one separator for the whole paste: the one that cuts the most lines into two full parts.
+ // Where two do equally well, the one that gives more different fronts ("Ch. 3: Cells - the unit" twice is no "Ch. 3"
+ // twice), then the one that stands first in the line. A line without it goes by its own first one, as a mixed list does.
+ // A semicolon or a comma is ordinary punctuation, so it has to cut twice as many lines as the others and is never a
+ // line's own choice.
+ const CUTS={tab:/\t/g,dash:/ [-–—] /g,equals:/ = /g,colon:/: /g,bare:/=/g,semicolon:/;/g,comma:/,(?!\d)|(?<!\d),/g},OWN=['tab','dash','equals','colon','bare'];
+ const ASKS=/^\s*(?:what|which|who|whom|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|should|will|would)\b/i;
+ const letters=w=>(w.match(/\p{L}/gu)||[]).length;
+ function cutsOf(raw){
+  const line=raw.length>4200?raw:raw.replace(MATHS,m=>'\u0001'.repeat(m.length)),out={};
+  // "What is 5 - 3? - 2": what stands in the question is not where the line is cut, if anything stands after it
+  const asked=ASKS.test(line)?line.search(/\?(?=[\s:;,])/)+1:0,question=ASKS.test(line)&&/^[^?]*\?\s*$/.test(line);
+  for(const name of isCloze(raw)?['tab']:Object.keys(CUTS)){
+   if(name==='bare'&&out.equals)continue;
+   const all=[...line.matchAll(CUTS[name])].map(m=>({at:m.index,length:m[0].length})).filter(c=>line.slice(0,c.at).trim()&&line.slice(c.at+c.length).trim());
+   const cut=all.find(c=>c.at>=asked)||all[0];if(!cut)continue;
+   if(['dash','equals','bare'].includes(name)){
+    // 5 - 3, F = ma: a sum's own sign, a separator only where the line has no other and is no question
+    const left=line.slice(0,cut.at).trim(),right=line.slice(cut.at+cut.length).trim(),near=[left.split(/\s+/).at(-1),right.split(/\s+/)[0]].map(w=>letters(w)<2);
+    cut.sum=name==='dash'?near[0]&&near[1]:left.split(/\s+/).every(w=>letters(w)<3);
+    // only a question: not cut, unless the other half begins like one of its own ("How are you - Wie geht es dir?") or
+    // the rest of the list goes by this sign
+    if(question&&!/^(?:[¿¡]|\p{Lu}\p{L}{2})/u.test(right)){if(near[0]||near[1])continue;cut.unsure=true;}
+   }
+   out[name]=cut;
+  }
+  if(out.tab)return {tab:out.tab};
+  if(out.dash?.sum&&(out.equals||out.colon))delete out.dash;
+  if(out.equals?.sum&&out.dash?.at>out.equals.at)delete out.equals;
+  return out;
+ }
+ const first=(cuts,names)=>names.filter(n=>cuts[n]).sort((a,b)=>cuts[a].at-cuts[b].at)[0];
+ function cutLines(lines){
+  const votes=Object.keys(CUTS).map(name=>{
+    const by=lines.filter(l=>l.cuts[name]&&!l.cuts[name].unsure);
+    return {name,score:by.length*(OWN.indexOf(name)>=0&&name!=='bare'?2:1),fronts:new Set(by.map(l=>l.raw.slice(0,l.cuts[name].at).trim())).size};
+  }).filter(v=>v.score);
+  const best=Math.max(...votes.map(v=>v.score)),
+    tied=votes.filter(v=>v.score===best),
+    fronts=Math.max(...tied.map(v=>v.fronts)),
+    names=tied.filter(v=>v.fronts===fronts).map(v=>v.name);
+  return lines.map(({raw,line,cuts})=>{
+   const sure=Object.fromEntries(Object.entries(cuts).filter(([,c])=>!c.unsure)),name=first(cuts,names)||first(sure,OWN),cut=cuts[name];
+   return {fields:cut?[raw.slice(0,cut.at),raw.slice(cut.at+cut.length)]:[raw,''],line};
+  });
+ }
+ // "Q: … A: …" on one line, or a Q line with its A line under it, is a card. (Two lines of a list of symbols, "Q: heat",
+ // "A: area", are not: there the question asks nothing and the list has other lines.)
+ const Q_LINE=/^\s*Q(?:uestion)?\s*\d{0,3}\s*[:.)]\s*(\S.*)$/i,A_LINE=/^\s*A(?:nswer)?\s*\d{0,3}\s*[:.)]\s*(\S.*)$/i,QA_LINE=/^\s*Q(?:uestion)?\s*\d{0,3}\s*[:.)]\s*(\S.*?)\s+A(?:nswer)?\s*\d{0,3}:\s*(\S.*)$/i;
+ function textRows(input){
+  const lines=input.split('\n').map((raw,i)=>({raw,line:i+1})).filter(l=>l.raw.trim()),rows=[],rest=[],pairs=[];
+  for(let i=0;i<lines.length;i++){
+   const l=lines[i],one=l.raw.length>4200?null:QA_LINE.exec(l.raw),q=Q_LINE.exec(l.raw),a=q&&lines[i+1]&&A_LINE.exec(lines[i+1].raw);
+   if(one)rows.push({fields:[one[1],one[2]],line:l.line});
+   else if(a){pairs.push({q:q[1],a:a[1],lines:[l,lines[i+1]]});i++;}
+   else rest.push(l);
+  }
+  for(const p of pairs)if(/\?\s*$/.test(p.q)||!rest.length)rows.push({fields:[p.q,p.a],line:p.lines[0].line});else rest.push(...p.lines);
+  if(rest.length)rows.push(...cutLines(rest.map(l=>({...l,cuts:cutsOf(l.raw)}))));
+  return rows.sort((a,b)=>a.line-b.line);
+ }
+ // among: the cards a list would join. One with the same front and back there, or twice in the list, is left out and
+ // counted in `there`: the same file read again brings nothing twice.
+ function parseList(value,{format='auto',remaining=LIMITS.cards,among=[]}={}){
+  const result={cards:[],problems:[],there:0,format,ok:false},fail=(message,line=1)=>{result.problems.push({line,message});return result;};
   if(typeof value!=='string')return fail('Import text is required.');
   if(value.length>LIMITS.importBytes||bytes(value)>LIMITS.importBytes)return fail(`Imports hold up to ${LIMITS.importBytes} bytes.`);
   if(!['auto','text','csv','tsv'].includes(format)||!Number.isInteger(remaining)||remaining<0||remaining>LIMITS.cards)return fail('Invalid import format or capacity.');
   const input=value.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');result.format=format==='auto'?detectFormat(input):format;
   let rows=[];
-  if(result.format==='text')
-    input.split('\n').forEach((raw,i)=>{
-      if(!raw.trim())return;
-      const flat=raw.length>4200?raw:raw.replace(MATHS,m=>'\u0001'.repeat(m.length)),sep=(isCloze(raw)?['\t']:SEPARATORS).find(s=>flat.includes(s));
-      if(!sep){rows.push({fields:[raw,''],line:i+1});return;}
-      const at=flat.indexOf(sep);
-      rows.push({fields:[raw.slice(0,at),raw.slice(at+sep.length)],line:i+1});
-    });
+  // (a line of words with commas in it looks like CSV: where its rows do not come out as pairs, it is read as text)
+  if(format==='auto'&&result.format==='csv'&&!input.includes('"')&&delimited(input,',').rows.some(r=>r.fields.length!==2))result.format='text';
+  if(result.format==='text')rows=textRows(input);
   else{
     const parsed=delimited(input,result.format==='csv'?',':'\t');
     if(parsed.problems.length){result.problems=parsed.problems;return result;}
     rows=parsed.rows;
     if(rows.length&&/^(front|term|question)$/i.test(rows[0].fields[0].trim())&&/^(back|definition|answer)$/i.test(rows[0].fields[1]?.trim()||''))rows.shift();
   }
+  if(!rows.length)return fail('There are no cards to import.');
+  const pair=(front,back)=>text(front).trim()+'\u0000'+text(back).trim(),have=new Set(among.map(c=>pair(c.f,c.b)));
+  rows=rows.filter(({fields:[front,back=''],fields})=>{
+    if(fields.length>2||!text(front).trim())return true;
+    const key=pair(front,back),seen=have.has(key);
+    have.add(key);
+    if(seen)result.there++;
+    return !seen;
+  });
   if(rows.length>remaining)return fail(`The import has ${rows.length} cards; ${remaining} spaces remain.`);
   for(const row of rows){
     const [front,back='']=row.fields,error=row.fields.length!==2?'Use two fields per card.':checkCard(front,back);
     if(error)result.problems.push({line:row.line,message:error});else result.cards.push({front:text(front).trim(),back:text(back).trim()});
   }
-  if(!rows.length)return fail('There are no cards to import.');result.ok=!result.problems.length;return result;
+  result.ok=!result.problems.length;return result;
  }
  function exportText(cards,{format='tsv',header=true}={}){
   if(!Array.isArray(cards)||cards.length>LIMITS.cards||!['csv','tsv'].includes(format))throw Error('Invalid review export.');const separator=format==='csv'?',':'\t';
@@ -183,13 +250,19 @@
  const todayLog=(deck,today)=>deck.log.find(e=>e.d===today)||{d:today,n:0,r:0,w:0,done:false};
  const backwardReady=(card,today)=>!!card.s.f.first&&card.s.f.first<today;
  const dueDay=(side,test)=>test&&side.due>test?test:side.due;
+ // May this side be asked on that day? (whatever the day's limits, which only choose what a session starts with)
+ const rested=(card,side,today)=>!(card.s[side].last&&card.s[side].last>=today||side==='b'&&!backwardReady(card,today));
+ function dueNow(deck,id,side,today,{tests={}}={}){
+  const card=deck.cards.find(c=>c.id===id);if(!card||card.paused||!sidesOf(card).includes(side)||!rested(card,side,today))return false;
+  const s=card.s[side];return s.box===0||(dueDay(s,activeTests(deck,today,tests)[card.c])||today)<=today;
+ }
  function queue(value,today,{tests={},course='all'}={}){
   const deck=cleanDeck(value),boost=activeTests(deck,today,tests),log=todayLog(deck,today),due=[],fresh=[],soon=id=>boost[id]||'9999-12-31';
   deck.cards.forEach((card,at)=>{
     if(card.paused||course!=='all'&&card.c!==String(course))return;
     for(const side of sidesOf(card)){
       const s=card.s[side];
-      if(s.last&&s.last>=today||side==='b'&&!backwardReady(card,today))continue;
+      if(!rested(card,side,today))continue;
       const entry={id:card.id,side,fresh:s.box===0,course:card.c,at,due:dueDay(s,boost[card.c])||today};
       if(s.box===0)fresh.push(entry);else if(entry.due<=today)due.push(entry);
     }
@@ -290,6 +363,7 @@
    testsAhead,
    activeTests,
    queue,
+   dueNow,
    preview,
    answer,
    finishDay,

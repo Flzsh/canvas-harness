@@ -49,6 +49,14 @@ test('twenty routines survive storage cleaning and removing a preset keeps a man
  const h=harness();await h.store.load();const lines=Array.from({length:20},(_,i)=>'every sunday at '+String(i).padStart(2,'0')+':00 plan my week'),p={format:'chpreset',version:1,name:'Routines',kind:'routines',data:{lines}},row=await h.api.installLocal(file(p),{store:h.store});assert.equal(h.store.get().pet.routines.length,20);await h.store.update(d=>{d.pet.routines[0].name='My routine';});await h.api.removeLocal(row.id,{store:h.store});assert.equal(h.store.get().pet.routines.length,1);assert.equal(h.store.get().pet.routines[0].name,'My routine');
 });
 // 4.0: 4.0 has AI Home modules; layout presets keep the public module list (packs tests).
+test('one preset installed twice: its cards and routines stay until the last of the two is removed',async()=>{
+ for(const p of [{format:'chpreset',version:1,name:'Exam week',kind:'planner',data:{days:{mon:[{title:'Review notes',minutes:30,at:'19:00'}],tue:[{title:'Practice',minutes:45}]}}},{format:'chpreset',version:1,name:'Routines',kind:'routines',data:{lines:['every sunday at 7pm plan my week','every weekday at 4pm focus 25 minutes']}}]){
+  const h=harness(),held=()=>p.kind==='planner'?h.store.get().customTasks:h.store.get().pet.routines||[];await h.store.load();const a=await h.api.installLocal(file(p),{store:h.store,week:'2026-10-21'}),first=plain(held()),b=await h.api.installLocal(file(p),{store:h.store,week:'2026-10-21'});assert.equal(first.length,2);assert.deepEqual(plain(held()),first);
+  await h.api.removeLocal(a.id,{store:h.store});assert.deepEqual(plain(held()),first,p.kind+': the second one still holds them');await h.api.removeLocal(b.id,{store:h.store});assert.equal(held().length,0,p.kind);
+  // the other way round, and the same one used twice with one Undo
+  const c=await h.api.installLocal(file(p),{store:h.store,week:'2026-10-21'}),d=await h.api.installLocal(file(p),{store:h.store,week:'2026-10-21'});await h.api.removeLocal(d.id,{store:h.store});assert.equal(held().length,2);await h.api.useLocal(c.id,{store:h.store,week:'2026-10-21'});assert.equal(held().length,2);await h.api.removeLocal(c.id,{store:h.store});assert.equal(held().length,0);
+ }
+});
 test('portable documents larger than the personal-data cap stay external and survive backup',async()=>{
  const h=harness();await h.store.load();const source=JSON.stringify(theme('Large portable source'))+' '.repeat(4200000),f={name:'large.chtheme',size:Buffer.byteLength(source),text:async()=>source},row=await h.api.installLocal(f,{store:h.store});assert.ok(Buffer.byteLength(JSON.stringify(h.data[key]))<10000);const backup=await h.store.exportBackupWithPacks();assert.equal(backup.packs[0].source,source);assert.equal((await h.api.readLocal(row.id,{store:h.store})).pack.name,'Large portable source');await h.api.removeLocal(row.id,{store:h.store});
 });

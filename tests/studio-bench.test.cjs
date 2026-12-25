@@ -72,10 +72,10 @@ test('what is only in the list is named for what it is: no rule that would hide 
  assert.deepEqual(Bench.NOT_YET,[]);
 });
 
-test('only what answers a press arrives later: Reload Canvas and Retry',()=>{
+test('only what answers a press arrives later: Reload Canvas, Retry and Undo',()=>{
  const late=Bench.DRAWERS.flatMap(things).filter(t=>t.late);
  assert.ok(late.length>=3);
- for(const t of late){assert.equal(t.t,'act');assert.ok(['Reload Canvas','Retry'].includes(t.name),t.name);}
+ for(const t of late){assert.equal(t.t,'act');assert.ok(['Reload Canvas','Retry','Undo'].includes(t.name),t.name);}
 });
 
 test('a feature stands on one card only; the drawer whose things need a feature may also hold its switch while it is off',()=>{
@@ -355,4 +355,16 @@ test('a row already too wide for the sign draws aside for an arrival, and nothin
 test('with nothing arriving the row is laid out as it always was: in the middle between the sign and Done',()=>{
  const L=desk([200,200,200]),left=L.at.sign[0]+SIGN/2,right=L.at.done[0]-DONE/2,first=L.at.things[0][0]-100,last=L.at.things[2][0]+100;
  assert.ok(Math.abs((first-left)-(right-last))<1);
+});
+
+test('a press that takes its own control off the bench hands the keys to its Undo, else to the next control, else to Done',()=>{
+ const bench=(...names)=>names.map(name=>({name:name.replace(/^-/,''),off:name.startsWith('-')})),from=(name,at,more={})=>({name,at,undos:[],on:'',...more}),lands=(f,list)=>list[Bench.landing(f,list)]?.name;
+ assert.equal(lands(from('Use default',1),bench('Upload','Undo','Reset')),'Undo');
+ // the Undo comes a moment later: the next control has the keys until then
+ const f=from('Use default',1);assert.equal(lands(f,bench('Upload','Reset')),'Reset');f.on='Reset';assert.equal(lands(f,bench('Upload','Reset')),'Reset');assert.equal(lands(f,bench('Upload','Reset','Undo')),'Undo');
+ // it stays: it keeps them, and while it rests nothing else takes them
+ assert.equal(lands(from('Reset layout',0),bench('Reset layout','Undo')),'Reset layout');assert.equal(Bench.landing(from('Reset layout',0),bench('-Reset layout','Spacing')),-2);
+ // an Undo that was pressed leaves: the next one, else the last there is, else Done; an Undo of something else is not its own
+ assert.equal(lands(from('Undo',1,{undos:['Undo']}),bench('Reset layout','Spacing')),'Spacing');assert.equal(lands(from('Undo',2,{undos:['Undo']}),bench('Reset layout','Spacing')),'Spacing');assert.equal(Bench.landing(from('Undo',0,{undos:['Undo']}),bench()),-1);
+ assert.equal(lands(from('Remove Harbour',0,{undos:['Undo']}),bench('Paste','Undo')),'Paste');
 });

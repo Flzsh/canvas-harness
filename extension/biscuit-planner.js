@@ -418,8 +418,10 @@
    if(at<end)out.push({start:at,end});
    return out;
  }
+ // (the length the student chose, core.js focusLength: `minutes` is only what runs now, a break's five of them too)
  function focusLength(s){
-   const f=savedEstimate(s.focus?.minutes),history=array(s.focusHistory).slice(-12).map(v=>savedEstimate(v?.minutes)).filter(v=>v>=10&&v<=90).sort((a,b)=>a-b);
+   const f=savedEstimate(s.focus?.chosen==='open'?180:s.focus?.chosen)||savedEstimate(s.focus?.minutes),
+     history=array(s.focusHistory).slice(-12).map(v=>savedEstimate(v?.minutes)).filter(v=>v>=10&&v<=90).sort((a,b)=>a-b);
    return Math.min(45,Math.max(15,f||history[Math.floor(history.length/2)]||25));
  }
  function finish(plan){

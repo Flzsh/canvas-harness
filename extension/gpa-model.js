@@ -110,6 +110,8 @@
           if (typeof item.included !== 'boolean') throw Error('Course inclusion must be true or false.');
           course.included = item.included;
         }
+        // what `included` was before a what-if grade ticked the course (null: not set, so as the grade says)
+        if (item.includedBefore === null || item.includedBefore === false) course.includedBefore = item.includedBefore;
         if (own(item, 'credits')) course.credits = bounded(item.credits, 0, 30, 'Course credits');
         if (own(item, 'bonus')) course.bonus = bounded(item.bonus, 0, 5, 'Custom course bonus');
         if (own(item, 'level')) {

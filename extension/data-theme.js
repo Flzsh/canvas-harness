@@ -685,7 +685,7 @@
   }
   if(state.frames.card){
     rules.push(frameRule(scope,'.rd-rail-all > .rd-frame,.rd-rail-course > .rd-frame,.rd-course-card',state.frames.card));
-    rules.push(scope+' .rd-rail-all > .rd-frame > *,'+scope+' .rd-rail-course > .rd-frame > *{display:none!important;}');
+    rules.push(scope+' .rd-rail-all > .rd-frame > *,'+scope+' .rd-rail-course > .rd-frame > *,'+scope+' .rd-rail-course > .rd-frame::after{display:none!important;}');
   }
   if(state.font)rules.push(['h1','h2','h3','h4','h5','h6'].map(s=>scope+' '+s).join(',')+'{font-family:"'+state.id+'",var(--rd-ui-font,system-ui)!important;font-weight:'+d.title.weight+'!important;}');
   if(state.iconSources.length)

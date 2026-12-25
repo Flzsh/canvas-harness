@@ -45,7 +45,7 @@ test('the desk sets the insets these rules read, on html, and takes them away wh
  assert.match(shell,/removeProperty/,'the desk takes its properties away');
 });
 
-test('Home\'s own fixed slips keep to the side: the corner switch, the note after a selection, the slip while a module moves, Changes',()=>{
+test('Home\'s own fixed slips keep to the side: the corner switch, the note after a selection, the slip while a module moves, What’s new',()=>{
  const refresh=read('refresh.css'),selection=read('selection.css'),customize=read('customize.css');
  // the corner switch to Canvas's dashboard: its corner is the side's corner
  assert.match(rule(refresh,'.rd > .rd-corner-button'),/^ position: fixed; right: calc\(16px \+ var\(--desk-r, 0px\)\); bottom: calc\(16px \+ var\(--desk-b, 0px\)\); z-index: 30;/);
@@ -59,8 +59,8 @@ test('Home\'s own fixed slips keep to the side: the corner switch, the note afte
  // the slip while a module moves: centred on the side (50% of the window plus half the difference of the insets)
  assert.match(rule(customize,'.rd .rd-move-hud'),/^position:fixed;left:calc\(50% \+ \(var\(--desk-l,0px\) - var\(--desk-r,0px\)\) \/ 2\);bottom:calc\(28px \+ var\(--desk-b,0px\)\);transform:translateX\(-50%\);z-index:1604;max-width:min\(630px,calc\(100vw - 32px - var\(--desk-l,0px\) - var\(--desk-r,0px\)\)\);/);
  assert.match(customize,/\.rd \.rd-move-hud\{bottom:calc\(16px \+ var\(--desk-b,0px\)\);font-size:13px\}/);
- // Changes, a modal card: centred in the box of the side's insets (margin:auto from the utility dialog), as wide as it allows
- assert.match(rule(refresh,'.rd .rd-utility-dialog.rd-deadline-dialog'),/^ inset: var\(--desk-t, 0px\) var\(--desk-r, 0px\) var\(--desk-b, 0px\) var\(--desk-l, 0px\); width: min\(560px, calc\(100vw - 32px - var\(--desk-l, 0px\) - var\(--desk-r, 0px\)\)\);/);
+ // What's new, a modal card: centred in the box of the side's insets (margin:auto from the utility dialog), as wide as it allows
+ assert.match(rule(read('whatsnew.js'),'.rd .rd-utility-dialog.wn-dialog'),/^inset:var\(--desk-t,0px\) var\(--desk-r,0px\) var\(--desk-b,0px\) var\(--desk-l,0px\);width:min\(620px,calc\(100vw - 32px - var\(--desk-l,0px\) - var\(--desk-r,0px\)\)\);/);
  assert.match(rule(read('workspace.css'),'.rd .rd-utility-dialog'),/margin:auto/);
 });
 
@@ -177,9 +177,12 @@ test('the studio opened over Split lays the page out on its canvas as without Sp
  assert.match(css,/\nhtml\.chd-desk:not\(\.chd-desk-measure\):not\(\.ch-studio,\.ch-panel\) #wrapper\{margin-left:var\(--desk-l\)!important;margin-right:var\(--desk-r\)!important;margin-top:var\(--desk-t\)!important\}\n/);
  assert.match(css,/\nhtml\.chd-desk:not\(\.chd-desk-measure\):not\(\.ch-studio,\.ch-panel\) body\{padding-bottom:var\(--desk-b\)!important\}\n/);
  // (the zoom stays while the desk measures, so setting chd-desk-measure restyles no element of the page)
- assert.match(css,/\nhtml\.chd-desk\.chd-desk-zoom:not\(\.ch-studio,\.ch-panel\) #wrapper>\*\{zoom:var\(--desk-zoom\)\}\n/);
+ // (Home is never zoomed, whenever it comes: after a reload Split is back before Home is, so the mark is written for every page)
+ assert.match(css,/\nhtml\.chd-desk\.chd-desk-zoom:not\(\.ch-studio,\.ch-panel,\.reserve-inline-active\) #wrapper>\*\{zoom:var\(--desk-zoom\)\}\n/);
+ assert.match(read('content.js'),/document\.documentElement\.classList\.add\('reserve-inline-active'\)/);
+ assert.match(read('desk-shell.js'),/\n  const z=M\(\)\.tabZoom\(r\.rect\.width\);\n  if\(z<1\)\{set\('--desk-zoom'/);
  assert.doesNotMatch(css,/^[^\n{}]*chd-desk-measure[^\n{}]*#wrapper>\*[^\n{}]*\{/m);
- for(const m of css.matchAll(/^([^{}\n]*)(?:#wrapper|body)[^{}\n]*\{[^}]*(?:margin|padding|zoom)[^}]*\}/gm))if(!/transition/.test(m[0]))assert.match(m[1],/:not\(\.ch-studio,\.ch-panel\)/,m[0].slice(0,90));
+ for(const m of css.matchAll(/^([^{}\n]*)(?:#wrapper|body)[^{}\n]*\{[^}]*(?:margin|padding|zoom)[^}]*\}/gm))if(!/transition/.test(m[0]))assert.match(m[1],/:not\(\.ch-studio,\.ch-panel[,)]/,m[0].slice(0,90));
  // desk-shell.js writes the insets as plain inline values (an !important rule outranks them) and never reads them back
  const shell=read('desk-shell.js');
  assert.match(shell,/set\('--desk-l',r\.l\+'px'\);set\('--desk-r',r\.r\+'px'\);set\('--desk-t',r\.t\+'px'\);set\('--desk-b',r\.b\+'px'\);/);

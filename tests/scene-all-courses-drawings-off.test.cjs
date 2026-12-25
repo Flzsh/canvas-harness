@@ -27,7 +27,7 @@ test('Rounded and Minimal draw no scene frame, which is why the rules leave them
 });
 
 test('only that state moves the name: no scene sets the All courses card\'s left padding in the top bar with the drawings on',()=>{
- for(const scene of ['starry','sea','stars','blueprint','maple','thanksgiving','train','christmas','winter']){
+ for(const scene of ['starry','sea','stars','blueprint','maple','thanksgiving','train','christmas','winter','newyear']){
   const css=read('themes/'+scene+'/theme.css').replace(/\/\*[\s\S]*?\*\//g,'');
   for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
    if(!/\[data-course-navigation=topbar\][^,{]*\.rd-rail-all(?![\w-])[^,{]*$/.test(m[1].trim())||!/padding(-left)?:/.test(m[2]))continue;

@@ -176,7 +176,7 @@
    urgent:!!next&&next.dueAt-now<=3*HOUR
   };
  }
- const deadlineLabel=(dueAt,c)=>{const d=c.local(dueAt);return `Due ${d.weekday} ${d.time}`;};
+ const deadlineLabel=(dueAt,c)=>{const d=c.local(dueAt);return `Due ${d.weekday} at ${d.hour%12||12}:${String(d.minute).padStart(2,'0')} ${d.hour<12?'AM':'PM'}`;};
  const weekday=day=>new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
  const dueSpeech=(s,c)=>{const due=ms(object(s.data).dueAt);return due===null?'':deadlineLabel(due,c)+'.';};
  const SKILLS={
@@ -231,8 +231,8 @@
   rubric:{action:'rubric',score:175,build:c=>studyChoice(c.rubricItem,'Rubric checklist: ')},
   fixes:{action:'fixes',score:177,build:c=>studyChoice(c.feedbackItem,'Fix list: ')},
   inbox:{action:'inbox',score:120,build:c=>c.unread?{key:String(c.unread),label:c.unread+' new announcement'+(c.unread===1?'':'s'),data:{count:c.unread}}:null},
-  break:{action:'break',score:260,build:c=>c.completed&&!c.focus.running&&!c.onBreak?{key:String(c.completedAt),label:'Take five minutes',data:{minutes:5,sessionId:c.completedAt}}:null},
-  crunch:{action:'plan',score:400,build:c=>c.crunch?{key:c.crunch.crunchDay,label:'Ease the crunch',data:c.crunch}:null,speech:s=>{
+  break:{action:'break',score:260,build:c=>c.completed&&!c.focus.running&&!c.onBreak?{key:String(c.completedAt),label:'Take a 5 minute break',data:{minutes:5,sessionId:c.completedAt}}:null},
+  crunch:{action:'plan',score:400,build:c=>c.crunch?{key:c.crunch.crunchDay,label:'Start on '+weekday(c.crunch.crunchDay)+' early',data:c.crunch}:null,speech:s=>{
    const d=object(s.data);
    return validDay(d.crunchDay)?`${weekday(d.crunchDay)} has ${count(d.count)} things due.`:'';
   }},
@@ -294,6 +294,8 @@
  function evaluate(snapshot,learning={}){
   const s=object(snapshot),c=context(s),l=cleanLearning(learning),list=suggestions(c,l);
   return {
+   why:c.urgent?{kind:'due',id:c.next.id,dueAt:c.next.dueAt}:
+    c.crunchDays.length?{kind:'day',day:c.crunchDays[0][0],count:c.crunchDays[0][1].length}:null,
    mood:c.urgent||c.crunchDays.length?'alert':c.late?'sleepy':!c.open.length||c.completed?'happy':'calm',
    dueToday:c.open.filter(x=>x.dueDay===c.today).length,
    suggestions:list.length?list:s.pet?petSuggestions(s,l):[]

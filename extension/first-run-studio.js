@@ -106,16 +106,16 @@ button:focus-visible{outline:3px solid #C96442;outline-offset:1px}
   if(Math.abs(k-1)<1e-4&&Math.abs(b.left-x0)<.01&&Math.abs(b.top-y0)<.01)return r;
   return new DOMRect(x0+(r.x-b.left)/k,y0+(r.y-b.top)/k,r.width/k,r.height/k);
  }
+ // (Firefox gives a content script the page's prototypes through a wrapper: a plain assignment there makes a property
+ //  that can never be changed again, and Make it yours could then be drawn once per page; so it is defined in full)
+ const measureBy=(proto,value)=>Object.defineProperty(proto,'getBoundingClientRect',{value,writable:true,enumerable:true,configurable:true});
  function lens(on){
   if(!realRect||typeof DOMRect!=='function'||on===lensOn)return;lensOn=on;
   if(on){
-   Element.prototype.getBoundingClientRect=function(){const r=realRect.call(this);return lensOn&&onPage(this)?laidOut(r):r;};
-   if(realRange)Range.prototype.getBoundingClientRect=function(){const r=realRange.call(this);return lensOn&&onPage(this.commonAncestorContainer)?laidOut(r):r;};
+   measureBy(Element.prototype,function(){const r=realRect.call(this);return lensOn&&onPage(this)?laidOut(r):r;});
+   if(realRange)measureBy(Range.prototype,function(){const r=realRange.call(this);return lensOn&&onPage(this.commonAncestorContainer)?laidOut(r):r;});
   }else{
-   // (Firefox gives a content script the page's prototypes through a wrapper: what was set there comes off by being
-   //  deleted, and the browser's own function cannot be assigned back; elsewhere it is assigned back)
-   const back=(proto,real)=>{try{proto.getBoundingClientRect=real;}catch{try{delete proto.getBoundingClientRect;}catch{}}};
-   back(Element.prototype,realRect);if(realRange)back(Range.prototype,realRange);
+   measureBy(Element.prototype,realRect);if(realRange)measureBy(Range.prototype,realRange);
   }
  }
  // (the page's own code measures again: a new size is how it is told)

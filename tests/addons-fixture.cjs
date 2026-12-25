@@ -51,11 +51,12 @@ function createDOM(html) {
     }
     let valid = true;
     selector = selector.replace(/:not\(([^()]+)\)/g, (_, inner) => { if (matches(node, inner)) valid = false; return ''; });
-    selector = selector.replace(/\[([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\]]+)))?\]/g, (_, key, double, single, bare) => {
-      const value = double ?? single ?? bare;
-      if (!node.hasAttribute(key) || value !== undefined && node.getAttribute(key) !== value) valid = false;
+    selector = selector.replace(/\[([\w:-]+)(?:\s*([\^$*]?)=\s*(?:"([^"]*)"|'([^']*)'|([^\]]+)))?\]/g, (_, key, how, double, single, bare) => {
+      const value = double ?? single ?? bare, has = node.getAttribute(key);
+      const fits = { '^': () => has.startsWith(value), '$': () => has.endsWith(value), '*': () => has.includes(value) }[how] || (() => has === value);
+      if (!node.hasAttribute(key) || value !== undefined && !fits()) valid = false;
       return '';
-    });
+    }).replace(/:first-child/g, () => { if (node.parentElement?.children[0] !== node) valid = false; return ''; });
     selector = selector.replace(/#([\w-]+)/g, (_, id) => { if (node.id !== id) valid = false; return ''; })
       .replace(/\.([\w-]+)/g, (_, name) => { if (!node.classList.contains(name)) valid = false; return ''; });
     if (selector.includes(':')) throw Error('Unsupported fixture selector: ' + selector);

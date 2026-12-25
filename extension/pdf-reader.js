@@ -194,6 +194,11 @@
   const send=(type,data={})=>{if((alive||type==='reserve-pdf-close'||type==='reserve-pdf-close-result')&&parentOrigin&&token)env.parent.postMessage({type,token,...data},parentOrigin);};
   const notice=message=>{$('status').textContent=message;};
   const listen=(target,type,fn,options={})=>target.addEventListener(type,fn,{...options,signal});
+  // A press this reader takes for itself. On an extension's own page Firefox lets nobody cancel a pointerdown, so the
+  // mousedown after it would take the focus from the text box or note just opened: that is cancelled too. (Chrome sends none.)
+  let taken=false;const takePress=event=>{event.preventDefault();taken=true;};
+  listen(doc,'pointerdown',()=>{taken=false;},{capture:true});
+  listen(doc,'mousedown',event=>{if(taken)event.preventDefault();taken=false;},{capture:true});
   // Reading ruler: a clear band at the pointer's height, the rest of the page a little quieter. It only ever moves by transform,
   // takes no clicks, and stays where it was while the keyboard scrolls the page through it.
   let ruler=null,rulerBand=null,rulerOn=false,rulerY=null,rulerFrame=0;const RULER_KEY='reserve:pdf-ruler';
@@ -823,7 +828,7 @@
      markMenu.setAttribute('role','toolbar');
      markMenu.setAttribute('aria-label','Highlight actions');
      doc.body.append(markMenu);
-     listen(markMenu,'pointerdown',e=>e.preventDefault());
+     listen(markMenu,'pointerdown',takePress);
    }
    markMenu.replaceChildren();markOpen={id:mark.id,page:slot.index};
    appendHighlightNote(markMenu,mark,doc);
@@ -991,7 +996,7 @@
   // Text boxes move by dragging them (no tool, or the text tool); a plain click opens their menu (or edits, with the text tool).
   function startBoxDrag(event,slot,annotation,box){
    if(event.button!==0||(tool&&tool!=='text')||!annotationAccess())return;
-   event.stopPropagation();event.preventDefault();
+   event.stopPropagation();takePress(event);
    const start={x:event.clientX,y:event.clientY},origin=model.pdfToViewport(slot.viewport,annotation.point);let moved=false;
    try{box.setPointerCapture(event.pointerId);}catch{}
    const move=e=>{
@@ -1444,20 +1449,20 @@
    if(event.target.closest('.note-marker')&&tool!=='eraser')return;
    if(event.target.closest('.text-editor'))return;
    const bounds=node.getBoundingClientRect(),point=model.viewportToPdf(slot.viewport,[event.clientX-bounds.left,event.clientY-bounds.top]);
-   if(tool==='note'){event.preventDefault();editNote({type:'note',page:slot.index,point,color:prefs.note.color,text:''});return;}
+   if(tool==='note'){takePress(event);editNote({type:'note',page:slot.index,point,color:prefs.note.color,text:''});return;}
    if(tool==='text'){
-    event.preventDefault();if(editing){commitText();return;}
+    takePress(event);if(editing){commitText();return;}
     const size=prefs.text.size,at=model.viewportToPdf(slot.viewport,[event.clientX-bounds.left-2,event.clientY-bounds.top-size*zoom*.65]);
     editText(slot,{type:'text',page:slot.index,point:at,text:'',color:prefs.text.color,size});return;
    }
    if(tool==='eraser'){
-     event.preventDefault();
+     takePress(event);
      try{node.setPointerCapture?.(event.pointerId);}catch{}
      erasing={id:event.pointerId,node,taken:new Set(),list:annotations.annotations};
      eraseAt(event);
      return;
    }
-   event.preventDefault();node.setPointerCapture(event.pointerId);
+   takePress(event);node.setPointerCapture(event.pointerId);
    if(tool==='shape'){
     const settings=prefs.shape,draft={type:'shape',shape:settings.shape,color:settings.color,width:settings.width,points:[point,point]};
     stroke={kind:'shape',slot,id:event.pointerId,node,draft,el:null};return;
@@ -1938,7 +1943,7 @@
   listen(scroll,'scroll',closeMarkMenu,{passive:true});
   listen(scroll,'pointermove',moveRuler,{passive:true});
   try{Promise.resolve(env.chrome.storage.local.get([RULER_KEY])).then(saved=>{if(saved?.[RULER_KEY]===true)setRuler(true,{save:false});}).catch(()=>{});}catch{}
-  listen($('selection-menu'),'pointerdown',event=>event.preventDefault());
+  listen($('selection-menu'),'pointerdown',takePress);
   listen($('find-input'),'focus',()=>{if(!searching)toggleSearch(true);});
   listen($('find-input'),'input',()=>{if(!searching)toggleSearch(true);resetSearch();});
   listen($('find-input'),'keydown',event=>{if(event.key==='Enter'){event.preventDefault();findNext(event.shiftKey?-1:1);}});
@@ -2021,6 +2026,8 @@
    }
    else{void verifyAnnotations();queue.pause(false);schedule();idleThumbnails();if(searchQuery&&!searchComplete)void searchStep();}
   });
+  // What is still being typed is saved one event before the page goes: at pagehide no time is left to read the marks and write them back.
+  listen(env,'beforeunload',()=>{commitText();if($('note-editor').open){keepNote();$('note-editor').close('cancel');}void flush();});
   listen(env,'pagehide',()=>{commitText();keepNote();void savePlace();void flush();destroy();},{once:true});
   env.chrome.storage.onChanged.addListener(storageChanged);
   send('reserve-pdf-ready');

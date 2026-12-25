@@ -8,6 +8,14 @@
  const E=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  // (Canvas Harness calendar, calendar.js: the plan in the .ics file, and the "Calendar feed" group with its presses)
  const calendarKit=()=>root.ReserveCalendar||(typeof module==='object'&&module.exports?require('./calendar.js'):null);
+ // (sync-pane.js: the "My other computers" group and its presses)
+ const syncKit=()=>root.ReserveSyncPane||null;
+ const custom=()=>root.ReserveCustomization||(typeof module==='object'&&module.exports?require('./customization-model.js'):null);
+ // What Reset appearance writes, for its Undo (customization-model.js press): each choice by itself, the look (a scene, or
+ // a theme that was added) as one.
+ const LOOK=[['makeYourOwn','theme'],['sceneTheme']],
+   APPEARANCE=[LOOK,...['theme','accent','density','font','pageTint','surfaceStyle','textSize','readingFont','courseCardStyle','panelFrame','bannerSize'].map(key=>[[key]])],
+   lastLook=(state,s)=>(state.appearance||[]).filter(x=>custom().owed(s,x.made).length).pop();
  const SHORTCUTS=[['Ctrl / ⌘ + K','Open Tools and search'],['/','Search the current workspace'],['?','Open settings and keyboard shortcuts'],['B','Wake your companion and ask it something'],['Escape','Close the active dock or drawer'],['← / →, Home / End','Choose a focused workspace tab']];
  // The full editor's More tab adds the Home layout reset beside Reset appearance (`resetLayout`) and its
  // "Add from a file" section (`files`) under Backups.
@@ -16,18 +24,24 @@
     p=c.personal||{},
     state=c.preferences||{},
     zones=[['America/New_York','Eastern time'],['America/Chicago','Central time'],['America/Denver','Mountain time'],['America/Los_Angeles','Pacific time'],['Asia/Shanghai','China standard time'],['Europe/London','London time'],['UTC','UTC']];
-  if(s.timeZone&&!zones.some(([key])=>key===s.timeZone))zones.push([s.timeZone,s.timeZone]);
+  let here='';
+  try{here=new Intl.DateTimeFormat().resolvedOptions().timeZone;}catch{}
+  // (the computer's own zone is always there to go back to, beside the one in use)
+  for(const zone of [s.timeZone,here])if(zone&&!zones.some(([key])=>key===zone))zones.push([zone,zone]);
   const button=(action,label)=>`<button type="button" class="rd-button" data-rd-action="preferences-${action}"${state.busy?' disabled':''}>${E(label)}</button>`,summary=state.summary;
-  return `<div class="cz-pane" data-pane="settings" role="tabpanel" aria-label="Settings"${['all','settings',undefined].includes(c.customizeTab)?'':' hidden'}><section class="cz-group" data-art="Daily preferences"><h3>Daily preferences</h3><label class="rd-field"><span>Display deadlines in</span><select data-rd-field="preferences-timezone"${state.busy?' disabled':''}>${zones.map(([key,label])=>`<option value="${E(key)}"${key===s.timeZone?' selected':''}>${E(label)}</option>`).join('')}</select></label><div class="cz-row">${button('export-calendar','Export calendar')}</div></section>${calendarKit()?.pane?.(state)||''}<section class="cz-group" data-art="Backups & portability" aria-label="Backups"><h3>Backups &amp; portability</h3><div class="cz-row">${button('export-backup','Export my backup')}<label class="rd-button">Import backup<input type="file" accept="application/json,.json" data-rd-field="preferences-backup"${state.busy?' disabled':''}></label>${button('recover-backup','Undo last restore')}</div>${state.status&&state.status!==state.feed?`<p role="status">${E(state.status)}</p>`:''}${state.clearedScratchpad!==null&&state.clearedScratchpad!==undefined?button('undo-scratchpad','Undo scratchpad clear'):''}${summary?`<section class="cz-group"><h4>Review your backup</h4><p>Restore ${summary.tasks} personal tasks, ${summary.notes} assignment plans and ${summary.packs.length} installed packs and ${summary.media||0} saved media items for this account?</p>${summary.packs.length?`<ul>${summary.packs.map(row=>`<li>${E(row.name)} · ${E(row.kind)}</li>`).join('')}</ul>`:''}${summary.notice?`<p>${E(summary.notice)}</p>`:''}<p>This replaces your personal workspace. A recovery copy is saved before restoring.</p><div class="cz-row">${button('confirm-import','Restore workspace')}${button('cancel-import','Cancel')}</div></section>`:''}</section>${files}<section class="cz-group" data-art="Start over"><h3>Start over</h3><div class="cz-row">${button('reset-appearance','Reset appearance')}${resetLayout?`<button type="button" class="rd-button" data-rd-action="layout-reset">Reset layout</button>`:''}</div></section><section class="cz-group" data-art="Keyboard shortcuts"><h3>Keyboard shortcuts</h3>${SHORTCUTS.map(([key,label])=>`<p><kbd>${E(key)}</kbd> ${E(label)}</p>`).join('')}</section>${p.toolbox?.scratchpad?`<section class="cz-group" data-art="Saved scratchpad"><h3>Saved scratchpad</h3><textarea class="rd-textarea" readonly rows="6" aria-label="Saved scratchpad text">${E(p.toolbox.scratchpad)}</textarea><div class="cz-row">${button('copy-scratchpad','Copy text')}${button('clear-scratchpad','Clear scratchpad')}</div></section>`:''}</div>`;
+  // (what a press said stands once, in the group of the button that was pressed: state.at, and calendar.js for the feed's own)
+  const said=at=>state.status&&state.status!==state.feed&&(state.at||'')===at?`<p role="status">${E(state.status)}</p>`:'';
+  return `<div class="cz-pane" data-pane="settings" role="tabpanel" aria-label="Settings"${['all','settings',undefined].includes(c.customizeTab)?'':' hidden'}><section class="cz-group" data-art="Daily preferences"><h3>Daily preferences</h3><label class="rd-field"><span>Display deadlines in</span><select data-rd-field="preferences-timezone"${state.busy?' disabled':''}>${zones.map(([key,label])=>`<option value="${E(key)}"${key===s.timeZone?' selected':''}>${E(label)}</option>`).join('')}</select></label><div class="cz-row">${button('export-calendar','Export calendar')}</div>${said('daily')}</section>${calendarKit()?.pane?.(state)||''}<section class="cz-group" data-art="Backups & portability" aria-label="Backups"><h3>Backups &amp; portability</h3><div class="cz-row">${button('export-backup','Export my backup')}<label class="rd-button">Import backup<input type="file" accept="application/json,.json" data-rd-field="preferences-backup"${state.busy?' disabled':''}></label>${button('recover-backup','Undo last restore')}</div>${said('')}${state.clearedScratchpad!==null&&state.clearedScratchpad!==undefined?button('undo-scratchpad','Undo scratchpad clear'):''}${summary?`<section class="cz-group"><h4>Review your backup</h4><p>Restore ${summary.tasks} personal tasks, ${summary.notes} assignment plans and ${summary.packs.length} installed packs and ${summary.media||0} saved media items for this account?</p>${summary.packs.length?`<ul>${summary.packs.map(row=>`<li>${E(row.name)} · ${E(row.kind)}</li>`).join('')}</ul>`:''}${summary.notice?`<p>${E(summary.notice)}</p>`:''}<p>This replaces your personal workspace${syncKit()?.state?.().on?', here and on your other computers':''}. A recovery copy is saved before restoring.</p><div class="cz-row">${button('confirm-import','Restore workspace')}${button('cancel-import','Cancel')}</div></section>`:''}</section>${syncKit()?.pane?.(state)||''}${files}<section class="cz-group" data-art="Start over"><h3>Start over</h3><div class="cz-row">${button('reset-appearance','Reset appearance')}${lastLook(state,s)?button('undo-appearance','Undo'):''}</div>${resetLayout?`<div class="cz-row"><button type="button" class="rd-button" data-rd-action="layout-reset">Reset layout</button>${c.layoutUndo?'<button type="button" class="rd-button" data-rd-action="layout-undo">Undo</button>':''}</div>`:''}</section><section class="cz-group" data-art="Keyboard shortcuts"><h3>Keyboard shortcuts</h3>${SHORTCUTS.map(([key,label])=>`<p><kbd>${E(key)}</kbd> ${E(label)}</p>`).join('')}</section>${p.toolbox?.scratchpad?`<section class="cz-group" data-art="Saved scratchpad"><h3>Saved scratchpad</h3><textarea class="rd-textarea" readonly rows="6" aria-label="Saved scratchpad text">${E(p.toolbox.scratchpad)}</textarea><div class="cz-row">${button('copy-scratchpad','Copy text')}${button('clear-scratchpad','Clear scratchpad')}</div></section>`:''}</div>`;
  }
- function createPreferences({store,flush=async()=>{},calendar=()=>[],plan=()=>null,onChange=()=>{},download=(value,name,type='application/json')=>{
+ // (restored: a backup has just been put in place; what the page read of the kits and pictures before it is old)
+ function createPreferences({store,look=()=>'',flush=async()=>{},calendar=()=>[],plan=()=>null,onChange=()=>{},restored=()=>{},download=(value,name,type='application/json')=>{
    const url=root.URL.createObjectURL(new root.Blob([typeof value==='string'?value:JSON.stringify(value)],{type})),a=root.document.createElement('a');
    a.href=url;
    a.download=name;
    a.click();
    root.setTimeout(()=>root.URL.revokeObjectURL(url),1000);
  }}){
-  const state={busy:false,status:'',summary:null,clearedScratchpad:null};let dead=false,revision=0,pending=null;
+  const state={busy:false,status:'',at:'',summary:null,clearedScratchpad:null,appearance:[]};let dead=false,revision=0,pending=null,restoring=false;
   const notify=()=>{
     if(!dead)onChange();
   },storage=()=>root.ReserveStorage||(typeof module==='object'&&module.exports?require('./storage.js'):null),clear=()=>{revision++;pending=null;state.summary=null;};
@@ -66,16 +80,19 @@
     }
     if(!valid(turn))return;
     pending={backup,clean};
+    // (what this file holds: the pictures and the add-ons from the Market have their own places in it)
+    const market=Object.values(envelope.market?.rows||{}).filter(row=>row?.name&&typeof row.name==='string'),
+      pictures=envelope.media?.assets?.length||0;
     state.summary={
       tasks:clean.customTasks.length,
       notes:Object.keys(clean.tasks).length,
-      packs:[...Object.values(clean.settings.makeYourOwn?.installed||{}),...(addons?.entries||[]).map(e=>e.row)],
-      media:addons?.media.length||0,
+      packs:[...Object.values(clean.settings.makeYourOwn?.installed||{}),...market,...(addons?.entries||[]).map(e=>e.row)],
+      media:(addons?.media.length||0)+pictures,
       notice:envelope.courseFilesNotice||''
     };
   }
   async function change(file){
-   if(dead||state.busy||!file)return;clear();const turn=revision;state.busy=true;state.status='Checking backup…';notify();
+   if(dead||state.busy||!file)return;clear();const turn=revision;state.busy=true;state.status='Checking backup…';state.at='';notify();
    try{
      if(!Number.isSafeInteger(file.size)||file.size<1||file.size>66500000||typeof file.text!=='function')throw Error('Choose a Canvas Harness backup file up to 66.5 MB.');
      const source=await file.text();
@@ -87,7 +104,10 @@
    finally{if(!dead){state.busy=false;notify();}}
   }
   async function action(name){
-   if(dead)return false;if(name==='cancel-import'){clear();state.status='';notify();return true;}if(state.busy)return true;
+   if(dead)return false;
+   if(/^sync-/.test(name)&&syncKit())return syncKit().press(name.slice(5));
+   if(name==='cancel-import'){clear();state.status='';notify();return true;}
+   if(state.busy)return true;
    if(/^feed-/.test(name)&&calendarKit()){
      const turn=revision;
      state.busy=true;
@@ -99,8 +119,8 @@
      }catch(error){if(!dead)state.status=state.feed=error.message||'Could not read the calendar feed.';}finally{if(!dead){state.busy=false;notify();}}
      return true;
    }
-   if(!['export-backup','export-calendar','recover-backup','confirm-import','copy-scratchpad','clear-scratchpad','undo-scratchpad','reset-appearance'].includes(name))return false;
-   state.busy=true;state.status='';notify();const turn=revision;
+   if(!['export-backup','export-calendar','recover-backup','confirm-import','copy-scratchpad','clear-scratchpad','undo-scratchpad','reset-appearance','undo-appearance'].includes(name))return false;
+   state.busy=true;state.status='';state.at=name==='export-calendar'?'daily':'';notify();const turn=revision;
    try{
     if(name==='export-backup'){
       if(!await settle(turn))return true;
@@ -121,7 +141,7 @@
       else{
         download(made.ics,'Canvas Harness-deadlines.ics','text/calendar;charset=utf-8');
         state.status='Prepared '+
-          [items.length?items.length+' upcoming deadlines':'',made.plans?made.plans+(made.plans===1?' plan':' plans'):''].filter(Boolean).join(' and ')+
+          [items.length?items.length+(items.length===1?' upcoming deadline':' upcoming deadlines'):'',made.plans?made.plans+(made.plans===1?' plan':' plans'):''].filter(Boolean).join(' and ')+
           '. Import the file into your calendar.';
       }
     }
@@ -135,11 +155,13 @@
     }
     if(name==='confirm-import'&&pending){
       const draft=pending;
+      restoring=true;
       if(!await settle(turn))return true;
       if(dead||turn!==revision||pending!==draft)return true;
-      await store.saveRecovery();
+      await store.saveRecovery(draft.backup);
       if(dead||turn!==revision||pending!==draft)return true;
       if(typeof store.importBackup==='function')await store.importBackup(draft.backup);else await store.replace(draft.clean);
+      restored();
       clear();
       state.status='Workspace restored. Undo last restore is available here.';
     }
@@ -163,6 +185,7 @@
       state.status='Scratchpad restored.';
     }
     if(name==='reset-appearance'){
+      const before=JSON.parse(JSON.stringify(store.get().settings)),chosen=look();
       if(root.ReservePacks?.useInstalled)await root.ReservePacks.useInstalled('builtin:theme',{store});
       if(!valid(turn))return true;
       await store.update(data=>{
@@ -183,9 +206,28 @@
         });
         if(data.settings.makeYourOwn)data.settings.makeYourOwn.theme=null;
       });
+      const made=custom().press(before,store.get().settings,APPEARANCE);
+      if(made.length)state.appearance=[...state.appearance,{look:chosen,made}].slice(-20);
+    }
+    if(name==='undo-appearance'&&lastLook(state,store.get().settings)){
+     // (the look goes back on the way it was chosen, through its pack; if that pack has gone since, the rest comes back)
+     const now=store.get().settings,last=lastLook(state,now),{look:chosen,made}=last;
+     let groups=custom().owed(now,made);
+     const worn=groups.find(group=>group[0].path[0]==='makeYourOwn');
+     if(worn&&chosen&&root.ReservePacks?.useInstalled){
+       groups=groups.filter(group=>group!==worn);
+       await root.ReservePacks.useInstalled(chosen,{store}).catch(()=>{});
+       if(!valid(turn))return true;
+     }
+     await store.update(data=>{
+       if(!valid(turn))return;
+       for(const key of ['theme','nightArt'])if(now[key]!==undefined)data.settings[key]=now[key];
+       custom().giveBack(data.settings,groups);
+     });
+     state.appearance=state.appearance.filter(x=>x!==last);
     }
    }catch(error){if(!dead)state.status=error.message||'Could not save.';}
-   finally{if(!dead){state.busy=false;notify();}}return true;
+   finally{restoring=false;if(!dead){state.busy=false;notify();}}return true;
   }
   async function setting(key,value){
     if(dead||state.busy||key!=='timeZone')return;
@@ -193,13 +235,20 @@
       new Intl.DateTimeFormat('en-US',{timeZone:value});
       await store.update(data=>{data.settings.timeZone=value;});
       state.status='';
-    }catch(error){state.status=error.message||'Could not save time zone.';}
+    }catch(error){state.status=error.message||'Could not save time zone.';state.at='daily';}
     notify();
   }
+  // (what the worker did, or a press of the group, is drawn when its words change)
+  const unwatch=syncKit()?.watch?.(notify);
   // cancel() still bumps the revision (so an in-flight review or action stops), but only redraws when a backup review
   // was actually open: hiding the tab cancels every time, and an empty cancel cost a full dashboard render plus an AI
   // visit for no visible change (perf leaks-4).
-  return {state,action,change,setting,cancel(){const had=!!pending||!!state.summary;clear();if(had)notify();},destroy(){dead=true;clear();}};
+  // A restore that was confirmed is finished, whether the panel stays open or not; only another account stops it.
+  function cancel(forget=false){
+    if(restoring&&!forget)return;
+    const had=!!pending||!!state.summary;clear();if(had)notify();
+  }
+  return {state,action,change,setting,cancel,destroy(){dead=true;unwatch?.();clear();}};
  }
  let featureWrites=Promise.resolve();
  // Writes keep the AI help record they find (and drop it when AI help ends up off); the value written is returned.
@@ -221,7 +270,7 @@
  }
  const featureLabels={
    dashboard:['Dashboard and assignments','dashboard'],
-   'deadline-changes':['Deadline changes','deadline'],
+   'deadline-changes':['What’s new','deadline'],
    planner:['Planner and Home modules','planner'],
    grades:['Grades','grades'],
    materials:['Materials library','materials'],
@@ -231,6 +280,7 @@
    gpa:['GPA estimates','gpa'],
    tools:['Quick open and tools','tools'],
    desk:['Split','split'],
+   'course-search':['Course search','search-course'],
    customization:['Appearance editor','customization'],
    'scene-themes':['Scene themes','art'],
    arrange:['Arrange the workspace','arrange'],
@@ -247,7 +297,9 @@
    developer:['Developer tools','developer'],
    'focus-room':['Focus room','focus'],
    'review-deck':['Review deck','review'],
-   'grade-impact':['Grade impact','grades']
+   'grade-impact':['Grade impact','grades'],
+   'dark-hours':['Dark hours','customization'],
+   'demo-mode':['Screen sharing','tools']
  };
   function featuresPane(tab){return `<div class="cz-pane" data-pane="features" data-rd-key="features-pane" role="tabpanel" aria-label="Features"${tab==='features'?'':' hidden'}><div id="features-panel" aria-busy="false"></div><p id="features-status" hidden>Loading features\u2026</p><p id="features-error" role="alert" hidden></p><button id="features-retry" type="button" class="rd-text-button" hidden>Retry loading features</button><button id="features-reload" type="button" class="rd-button" hidden>Reload Canvas</button></div>`;}
  function render(c){
@@ -556,7 +608,72 @@
     for(const link of links)link.remove();
   }};
  }
- const api={createDock,render,featuresPane,preferencesPane,createPreferences,createFeatures,mountLauncher,saveFeatures,toggleFeatures};
+ // Focus after a control of the panel that leaves with its own press (Use default, a routine's Remove, an Undo): it goes to the
+ // Undo that has come for it, else to the next control of its row, else of its list, else to that part's heading. The page is
+ // never moved, and focus that is somewhere else by then (a field that is being typed in) stays there.
+ //   press(control)  as the press comes in, before anything is saved: a save may rest the control, which also drops its focus
+ //   hold()          before a render that looks for the focused control again by itself
+ //   settle()        after every render, until focus has found its place or some seconds are over (a save, a pack that goes)
+ const PANEL_PART='.cz-group,.ch-art-controls,[data-pane]',PANEL_ROW='.cz-row,.ch-art-slot,.cz-own-banner,.cz-choice,.ch-course-setting',PANEL_CONTROLS='button,a[href],input,select,textarea,summary';
+ const UNDO_OF={'art-remove':'art-undo','course-reset':'art-undo','legacy-image-remove':'art-undo','pet-routine-remove':'pet-undo','pet-reset-learning':'pet-undo','kit-remove':'kit-undo','layout-reset':'layout-undo','preferences-reset-appearance':'preferences-undo-appearance','preferences-clear-scratchpad':'preferences-undo-scratchpad'};
+ function createPanelFocus(container,{now=()=>Date.now()}={}){
+  let was=null,ours=null;
+  const nameOf=el=>
+    [el.tagName,el.id||'',...['rdAction','rdField','id','kind','key','value','setting','kit','target','slot','piece','mode','color','part','pose','accent'].map(key=>el.dataset?.[key]??'')].join('|'),
+    partOf=el=>(el.dataset?.art||el.dataset?.pane||'')+'|'+(el.getAttribute?.('class')||'');
+  const active=()=>{const doc=container.ownerDocument,el=(container.getRootNode?.()||doc)?.activeElement||null;return !el||el===container||el===doc?.body?null:el;};
+  const inside=el=>Array.from(el?.querySelectorAll?.(PANEL_CONTROLS)||[]).filter(node=>node.type!=='hidden');
+  const ready=el=>
+    !!el&&!el.disabled&&el.isConnected!==false&&!el.closest('[hidden],[inert]')&&(el.checkVisibility?el.checkVisibility():!el.getClientRects||el.getClientRects().length>0);
+  const isUndo=el=>/(?:^|-)undo(?:-|$)/.test(el.dataset?.rdAction||'');
+  const mine=()=>{const el=active();return !el||el===was.el||el===was.placed;};
+  function press(el){
+   was=null;const panel=el?.closest?.('.t-acc-panel-inner');if(!panel||active()!==el)return;
+   const part=el.closest(PANEL_PART),
+     row=el.closest(PANEL_ROW),
+     list=inside(part||panel),
+     mark=node=>({name:nameOf(node),row:!!row&&row.contains(node)}),
+     at=list.indexOf(el);
+   const after=list.slice(at+1).map(mark),before=list.slice(0,Math.max(0,at)).reverse().map(mark),inRow=x=>x.row,beyond=x=>!x.row;
+   was={
+     el,
+     name:nameOf(el),
+     undo:isUndo(el),
+     wants:UNDO_OF[el.dataset?.rdAction]||'',
+     id:el.dataset?.id||'',
+     near:[...after.filter(inRow),...before.filter(inRow),...after.filter(beyond),...before.filter(beyond)].map(x=>x.name),
+     undos:new Set(inside(panel).filter(isUndo).map(nameOf)),
+     panel,
+     part,
+     partName:part?partOf(part):'',
+     placed:null,
+     until:now()+8000
+   };
+  }
+  function place(el){if(!el)return;was.placed=el;el.focus({preventScroll:true});}
+  function settle(){
+   const free=ours??(was?mine():false);ours=null;if(!was)return;
+   if(!free||now()>was.until){was=null;return;}
+   const all=inside(was.panel),still=all.find(el=>nameOf(el)===was.name);
+   if(still){if(ready(still)&&active()!==still)still.focus({preventScroll:true});return;}   // (it stays: a save under way may only have rested it)
+   const part=was.part&&was.part.isConnected!==false&&partOf(was.part)===was.partName?
+     was.part:
+     Array.from(was.panel.querySelectorAll(PANEL_PART)).find(el=>partOf(el)===was.partName)||null,
+     here=inside(part);
+   if(!was.undo){
+    const back=all.find(el=>isUndo(el)&&!was.undos.has(nameOf(el))&&ready(el))||
+      here.find(el=>was.wants&&el.dataset?.rdAction===was.wants&&(!/^art-/.test(was.wants)||el.dataset.id===was.id)&&ready(el));
+    if(back){place(back);was=null;return;}
+   }
+   if(was.placed&&active()===was.placed&&was.placedName===nameOf(was.placed))return;
+   let next=null;for(const name of was.near){next=all.find(el=>nameOf(el)===name&&ready(el));if(next)break;}
+   next||=here.find(ready);
+   if(!next){const heading=part?.querySelector('h3,h4')||was.panel.querySelector('h2');if(heading){heading.setAttribute('tabindex','-1');next=heading;}}
+   if(next){place(next);was.placedName=nameOf(next);}
+  }
+  return {press,hold(){ours=was?mine():null;},settle};
+ }
+ const api={createDock,createPanelFocus,render,featuresPane,preferencesPane,createPreferences,createFeatures,mountLauncher,saveFeatures,toggleFeatures};
  root.ReserveSettingsDock=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

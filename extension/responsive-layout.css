@@ -13,6 +13,18 @@
   scrollbar-gutter: stable;
 }
 .rd[data-course-navigation=topbar] .rd-shell > .rd-workspace { min-height: 0; min-width: 0; height: auto; overflow: visible; }
+/* It runs to the bottom edge of the window, as the page does beside the list and over the dock: it stopped above the page's own
+   bottom margin, and every panel ended there in a flat cut. In a window under 800px the status line took 118px more of every
+   screen: it is there for screen readers, as in the other layouts. The "Canvas dashboard" corner button stands over the last
+   60px, so the pages whose last line reaches the right edge, and every page in a narrow window, end above it. */
+.rd[data-course-navigation=topbar] .rd-shell {height:max(0px,calc(100dvh - var(--rd-rail-top,150px)));margin-bottom:calc(-1 * var(--rd-status-h,56px));}
+.rd[data-course-navigation=topbar] .rd-status {position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
+:host(:not([data-chd-side])) .rd[data-course-navigation=topbar]:is([data-workspace=plan],[data-workspace=hub],[data-workspace=materials],[data-workspace=inbox],[data-workspace=grades]) .rd-shell {padding-bottom:0;scroll-padding-bottom:64px;}
+:host(:not([data-chd-side])) .rd[data-course-navigation=topbar]:is([data-workspace=plan],[data-workspace=hub],[data-workspace=materials],[data-workspace=inbox],[data-workspace=grades]) .rd-shell > .rd-workspace {padding-bottom:64px;}
+@media (max-width:800px) {
+ :host(:not([data-chd-side])) .rd[data-course-navigation=topbar] .rd-shell {scroll-padding-bottom:64px;}
+ :host(:not([data-chd-side])) .rd[data-course-navigation=topbar] .rd-shell > .rd-workspace {padding-bottom:64px;}
+}
 .rd[data-course-navigation=topbar] .rd-shell > .rd-workspace > * { flex-shrink: 0; }
 .rd[data-course-navigation=topbar][data-workspace=work] .rd-main.rd-desk { grid-template-rows: none!important; grid-auto-rows: auto; }
 .rd[data-course-navigation=topbar][data-workspace=work] .rd-main.rd-desk > [data-arrange-key] {
@@ -565,9 +577,14 @@
    (written per card in the rail's own sheet) and scrolls inside its body, with a drawn edge (the rail's layer) instead of
    a grey scrollbar. Folded cards show their heading only. --rd-room-l/r/b/w: the room's edges (the rail's sheet). */
 .rd[data-pdf-rail=column] .rd-shell > .rd-workspace {height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;padding-bottom:0!important}
+/* (with the dock the page ends 16px above the window's foot, cut there: here the page is only as tall as its cards, and that cut
+   took the last card's own foot and frame) */
+.rd[data-pdf-rail=column][data-course-navigation=dock] .rd-shell > .rd-workspace {clip-path:none!important}
 /* (with the courses across the top the shell is what scrolls, held to the window less the status line: beside the reader
    it is as tall as the column it holds, which ends at the room's foot, and does not scroll under the cards' presses) */
-.rd[data-pdf-rail=column][data-course-navigation=topbar] .rd-shell {height:auto!important;overflow-y:visible!important}
+/* (and nothing is drawn up under its foot, as it is when the shell runs to the window's: the page would end at the last card's
+   own edge and cut the part of its frame that stands outside it, up to 18px in Sea) */
+.rd[data-pdf-rail=column][data-course-navigation=topbar] .rd-shell {height:auto!important;overflow-y:visible!important;margin-bottom:0;padding-bottom:20px}
 .rd[data-pdf-rail=column] .rd-workspace-heading .rd-heading-art,
 .rd[data-pdf-rail=column] .rd-workspace-heading .rd-banner-own,
 .rd[data-pdf-rail=column] .rd-workspace-heading .rd-work-search,
@@ -615,11 +632,31 @@
 .rd[data-pdf-rail=column][data-workspace] .rd-course-heading > h1 {position:static!important;flex:1 1 100%!important;width:auto!important;max-width:100%!important;height:auto!important;margin:0!important;padding:0!important;clip-path:none!important;opacity:1!important;font-size:19px!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .rd[data-pdf-rail=column][data-workspace] .rd-course-heading > p {margin:0!important}
 .rd[data-pdf-rail=column][data-workspace] .rd-toolbar {margin-bottom:6px!important}
+/* (in its narrowest column, some 320px, the row's own spacing closes up: the first tool stood half out of the bar's end) */
+@container commands (max-width:330px) {
+ .rd[data-pdf-rail=column] .rd-toolbar > .rd-tools {gap:0!important;padding-inline:0!important}
+ .rd[data-pdf-rail=column] .rd-toolbar > .rd-drawer-button {margin-inline-start:-6px!important}
+}
 .rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar.rd-desk-toolbar {display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 10px!important;margin-bottom:8px!important;min-height:0!important}
 .rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-bookmarks {order:1}
 .rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-arrange-guide {order:2;margin-left:auto}
 .rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-list-toolbar {order:3;flex:1 1 100%;min-width:0}
 .rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-selection-slot {order:4}
+/* (a short window, a small laptop's: the greeting with its counts and Edit Home give their rows to the cards. Up next was left
+   with its heading alone. The counts are on the views right above it, a chosen course keeps its name, and of the two ways to
+   add a reminder the one in the card's heading stays.) */
+@media (max-height:700px) {
+ .rd[data-pdf-rail=column][data-workspace=work] .rd-workspace-heading > .rd-course-heading:not([data-titled]),
+ .rd[data-pdf-rail=column][data-workspace=work] .rd-course-heading[data-titled] > p,
+ .rd[data-pdf-rail=column][data-workspace=work] .rd-phone-composer,
+ .rd[data-pdf-rail=column][data-workspace=work] .rd-desk-toolbar > .rd-arrange-guide {display:none!important}
+}
+@media (max-height:780px) {
+ .rd[data-pdf-rail=column][data-course-navigation=dock][data-workspace=work] .rd-workspace-heading > .rd-course-heading:not([data-titled]),
+ .rd[data-pdf-rail=column][data-course-navigation=dock][data-workspace=work] .rd-course-heading[data-titled] > p,
+ .rd[data-pdf-rail=column][data-course-navigation=dock][data-workspace=work] .rd-phone-composer,
+ .rd[data-pdf-rail=column][data-course-navigation=dock][data-workspace=work] .rd-desk-toolbar > .rd-arrange-guide {display:none!important}
+}
 .rd[data-pdf-rail] > .rd-corner-button {right:calc(var(--rd-room-r,0px) + 16px)!important;bottom:calc(var(--rd-room-b,0px) + 16px)!important}
 .rd[data-pdf-rail] .rd-appearance.ch-settings-dock {right:calc(var(--rd-room-r,0px) + 16px)!important;bottom:calc(var(--rd-room-b,0px) + 16px)!important;max-width:calc(var(--rd-room-w,100vw) - 32px)!important}
 .rd[data-pdf-rail] .rd-utility-dialog[data-docked=true] {right:calc(var(--rd-room-r,0px) + 16px)!important;bottom:calc(var(--rd-room-b,0px) + 16px)!important;max-width:calc(var(--rd-room-w,100vw) - 32px)!important;max-height:calc(100dvh - var(--rd-room-b,0px) - 32px)!important}
@@ -651,22 +688,25 @@
 /* (hover: Home's bar hover wash, refresh.css .rd-tb-tool:hover, laid on the tab's paper) */
 .rd-rail-press:hover {background-color:color-mix(in srgb,#F6DE9A 38%,#FFFDF8)}
 .rd-rail-press[data-word=share] {color:#A9522F;border-color:#A9522F;border-image-source:var(--rd-rail-pen-clay)}
-.rd-rail-press:focus-visible {outline:2px solid #A9522F;outline-offset:2px}
+/* (this layer hangs beside the page's root, so a scene's own colour does not reach it: the outline brings its own strip of paper) */
+.rd-rail-press:focus-visible {outline:2px solid #A9522F;outline-offset:2px;box-shadow:0 0 0 6px #FFFDF8}
 /* the tray along the column's foot: the cards whose headings do not fit, by name (a pencil line above them: the rail's
    hairline, laid along the top in the 1.3px the old rule took) */
 .rd-rail-tray {position:fixed;display:flex;flex-wrap:wrap;align-content:center;gap:4px 6px;box-sizing:border-box;padding:4px 4px 0;border-top:1.3px solid transparent;border-radius:0 0 8px 8px;background:var(--rd-rail-hair,none) 2px -1px/calc(100% - 4px) 4px no-repeat border-box,#FBF8F1;pointer-events:auto;overflow:hidden}
 .rd-rail-tray[hidden] {display:none}
 .rd-rail-tuck {display:inline-flex;align-items:center;gap:5px;height:26px;max-width:100%;padding:0 9px 0 6px;border:0;border-radius:8px;background:transparent;color:#2B2A27;font:600 12.5px/1 var(--rd-ui-font,"Segoe UI",system-ui,sans-serif);cursor:pointer;white-space:nowrap;min-width:0}
-.rd-rail-tuck span {overflow:hidden;text-overflow:ellipsis}
+.rd-rail-tuck span {overflow:hidden;text-overflow:ellipsis;line-height:1.5}
 .rd-rail-tuck svg {width:16px;height:16px;flex:none;overflow:visible}
 .rd-rail-tuck svg .wash {fill:#E4C79F}
 .rd-rail-tuck:hover {background:color-mix(in srgb,#F6DE9A 38%,transparent)}
-.rd-rail-tuck:focus-visible {outline:2px solid #A9522F;outline-offset:1px}
+.rd-rail-tuck:focus-visible {outline:2px solid #A9522F;outline-offset:-2px}
 .rd-rail-layer[data-theme=dark] .rd-rail-tray {background:var(--rd-rail-hair,none) 2px -1px/calc(100% - 4px) 4px no-repeat border-box,#2C2E29}
 .rd-rail-layer[data-theme=dark] .rd-rail-tuck {color:#D2C8B2}
 .rd-rail-layer[data-theme=dark] .rd-rail-tuck svg .wash {fill:#7A5C3E}
 .rd-rail-layer[data-theme=dark] .rd-rail-tuck:hover {background:color-mix(in srgb,#F6DE9A 14%,transparent)}
 .rd-rail-layer[data-theme=dark] .rd-rail-press {color:#D2C8B2;border-color:#D2C8B2;background-color:#2C2E29;box-shadow:1.1px 1.3px 0 #7A5C3E}
+.rd-rail-layer[data-theme=dark] .rd-rail-press:focus-visible, .rd-rail-layer[data-theme=dark] .rd-rail-tuck:focus-visible {outline-color:#D97757}
+.rd-rail-layer[data-theme=dark] .rd-rail-press:focus-visible {box-shadow:0 0 0 6px #2C2E29}
 .rd-rail-layer[data-theme=dark] .rd-rail-press[data-word=share] {color:#D38B64;border-color:#D38B64}
 .rd-rail-layer[data-theme=dark] .rd-rail-press:hover {background-color:color-mix(in srgb,#F6DE9A 14%,#2C2E29)}
 
@@ -684,3 +724,18 @@
 .rd[data-course-navigation=dock][data-workspace=work] .rd-main.rd-desk > [data-arrange-key] {height:auto;max-height:none;overflow:visible;}
 .rd[data-course-navigation=dock][data-workspace=work] .rd-information > .rd-reader {position:static;height:auto;max-height:none;}
 .rd[data-course-navigation=dock][data-workspace=work] .rd-information > .rd-reader .rd-reader-content {max-height:none;overflow:visible;}
+/* in a scene: its own paper, ink, line and pen, which dashboard.js createPdfRail (wear) writes on this layer. data-scene=square:
+   a scene of straight lines (New Year) has straight wire here too */
+.rd-rail-layer[data-scene] .rd-rail-tray {background:var(--rail-paper)}
+.rd-rail-layer[data-scene=pen] .rd-rail-tray::before {content:"";position:absolute;left:2px;right:2px;top:0;height:4px;background:var(--rail-line);-webkit-mask:var(--rd-rail-hair) 0 0/100% 4px no-repeat;mask:var(--rd-rail-hair) 0 0/100% 4px no-repeat;pointer-events:none}
+.rd-rail-layer[data-scene] .rd-rail-tuck {color:var(--rail-ink)}
+.rd-rail-layer[data-scene] .rd-rail-tuck svg .wash {fill:var(--rail-mark);fill-opacity:.4}
+.rd-rail-layer[data-scene] .rd-rail-tuck:hover {background:color-mix(in srgb,var(--rail-mark) 18%,transparent)}
+.rd-rail-layer[data-scene] .rd-rail-press {color:var(--rail-ink);border-color:var(--rail-ink);border-image-source:var(--rail-pen);background-color:var(--rail-paper);box-shadow:1.1px 1.3px 0 color-mix(in srgb,var(--rail-mark) 45%,var(--rail-paper))}
+.rd-rail-layer[data-scene] .rd-rail-press:hover {background-color:color-mix(in srgb,var(--rail-mark) 18%,var(--rail-paper))}
+.rd-rail-layer[data-scene] .rd-rail-press[data-word=share] {color:color-mix(in srgb,var(--rail-mark) 82%,var(--rail-ink));border-color:var(--rail-ink)}
+.rd-rail-layer[data-scene] .rd-rail-press:focus-visible, .rd-rail-layer[data-scene] .rd-rail-tuck:focus-visible {outline-color:var(--rail-mark)}
+.rd-rail-layer[data-scene] .rd-rail-press:focus-visible {box-shadow:0 0 0 6px var(--rail-paper)}
+.rd-rail-layer[data-scene=square] .rd-rail-tray {border-radius:0;box-shadow:var(--rail-wire,inset 0 0 0 1px var(--rail-line))}
+.rd-rail-layer[data-scene=square] .rd-rail-press {border-radius:0;box-shadow:none}
+.rd-rail-layer[data-scene=square] .rd-rail-tuck {border-radius:0}

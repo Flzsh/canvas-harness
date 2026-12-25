@@ -1,6 +1,9 @@
 'use strict';
 // Deterministic DOM/clock for the public pony controller; no browser, timers, or dependencies escape the VM.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+// a jump the other way starts with a turn on the spot (pets.js: .42 s)
+const TURN=440;
+const {standIn}=require('./pet-film-stand-in.cjs'),{CLIPS}=require('../extension/pet-film.js');
 function fixture({hz=60,extra=false,observers=true,hidden=false,frame='pen',rule=null,paddock=false,roam='page',initialBlocker=false,motion='full',mediaReduced=false,shadow=false}={}){
  let clock=0,seq=0,random=[],pet={enabled:true,roam},trace=[],reads={rect:0,style:0,hit:0,range:0,offset:0},writes=[],rafCalls=0,enumerations=0,layoutEnumerations=0,scans=0,callbacks=0;const measured=new Set();
  // Document/ShadowRoot.getAnimations(): every animation whose target is a connected element of that tree, including a
@@ -26,7 +29,7 @@ function fixture({hz=60,extra=false,observers=true,hidden=false,frame='pen',rule
  }
  const motionMedia=events({matches:mediaReduced});
  const win=events({innerWidth:1800,innerHeight:1000,performance:{now:()=>clock},matchMedia:()=>motionMedia,requestAnimationFrame:fn=>{rafCalls++;return schedule(()=>{trace.push({kind:'raf'});fn(clock);trace.push({kind:'paint'});},1000/hz,0,'raf');},cancelAnimationFrame:id=>timers.delete(id),getComputedStyle:el=>{reads.style++;return {borderTopWidth:'0',borderBottomWidth:'0',borderTopStyle:'none',borderBottomStyle:'none',...el.borders};}});
- const doc=events({defaultView:win,hidden,createElement:()=>new Element(),elementsFromPoint:(x,y)=>{reads.hit++;trace.push({kind:'read',read:'hit'});return blockers.filter(n=>x>=n.rect.left&&x<=n.rect.right&&y>=n.rect.top&&y<=n.rect.bottom);},createRange:()=>({selectNodeContents(n){this.text=n;},getClientRects(){reads.range++;return [this.text.rect];}}),fonts:events({}),getAnimations:()=>treeAnimations(doc)});
+ const doc=events({defaultView:win,hidden,createElement:tag=>{const el=new Element();if(tag==='canvas')el.getContext=()=>({});return el;},elementsFromPoint:(x,y)=>{reads.hit++;trace.push({kind:'read',read:'hit'});return blockers.filter(n=>x>=n.rect.left&&x<=n.rect.right&&y>=n.rect.top&&y<=n.rect.bottom);},createRange:()=>({selectNodeContents(n){this.text=n;},getClientRects(){reads.range++;return [this.text.rect];}}),fonts:events({}),getAnimations:()=>treeAnimations(doc)});
  const container=new Element('rd',{panelFrame:frame,motionStyle:motion}),host=new Element('host'),panels=[new Element('panel',{arrangeKey:'work'})],lines=[],blockers=[];host.connected=true;if(shadow){container.connected=true;container.treeRoot={host,getAnimations:()=>treeAnimations(container.treeRoot)};}else host.append(container);panels[0].kind='panel';panels[0].rect=box(100,300,1400,350);container.append(panels[0]);
  if(extra){const other=new Element('panel',{arrangeKey:'context'});other.kind='panel';other.rect=box(100,600,1400,150);panels.push(other);container.append(other);}
  if(rule){const line=new Element('line');line.rect=box(150,450,1000,40);line.borders=rule==='bottom'?{borderBottomWidth:'1px',borderBottomStyle:'solid',borderBottomColor:'rgb(20, 20, 20)'}:{borderTopWidth:'1px',borderTopStyle:'solid',borderTopColor:rule==='transparent'?'rgba(0, 0, 0, 0)':'rgb(20, 20, 20)'};lines.push(line);panels[0].append(line);}
@@ -37,13 +40,14 @@ function fixture({hz=60,extra=false,observers=true,hidden=false,frame='pen',rule
  if(observers){win.ResizeObserver=ResizeObserver;win.MutationObserver=MutationObserver;}
  const math=Object.create(Math);math.random=()=>random.length?random.shift():.5;
  const env=vm.createContext({console,Math:math,Date,Map,Set,WeakMap,setTimeout:(fn,ms)=>schedule(fn,ms),clearTimeout:id=>timers.delete(id),setInterval:(fn,ms)=>schedule(fn,ms,ms),clearInterval:id=>timers.delete(id),...win,document:doc});
+ const player=standIn(()=>clock);env.ReservePetFilm=player.film;
  for(const file of ['pet-art.js','pets.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../extension',file),'utf8'),env,{filename:file});
  const controller=env.ReservePets.create({container,getPet:()=>pet,savePet:p=>{pet=p;},now:()=>clock});
  const advance=ms=>{const end=clock+ms;let count=0;for(;;){const ready=[...timers].filter(([,t])=>t.at<=end+1e-7).sort((a,b)=>a[1].at-b[1].at||a[0]-b[0])[0];if(!ready)break;if(++count>50000)throw Error('Timer loop');clock=Math.max(clock,ready[1].at);if(ready[1].repeat)ready[1].at=clock+ready[1].repeat;else timers.delete(ready[0]);callbacks++;ready[1].fn();}clock=end;};
  const stall=ms=>{clock+=ms;const due=[...timers].filter(([,t])=>t.at<=clock);for(const [id,t]of due){if(!timers.has(id))continue;if(t.repeat)t.at=clock+t.repeat;else timers.delete(id);t.fn();}};
  const node=()=>container.children.find(n=>n.className==='pet-layer')?.firstElementChild;
  const paint=()=>{const ready=[...timers].filter(([,t])=>t.kind==='raf').sort((a,b)=>a[1].at-b[1].at)[0];assert.ok(ready,'a postpaint geometry frame is pending');clock=Math.max(clock,ready[1].at);timers.delete(ready[0]);ready[1].fn();};
- const f={controller,container,host,panels,lines,blockers,win,doc,motionMedia,timers,resizes,mutations,animations,Element,box,advance,stall,paint,postpaint:()=>{paint();advance(0);},get node(){return node();},get clock(){return clock;},get reads(){return reads;},get writes(){return writes;},get trace(){return trace;},get rafCalls(){return rafCalls;},get enumerations(){return enumerations;},get layoutEnumerations(){return layoutEnumerations;},get scans(){return scans;},get callbacks(){return callbacks;},measured,random:(...r)=>{random=r;},clear:()=>{reads={rect:0,style:0,hit:0,range:0,offset:0};writes=[];trace=[];measured.clear();rafCalls=enumerations=layoutEnumerations=scans=callbacks=0;},mutate:(records)=>{for(const o of mutations)if(o.target)o.fn(records);},resize:(el=panels[0])=>{for(const o of resizes)if(o.nodes.has(el))o.fn([{target:el}]);},setPet:p=>{pet={...pet,...p};controller.sync();}};
+ const f={player,controller,container,host,panels,lines,blockers,win,doc,motionMedia,timers,resizes,mutations,animations,Element,box,advance,stall,paint,postpaint:()=>{paint();advance(0);},get node(){return node();},get clock(){return clock;},get reads(){return reads;},get writes(){return writes;},get trace(){return trace;},get rafCalls(){return rafCalls;},get enumerations(){return enumerations;},get layoutEnumerations(){return layoutEnumerations;},get scans(){return scans;},get callbacks(){return callbacks;},measured,random:(...r)=>{random=r;},clear:()=>{reads={rect:0,style:0,hit:0,range:0,offset:0};writes=[];trace=[];measured.clear();rafCalls=enumerations=layoutEnumerations=scans=callbacks=0;},mutate:(records)=>{for(const o of mutations)if(o.target)o.fn(records);},resize:(el=panels[0])=>{for(const o of resizes)if(o.nodes.has(el))o.fn([{target:el}]);},setPet:p=>{pet={...pet,...p};controller.sync();}};
  f.startWalk=(trot=false)=>{advance(1400);random=[.1,...Array(9).fill(trot?.98:.65)];advance(6000);assert.ok(timers.size,'a walk is scheduled');return node()._x;};return f;
 }
 const drawn=f=>[...new Set(f.writes.filter(w=>w.el===f.node&&w.key==='transform').map(w=>w.t))];
@@ -65,11 +69,15 @@ test('scroll, resize, ResizeObserver and layout mutations refresh geometry and f
 test('own rig/bubble events and mutations do not invalidate the page geometry cache',()=>{
  const f=fixture();f.startWalk();f.clear();f.container.emit('scroll',{target:f.node});f.mutate([{type:'attributes',attributeName:'style',target:f.node.children[0]},{type:'attributes',attributeName:'data-pose',target:f.node}]);f.advance(200);assert.equal(f.reads.rect,0);f.controller.destroy();
 });
-test('pose easing is painted on the film clock with the existing real-time rates',()=>{
- const f=fixture();f.controller.setFocus(true);f.advance(400);f.clear();f.advance(1000);const p=cls=>f.node.children.find(n=>n.className===cls);nearly(parseFloat(p('pet-head').style.transform.slice(7)),14*(1-Math.pow(1-5/60,60)),.08,'head easing');nearly(parseFloat(p('pet-up').style.transform.slice(11)),11.5*(1-Math.pow(1-4.2/60,60)),.15,'body easing');assert.ok(new Set(f.writes.filter(w=>w.el===p('pet-head')&&w.key==='transform').map(w=>w.t)).size<=25,'pose easing uses the film cadence');f.controller.destroy();
+test('lying down goes through every drawing of it, evenly, at 24 a second at most',()=>{
+ const f=fixture();f.advance(1600);f.player.drawn.length=0;f.controller.setFocus(true);f.advance(1500);
+ const down=f.player.drawn.filter(d=>d.clip==='lie');assert.ok(down.length>=CLIPS.lie-3,down.length+' of '+CLIPS.lie+' drawings');
+ for(let k=1;k<down.length;k++){const step=down[k].i-down[k-1].i;assert.ok(step===1||step===2,'drawing '+down[k-1].i+' to '+down[k].i);assert.ok(down[k].when-down[k-1].when>=1000/24-1,'one drawing a film frame');}
+ const took=down.at(-1).when-down[0].when;assert.ok(took>700&&took<1000,'down in '+took+' ms');
+ f.advance(1500);assert.equal(f.player.last().clip,'read');assert.equal(f.player.last().thing,'book');f.controller.destroy();
 });
 test('jump paths and duration are clocked in seconds without reading the target each frame',()=>{
- const f=fixture({extra:true});f.advance(1400);f.random(.22,...Array(9).fill(.5));f.advance(6000);const start={x:f.node._x,y:f.node._y};f.clear();f.advance(400);assert.equal(f.node.dataset.pose,'fall');assert.ok(f.node._y<start.y+400,'the jump is still in flight');assert.equal(f.reads.rect,0,'jump target is cached');assert.ok(drawn(f).length<=10,'jump is drawn at 24fps');f.advance(700);assert.equal(f.node._y,601,'the same destination is reached at the existing speed');f.controller.destroy();
+ const f=fixture({extra:true});f.advance(1400);f.random(.22,...Array(9).fill(.5));f.advance(6000+TURN);const start={x:f.node._x,y:f.node._y};f.clear();f.advance(400);assert.equal(f.node.dataset.pose,'fall');assert.ok(f.node._y<start.y+400,'the jump is still in flight');assert.equal(f.reads.rect,0,'jump target is cached');assert.ok(drawn(f).length<=10,'jump is drawn at 24fps');f.advance(700);assert.equal(f.node._y,601,'the same destination is reached at the existing speed');f.controller.destroy();
 });
 test('an open bubble follows movement without offsetWidth/offsetHeight reads each frame',()=>{
  const f=fixture({extra:true});f.advance(1400);f.random(.22,...Array(9).fill(.5));f.advance(6000);f.controller.say('A synthetic reminder');f.clear();f.advance(500);assert.equal(f.reads.offset,0,'bubble size is cached');assert.equal(f.reads.rect,0,'movement stays layout-free');f.controller.destroy();
@@ -105,19 +113,24 @@ test('multiple external invalidations coalesce and an ancestor style change refr
 test('detached initial event handlers and already queued observer deliveries cannot affect a remount',()=>{
  const f=fixture(),old=f.node,resize=f.resizes[0].fn,mutate=f.mutations[0].fn;f.setPet({enabled:false});assert.ok([...old.events.values()].every(s=>!s.size),'all detached pony handlers are removed');f.setPet({enabled:true});f.clear();resize([{target:f.panels[0]}]);mutate([{type:'attributes',target:f.panels[0]}]);f.advance(1);assert.equal(f.reads.rect,0,'old observer generations are ignored');f.controller.destroy();
 });
-test('idle CSS reels keep their existing 24/12/6 cadence and stop after two minutes',()=>{
- const f=fixture();let times=[],pauses=0;const loop={animationName:'pet-tail',playState:'running',effect:{getTiming:()=>({duration:3400,iterations:Infinity}),getKeyframes:()=>[{computedOffset:0,transform:'rotate(5deg)'},{computedOffset:1,transform:'rotate(-7deg)'}]},pause(){pauses++;this.playState='paused';},set currentTime(v){times.push({at:f.clock,time:v});},get currentTime(){return 0;}},finite={...loop,animationName:'pet-show',effect:{getTiming:()=>({duration:300,iterations:1})},pause(){throw Error('finite animation must remain native');}};f.animations.push(loop,finite);f.node.emit('animationstart');f.advance(1000);assert.equal(pauses,1);assert.ok(times.length>=23&&times.length<=25);f.advance(5001);times=[];f.advance(2000);assert.ok(times.length>=23&&times.length<=25,'quiet reel is 12fps');f.advance(18000);times=[];f.advance(2000);assert.ok(times.length>=11&&times.length<=13,'long-idle reel is 6fps');f.advance(93000);times=[];f.advance(2000);assert.equal(times.length,0,'two-minute idle reel is held');f.doc.emit('pointermove');assert.ok(times.length>0,'input restarts the existing reel');f.controller.destroy();
+test('he keeps the 24/12/6 cadence, and holds still after two minutes until the next input',()=>{
+ const f=fixture(),asked=f.player.asked,rate=ms=>{asked.length=0;f.advance(ms);return asked.length;};f.controller.setFocus(true);f.advance(3500);
+ const used=rate(1000);assert.ok(used>=23&&used<=25,'in use: '+used);f.advance(4000);
+ const quiet=rate(2000);assert.ok(quiet>=23&&quiet<=25,'quiet: '+quiet);f.advance(18000);
+ const idle=rate(2000);assert.ok(idle>=11&&idle<=13,'long idle: '+idle);f.advance(93000);
+ assert.equal(rate(2000),0,'held after two minutes');f.doc.emit('pointermove');assert.ok(asked.length>0,'input moves him again');f.controller.destroy();
 });
 
 test('an initial floor obstruction cannot start an evacuation before home establishes the pony position',()=>{
  const f=fixture({initialBlocker:true}),x=f.node._x;assert.equal(f.node._y,301);f.advance(1200);assert.equal(f.node._x,x);assert.equal(f.node._y,301);assert.equal(f.node.dataset.pose,'stand');f.controller.destroy();
 });
 test('a jump revalidates an obstruction added mid-flight once at landing and moves off promptly',()=>{
- const f=fixture({extra:true});f.advance(1400);f.random(.22,...Array(9).fill(.5));f.advance(6000);f.advance(400);const used=new f.Element('target control');used.control=true;used.rect=f.box(760,541,80,60);f.blockers.push(used);f.panels[1].append(used);f.mutate([{type:'childList',target:f.panels[1],addedNodes:[used],removedNodes:[]}]);f.advance(1);f.random(...Array(9).fill(.8));f.clear();f.advance(150);assert.equal(f.reads.hit,0,'no per-frame collision tests during the flight');f.advance(750);assert.ok(f.reads.hit>0,'the landing is revalidated');assert.ok(f.node._x>800+1,'it does not rest on the newly occupied landing');f.clear();f.advance(200);assert.equal(f.reads.hit,0,'the evacuation walk has no per-frame hit tests');assert.equal(f.reads.rect,0);f.controller.destroy();assert.equal(f.timers.size,0,'landing recovery leaves no uncancelled clock');
+ const f=fixture({extra:true});f.advance(1400);f.random(.22,...Array(9).fill(.5));f.advance(6000+TURN);f.advance(400);const used=new f.Element('target control');used.control=true;used.rect=f.box(760,541,80,60);f.blockers.push(used);f.panels[1].append(used);f.mutate([{type:'childList',target:f.panels[1],addedNodes:[used],removedNodes:[]}]);f.advance(1);f.random(...Array(9).fill(.8));f.clear();f.advance(150);assert.equal(f.reads.hit,0,'no per-frame collision tests during the flight');f.advance(750+TURN);assert.ok(f.reads.hit>0,'the landing is revalidated');assert.ok(f.node._x>800+1,'it does not rest on the newly occupied landing');f.clear();f.advance(200);assert.equal(f.reads.hit,0,'the evacuation walk has no per-frame hit tests');assert.equal(f.reads.rect,0);f.controller.destroy();assert.equal(f.timers.size,0,'landing recovery leaves no uncancelled clock');
 });
-test('appearing alpha and moving neck/legs retain their elapsed-time easing on the film clock',()=>{
+test('appearing keeps its easing on the film clock, and the steps go by the ground he covers',()=>{
  const f=fixture({extra:true});f.panels[0].rect.top=-200;f.panels[0].rect.bottom=150;f.win.emit('scroll');f.advance(1400);f.clear();f.advance(500);nearly(Number(f.node.style.opacity),1-Math.pow(1-3.2/60,30),.02,'appearance alpha');assert.ok(new Set(f.writes.filter(w=>w.el===f.node&&w.key==='opacity').map(w=>w.t)).size<=12);f.controller.destroy();
- const walk=fixture(),start=walk.startWalk();walk.advance(2000);const leg=walk.node.children.find(n=>n.className==='lf'),neck=walk.node.children.find(n=>n.className==='pet-neck'),angle=parseFloat(leg.style.transform.slice(7));nearly(angle,Math.sin((walk.node._x-start)*21.9/58)*21,.02,'feet keep their ground-distance phase');nearly(parseFloat(neck.style.transform.slice(7)),9+angle*.12,.02,'neck follows the same eased leg swing');walk.controller.destroy();
+ // the feet go by the ground he covers: the drawing is the one of the distance, one stride of the walk in .254 of his size
+ const walk=fixture(),start=walk.startWalk();walk.advance(900);walk.player.drawn.length=0;const from=walk.node._x;walk.advance(1500);const steps=walk.player.drawn.filter(d=>d.clip==='walk');assert.ok(steps.length>20);let went=0;for(let k=1;k<steps.length;k++)went+=(steps[k].i-steps[k-1].i+CLIPS.walk)%CLIPS.walk;nearly(went/CLIPS.walk*.254*58,walk.node._x-from,1.6,'no hoof slides');assert.ok(walk.node._x>start);walk.controller.destroy();
 });
 
 test('a walk endpoint rechecks a control added after the destination was selected',()=>{
@@ -129,15 +142,16 @@ test('decisions and input follow checks cannot force dirty geometry before the p
 test('hidden, unmounted and destroyed ponies cancel both stages of the geometry refresh',()=>{
  for(const stage of ['frame','task'])for(const action of ['hidden','unmount','destroy']){const f=fixture();f.win.emit('resize');if(stage==='task')f.paint();const queued=[...f.timers.values()].find(t=>stage==='frame'?t.kind==='raf':t.at===f.clock);assert.ok(queued,'the cancellable '+stage+' stage is queued');const stale=queued.fn;f.clear();if(action==='hidden'){f.doc.hidden=true;f.doc.emit('visibilitychange');}else if(action==='unmount')f.setPet({enabled:false});else f.controller.destroy();f.clear();f.advance(1000);assert.equal(f.reads.rect,0,stage+' '+action);if(action==='hidden'){stale();assert.equal(f.reads.rect,0);f.doc.hidden=false;f.doc.emit('visibilitychange');assert.equal(f.reads.rect,0,'wake also yields until paint');f.postpaint();assert.equal(f.reads.rect,1);}else if(action==='unmount'){f.setPet({enabled:true});f.clear();stale();f.advance(1);assert.equal(f.reads.rect,0,'a stale refresh cannot measure the remounted pony');}f.controller.destroy();assert.equal(f.timers.size,0);}
 });
-test('roll caches animation enumeration while the pony and pose are unchanged',()=>{
- const f=fixture();let times=[],pauses=0;const loop={animationName:'pet-tail',playState:'running',effect:{getTiming:()=>({duration:3400,iterations:Infinity}),getKeyframes:()=>[{computedOffset:0,transform:'rotate(5deg)'},{computedOffset:1,transform:'rotate(-7deg)'}]},pause(){this.playState='paused';pauses++;},get currentTime(){return 17;},set currentTime(v){times.push(v);}};f.animations.push(loop);f.node.emit('animationstart');f.advance(1000);assert.equal(pauses,1);f.clear();times=[];f.advance(200);assert.equal(f.enumerations,0,'24fps ticks reuse the discovered loops');assert.equal(f.layoutEnumerations,0,'unchanged ticks do not enumerate ledge animations either');assert.ok(times.length>=4);nearly(times.at(-1)-times[0],(times.length-1)*1000/24,.001,'cached loops retain elapsed time');f.mutate([{type:'attributes',attributeName:'style',target:f.node.children[0]}]);f.advance(100);assert.equal(f.enumerations,0,'rig transform writes do not enumerate');f.controller.destroy();
+test('drawing him looks for no animation and measures nothing, pose changes and wakes included',()=>{
+ const f=fixture();f.advance(2500);f.clear();f.advance(1000);f.controller.setFocus(true);f.advance(3000);f.doc.hidden=true;f.doc.emit('visibilitychange');f.advance(500);f.doc.hidden=false;f.doc.emit('visibilitychange');f.advance(20);
+ assert.equal(f.enumerations,0,'the pony has no animation of the browser to look for');f.controller.destroy();
 });
-test('roll rediscovers loops after pose, DOM, visibility, motion settings and remount changes',()=>{
- const f=fixture();let oldTimes=[],newTimes=[];const loop=times=>({animationName:'pet-tail',playState:'running',effect:{getTiming:()=>({duration:3400,iterations:Infinity}),getKeyframes:()=>[{computedOffset:0,transform:'rotate(5deg)'},{computedOffset:1,transform:'rotate(-7deg)'}]},pause(){this.playState='paused';},get currentTime(){return 0;},set currentTime(v){times.push(v);}});
- f.animations.push(loop(oldTimes));f.node.emit('animationstart');f.advance(100);f.animations.splice(0,1,loop(newTimes));f.node.innerHTML='<svg></svg>';f.mutate([{type:'childList',target:f.node,addedNodes:f.node.children,removedNodes:[]}]);f.clear();const oldCount=oldTimes.length;f.advance(100);assert.equal(f.enumerations,1,'a replaced rig refreshes the animation list once');assert.equal(oldTimes.length,oldCount,'detached animations leave the reel');assert.ok(newTimes.length>0);
- f.controller.setFocus(true);f.clear();f.advance(500);assert.ok(f.enumerations>0,'a new pose discovers its loops');f.advance(3000);f.clear();f.advance(500);assert.equal(f.enumerations,0,'settled pose ticks stay cached');
- f.container.dataset.motionStyle='off';f.setPet({});f.clear();f.advance(100);assert.equal(f.enumerations,0,'reduced motion needs no animation enumeration');f.doc.hidden=true;f.doc.emit('visibilitychange');f.clear();f.advance(1000);assert.equal(f.enumerations,0);
- f.container.dataset.motionStyle='full';f.doc.hidden=false;f.doc.emit('visibilitychange');assert.equal(f.enumerations,1,'wake rediscovers rebuilt CSS animations');f.setPet({enabled:false});f.clear();f.setPet({enabled:true});assert.equal(f.enumerations,1,'remount starts a fresh animation cache');assert.equal(f.layoutEnumerations,1,'remount separately discovers finite ledge/ancestor animations, in one read of their tree');f.controller.destroy();
+test('a pony put away gives its frames back; one mounted again is dressed anew',()=>{
+ const f=fixture();f.advance(2500);assert.equal(f.player.state.players,1);assert.equal(f.player.state.readAlls,1,'the movements are read once');const worn=f.player.dressed.length;assert.ok(worn>=1);
+ f.setPet({});assert.equal(f.player.dressed.length,worn,'the same clothes are not put on twice');
+ f.setPet({coat:'ink'});assert.equal(f.player.dressed.length,worn+1);assert.equal(f.player.dressed.at(-1).coat.label,'Ink');
+ f.container.dataset.themeKit='starry';f.mutate([{type:'attributes',attributeName:'data-theme-kit',target:f.container}]);assert.equal(f.player.dressed.at(-1).hand,'strokes','the hand of the page he stands on');
+ f.setPet({enabled:false});assert.equal(f.player.state.destroyed,1);f.setPet({enabled:true});assert.equal(f.player.state.players,2);f.advance(2500);assert.equal(f.player.state.readAlls,2);f.controller.destroy();assert.equal(f.player.state.destroyed,2);
 });
 
 function layoutAnimation(el){
@@ -150,7 +164,7 @@ for(const event of ['transitionend','transitioncancel','animationend','animation
  const f=fixture();f.startWalk();f.panels[0].rect.top+=70;f.panels[0].rect.bottom+=70;f.clear();f.container.emit(event,{target:f.panels[0]});assert.equal(f.reads.rect,0);f.postpaint();assert.equal(f.node._y,371);assert.equal(f.reads.rect,1);f.clear();f.advance(200);assert.equal(f.reads.rect,0);f.controller.destroy();
 });
 for(const jump of [false,true])test('each planned move rechecks current and destination ledges even without a resize or mutation: '+(jump?'jump':'walk'),()=>{
- const f=fixture({extra:jump});f.advance(7399);const ledge=f.panels[jump?1:0];ledge.rect.top+=jump?50:100;ledge.rect.bottom+=jump?50:100;f.random(jump?.22:.1,...Array(9).fill(jump?.5:.65));f.clear();f.advance(1001);assert.equal(f.node._y,jump?651:401,'the move uses the freshly measured ledge');assert.equal(f.reads.rect,jump?2:1,'geometry is rechecked once for the decision');f.clear();f.advance(200);assert.equal(f.reads.rect,0,'no movement frame measures layout');f.controller.destroy();
+ const f=fixture({extra:jump});f.advance(7399);const ledge=f.panels[jump?1:0];ledge.rect.top+=jump?50:100;ledge.rect.bottom+=jump?50:100;f.random(jump?.22:.1,...Array(9).fill(jump?.5:.65));f.clear();f.advance(1001+(jump?TURN:0));assert.equal(f.node._y,jump?651:401,'the move uses the freshly measured ledge');assert.equal(f.reads.rect,jump?2:1,'geometry is rechecked once for the decision');f.clear();f.advance(200);assert.equal(f.reads.rect,0,'no movement frame measures layout');f.controller.destroy();
 });
 test('a planned move waits for dirty geometry to paint instead of starting from the stale ledge',()=>{
  const f=fixture({hz:1});f.advance(7399);f.panels[0].rect.top=410;f.panels[0].rect.bottom=760;f.random(.1,...Array(9).fill(.65));f.clear();f.win.emit('resize');f.advance(100);assert.equal(f.reads.rect,0);assert.notEqual(f.node.dataset.pose,'walk','the old snapshot cannot start a planned walk');assert.notEqual(f.node.dataset.pose,'trot');f.postpaint();assert.equal(f.node._y,411);f.clear();f.advance(100);assert.equal(f.node.dataset.pose,'walk','the postponed decision runs after refresh');assert.equal(f.reads.rect,0);f.controller.destroy();
@@ -231,22 +245,20 @@ test('the outer drawing box, its structure and HTML around drawings still invali
  for(const record of cases){f.panels[0].rect.top++;f.panels[0].rect.bottom++;f.clear();f.mutate([record]);assert.equal(f.reads.rect,0);f.postpaint();assert.equal(f.scans,1,record.attributeName||record.type);assert.equal(f.node._y,f.panels[0].rect.top+1);}
 });
 for(const options of [{},{motion:'off'},{motion:'still'},{mediaReduced:true},{observers:false}])test('empty pony reels and ledge following stay asleep without input: '+JSON.stringify(options),t=>{
- const f=fixture(options);t.after(()=>f.controller.destroy());f.clear();f.advance(1000);
+ const f=fixture(options);t.after(()=>f.controller.destroy());f.advance(300);f.clear();f.advance(1000);
  t.diagnostic(`empty pony / 1 s: callbacks=${f.callbacks}, scans=${f.scans}, rect reads=${f.reads.rect}`);
  assert.equal(f.callbacks,0,'no empty reel or 500 ms follow callback');assert.equal(f.scans,0);assert.equal(f.reads.rect,0);
 });
-function reelAnimation(f,times){
- let time=0;return {animationName:'pet-tail',playState:'running',effect:{getTiming:()=>({duration:3400,iterations:Infinity}),getKeyframes:()=>[{computedOffset:0,transform:'rotate(5deg)'},{computedOffset:1,transform:'rotate(-7deg)'}]},pause(){this.playState='paused';},get currentTime(){return time;},set currentTime(v){time=v;times.push({at:f.clock,time:v});}};
-}
-test('an empty reel resumes on animationstart and stops when its last loop is cancelled or finishes',t=>{
- for(const state of ['idle','finished']){const f=fixture();t.after(()=>f.controller.destroy());f.advance(1000);const times=[],a=reelAnimation(f,times);f.animations.push(a);f.node.emit('animationstart');f.advance(100);assert.ok(times.length>=2,'a dormant reel discovers the new loop');a.playState=state;f.node.emit(state==='idle'?'animationcancel':'animationend');f.advance(50);f.clear();const before=times.length;f.advance(100);assert.equal(times.length,before);assert.equal(f.callbacks,0,'a dead last loop leaves no ticking reel');const fresh=reelAnimation(f,times);f.animations.splice(0,1,fresh);f.node.emit('animationstart');f.advance(50);assert.ok(times.length>before,'replacement loops wake the clock');}
+test('a movement not read yet leaves him as he is, and he does not set off before his steps are here',()=>{
+ const f=fixture();for(const name of ['walk','trot','lie'])f.player.late.add(name);f.startWalk();f.advance(400);assert.equal(f.node.dataset.pose,'stand','no walk without its drawings');
+ assert.ok(f.player.drawn.every(d=>!['walk','trot','lie'].includes(d.clip)));f.player.late.clear();f.random(.1,...Array(9).fill(.65));f.advance(1500);assert.equal(f.node.dataset.pose,'walk');f.controller.destroy();
 });
-test('reduced motion stops active reels and both workspace and OS motion changes resume them',t=>{
- for(const mode of ['off','still','media']){const f=fixture(),times=[];t.after(()=>f.controller.destroy());f.animations.push(reelAnimation(f,times));f.node.emit('animationstart');f.advance(100);assert.ok(times.length>0);
+test('reduced motion shows one still drawing and both workspace and OS motion changes resume him',t=>{
+ for(const mode of ['off','still','media']){const f=fixture(),asked=f.player.asked;t.after(()=>f.controller.destroy());f.advance(2500);assert.ok(asked.length>10);
   if(mode==='media'){f.motionMedia.matches=true;f.motionMedia.emit('change');}else{f.container.dataset.motionStyle=mode;f.mutate([{type:'attributes',attributeName:'data-motion-style',target:f.container}]);}
-  f.advance(50);f.clear();const before=times.length;f.advance(1000);assert.equal(times.length,before,mode+' writes no animation time');assert.equal(f.callbacks,0,mode+' leaves no periodic reel or follow timer');assert.equal(f.node.dataset.still,'true');
+  f.advance(200);f.clear();const before=f.player.drawn.length;f.advance(1000);assert.equal(f.player.drawn.length,before,mode+' draws nothing new');assert.equal(f.callbacks,0,mode+' leaves no periodic reel or follow timer');assert.equal(f.node.dataset.still,'true');
   if(mode==='media'){f.motionMedia.matches=false;f.motionMedia.emit('change');}else{f.container.dataset.motionStyle='full';f.mutate([{type:'attributes',attributeName:'data-motion-style',target:f.container}]);}
-  f.advance(100);assert.ok(times.length>before,mode+' resumes animation');assert.equal(f.node.dataset.still,'false');
+  asked.length=0;f.advance(200);assert.ok(asked.length>=3,mode+' resumes');assert.equal(f.node.dataset.still,'false');
  }
 });
 for(const observers of [true,false])test('input wakes a single follow check and unobserved ledge movement is recovered: '+observers,t=>{

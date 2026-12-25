@@ -21,9 +21,19 @@
  const keyUnit=(pts,fine)=>fine?.1:pts<10?.5:pts<=50?1:pts<=200?5:Math.max(1,Math.round(pts/20));
  const keyStep=(pts,fine)=>pts>0?keyUnit(pts,fine)/pts:fine?.01:.05;
  const keySnap=(f,pts,fine)=>pts>0?onGrid(f,pts,keyUnit(pts,fine)):clamp(Math.round(f*100)/100,0,1);
+ // Two hands draw these things. The loose one is the house's: its lines bow a little, its metal is hatched and worn. A scene
+ // whose own art is cut true (New Year's brass wire) asks for the ruled one: lines straight and closed, shoulders and corners
+ // in steps, and nothing hatched, worn, torn or tilted.
+ let ruled=false;
+ function hand(on){on=!!on;if(on!==ruled){ruled=on;for(const kept of [envCache,hourCache,icons,chips])kept.clear();}return ruled;}
+ // a brass weight in steps (from its neck down), and a plate with stepped upper corners
+ const STEPS=[[.17,0],[.17,.14],[.3,.14],[.3,.28],[.4,.28],[.4,.44],[.5,.44],[.5,1]];
+ const stepped=(cx,y0,w,h)=>[...STEPS.map(([a,b])=>[cx+a*w,y0+b*h]),...STEPS.slice().reverse().map(([a,b])=>[cx-a*w,y0+b*h])];
+ const steppedSide=(cx,y0,w,h)=>[[cx+.2*w,y0+.14*h],...STEPS.slice(2).map(([a,b])=>[cx+a*w,y0+b*h]),[cx+.2*w,y0+h]];
+ const plate=(x,y,w,h,a)=>[[x+2*a,y],[x+w-2*a,y],[x+w-2*a,y+a],[x+w-a,y+a],[x+w-a,y+2*a],[x+w,y+2*a],[x+w,y+h],[x,y+h],[x,y+2*a],[x+a,y+2*a],[x+a,y+a],[x+2*a,y+a]];
  function rng(seed){let s=(seed>>>0)%2147483646+1;return ()=>(s=s*48271%2147483647)/2147483647;}
  function pen(seed){
-  const r=rng(seed),J=a=>(r()*2-1)*a,pt=(x,y,a=.4)=>`${R(x+J(a))} ${R(y+J(a))}`;
+  const r=rng(seed),J=a=>(r()*2-1)*(ruled?0:a),pt=(x,y,a=.4)=>`${R(x+J(a))} ${R(y+J(a))}`;
   const seg=(x1,y1,x2,y2,a)=>`Q${pt((x1+x2)/2,(y1+y2)/2,a)} ${pt(x2,y2)}`;
   const o={r,J,pt,
    line(x1,y1,x2,y2,a=1){return `M${pt(x1,y1)}`+seg(x1,y1,x2,y2,a);},
@@ -37,8 +47,18 @@
    fill(pts,ox=0,oy=0,a=.8){return 'M'+pts.map(([x,y])=>pt(x+ox,y+oy,a)).join('L')+'Z';},
    box(x,y,w,h,ox=3,oy=4,a=1){return o.fill([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],ox,oy,a);},
    ell(cx,cy,rx,ry,a=.4){const k=.5523,P=(x,y)=>pt(x,y,a);return `M${P(cx+rx,cy)}C${P(cx+rx,cy+ry*k)} ${P(cx+rx*k,cy+ry)} ${P(cx,cy+ry)}C${P(cx-rx*k,cy+ry)} ${P(cx-rx,cy+ry*k)} ${P(cx-rx,cy)}C${P(cx-rx,cy-ry*k)} ${P(cx-rx*k,cy-ry)} ${P(cx,cy-ry)}C${P(cx+rx*k,cy-ry)} ${P(cx+rx,cy-ry*k)} ${P(cx+rx+J(a*1.5),cy+J(a*1.5))}`;},
-   hatch(a0,a1,b0,b1,n,a=.5){let d='';for(let i=0;i<n;i++){const t=(i+.5)/n;d+=`M${pt(a0[0]+(a1[0]-a0[0])*t,a0[1]+(a1[1]-a0[1])*t,a)}L${pt(b0[0]+(b1[0]-b0[0])*t,b0[1]+(b1[1]-b0[1])*t,a)}`;}return d;},
-   wave(x1,y,x2,amp=1.4,step=26){let d=`M${pt(x1,y)}`;for(let x=x1+step;x<x2+step;x+=step){const e=Math.min(x,x2);d+=`Q${pt(e-step/2,y+(r()<.5?-amp:amp),.3)} ${pt(e,y,.3)}`;}return d;}
+   hatch(a0,a1,b0,b1,n,a=.5){
+     if(ruled)return '';
+     let d='';
+     for(let i=0;i<n;i++){const t=(i+.5)/n;d+=`M${pt(a0[0]+(a1[0]-a0[0])*t,a0[1]+(a1[1]-a0[1])*t,a)}L${pt(b0[0]+(b1[0]-b0[0])*t,b0[1]+(b1[1]-b0[1])*t,a)}`;}
+     return d;
+   },
+   wave(x1,y,x2,amp=1.4,step=26){
+     if(ruled)return o.line(x1,y,x2,y);
+     let d=`M${pt(x1,y)}`;
+     for(let x=x1+step;x<x2+step;x+=step){const e=Math.min(x,x2);d+=`Q${pt(e-step/2,y+(r()<.5?-amp:amp),.3)} ${pt(e,y,.3)}`;}
+     return d;
+   }
   };
   return o;
  }
@@ -308,10 +328,19 @@
  function bellWeight(p,cx,base,wd,cls='gi-brass',shade='gi-brassd',knob=true){
   const h=wd*1.05,
     y0=base-h,
-    pts=[[cx-wd*.2,y0],[cx+wd*.2,y0],[cx+wd*.18,y0+h*.14],[cx+wd*.4,y0+h*.36],[cx+wd*.5,y0+h*.88],[cx+wd*.52,base],[cx-wd*.52,base],[cx-wd*.5,y0+h*.88],[cx-wd*.4,y0+h*.36],[cx-wd*.18,y0+h*.14]];
+    pts=ruled?
+      stepped(cx,y0,wd,h):
+      [[cx-wd*.2,y0],[cx+wd*.2,y0],[cx+wd*.18,y0+h*.14],[cx+wd*.4,y0+h*.36],[cx+wd*.5,y0+h*.88],[cx+wd*.52,base],[cx-wd*.52,base],[cx-wd*.5,y0+h*.88],[cx-wd*.4,y0+h*.36],[cx-wd*.18,y0+h*.14]];
   let s=F(p.fill(pts,0,0,.25),cls)+
-    F(p.fill([[cx+wd*.06,y0],[cx+wd*.2,y0],[cx+wd*.18,y0+h*.14],[cx+wd*.4,y0+h*.36],[cx+wd*.5,y0+h*.88],[cx+wd*.52,base],[cx+wd*.18,base],[cx+wd*.16,y0+h*.36],[cx+wd*.06,y0+h*.14]],0,0,.2),shade);
-  s+=S(p.path(pts,true,.3),'gi-k',1.3)+S(p.line(cx-wd*.5,y0+h*.88,cx+wd*.5,y0+h*.88,.2),'gi-k',1)+S(p.path([[cx-wd*.12,y0+h*.16],[cx-wd*.3,y0+h*.4],[cx-wd*.38,y0+h*.84]],false,.2),'gi-kl',1.2);
+    F(
+      p.fill(
+        ruled?steppedSide(cx,y0,wd,h):[[cx+wd*.06,y0],[cx+wd*.2,y0],[cx+wd*.18,y0+h*.14],[cx+wd*.4,y0+h*.36],[cx+wd*.5,y0+h*.88],[cx+wd*.52,base],[cx+wd*.18,base],[cx+wd*.16,y0+h*.36],[cx+wd*.06,y0+h*.14]],
+        0,
+        0,
+        .2),
+      shade);
+  s+=S(p.path(pts,true,.3),'gi-k',1.3)+S(p.line(cx-wd*.5,y0+h*.88,cx+wd*.5,y0+h*.88,.2),'gi-k',1);
+  if(!ruled)s+=S(p.path([[cx-wd*.12,y0+h*.16],[cx-wd*.3,y0+h*.4],[cx-wd*.38,y0+h*.84]],false,.2),'gi-kl',1.2);
   if(knob)s+=F(p.ell(cx,y0-wd*.12,wd*.13,wd*.12,.15),cls)+S(p.ell(cx,y0-wd*.12,wd*.13,wd*.12,.15),'gi-k',1.1);
   return s;
  }
@@ -560,7 +589,7 @@
  const envCache=new Map(),hourCache=new Map();
  const layer=(name,key,body)=>`<g class="gi-env gi-l-${name}" data-rd-key="gi-${name}-${key}" data-rd-own="${name}-${key}" aria-hidden="true">${body}</g>`;
  function environment(L){
-  const key=`${L.W}x${L.H}`;let hit=envCache.get(key);if(hit)return hit;
+  const key=`${L.W}x${L.H}${ruled?'r':''}`;let hit=envCache.get(key);if(hit)return hit;
   const p=pen(911+L.W*7+L.H*3);
   // The thermometer and the shelf hang where there is wall for them (wide rooms); narrower rooms keep a ledge on the board.
   const far=wall(p,L)+cobweb(p,L.W-2,28,46)+windowArt(p,L)+(L.wide?thermometer(p,14,L.wy+40)+shelf(p,L):'');
@@ -571,7 +600,7 @@
   return hit;
  }
  function hourLight(L,hour){
-  const key=`${L.W}x${L.H}h${hour}`;let hit=hourCache.get(key);if(hit)return hit;
+  const key=`${L.W}x${L.H}h${hour}${ruled?'r':''}`;let hit=hourCache.get(key);if(hit)return hit;
   const p=pen(373+L.W*5+L.H+hour*17);
   hit={shaft:layer('shaft',key,lightShaft(p,L,hour)),land:layer('land',key,landing(p,L,hour))};
   hourCache.set(key,hit);if(hourCache.size>4)hourCache.delete(hourCache.keys().next().value);
@@ -596,6 +625,7 @@
    s+=F(p.box(mx,my,64,13,0,0,.15),'gi-brass')+
      S(p.rect(mx,my,64,13,.2)+p.ell(mx+5,my+6.5,1.3,1.3,.05)+p.ell(mx+59,my+6.5,1.3,1.3,.05),'gi-k',1)+
      S(`M${R(mx+12)} ${R(my+5)}h${R(30)}M${R(mx+12)} ${R(my+9)}h${R(40)}`,'gi-kbrass',.9);
+   s=G('gi-backing',s);
   }
   // The bands: one per letter, the band's wash, its letter; each band is a button (what you need). The room writes the
   // letter above its band; the module writes it small in the band's left inner corner and leaves it out where the
@@ -610,7 +640,7 @@
    else{const cx=(x1+x2)/2;letter=T(cx,top-10*k,b.name??b.letter,(b.name?16:22)*k,'gi-ts gi-lit','middle',650);out.push({kind:'letter',key:'l'+b.letter,x0:cx-8*k,y0:top-26*k,x1:cx+8*k,y1:top-9*k});}
    if(sel)
      for(const [x0,y0,x9,y9]of [[x1+.4,top-1,x1+3.6,top+h+1],[x2-3.6,top-1,x2-.4,top+h+1],[x1+2,top-1.6,x2-2,top+1.6],[x1+2,top+h-1.6,x2-2,top+h+1.6]])out.push({kind:'edge',key:'edge',x0,y0,x1:x9,y1:y9});
-   const inner=F(p.box(x1+2,top,x2-x1-4,h,0,0,.6),BAND_CLASS[b.letter]||'gi-band-f')+(sel?S(p.rect(x1+2,top,x2-x1-4,h,.6),'gi-kc',2.2):'')+letter;
+   const inner=F(p.box(x1+2,top,x2-x1-4,h,0,0,.6),BAND_CLASS[b.letter]||'gi-band-f')+(sel?S(p.rect(x1+2,top,x2-x1-4,h,.6),'gi-kc',2.2):ruled?S(p.rect(x1+2,top,x2-x1-4,h),'gi-ks',.9):'')+letter;
    bands+=o.interactive&&b.lo>0&&b.lo<100?`<g class="gi-band" data-gi-band="${b.lo}" role="button" tabindex="0" aria-pressed="${sel}" aria-label="${b.lo} and up" style="transform-origin:${R((x1+x2)/2)}px ${R(top+h)}px">${inner}</g>`:`<g class="gi-band-static">${inner}</g>`;}
   s+=`<g class="gi-bands">${bands}</g>`;
   // Brackets, then the brass bar with its bevel, end knobs and engraved ticks.
@@ -618,7 +648,7 @@
   for(const x of [x0,x9]){
     s+=F(p.box(x-8*k,by-24*k,16*k,8*k,0,0,.2),'gi-iron')+F(p.box(x-3*k,by-16*k,6*k,48*k,0,0,.2),'gi-iron')+S(p.rect(x-3*k,by-16*k,6*k,48*k,.2)+p.rect(x-8*k,by-24*k,16*k,8*k,.2),'gi-k',1.4);
    if(k>=1)
-     s+=S(`M${R(x)} ${R(by+32)}c-12 0 -16 -10 -10 -16c4 -4 10 0 7 4`,'gi-k',1.6)+
+     s+=(ruled?F(p.box(x-10,by+21,20,7,0,0,.2),'gi-iron')+S(p.rect(x-10,by+21,20,7,.2),'gi-k',1.2):S(`M${R(x)} ${R(by+32)}c-12 0 -16 -10 -10 -16c4 -4 10 0 7 4`,'gi-k',1.6))+
        F(p.box(x-16,by+28,32,8,0,0,.2),'gi-iron')+
        S(p.rect(x-16,by+28,32,8,.2)+p.ell(x-10,by+32,1.6,1.6,.05)+p.ell(x+10,by+32,1.6,1.6,.05),'gi-k',1.2);}
   s+=F(p.box(x0,by-14*k,x9-x0,th,0,0,.3),'gi-brass')+
@@ -626,7 +656,7 @@
     S(p.line(x0+4,by-11*k,x9-4,by-11*k,.4),'gi-kl',1.4*k)+
     S(p.line(x0,by-14*k,x9,by-14*k,.6)+p.line(x0,by+2*k,x9,by+2*k,.6),'gi-k',2*k);
   // The window, reflected small on the bar's bevel at the end nearest it, and a worn patch where hands lift the bar.
-  {
+  if(!ruled){
     const a=x0+20*k,b=by-12.5*k,w=8*k,h=4.6*k;
     s+=S(`M${R(a)} ${R(b)}h${R(w)}v${R(h)}h${R(-w)}zM${R(a+w/2)} ${R(b)}v${R(h)}M${R(a)} ${R(b+h/2)}h${R(w)}`,'gi-kl',.8)+
       S(p.hatch([x0+44*k,by-10*k],[x0+44*k,by-4*k],[x0+64*k,by-10*k],[x0+64*k,by-4*k],4,.1),'gi-kl',.7);
@@ -712,28 +742,32 @@
   // (a pretend weight is pencilled in: a paper wash under a dashed outline until it has a score, then clay like any what-if)
   const clay=row.f!=null,pretend=row.pretend===true,iron=clay?'gi-clay':pretend?'gi-pw':'gi-iron',dark=clay?'gi-clayd':pretend?'gi-pwd':'gi-irond',light=clay?'gi-clayl':pretend?'gi-pwl':'gi-ironl';
   const dash=d=>pretend?d.replace('/>',' stroke-dasharray="5 3.5"/>'):d;
-  const pts=[[-wd*.17,y0],[wd*.17,y0],[wd*.15,y0+wh*.12],[wd*.36,y0+wh*.32],[wd*.48,y0+wh*.86],[wd*.5,yb],[-wd*.5,yb],[-wd*.48,y0+wh*.86],[-wd*.36,y0+wh*.32],[-wd*.15,y0+wh*.12]];
+  const pts=ruled?
+    stepped(0,y0,wd,wh):
+    [[-wd*.17,y0],[wd*.17,y0],[wd*.15,y0+wh*.12],[wd*.36,y0+wh*.32],[wd*.48,y0+wh*.86],[wd*.5,yb],[-wd*.5,yb],[-wd*.48,y0+wh*.86],[-wd*.36,y0+wh*.32],[-wd*.15,y0+wh*.12]];
   // Its shadow on the wall behind (away from the window): it rides with the weight, so it swings and lifts with it.
   const cast=F(p.fill(pts,16*k,8*k,.5),'gi-cast');
   let body=F(p.fill(pts,3,4,.3),'gi-shadow')+
     F(p.fill(pts,0,0,.25),iron)+
-    F(p.fill([[wd*.04,y0],[wd*.17,y0],[wd*.15,y0+wh*.12],[wd*.36,y0+wh*.32],[wd*.48,y0+wh*.86],[wd*.5,yb],[wd*.14,yb],[wd*.12,y0+wh*.32],[wd*.04,y0+wh*.12]],0,0,.2),dark);
+    F(p.fill(ruled?steppedSide(0,y0,wd,wh):[[wd*.04,y0],[wd*.17,y0],[wd*.15,y0+wh*.12],[wd*.36,y0+wh*.32],[wd*.48,y0+wh*.86],[wd*.5,yb],[wd*.14,yb],[wd*.12,y0+wh*.32],[wd*.04,y0+wh*.12]],0,0,.2),dark);
   body+=S(p.hatch([wd*.16,y0+wh*.36],[wd*.18,yb-3*k],[wd*.36,y0+wh*.36],[wd*.46,yb-3*k],Math.max(3,Math.round(wd/9)),.2),pretend?'gi-kp':'gi-k',.8)+
-    dash(S(p.path(pts,true,.3),pretend?'gi-kp':'gi-k',2*k))+
-    S(p.line(-wd*.48,y0+wh*.86,wd*.48,y0+wh*.86,.2),pretend?'gi-kp':'gi-k',1.1)+
+    dash(S(p.path(pts,true,.3),pretend?'gi-kp':'gi-k',2*k));
+  // (cut true, its points stand in a panel of their own)
+  if(ruled)body+=S(p.rect(-wd*.42,y0+wh*.53,wd*.84,wh*.36),pretend?'gi-kp':'gi-k',1);
+  else body+=S(p.line(-wd*.48,y0+wh*.86,wd*.48,y0+wh*.86,.2),pretend?'gi-kp':'gi-k',1.1)+
     S(p.path([[-wd*.1,y0+wh*.16],[-wd*.28,y0+wh*.38],[-wd*.36,y0+wh*.8]],false,.2),light==='gi-ironl'?'gi-kiron':'gi-kl',1.5*k);
   // Wear: a few pits, and the points stamped into the face like a real denomination (a pretend one has never been cast).
-  if(!pretend)body+=F(p.ell(-wd*.2,y0+wh*.6,.9,.9,.05)+p.ell(wd*.05,y0+wh*.72,.7,.7,.05)+p.ell(-wd*.05,y0+wh*.45,.6,.6,.05),'gi-inkf');
+  if(!pretend&&!ruled)body+=F(p.ell(-wd*.2,y0+wh*.6,.9,.9,.05)+p.ell(wd*.05,y0+wh*.72,.7,.7,.05)+p.ell(-wd*.05,y0+wh*.45,.6,.6,.05),'gi-inkf');
   // The window, caught small on the shoulder that faces it.
-  {const gw=clamp(wd*.11,3.4,7),gh=gw*.7,a=-wd*.27,b=y0+wh*.24;body+=S(`M${R(a)} ${R(b)}h${R(gw)}v${R(gh)}h${R(-gw)}zM${R(a+gw/2)} ${R(b)}v${R(gh)}`,'gi-kl',.8);}
-  if(row.stamp&&wd>40)body+=T(-wd*.08,y0+wh*.7,row.stamp,Math.max(8,wd*.15),'gi-stamp','middle',700);
+  if(!ruled){const gw=clamp(wd*.11,3.4,7),gh=gw*.7,a=-wd*.27,b=y0+wh*.24;body+=S(`M${R(a)} ${R(b)}h${R(gw)}v${R(gh)}h${R(-gw)}zM${R(a+gw/2)} ${R(b)}v${R(gh)}`,'gi-kl',.8);}
+  if(row.stamp&&wd>40)body+=T(ruled?0:-wd*.08,y0+wh*.7+(ruled?Math.max(8,wd*.15)*.38:0),row.stamp,Math.max(8,wd*.15),'gi-stamp','middle',700);
   const ringS=S(p.ell(0,ring,6*k,5*k,.15),'gi-k',2*k);
   const handle=o.live?`<g class="gi-handle ch-impact-row" role="slider" tabindex="0" aria-label="${row.aria}" aria-valuemin="0" aria-valuemax="100"${row.f!=null?` aria-valuenow="${Math.round(row.f*100)}" aria-valuetext="${row.valueText}"`:` aria-valuetext="${row.valueText}"`}>${ringS}${body}</g>`:`<g class="gi-handle-static${o.hidden?'':' ch-impact-row'}"${o.hidden?'':` role="img" aria-label="${row.aria}"`}>${ringS}${body}</g>`;
   // The tag, and its dial face (the what-if) behind it.
   const tag=tagFaces(p,row,o,tw,th,yt,o.ts||k);
-  const hook=S(`M-1 -2C6 -4 7 5 1 6C-5 7 -5 13 1 14`.replace(/(-?\d+(?:\.\d+)?)/g,m=>R(Number(m)*k)),'gi-kbrass',2.4*k);
+  const hook=S(`M-1 -2C6 -4 7 5 1 6C-5 7 -5 13 1 14`.replace(/(-?\d+(?:\.\d+)?)/g,m=>R(Number(m)*k)),'gi-kbrass gi-hook',2.4*k);
   const taut=`M${R(k)} ${R(14*k)}L0 ${R(ring-5*k)}`,slack=`M${R(k)} ${R(14*k)}Q${R(10*k)} ${R((14*k+ring)/2-4*k)} 0 ${R(ring-15*k)}`;
-  let twist='';for(let y=16*k;y<ring-7*k;y+=5*k)twist+=`M${R(-1.6*k)} ${R(y)}l${R(3*k)} ${R(2.4*k)}`;
+  let twist='';for(let y=16*k;y<ring-7*k;y+=5*k)twist+=ruled?`M${R(-1.7*k)} ${R(y+1.7*k)}a${R(1.7*k)} ${R(1.7*k)} 0 1 0 ${R(3.4*k)} 0a${R(1.7*k)} ${R(1.7*k)} 0 1 0 ${R(-3.4*k)} 0`:`M${R(-1.6*k)} ${R(y)}l${R(3*k)} ${R(2.4*k)}`;
   return `<g class="gi-wt${clay?' gi-wt-if':''}${pretend?' gi-wt-p':''}" data-rd-key="gi-wt-${row.key}" data-gi-weight="${row.key}" data-gi-pts="${row.points||0}" data-gi-live="${o.live?1:0}" data-gi-k="${R(k*100)/100}" data-gi-f="${row.f!=null?Math.round(row.f*1e7)/1e7:''}"${row.f!=null||o.dial?' data-gi-dial="1"':''} transform="translate(${R(o.cx)} ${R(o.ry)})">${hook}<g class="gi-swing" style="transform-origin:0px ${R(14*k)}px"><g class="gi-cordg" style="transform-origin:0px ${R(14*k)}px"><path class="gi-cord gi-k" d="${taut}" data-taut="${taut}" data-slack="${slack}" stroke-width="${R(1.7*k)}"/>${S(twist,'gi-ks',.8)}</g><g class="gi-lift"><g class="gi-drop">${cast}${handle}${S(`M0 ${R(yb)}V${R(yt+10*(o.ts||k))}`,'gi-k',1.1)}${tag}</g></g></g></g>`;
  }
  // The dial's figure: the score in points with its per cent beside it, smaller, and the grade it gives, sized to the tag.
@@ -750,9 +784,13 @@
   return T(0,yt+79*k,`${head}${to?` <tspan class="gi-ts" font-size="${R(size*.76)}">→</tspan> <tspan class="gi-dial-to">${to}</tspan>`:''}`,size,'gi-t gi-lit','middle',700);
  }
  function tagFaces(p,row,o,tw,th,yt,k){
-  const x=-tw/2,pretend=row.pretend===true,edge=S(p.path([[x+8,yt],[x+tw-8,yt],[x+tw,yt+8],[x+tw,yt+th],[x,yt+th],[x,yt+8]],true,.3),pretend?'gi-kp':'gi-k',1.7*k);
-  let paper=F(p.fill([[x+8,yt],[x+tw-8,yt],[x+tw,yt+8],[x+tw,yt+th],[x,yt+th],[x,yt+8]],3,4,.4),'gi-shadow')+
-    F(p.fill([[x+8,yt],[x+tw-8,yt],[x+tw,yt+8],[x+tw,yt+th],[x,yt+th],[x,yt+8]],0,0,.3),'gi-tag')+
+  const x=-tw/2,
+    pretend=row.pretend===true,
+    shape=ruled?plate(x,yt,tw,th,4):[[x+8,yt],[x+tw-8,yt],[x+tw,yt+8],[x+tw,yt+th],[x,yt+th],[x,yt+8]],
+    edge=S(p.path(shape,true,.3),pretend?'gi-kp':'gi-k',1.7*k);
+  let paper=F(p.fill(shape,3,4,.4),'gi-shadow')+
+    F(p.fill(shape,0,0,.3),'gi-tag')+
+    (ruled?S(p.path(plate(x+4,yt+4,tw-8,th-8,4),true),'gi-ks',.8):'')+
     (pretend?edge.replace('/>',' stroke-dasharray="5 3.5"/>'):edge);
   // a pretend weight's tag carries its ×, in the corner away from the eye
   if(pretend&&o.course!=null){const cx=x+tw-14*k,cy=yt+15*k;paper+=`<g class="gi-x" role="button" tabindex="0" data-gi-action="unpretend" data-gi-course="${o.course}" data-gi-pid="${row.key}" aria-label="${row.removeLabel||'Remove'}"><path class="gi-hit" d="M${R(cx-9)} ${R(cy-9)}h18v18h-18z"/>${S(p.line(cx-3.8,cy-4,cx+4,cy+3.8,.3)+p.line(cx+3.9,cy-3.9,cx-3.8,cy+4,.3),'gi-k',1.5)}</g>`;}
@@ -771,7 +809,7 @@
   return `<g class="gi-tagg" style="transform-origin:0px ${R(yt)}px">${paper}${eye}${link}<g class="gi-face">${face}</g>${row.url?'</a>':'</g>'}${dial}</g>`;
  }
  function moreTag(p,cx,ry,n,k=1){
-  const yt=40*k;return `<g class="gi-wt gi-more" transform="translate(${R(cx)} ${R(ry)})">${S(`M-1 -2C6 -4 7 5 1 6C-5 7 -5 13 1 14`,'gi-kbrass',2.4)}${S(`M1 14V${R(yt+10)}`,'gi-k',1.2)}${F(p.fill([[-34,yt],[34,yt],[38,yt+46],[-38,yt+46]],0,0,.3),'gi-tag')}${S(p.path([[-34,yt],[34,yt],[38,yt+46],[-38,yt+46]],true,.3),'gi-k',1.6)}${S(p.ell(0,yt+10,3,3,.1),'gi-k',1.2)}${T(0,yt+32,`+${n} more`,14*k,'gi-t','middle',650)}</g>`;
+  const yt=40*k,shape=ruled?plate(-37,yt,74,46,3):[[-34,yt],[34,yt],[38,yt+46],[-38,yt+46]];return `<g class="gi-wt gi-more" transform="translate(${R(cx)} ${R(ry)})">${S(`M-1 -2C6 -4 7 5 1 6C-5 7 -5 13 1 14`,'gi-kbrass gi-hook',2.4)}${S(`M1 14V${R(yt+10)}`,'gi-k',1.2)}${F(p.fill(shape,0,0,.3),'gi-tag')}${S(p.path(shape,true,.3),'gi-k',1.6)}${S(p.ell(0,yt+10,3,3,.1),'gi-k',1.2)}${T(0,yt+32,`+${n} more`,14*k,'gi-t','middle',650)}</g>`;
  }
  function rail(p,x0,x1,ry,k=1,brackets=true){
   let s=F(p.box(x0,ry-8*k,x1-x0,14*k,4,5),'gi-shadow')+F(p.box(x0,ry-8*k,x1-x0,14*k,0,0,.3),'gi-bench')+S(p.rect(x0,ry-8*k,x1-x0,14*k,.4),'gi-k',1.8*k)+S(p.wave(x0+6,ry-1*k,x1-6,.7,34),'gi-kg',.9);
@@ -784,12 +822,14 @@
  // the bench has the width, else one above the other; their boxes are planned by room().
  function slip(p,x,y,w,h,parts,key,course,side){
   const top=y-h;
-  let s=F(p.box(x,top,w,h,4,5),'gi-shadow')+F(p.fill([[x,top],[x+w,top+2],[x+w-2,y],[x+2,y-1]],0,0,.4),'gi-slip')+S(p.path([[x,top],[x+w,top+2],[x+w-2,y],[x+2,y-1]],true,.4),'gi-k',1.7);
+  const sheet=ruled?plate(x,top,w,h,4):[[x,top],[x+w,top+2],[x+w-2,y],[x+2,y-1]];
+  let s=F(p.box(x,top,w,h,4,5),'gi-shadow')+F(p.fill(sheet,0,0,.4),'gi-slip')+S(p.path(sheet,true,.4),'gi-k',1.7);
   // A dog-ear and two pin pricks; ruled faint lines like a page torn from the ledger.
-  s+=F(p.fill([[x+w-14,top+1],[x+w,top+2],[x+w-1,top+15]],0,0,.1),'gi-page')+
+  if(ruled)s+=S(p.path(plate(x+4,top+4,w-8,h-8,4),true),'gi-ks',.8);
+  else s+=F(p.fill([[x+w-14,top+1],[x+w,top+2],[x+w-1,top+15]],0,0,.1),'gi-page')+
     S(p.path([[x+w-14,top+1],[x+w-12,top+13],[x+w-1,top+15]],false,.1),'gi-k',1.1)+
     S(`M${x+12} ${top+5}l3 -3M${x+w-40} ${top+4}l-4 -2`,'gi-ks',.9);
-  let rules='';for(let yy=top+20;yy<y-6;yy+=14)rules+=p.line(x+8,yy,x+w-8,yy+.6,.2);s+=S(rules,'gi-kf',.7);
+  let rules='';if(!ruled)for(let yy=top+20;yy<y-6;yy+=14)rules+=p.line(x+8,yy,x+w-8,yy+.6,.2);s+=S(rules,'gi-kf',.7);
   let body='';
   parts.forEach((part,i)=>{
    if(i)s+=(side?S(p.line(part.x-5,top+8,part.x-6,y-8,.3),'gi-ks',1):S(p.line(x+10,part.y-2,x+w-10,part.y-1,.3),'gi-ks',1)).replace('/>',' stroke-dasharray="5 4"/>');
@@ -804,8 +844,8 @@
  // A note tacked to the bench's front (the apron) by two brass tacks: where "what you need" goes when the bench slip
  // cannot hold it without a weight touching it. The apron is never under a lane, so nothing has to shrink for it.
  function apronNote(p,x,y,w,h,need,key,course){
-  const pts=[[x,y+1],[x+w,y],[x+w-1,y+h],[x+1,y+h-1]];
-  let s=F(p.fill(pts,3,4,.4),'gi-shadow')+F(p.fill(pts,0,0,.4),'gi-slip')+S(p.path(pts,true,.4),'gi-k',1.6)+F(p.fill([[x+w-12,y+h-1],[x+w-1,y+h-12],[x+w-1,y+h]],0,0,.1),'gi-page');
+  const pts=ruled?plate(x,y,w,h,3):[[x,y+1],[x+w,y],[x+w-1,y+h],[x+1,y+h-1]];
+  let s=F(p.fill(pts,3,4,.4),'gi-shadow')+F(p.fill(pts,0,0,.4),'gi-slip')+S(p.path(pts,true,.4),'gi-k',1.6)+(ruled?'':F(p.fill([[x+w-12,y+h-1],[x+w-1,y+h-12],[x+w-1,y+h]],0,0,.1),'gi-page'));
   for(const tx of [x+9,x+w-9])s+=F(p.ell(tx,y+6,3,3,.1),'gi-brass')+S(p.ell(tx,y+6,3,3,.1)+p.line(tx-1.5,y+7,tx+1.5,y+5,.05),'gi-k',1);
   const body=T(x+18,y+16,txt(need.title,Math.floor((w-36)/6.6)),11.5,'gi-ts','start',500)+T(x+14,y+35,txt(need.text,Math.floor((w-26)/9.8)),17,'gi-t gi-lit','start',700);
   return `<g class="gi-slip-g gi-note" data-rd-key="${key}" data-gi-slip="${key}" data-gi-note="1" data-gi-course="${course}" style="transform-origin:${R(x+9)}px ${R(y+6)}px">${s}<g class="gi-slip-part" data-rd-key="gi-part-need" data-gi-part="need" style="transform-origin:${R(x+w/2)}px ${R(y+h/2)}px">${body}</g></g>`;
@@ -858,7 +898,7 @@
    const wh=row.wd*.62;boxes.push({kind:'weight',key:row.key,x0:cx-row.wd/2,y0:ry+50,x1:cx+row.wd/2+16,y1:ry+58+wh},{kind:'tag',key:row.key,x0:cx-tw/2,y0:ry+62+wh,x1:cx+tw/2,y1:ry+62+wh+th});}
   const moreX=outside?bx+bw+30:bx+lane*(lanes-.5);
   if(n>shown){weights+=moreTag(p,moreX,ry,n-shown);boxes.push({kind:'more',x0:moreX-38,y0:ry+40,x1:moreX+38,y1:ry+86});}
-  const hooks=ready||vm.hidden?'':Array.from({length:Math.max(1,Math.min(4,fit))},(_,i)=>at(bx+bw/Math.min(4,fit)*(i+.5),ry,S(`M-1 -2C6 -4 7 5 1 6C-5 7 -5 13 1 14`,'gi-kbrass',2.4))).join('');
+  const hooks=ready||vm.hidden?'':Array.from({length:Math.max(1,Math.min(4,fit))},(_,i)=>at(bx+bw/Math.min(4,fit)*(i+.5),ry,S(`M-1 -2C6 -4 7 5 1 6C-5 7 -5 13 1 14`,'gi-kbrass gi-hook',2.4))).join('');
   // The need thread, from a pin on the chosen band, runs only through the gap that is always clear between the bar's
   // figures and the rail: down from the band, level to the heaviest lane, down onto that lane's hook on the rail, with
   // a pin. It never enters another lane. Its pin goes at the band's middle, or where in the band the poise, the ghost
@@ -983,7 +1023,7 @@
   const unit=(vx1-vx0)/(hi-lo),step=unit>=3.6?1:unit>=1.8?2:5;let minor='',major='',figs='';
   for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const x=R(X(v)),ten=v%10===0,five=v%5===0;if(ten)major+=`M${x} ${top+.6}v7.2`;else minor+=`M${x} ${top+.6}v${five?5.6:3.4}`;
    if(ten){const t=String(v),fw=textW(t,9.5,true),fx=v===hi?x+4-fw/2:x;figs+=T(fx,bot-3,t,9.5,'gi-ts gi-fig','middle',650);out.push({kind:'fig',key:'f'+v,x0:fx-fw/2,y0:bot-10,x1:fx+fw/2,y1:bot-2});}}
-  s+=S(minor,'gi-k',.9)+S(major,'gi-k',1.4)+`<g class="gi-figs">${figs}</g>`;
+  s+=S(minor,'gi-k',.9)+S(major,'gi-k',1.4)+`<g class="gi-figs">${figs}</g>`;s=G('gi-rule',s);
   // the letter bands: paper tabs hung under the ruler; each is a button (the answer's target); the chosen one is pressed in
   let tabs='';
   for(const b of vm.bands){const x1=X(Math.max(b.lo,lo)),x2=X(Math.min(b.hi,hi));if(x2-x1<5)continue;
@@ -1053,7 +1093,7 @@
   // the day and the points: at the right end of the line (one line) or of the slider (two lines)
   const my=wide?nameY-1:ty+4,mx=wide?xR:W-pad;s+=T(mx,my,meta,11,'gi-ts gi-row-meta','end',550);out.push({kind:'meta',key:'m'+i,x0:mx-mw,y0:my-9,x1:mx,y1:my+1});
   if(tagW){const tx=wide?xR-cols.mw-12-cols.tag:xR-tagW,t0=wide?y0+3.4:y0+1.6,pts=[[tx,t0],[tx+tagW,t0-.5],[tx+tagW-.4,t0+14.8],[tx+.4,t0+15.2]];
-   s+=`<g class="gi-cat-tag" transform="rotate(${i%2?.8:-.9} ${R(tx+tagW/2)} ${R(t0+7.4)})">${F(p.fill(pts,1.2,1.5,.15),'gi-shadow')}${F(p.fill(pts,0,0,.15),'gi-tag')}${S(p.path(pts,true,.2),'gi-ks',1)}${T(tx+tagW/2,t0+11,cat,10.5,'gi-ts','middle',600)}</g>`;
+   s+=`<g class="gi-cat-tag" transform="rotate(${ruled?0:i%2?.8:-.9} ${R(tx+tagW/2)} ${R(t0+7.4)})">${F(p.fill(pts,1.2,1.5,.15),'gi-shadow')}${F(p.fill(pts,0,0,.15),'gi-tag')}${S(p.path(pts,true,.2),'gi-ks',1)}${T(tx+tagW/2,t0+11,cat,10.5,'gi-ts','middle',600)}</g>`;
    out.push({kind:'cat',key:'c'+i,x0:tx-1,y0:t0-1.2,x1:tx+tagW+1.5,y1:t0+16.6});}
   if(pretend){
     const cx=W-pad-7,cy=wide?y0+11:y0+8.5;
@@ -1070,7 +1110,7 @@
     kx=a+(b-a)*f;
   let ticks='';for(const t of [0,.25,.5,.75,1])ticks+=`M${R(a+(b-a)*t)} ${R(ty+(t%.5?3.2:4.4))}v${t%.5?-6.4:-8.8}`;
   const groove=S(p.line(a,ty,b,ty,.35),pretend?'gi-kp':'gi-ks',1.6)+S(ticks,pretend?'gi-kp':'gi-kf',1);
-  const shape=[[-17.5,ty-9],[17.5,ty-9.4],[17.9,ty+9],[-17.7,ty+9.4]];
+  const shape=ruled?[[-17.6,ty-9.2],[17.6,ty-9.2],[17.6,ty+9.2],[-17.6,ty+9.2]]:[[-17.5,ty-9],[17.5,ty-9.4],[17.9,ty+9],[-17.7,ty+9.4]];
   const knob=`<g class="gi-knob2${on?' gi-knob-on':' gi-knob-rest'}${row.restLabel&&!on?' gi-knob-need':''}" style="transform:translateX(${R(kx)}px)">${F(p.fill(shape,1.4,1.8,.2),'gi-shadow')}${F(p.fill(shape,0,0,.15),'gi-knob-paper')}${S(p.path(shape,true,.2),'gi-knob-ink',1.5)}${S(`M-2.2 ${R(ty-4)}v8M2.2 ${R(ty-4)}v8`,'gi-ks gi-knob-grip',1.1)}${T(0,ty+3.9,on?pctText(row.f):row.restLabel||'',knobSize(on?pctText(row.f):row.restLabel||''),'gi-t gi-knob-t','middle',700)}</g>`;
   s+=`<g class="gi-slide${pretend?' gi-slide-p':''}" role="slider" tabindex="0" aria-label="${row.aria}" aria-valuemin="0" aria-valuemax="100"${on?` aria-valuenow="${Math.round(row.f*100)}"`:''} aria-valuetext="${row.valueText}" data-gi-id="${row.key}" data-gi-pts="${row.points||0}" data-gi-day="${row.pretend?'':row.day}" data-gi-f="${on?Math.round(row.f*1e7)/1e7:''}" data-gi-rest="${R(f*100)/100}" data-gi-a="${R(a)}" data-gi-b="${R(b)}" data-gi-ty="${R(ty)}"><path class="gi-hit" d="M${R(a-18)} ${R(ty-12)}H${R(b+18)}V${R(ty+12)}H${R(a-18)}Z"/>${groove}<path class="gi-slide-fill" d="M${R(a)} ${R(ty)}H${R(on?kx:a)}" stroke-width="3.2"${on?'':' data-gi-off="1"'}/>${knob}</g>`;
   out.push({kind:'track',key:'k'+i,x0:a-18,y0:ty-10,x1:b+18,y1:ty+10});
@@ -1121,16 +1161,19 @@
    body+=S('M2.4 19.6h2.2M6 20.6h1.4M9.4 20.2h.8','gi-ico-soft',1.2);
   }else if(name==='tick'){vb='0 0 20 20';body=S('M3.6 10.6C5.2 12 6.4 13.6 7.6 15.6C9.8 10.6 12.8 6.6 16.8 3.8','gi-ico-clay',2.3);}
   else if(name==='cross'){vb='0 0 20 20';body=S(p.line(5,5.2,15,14.8,.3)+p.line(15.2,5,4.8,15,.3),'gi-ico-k',1.8);}
-  else if(name==='line')return icons.set(name,`<svg class="gi-line" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="gi-line-ink" vector-effect="non-scaling-stroke" d="M1 3.6C20 2.4 40 3.9 60 2.9S88 3.5 99 2.6"/></svg>`).get(name);
+  else if(name==='line')return icons.set(name,`<svg class="gi-line" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="gi-line-ink" vector-effect="non-scaling-stroke" d="${ruled?'M1 3H99':'M1 3.6C20 2.4 40 3.9 60 2.9S88 3.5 99 2.6'}"/></svg>`).get(name);
   hit=`<svg class="gi-ico gi-ico-${name}" viewBox="${vb}" aria-hidden="true" focusable="false">${body}</svg>`;icons.set(name,hit);return hit;
  }
  // A small weight for other doors (Up next, the reader), sized like its full swing.
- function mini(wd){const w=clamp(wd*.32,9,22),h=w*.62,p=pen(5);return `<svg class="gi-mini" viewBox="-14 -2 28 26" width="28" height="26" aria-hidden="true">${S('M0 0v5','gi-k',1.1)}${S(p.ell(0,7,2.4,2,.05),'gi-k',1.1)}${F(p.fill([[-w*.17,9],[w*.17,9],[w*.36,9+h*.3],[w*.5,9+h],[-w*.5,9+h],[-w*.36,9+h*.3]],0,0,.1),'gi-iron')}${S(p.path([[-w*.17,9],[w*.17,9],[w*.36,9+h*.3],[w*.5,9+h],[-w*.5,9+h],[-w*.36,9+h*.3]],true,.1),'gi-k',1.2)}</svg>`;}
+ function mini(wd){
+   const w=clamp(wd*.32,9,22),h=w*.62,p=pen(5),shape=ruled?stepped(0,9,w,h):[[-w*.17,9],[w*.17,9],[w*.36,9+h*.3],[w*.5,9+h],[-w*.5,9+h],[-w*.36,9+h*.3]];
+   return `<svg class="gi-mini" viewBox="-14 -2 28 26" width="28" height="26" aria-hidden="true">${S('M0 0v5','gi-k',1.1)}${S(p.ell(0,7,2.4,2,.05),'gi-k',1.1)}${F(p.fill(shape,0,0,.1),'gi-iron')}${S(p.path(shape,true,.1),'gi-k',1.2)}</svg>`;
+ }
  // A control's own drawing, stretched behind its words: an offset wash, the paper, and an ink edge whose line keeps
  // its weight at any size. The same seed draws the same edge every time.
  const chips=new Map();
  function chip(seed=1){
-  let hit=chips.get(seed);if(hit)return hit;const p=pen(700+seed),pts=[[3,3],[50,2.2],[97,3.4],[97.6,18],[96.8,33],[50,33.8],[2.6,32.6],[2.2,18]];
+  let hit=chips.get(seed);if(hit)return hit;const p=pen(700+seed),pts=ruled?[[2.6,2.8],[97.4,2.8],[97.4,33.2],[2.6,33.2]]:[[3,3],[50,2.2],[97,3.4],[97.6,18],[96.8,33],[50,33.8],[2.6,32.6],[2.2,18]];
   hit=`<svg class="gi-chip-art" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="gi-chip-wash" d="${p.fill(pts,2.4,3.2,.5)}"/><path class="gi-chip-paper" d="${p.fill(pts,0,0,.4)}"/><path class="gi-chip-ink" vector-effect="non-scaling-stroke" d="${p.path(pts,true,.6)}"/></svg>`;
   chips.set(seed,hit);return hit;
  }
@@ -1146,6 +1189,7 @@
   const host=()=>container.closest?.('.rd')||container;
   const off=()=>!!media?.matches||host().dataset?.motionStyle==='off'||host().dataset?.featureMotion==='off';
   let pageDir=0;const watched=new Set();
+  let paints=null;const painted=()=>paints||=root.ReservePaintedRooms?.grades?.({container,win,doc,onScene:()=>api?.scene?.()})||null;
    // Everything kept per element is kept weakly (lastApp too): a Home render makes a new module each time it
    // comes back, and a Map keyed by the module held every old one with its whole drawing (72 nodes a click, without end).
    const seen=new WeakSet(),
@@ -1909,6 +1953,8 @@
    // Sizes are read by the ResizeObserver, after the browser has laid the page out; reading them here, straight after
    // every render, forced a whole extra layout into the first frame of each move.
    visibility();if(!ro)measure();
+   // (a painted scene paints the room and what the module's weights are made of: painted-rooms.js)
+   if(roomEl||mods.length)painted()?.cloths();painted()?.dress(roomEl||undefined);
    const open=events.find(e=>e.type==='open'),arrive=events.find(e=>e.type==='arrive'),paged=events.find(e=>e.type==='page');
    if(roomEl&&!arrived.has(roomEl)){arrived.add(roomEl);roomTop=null;roomArrive(roomEl);}
    else if(roomEl){const svg=roomEl.querySelector('.gi-svg'),app=roomEl.querySelector('.gi-app'),prev=lastApp.get(roomEl),st=memo.get(roomEl)||{};
@@ -2154,6 +2200,7 @@
   win.addEventListener?.('resize',resized);
   return {sync,destroy(){
     dead=true;
+    paints?.destroy();
     drag=null;
     if(sheet)drop(sheet);
     container.querySelector?.(':scope > .gi-flylayer')?.remove?.();
@@ -2173,7 +2220,7 @@
   },get dragging(){return !!drag;}};
  }
 
- const api={layout,room,module:moduleArt,strip:stripArt,icon,mini,flyEdge,chip,stage,pen};
+ const api={layout,room,module:moduleArt,strip:stripArt,icon,mini,flyEdge,chip,stage,pen,hand};
  root.ReserveGradeImpactArt=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

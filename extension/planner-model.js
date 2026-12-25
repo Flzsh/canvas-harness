@@ -114,8 +114,8 @@
  }
  function canon(word){
   if(word==='SAT')return 'satexam';   // the exam, never Saturday
-  let w=word.toLowerCase().replace(/[’]/g,"'");const base=w.replace(/'s$/,'');if(base!==w&&(KNOWN.has(base)||ALIAS[base]))w=base;
-  if(ALIAS[w])return ALIAS[w];if(KNOWN.has(w)||w.length<5||/[^a-z]/.test(w)||NO_FUZZ.has(w))return w;
+  let w=word.toLowerCase().replace(/[’]/g,"'");const base=w.replace(/'s$/,'');if(base!==w&&(KNOWN.has(base)||Object.hasOwn(ALIAS,base)))w=base;
+  if(Object.hasOwn(ALIAS,w))return ALIAS[w];if(KNOWN.has(w)||w.length<5||/[^a-z]/.test(w)||NO_FUZZ.has(w))return w;
   let best='',score=9,tie=false;
   for(const t of FUZZ){
     if(t[0]!==w[0])continue;
@@ -168,11 +168,11 @@
  const plain=w=>String(w||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');   // "español" -> "espanol"
  const courseWords=c=>{
    const out=new Set();
-   for(const v of [c.shortName,c.name,c.code,c.courseCode,c.course_code])for(const w of plain(v).split(/[^\p{L}\p{N}]+/u))if(w&&!COURSE_STOP.has(w)&&!/^\d{1,2}$/.test(w))out.add(w);
+   for(const v of [c.shortName,c.nickname,c.name,c.code,c.courseCode,c.course_code])for(const w of plain(v).split(/[^\p{L}\p{N}]+/u))if(w&&!COURSE_STOP.has(w)&&!/^\d{1,2}$/.test(w))out.add(w);
    return out;
  };
  // The course a word means, from the student's own list: a word of the course's name or code, then the same subject
- // ("calc" for Multivariable Calculus), then the start of a word. Two courses equally good: none (the student picks).
+ // ("calc" for AP Calculus), then the start of a word. Two courses equally good: none (the student picks).
  function courseFor(words,courses){
   if(!Array.isArray(courses)||!courses.length)return null;let best=null,top=0,tie=false;words=words.map(plain);
   for(const c of courses){const own=courseWords(c);let score=0;for(const w of words){if(!w||w.length<2&&w!=='cs')continue;
@@ -259,6 +259,7 @@
   if(!skip.has('repeat')){
    const rep=(r,m,partWord='')=>{repeat=cleanRepeat(r);repText=m[0];repEnd=m.index+m[0].length;if(partWord)part=partWord.toLowerCase();eat(m,'repeat');};
    const list=t=>[...new Set([...t.matchAll(/[a-z]+/g)].map(x=>x[0].replace(/s$/,'')).filter(x=>wdIndex(x)>=0&&/^(sun|mon|tue|wed|thu|fri|sat)/.test(x)).map(wdIndex))];
+   const exam=m=>/^sat\b/.test(m[0])&&/(?<![\p{L}\p{N}])(?:the|my|your|an)\s+$/u.test(before(m));   // "study for the sat sunday"
    const todayWd=DAY.test(today||'')?weekdayOf(today):1;
    // a timetable's day letters: "mwf", "tth", "m/w/f", "t/th" (never "t/f", true or false, nor "w/ sam", with)
    const CODE={m:1,mo:1,t:2,tu:2,w:3,we:3,th:4,r:4,f:5,fr:5,sa:6,su:0},PACKED={mwf:[1,3,5],mw:[1,3],wf:[3,5],tth:[2,4],tuth:[2,4],mtwrf:[1,2,3,4,5],mtwthf:[1,2,3,4,5]};
@@ -288,8 +289,8 @@
    find(rx(String.raw`\<monthly\>`),m=>rep({every:'month'},m))||
    find(rx(String.raw`\<(?:on\s+)?weekdays\>`),m=>rep({every:'weekdays'},m))||
    find(rx(String.raw`\<(?:on\s+)?weekends\>`),m=>rep({every:'week',days:[0,6]},m))||
-   find(rx(String.raw`\<${WD}(?:\s*\/\s*${WD})+\>`),m=>rep({every:'week',days:list(m[0])},m))||
-   find(rx(String.raw`\<${WD}(?:(?:\s*(?:,|&|\+|and)\s*|\s+)${WD})+\>`),m=>{const days=list(m[0]);if(days.length<2)return false;rep({every:'week',days},m);});
+   find(rx(String.raw`\<${WD}(?:\s*\/\s*${WD})+\>`),m=>exam(m)?false:rep({every:'week',days:list(m[0])},m))||
+   find(rx(String.raw`\<${WD}(?:(?:\s*(?:,|&|\+|and)\s*|\s+)${WD})+\>`),m=>{const days=list(m[0]);if(days.length<2||exam(m))return false;rep({every:'week',days},m);});
   }
   const T=DAY.test(today||'');
   // 4-7. the day
@@ -311,6 +312,10 @@
    const ofMonth=d=>{for(let k=0;k<3;k++){const first=addDays(today.slice(0,8)+'01',k*31).slice(0,8)+'01',x=ymd(+first.slice(0,4),+first.slice(5,7),d);if(x&&x>=today)return x;}return '';};
    const endMonth=()=>addDays(addDays(today.slice(0,8)+'01',32).slice(0,8)+'01',-1),friday=()=>{const wd=weekdayOf(today);return wd>=1&&wd<=5?addDays(today,5-wd):today;};
    const tail=m=>rest(m);
+   // a part of something is no day: "3/4 of essay", "1/2 page", "for 1/2 hour", "3/4 done" ("due 1/2", "1/2 page 40" and
+   // "1/8 of mice and men" are days)
+   const partOf=m=>
+     !m[4]&&(/^\s+of(?![\p{L}\p{N}])(?!\s+mice\s+and\s+men)/u.test(rest(m))||(!m[1]||m[1]==='for')&&+m[2]<+m[3]&&+m[3]<=10&&/^\s*-?\s*(?:an?\s+)?(?:pages?|pgs?|chapters|hours?|hrs?|h|cups?|tsp|tbsp|miles?|points?|pts?|done|finished|complete|through|way)(?![\p{L}\p{N}])(?!\.?\s*#?\d)/u.test(rest(m)));
    (find(rx(String.raw`\<${P}(?:the\s+)?day\s+after\s+tomorrow\>`),m=>setDate(addDays(today,2),m,'date',{prefix:m[1]}))||
     find(rx(String.raw`\<${P}(?:in|within)\s+a\s+couple(?:\s+of)?\s+(day|week)s?\>`),m=>setDate(addDays(today,m[2]==='day'?2:14),m,'date',{prefix:m[1]}))||
     find(rx(String.raw`\<${P}overmorrow\>`),m=>setDate(addDays(today,2),m,'date',{prefix:m[1]}))||
@@ -324,7 +329,7 @@
     find(rx(String.raw`\<${P}(?:the\s+)?end\s+of\s+(?:the\s+|this\s+)?(month|week)\>`),m=>setDate(m[2]==='month'?endMonth():friday(),m,'date',{prefix:m[1]}))||
     find(rx(String.raw`\<${P}(eom|eow)\>`),m=>setDate(m[2]==='eom'?endMonth():friday(),m,'date',{prefix:m[1]}))||
     find(rx(String.raw`\<${P}next\s+(week|month)\>`),m=>setDate(m[2]==='week'?addDays(mondayOf(today),7):addDays(endMonth(),1),m,'date',{prefix:m[1]}))||
-    find(rx(String.raw`\<${P}(today|tonight|tomorrow|yesterday)(?:\s+${PART})?(?:\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?(?!\s*(?:a\.?m|p\.?m|[ap]\b|min|mins|minutes?|m\b|h\b|hr|hrs|hours?|pages?|problems?|questions?|days?|weeks?|%|st\b|nd\b|rd\b|th\b|[:\/.\-]\d)))?\>`),m=>{
+    find(rx(String.raw`\<${P}(today|tonight|tomorrow|yesterday)(?:\s+${PART})?(?:\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?(?!\s*(?:a\.?m|p\.?m|[ap]\b|min|mins|minutes?|m\b|h\b|hr|hrs|hours?|pages?|problems?|questions?|days?|weeks?|%|st\b|nd\b|rd\b|th\b|[:\/.\-]\d|[1-3]\/[2-4](?!\d))))?\>`),m=>{
       if(m[4]!==undefined){const h=+m[4],mi=+(m[5]||0);if(h<1||h>12||mi>59)return false;bare={at:h*60+mi,ambiguous:true};}
       return setDate(addDays(today,{today:0,tonight:0,tomorrow:1,yesterday:-1}[m[2]]),m,'date',{prefix:m[1],partWord:m[3]||(m[2]==='tonight'?'tonight':'')});
     })||
@@ -332,6 +337,8 @@
     // a weekday: "fri", "on friday", "next wed", "by thursday", "this fri", "sat morning"; "sat"/"sun" only where they read as days
     find(rx(String.raw`\<${P}(?:(this|next|coming|last)\s+)?${WD}\.?(?:\s+${PART})?\>`),m=>{
      const word=m[3],full=word.length>4,ambiguous=/^(sat|sun)$/.test(word),after=tail(m),lead=m[1]||m[2];
+      // "the sat", "my sat", "for the sat": the exam
+      if(word==='sat'&&/(?<![\p{L}\p{N}])(?:the|my|your|an)\s+$/u.test(before(m)))return false;
      if(ambiguous&&!lead&&!m[4]&&!/^\s*(?:$|[!.,;:)\-–]|at\b|@|\d|morning|afternoon|evening|night|noon)/.test(after)&&!(/^\s*$/.test(before(m))&&/^\s*[:\-–]/.test(after)))return false;
      const wd=wdIndex(word),q=m[2];const d=q==='next'?nextWeek(wd):q==='this'?thisWeek(wd):q==='last'?lastWd(wd):upcoming(wd);
      return setDate(d,m,'date',{prefix:m[1],partWord:m[4]||''});})||
@@ -341,7 +348,7 @@
     find(rx(String.raw`\<${P}(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${MON}(?:,?\s+(\d{4}))?\>`),m=>setDate(yearFor(monIndex(m[3]),+m[2],m[4]?+m[4]:0),m,'date',{prefix:m[1]}))||
     find(rx(String.raw`\<${P}(\d{4})-(\d{1,2})-(\d{1,2})\>`),m=>setDate(ymd(+m[2],+m[3],+m[4]),m,'date',{prefix:m[1]}))||
     find(rx(String.raw`\<${P}(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\>(?![\/\d])`),m=>{
-      if(/(?:(?<![\p{L}\p{N}])(?:ch|chap|chapter|pg|pp|p|page|pages|problems?|questions?|q|ex|exercises?|unit|lesson|section|sec)|#)\.?\s*$/iu.test(before(m)))return false;
+      if(/(?:(?<![\p{L}\p{N}])(?:chs?|chap|chapters?|pgs?|pp|p|page|pages|problems?|questions?|q|ex|exercises?|units?|lessons?|sections?|sec)|#)\.?\s*$/iu.test(before(m))||partOf(m))return false;
       const mo=+m[2]-1,d=+m[3];
       if(mo<0||mo>11)return false;
       return setDate(yearFor(mo,d,m[4]?+m[4]:0),m,'date',{prefix:m[1]});
@@ -374,7 +381,10 @@
    const ap=v=>v?v[0].toLowerCase():'';
    const clock=(h,mi,a)=>{h=+h;mi=+(mi||0);if(mi>59)return null;if(a){if(h<1||h>12)return null;return (h%12+(a==='p'?12:0))*60+mi;}return h>23?null:h*60+mi;};
    const AMPM=String.raw`(a\.?m\.?|p\.?m\.?|a|p)`;
+   // "read ch 5 am lit", "p 12 a": the number names a chapter or a page, whatever letters follow it ("read ch 3 5 pm" still has a time)
+   const NUMBERED=/(?<![\p{L}\p{N}])(?:chs?|chap|chapters?|pgs?|pp|p|pages?|units?|sections?|sec|problems?|probs?|acts?|scenes?|lessons?|questions?|q|ex|exercises?|books?|vol|volume|stanzas?|lines?|verses?|cantos?|parts?|figure|fig)\.?\s*#?\s*$/iu;
    find(rx(String.raw`\<(?:(from|at|by)\s+)?(\d{1,2})(?::(\d{2}))?\s*${AMPM}?\s*(?:-|–|to|till|until)\s*(\d{1,2})(?::(\d{2}))?\s*${AMPM}(?![\p{L}\p{N}])`),m=>{
+    if(!m[1]&&NUMBERED.test(before(m)))return false;
     const e=ap(m[7]),a=ap(m[4])||e;
     let st=clock(m[2],m[3],a),en=clock(m[5],m[6],e);
     if(st===null||en===null)return false;
@@ -401,9 +411,9 @@
      if(dueWord(m[1]))due=true;
      eat(m,'time');
    })||
-   find(rx(String.raw`(?:\<(at|by|before|around|from|due)\s+|@\s*)?\<(\d{1,2})\s*${AMPM}(?![\p{L}\p{N}])`),m=>{
+   find(rx(String.raw`(?:\<(at|by|before|around|from|due)\s+|@\s*)?\<(?<!\d\/)(\d{1,2})\s*${AMPM}(?![\p{L}\p{N}])`),m=>{
      const v=clock(m[2],0,ap(m[3]));
-     if(v===null)return false;
+     if(v===null||!m[1]&&NUMBERED.test(before(m)))return false;
      time={at:v,ambiguous:false};
      if(dueWord(m[1]))due=true;
      eat(m,'time');
@@ -429,7 +439,7 @@
     find(rx(String.raw`(?:\<(?:at|around)\s+)?\<(\d{1,2})(?::(\d{2}))?\s*-?\s*ish\>`),m=>bareAt(m[0],m.index,m[1],m[2]))||
     [dateEnd,repEnd].some(end=>{
       if(end<0)return false;
-      const x=new RegExp(String.raw`^(\s*(?:at\s+|@\s*)?)(\d{1,2})(?::(\d{2}))?(?:\s*(?:-|–|to)\s*(\d{1,2})(?::(\d{2}))?)?(?![\p{L}\p{N}:\/.])(?!\s*${NOUN})`,'u').exec(s.slice(end));
+      const x=new RegExp(String.raw`^(\s*(?:at\s+|@\s*)?)(\d{1,2})(?::(\d{2}))?(?:\s*(?:-|–|to)\s*(\d{1,2})(?::(\d{2}))?)?(?![\p{L}\p{N}:\/.])(?!\s*${NOUN})(?!\s+[1-3]\/[2-4](?!\d))`,'u').exec(s.slice(end));
       return !!x&&bareAt(x[0].slice(x[1].length),end+x[1].length,x[2],x[3],x[4],x[5]);
     })||
     (date||repeat)&&(()=>{
@@ -460,8 +470,10 @@
   if(!time&&bare&&!skip.has('time'))time=bare;
   // 10. how long: "45m", "1.5h", "1h30", "an hour", "half an hour", "for 20 minutes"
   if(!skip.has('duration')){
-   const D=String.raw`(?:for\s+|about\s+|~\s*)?`,take=(m,v)=>{if(!(v>0&&v<=1440))return false;length=Math.round(v);eat(m,'duration');};
-   if(!length&&!(find(rx(String.raw`\<${D}(?:an?|one)\s+hour\s+and\s+(?:a\s+)?half\>`),m=>take(m,90))||
+   const D=String.raw`(?<!\d\/)(?:for\s+|about\s+|~\s*)?`,take=(m,v)=>{if(!(v>0&&v<=1440))return false;length=Math.round(v);eat(m,'duration');};
+   if(!length&&!(find(rx(String.raw`\<${D}(?:(\d{1,2})\s+)?([1-3])\/([2-4])\s*-?\s*(?:(?:of\s+)?an?\s+)?(?:h|hr|hrs|hour|hours)\>`),m=>+m[2]<+m[3]&&take(m,60*(+(m[1]||0)+m[2]/m[3])))||
+    find(rx(String.raw`\<${D}(?:three|3)\s+quarters?\s+(?:of\s+)?(?:an?\s+)?hour\>`),m=>take(m,45))||
+    find(rx(String.raw`\<${D}(?:an?|one)\s+hour\s+and\s+(?:a\s+)?half\>`),m=>take(m,90))||
     find(rx(String.raw`\<${D}(\d+)\s+and\s+(?:a\s+)?half\s+(?:hours?|hrs?)\>`),m=>take(m,+m[1]*60+30))||
     find(rx(String.raw`\<${D}(\d+(?:\.\d+)?)\s*-?\s*(?:h|hr|hrs|hour|hours)\s*(?:and\s+)?(\d{1,2})\s*(?:m|min|mins|minutes?)?\>`),m=>take(m,parseFloat(m[1])*60+ +m[2]))||
     find(rx(String.raw`\<${D}(\d+(?:\.\d+)?)\s*-?\s*(?:h|hr|hrs|hour|hours)\>`),m=>take(m,parseFloat(m[1])*60))||
@@ -506,7 +518,11 @@
   const keep=src.split('');for(const t of taken)for(let i=t.start;i<t.end;i++)keep[i]='\u0000';
   let name=keep.join('').replace(/\u0000+/g,' ').replace(/\s+/g,' ').trim();
   const edge=/^(?:(?:on|at|by|for|in|every|from|until|till|of|starting|before|around|@|and|&)\s+|[\s:;,.\-–—|\/~]+)+|(?:\s+(?:on|at|by|for|in|every|from|until|till|til|to|of|starting|before|around|@|and|&)|[\s:;,\-–—|\/~]+)+$/i;
-  for(let i=0;i<4;i++){const next=name.replace(edge,'').trim();if(next===name)break;name=next;}
+  // (a title may begin with one: "Of Mice and Men ch 3", "On Liberty reading". Written with a capital, with a capital right after it
+  //  and nothing read out from between them, it is the title's own.)
+  const own=/^(?:On|At|By|For|In|Every|From|Until|Till|Of|Before|Around)(?= \p{Lu})/u.exec(keep.join('').replace(/^[\s\u0000]+/,''))?.[0]||'';
+  if(own&&name.startsWith(own+' ')){const rest=name.slice(own.length+1).replace(edge,'').trim();if(rest)name=own+' '+rest;}
+  else for(let i=0;i<4;i++){const next=name.replace(edge,'').trim();if(next===name)break;name=next;}
   // words said to the planner, not part of the task: "remind me to", "don't forget (to)", "need to", "gotta", "todo:"
   {const said=name.replace(/^(?:(?:please|pls|plz)\s+)?(?:remind\s+me\s+to|(?:don['’]?t|do\s+not)\s+forget(?:\s+to)?|(?:i\s+)?(?:need|have|got)\s+to|(?:i\s+)?gotta|to-?\s?do\s*:|todo\s*:?|reminder\s*:)\s+/i,'').trim();if(/[\p{L}\p{N}]/u.test(said))name=said;}
   name=name.replace(/\s+([,;:])/g,'$1').replace(/\(\s*\)/g,'').replace(/\s+/g,' ').trim();
@@ -666,6 +682,12 @@
  };
  const priority=(id,value)=>data=>{const r=record(data.tasks,id);if(value==='high')r.priority='high';else delete r.priority;};
  const LOG=30;
+ const instantOf=v=>typeof v==='string'&&v.length<=40&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():'';
+ // one line of a repeating task's log as it is kept: its day, skipped or not, and what Put back gives back (plan, due)
+ const logLine=x=>{
+   const due=instantOf(x.due);
+   return {day:x.day,...(x.skip===true?{skip:true}:{}),...(validDay(x.plan)&&x.plan!==x.day?{plan:x.plan}:{}),...(due?{due}:{})};
+ };
  // A repeating task's occurrence is done: it is written in its log and the task moves on to the next occurrence (on or
  // after today: a missed daily task does not pile up). Undo takes the last log line back.
  // (A repeating task marked done as a whole elsewhere, e.g. Archive on Home, has checkedOff on its record: that is first
@@ -688,18 +710,22 @@
   const rec=record(data.tasks,id);
   settle(r,rec,today);
   const set=DAY.test(rec.plannedDate||'')?rec.plannedDate:today,at=validDay(day)&&day>set&&day<=today?day:set,from=anchorOf(r,rec,set);
-  rec.repeatLog=[...(Array.isArray(rec.repeatLog)?rec.repeatLog:[]),{day:at,...(skip?{skip:true}:{})}].slice(-LOG);
+  // (what the change takes away stays with its log line, so Put back gives it all back: the day the task stood on, where that
+  //  is another than the day ticked, and the deadline)
+  const line={day:at,...(skip?{skip:true}:{}),...(validDay(rec.plannedDate)&&rec.plannedDate!==at?{plan:rec.plannedDate}:{})};
   rec.plannedDate=nextOn(r,addDays(at,1)>today?addDays(at,1):today,from)||'';rec.repeatFrom=from;rec.checkedOff=false;if(rec.progress==='done')rec.progress='not-started';
   // (a deadline it had before it repeated was for the occurrence just done: not carried past the next one)
-  if(task.dueAt&&(!rec.plannedDate||Date.parse(task.dueAt)<Date.parse(rec.plannedDate+'T12:00:00Z')))task.dueAt=null;};}
+  if(task.dueAt&&(!rec.plannedDate||Date.parse(task.dueAt)<Date.parse(rec.plannedDate+'T12:00:00Z'))){const due=instantOf(task.dueAt);if(due)line.due=due;task.dueAt=null;}
+  rec.repeatLog=[...(Array.isArray(rec.repeatLog)?rec.repeatLog:[]),line].slice(-LOG);};}
  const uncomplete=id=>data=>{
    const rec=data.tasks?.[id];
    if(!rec||!Array.isArray(rec.repeatLog)||!rec.repeatLog.length)return;
    const last=rec.repeatLog[rec.repeatLog.length-1];
    rec.repeatLog=rec.repeatLog.slice(0,-1);
-   rec.plannedDate=last.day;
+   rec.plannedDate=validDay(last.plan)?last.plan:last.day;
    rec.checkedOff=false;
- };
+  // (a deadline given to it since stays)
+  const task=last.due&&(data.customTasks||[]).find(t=>t?.id===id);if(task&&!task.dueAt)task.dueAt=instantOf(last.due)||null;};
  // (a new kind of repeat begins on the task's planned day; the same one chosen again keeps where its series began)
  const setRepeat=(id,repeat,today)=>data=>{
    const task=(data.customTasks||[]).find(t=>t.id===id);
@@ -753,6 +779,17 @@
    if(text!==undefined){const v=line(text,300);if(v)s.text=v;}
  };
  const removeStep=(id,stepId)=>data=>{const r=data.tasks?.[id];if(r&&Array.isArray(r.checklist))r.checklist=r.checklist.filter(x=>!x||x.id!==stepId);};
+ // what the cross on a step takes away, and the change that puts it back in its place (nothing when it is there again)
+ const keepStep=(data,id,stepId)=>{
+   const list=data?.tasks?.[id]?.checklist,at=Array.isArray(list)?list.findIndex(x=>x&&x.id===stepId):-1;
+   return at<0?null:{at,step:{...list[at]}};
+ };
+ const restoreStep=(id,kept)=>data=>{
+   if(!kept?.step)return;
+   const r=record(data.tasks,id);
+   if(!Array.isArray(r.checklist))r.checklist=[];
+   if(!r.checklist.some(x=>x&&x.id===kept.step.id))r.checklist.splice(Math.min(kept.at,r.checklist.length),0,{...kept.step});
+ };
  // several plans at once (the To plan column's "Plan all"): [id, day] pairs, each as plan() would make it
  const planMany=pairs=>data=>{for(const [id,day] of Array.isArray(pairs)?pairs:[])plan(String(id),day)(data);};
  // A quick add, saved: a deadline becomes the task's due time (a planned day is the day to do it); a repeat and a priority
@@ -787,7 +824,7 @@
     if(rec.priority!==undefined&&rec.priority!=='high')delete rec.priority;
     if(rec.repeatFrom!==undefined&&!validDay(rec.repeatFrom))delete rec.repeatFrom;
     if(rec.repeatLog!==undefined){
-      const log=Array.isArray(rec.repeatLog)?rec.repeatLog.filter(x=>x&&DAY.test(x.day||'')).map(x=>({day:x.day,...(x.skip===true?{skip:true}:{})})).slice(-LOG):[];
+      const log=Array.isArray(rec.repeatLog)?rec.repeatLog.filter(x=>x&&DAY.test(x.day||'')).map(logLine).slice(-LOG):[];
       if(log.length)rec.repeatLog=log;else delete rec.repeatLog;
     }
   }
@@ -838,6 +875,8 @@
    addStep,
    setStep,
    removeStep,
+   keepStep,
+   restoreStep,
    planMany,
    NOTE_MAX,
    STEPS_MAX

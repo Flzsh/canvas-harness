@@ -7,7 +7,7 @@ function fixture(){
  const f={revision:1,account:'9',calls:[],assignments:[{id:'1',course_id:'7',name:'Task',description:link('required')}],syllabus:'',before:null};
  f.fetch=async(url,options)=>{
   assert.equal(options.method,'GET');const u=new URL(url),p=u.pathname,revision=f.revision;f.calls.push(p);await f.before?.(u,options,revision);let data;
-  if(p.endsWith('/profile'))data={id:f.account};else if(p==='/api/v1/courses')data=[{id:'7',name:'Course'}];
+  if(p.endsWith('/profile'))data={id:f.account};else if(p==='/api/v1/courses')data=[{id:'7',name:'Course',syllabus_body:f.syllabus}];
   else if(p.endsWith('/course_nicknames')||p.endsWith('/groups')||p.endsWith('/modules'))data=[];
   else if(p.endsWith('/assignments'))data=f.assignments;
   else if(p.endsWith('/quizzes'))data=[{id:'41',assignment_id:'1',time_limit:revision*10}];
@@ -15,10 +15,10 @@ function fixture(){
   else if(p.endsWith('/late_policy'))data={late_policy:{late_submission_deduction:revision}};
   else if(p.endsWith('/folders'))data=[{id:'21',name:'Unit '+revision}];
   else if(p.endsWith('/files'))data=[{id:'11',folder_id:'21',display_name:'Guide '+revision+'.pdf'}];
-  else if(p.endsWith('/pages'))data=[{page_id:'31',url:'required',title:'Reference'},{page_id:'35',url:'locked',locked_for_user:true},{page_id:'36',url:'unpublished',published:false}];
+  else if(p.endsWith('/pages'))data=[['31','required'],['32','second'],['33','third'],['34','fourth'],['37','new-reading'],['35','locked',{locked_for_user:true}],['36','unpublished',{published:false}]].map(([page_id,url,own])=>({page_id,url,title:url,published:true,locked_for_user:false,...own}));
   else if(p.endsWith('/front_page'))data={page_id:'30',url:'home',title:'Home',body:''};
   else if(p==='/api/v1/courses/7')data={id:'7',syllabus_body:f.syllabus};
-  else if(p.includes('/pages/')){const slug=p.split('/').at(-1);data={page_id:slug==='required'?'31':slug==='second'?'32':'33',course_id:'7',url:slug,title:slug,body:'Version '+revision+' '+(slug==='required'?link('second'):slug==='second'?link('third'):slug==='third'?link('fourth'):'End')};}
+  else if(p.endsWith('/revisions/latest')){const slug=p.split('/').at(-3);data={revision_id:'1',latest:true,url:slug,title:slug,body:'Version '+revision+' '+(slug==='required'?link('second'):slug==='second'?link('third'):slug==='third'?link('fourth'):'End')};}
   else throw Error('Unexpected offline GET '+url);
   return {ok:true,status:200,headers:{get:k=>k==='content-type'?'application/json':null},text:async()=>JSON.stringify(data)};
  };
@@ -35,7 +35,7 @@ test('a fresh resource client hydrates current snapshot assignment links through
  const f=fixture(),snapshot=await API.createClient({fetchImpl:f.fetch}).loadSnapshot();
  const raw=await f.client.loadCourseResources('7',{user,assignments:snapshot.assignments});
  for(const slug of ['required','second','third'])assert.match(raw.pages.find(p=>p.url===slug)?.body||'',/Version 1/);
- assert.equal(f.count('/pages/fourth'),0);
+ assert.equal(f.count('/pages/fourth/revisions/latest'),0);assert.equal(f.count('/pages/third/revisions/latest'),1);
 });
 
 test('assignment hydration rejects other courses, unavailable work and distant due dates',async()=>{
@@ -66,7 +66,7 @@ test('forced resource refresh reloads the catalog and its instructional metadata
  const cached=await f.client.loadCourseResources('7',{user,signal:new AbortController().signal});assert.equal(cached,before);assert.equal(f.count('/quizzes'),1);
  const after=await f.client.loadCourseResources('7',{user,force:true});
  assert.equal(after.quizzes[0].time_limit,20);assert.equal(after.assignmentGroups[0].group_weight,20);assert.equal(after.latePolicy.late_submission_deduction,2);assert.equal(after.files[0].folderPath,'Unit 2');assert.match(after.pages.find(p=>p.url==='required').body,/Version 2/);
- for(const suffix of ['/quizzes','/assignment_groups','/late_policy','/folders','/pages/required'])assert.equal(f.count(suffix),2,suffix);
+ for(const suffix of ['/quizzes','/assignment_groups','/late_policy','/folders','/pages/required/revisions/latest'])assert.equal(f.count(suffix),2,suffix);
 });
 
 test('Materials refresh reaches the real API despite its five-minute result cache',async t=>{

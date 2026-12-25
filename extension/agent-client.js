@@ -102,7 +102,7 @@
     }):[],
     aiResources=typeof opts.client?.loadCourseResources==='function'?
       await Promise.all((context.courses||[]).map(c=>
-        opts.client.loadCourseResources(c.id,{user:{id:account},assignments:context.agentAssignments||context.items||[]}).catch(error=>{
+        opts.client.loadCourseResources(c.id,{user:{id:account},assignments:context.agentAssignments||context.items||[],whole:true}).catch(error=>{
       if(/^(?:auth|account|aborted|cancelled)$/.test(String(error?.code||'')))throw error;
       return null;
     }))):context.aiResources||[],rawItems=new Map((context.agentAssignments||[]).map(i=>[String(i.course_id??i.courseId)+':'+i.id,i]));

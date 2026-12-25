@@ -58,7 +58,12 @@ const EXTRAS=Object.entries(PAGED_FILE).flatMap(([land,info])=>[...(info.live?['
 // (a land may have a cabin of its own, the same room in that land's light; OWN_CABINS in scene-themes.js names them)
 const OWN_CABINS=JSON.parse(/OWN_CABINS=Object\.freeze\((\[[^\]]*\])\)/.exec(fs.readFileSync(path.join(__dirname,'../extension/scene-themes.js'),'utf8'))[1].replace(/'/g,'"'));
 const cab=(land,stage)=>OWN_CABINS.includes(land)?'cabin-'+land+'-'+stage:'cabin-'+stage,cabFiles=(land,stage)=>{const o=OWN_CABINS.includes(land)?land+'-':'';return ['cabin-'+o+stage+'.webp','pieces-'+o+stage+'.webp'];};
-const KIT=[...LANDS.flatMap(land=>STAGES.flatMap(stage=>strips(land,stage,RIDE_FILE))),...STAGES.flatMap(stage=>['cabin-'+stage+'.webp','pieces-'+stage+'.webp']),...OWN_CABINS.flatMap(land=>STAGES.flatMap(stage=>cabFiles(land,stage))),...SHADES,'ride.json','band.html','band.js','page.html','page.js','painter.js','poster.jpg','theme.css','train-card-dark.png','train-panel-dark.png',...MOTIFS.map(m=>'icon-'+m+'.png'),...PAGEFILES,...KITFILES,...EXTRAS,'lever.webp','under.webp'];
+// the painted Review and Grades rooms: one picture of each ground for each of the cabin's four lights, and the cloths they share
+const LIGHTS=['day','sunset','dusk','night'],ROOMFILES=[...LIGHTS.flatMap(l=>[...['left','mid','near','wall'].map(p=>'room-'+l+'-'+p+'.webp'),'grades-'+l+'-back.webp','grades-'+l+'-things.webp']),...['bar','board','brass','dark','iron','iron2','oak','oak2','paper','rust'].map(c=>'room-'+c+'.webp')];
+// the Focus room's five places: each still ground by day and by night (the camp fire is a night), their skies, what moves between them, their cards
+const SKIES=['clear','second','rain','winter'],MOVES=['puff','puffn','bank','bankn'].flatMap(c=>['focus-'+c+'-1.webp','focus-'+c+'-2.webp']),GROUNDS={lake:['far','mid','mid2','near','front'],stream:['far','mid','mid2','near','front'],rain:['far','mid','near','front'],fire:['far','mid','firelight','near','front'],winter:['far','mid','mid2','near','front']};
+const FOCUSFILES=[...SKIES.flatMap(k=>['focus-sky-'+k+'-day.webp','focus-sky-'+k+'-night.webp']),...Object.entries(GROUNDS).flatMap(([place,all])=>(place==='fire'?['night']:['day','night']).flatMap(h=>[...all.map(l=>'focus-'+place+'-'+h+'-'+l+'.webp'),'room-card-'+place+(h==='night'&&place!=='fire'?'-night':'')+'.webp'])),...['sun','sun-rain','moon','moon-rain','glint','glint-day'].map(n=>'focus-'+n+'.webp'),...MOVES];
+const KIT=[...LANDS.flatMap(land=>STAGES.flatMap(stage=>strips(land,stage,RIDE_FILE))),...STAGES.flatMap(stage=>['cabin-'+stage+'.webp','pieces-'+stage+'.webp']),...OWN_CABINS.flatMap(land=>STAGES.flatMap(stage=>cabFiles(land,stage))),...SHADES,'ride.json','band.html','band.js','page.html','page.js','painter.js','poster.jpg','theme.css','train-card-dark.png','train-panel-dark.png',...MOTIFS.map(m=>'icon-'+m+'.png'),...PAGEFILES,...KITFILES,...EXTRAS,'lever.webp','under.webp',...ROOMFILES,...FOCUSFILES];
 const KINDS=['bend','rot','lift','slide'],DRIVES=['hang','stand'];
 const scenes=()=>{const env=vm.createContext({});vm.runInContext(read('scene-themes.js'),env,{filename:'scene-themes.js'});return env.ReserveSceneThemes;};
 const hooks={picture:value=>({asset:value.asset}),image:()=>true};
@@ -86,7 +91,7 @@ test('Soul Passage is registered like the other built-in scenes; its kit is spli
  // the package holds what Canvas's own page shows and the code; the frames' pictures and the lands' data come from the Market
  const PACKAGED=KIT.filter(file=>!DOWNLOADED.includes(file));
  assert.deepEqual([...KIT].sort(),[...new Set([...PACKAGED,...DOWNLOADED])].sort(),'the kit is the package and the Market\'s files together');
- assert.equal(DOWNLOADED.length,398);assert.equal(PACKAGED.length,178);
+ assert.equal(DOWNLOADED.length,398);assert.equal(PACKAGED.length,178+ROOMFILES.length+FOCUSFILES.length);
  assert.deepEqual(fs.readdirSync(dir).sort(),[...PACKAGED].sort(),'the folder holds the packaged kit and nothing else');
  for(const file of DOWNLOADED)assert.ok(require('../extension/scene-themes.js').megapacks.train.kind.test(file),file+' is of the downloaded kind');
  for(const file of PACKAGED)assert.ok(!require('../extension/scene-themes.js').megapacks.train.kind.test(file),file+' is of the packaged kind');
@@ -99,6 +104,7 @@ test('Soul Passage is registered like the other built-in scenes; its kit is spli
  for(const file of PAGEFILES)assert.ok(DOWNLOADED.includes(file),file+': the page from under the room to its foot');
  assert.deepEqual(size('lever.webp'),[1200,300],'the speed control: five hours side by side; the screen, what is lit on it, its knob');
  assert.ok(DOWNLOADED.includes('under.webp'),'the carriage\'s underside');
+ for(const l of LIGHTS){for(const part of ['mid','near','wall'])assert.deepEqual(size('room-'+l+'-'+part+'.webp'),[2400,1500],l+' '+part);assert.deepEqual(size('room-'+l+'-left.webp'),[2436,1500],l+' left');assert.deepEqual(size('grades-'+l+'-back.webp'),[3840,1875],l+' back');assert.deepEqual(size('grades-'+l+'-things.webp'),[3024,1005],l+' things');}
  for(const land of Object.keys(PAGED))for(const piece of PIECES)assert.deepEqual(size('kit-'+land+'-'+piece+'.png'),PIECE_SIZE[piece]||[128,128],land+'\'s '+piece+' is the size of the cloth one');
  for(const file of OLD_ROOM)assert.ok(!fs.existsSync(path.join(dir,file)),'the first cabin\'s '+file+' is gone');
  for(const land of Object.keys(PAGED))assert.deepEqual(size('kit-'+land+'-lamp.png'),[96,112],land+'\'s lamp: 48 x 56 on the page');
@@ -107,8 +113,8 @@ test('Soul Passage is registered like the other built-in scenes; its kit is spli
  const manifest=JSON.parse(read('manifest.json')),assets=require('../extension/features.js').catalogue.find(f=>f.id==='scene-themes').files.assets;
  for(const entry of manifest.web_accessible_resources){const listed=entry.resources.filter(file=>file.startsWith('themes/train/'));assert.deepEqual([...listed].sort(),PACKAGED.filter(file=>!file.endsWith('.js')).map(file=>'themes/train/'+file).sort(),entry.matches.join(' '));}
  assert.deepEqual(assets.filter(file=>file.startsWith('themes/train/')).sort(),PACKAGED.map(file=>'themes/train/'+file).sort(),'the scene feature owns the packaged files and nothing that is downloaded');
- const refs=[...new Set([...read('themes/train/theme.css').matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/g)].map(m=>m[2]))].sort();
- assert.deepEqual(refs,[...KITFILES,'train-card-dark.png','train-panel-dark.png'].sort(),'every paged land\'s own frames, and cards and panels in brass after dark; none of the first cabin\'s pictures');
+ const refs=[...new Set([...read('themes/train/theme.css').matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/g)].map(m=>m[2]).filter(ref=>!ref.startsWith('#pr-')&&!ref.startsWith('data:')))].sort();   // (#pr-…: the rooms' cloths, tests/painted-rooms.test.cjs)
+ assert.deepEqual(refs,[...KITFILES,'train-card-dark.png','train-panel-dark.png','room-paper.webp',...ROOMFILES.filter(f=>/^room-(?:day|sunset|dusk|night)-/.test(f)),...MOVES].sort(),'every paged land\'s own frames, the painted room\'s grounds, and cards and panels in brass after dark; none of the first cabin\'s pictures');
  for(const file of refs)assert.ok(PACKAGED.includes(file),'Canvas\'s page reads '+file+' from the package');
  // (the tests' copy of the lands' data is the Market's, byte for byte)
  for(const file of fs.readdirSync(DATA))assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(DATA,file))).digest('hex'),MARKET.files.find(f=>f.name===file)?.sha256,file);
@@ -116,14 +122,14 @@ test('Soul Passage is registered like the other built-in scenes; its kit is spli
  assert.ok(require('../extension/customization-model.js').enums.sceneTheme.includes('train'));
  const lists=['customize-ui.js','customization-model.js','dashboard-view.js','dashboard.js','page-preferences.js','biscuit-parse.js'];
  for(const file of lists){
-  const source=read(file),arrays=[...source.matchAll(/'starry','sea','stars','blueprint','maple','thanksgiving','christmas'(,'train')?(?:,'winter')?\]/g)],names=[...source.matchAll(/thanksgiving:'Thanksgiving',christmas:'Christmas'(,train:'Soul Passage')?(?:,winter:'Maple Frost')?\}/g)];
+  const source=read(file),arrays=[...source.matchAll(/'starry','sea','stars','blueprint','maple','thanksgiving','christmas'(,'train')?(?:,'winter')?(?:,'newyear')?\]/g)],names=[...source.matchAll(/thanksgiving:'Thanksgiving',christmas:'Christmas'(,train:'Soul Passage')?(?:,winter:'Maple Frost')?(?:,newyear:'New Year')?\}/g)];
   assert.ok(arrays.length+names.length,file+' lists the scenes');
   for(const m of arrays)assert.equal(m[1],",'train'",file+' lists Soul Passage (the scene train) with the others');for(const m of names)assert.equal(m[1],",train:'Soul Passage'",file+' names it');
  }
  assert.equal(require('../extension/scene-themes.js').names.train,'Soul Passage');
  // (4.2) a megapack: under its own heading after the Everyday pack, its packaged poster and its name, no description
  const ui=read('customize-ui.js');assert.match(ui,/\['blueprint','Blueprint','',poster\('blueprint'\)\],\s*(?:\/\/[^\n]*\n\s*)?\{head:'Megapack'\},\s*megaChoice\(\)\s*\]/,'under Megapack, out of the Everyday pack');assert.match(ui,/return \['train','Soul Passage','',poster\('train'\)\];/,'an ordinary choice when here, no description');
- assert.match(read('biscuit-controls.js'),/\['Thanksgiving','thanksgiving'\],\['Christmas','christmas'\],\['Soul Passage','train'\](?:,\['Maple Frost','winter'\])?\]/,'a choice when Biscuit asks which scene');
+ assert.match(read('biscuit-controls.js'),/\['Thanksgiving','thanksgiving'\],\['Christmas','christmas'\],\['Soul Passage','train'\](?:,\['Maple Frost','winter'\])?(?:,\['New Year','newyear'\])?\]/,'a choice when Biscuit asks which scene');
  // (shown as Soul Passage: the page titles say so, and nothing a person reads says Train Cabin or Window Seat)
  assert.match(read('themes/train/band.html'),/<title>Soul Passage band<\/title>/);assert.match(read('themes/train/page.html'),/<title>Soul Passage land<\/title>/);
  for(const file of lists)assert.doesNotMatch(read(file).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''),/'(?:Train Cabin|Window Seat)'/,file+' no longer shows an old name');

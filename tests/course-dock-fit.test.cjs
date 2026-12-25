@@ -43,7 +43,10 @@ test('dockFit: past the floor the bar shows whole courses only, between its arro
 });
 
 test('card names: whole words, soft hyphens only in long words, no letter lost',()=>{
- for(const [text,want] of [['Environmental Science','Environ|men|tal Science'],['Engineering Design','Engineer|ing Design'],['WorldLab Seminar','World|Lab Seminar'],['Industrial Technology','Industrial Technol|ogy'],['Programming','Pro|gram|ming'],['Comfortable','Com|fort|able'],['Chemistry','Chemistry'],['Physics 2','Physics 2'],['AP Lit','AP Lit']])
+ for(const [text,want] of [['Environmental Science','Environ|mental Science'],['Engineering Design','Engineer|ing Design'],['WorldLab Seminar','World|Lab Seminar'],['Industrial Technology','Industrial Technol|ogy'],['Programming','Pro|gram|ming'],['Comfortable','Com|fort|able'],['Chemistry','Chemistry'],['Physics 2','Physics 2'],['AP Lit','AP Lit'],
+  // everyday course names that stood cut at the card's edge: each breaks where English breaks it
+  ['Mathematics','Mathe|matics'],['Humanities','Human|ities'],['Astronomy','Astron|omy'],['Philosophy','Philos|ophy'],['Biochemistry','Bio|chemistry'],['Macroeconomics','Macro|econom|ics'],['Assessment','Assess|ment'],
+  ['Leadership','Leader|ship'],['Newspaper','News|paper'],['Networking','Net|working'],['Internship','Intern|ship'],['Geometry','Geom|etry'],['Applications','Applica|tions'],['Undergraduate','Under|graduate'],['Physical','Phys|ical']])
   assert.equal(View.dockWords(text).replaceAll(SOFT,'|'),want,text);
  for(const text of ['Environmental Science','Architectural Drawing','Geography: Rivers','a','',null])assert.equal(View.dockWords(text).replaceAll(SOFT,''),String(text??''));
  // a break is never offered within three letters of either end of a word

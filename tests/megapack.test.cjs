@@ -123,7 +123,7 @@ test('the names the code accepts are the engine\'s lands and stages (and the dee
  // a version 2 stays whole and valid whether it is installed already or comes now; nothing shows those files
  const src=read('megapack.js');assert.deepEqual(/const L='\(\?:([a-z|]+)\)'/.exec(src)[1].split('|').sort(),[...lands,'abyss'].sort());assert.deepEqual(/S='\(\?:([a-z|]+)\)'/.exec(src)[1].split('|'),stages);
  const {M}=life(shared()),dir=path.join(__dirname,'../extension/themes/train'),files=fs.readdirSync(dir);
- for(const f of files.filter(f=>!M.nameOK(ID,f)))assert.match(f,/^(?:[a-z-]+\.(?:html|js|css)|kit-[a-z0-9-]+\.png|[a-z]+-(?:card|panel)-dark\.png|icon-[a-z0-9-]+\.png|lever\.webp|poster\.jpg|ride\.json)$/,'a packaged file the download rules do not name: '+f);
+ for(const f of files.filter(f=>!M.nameOK(ID,f)))assert.match(f,/^(?:[a-z-]+\.(?:html|js|css)|kit-[a-z0-9-]+\.png|(?:room|grades|focus)-[a-z0-9-]+\.webp|[a-z]+-(?:card|panel)-dark\.png|icon-[a-z0-9-]+\.png|lever\.webp|poster\.jpg|ride\.json)$/,'a packaged file the download rules do not name: '+f);
  assert.ok(M.nameOK(ID,'live-clouds.json'),'the bundled probe is a downloaded kind of file');
  for(const name of ['land-abyss-noon-0.webp','page-abyss-night-1.webp','flow-abyss-2.webp','sprites-abyss.webp','sun-abyss.json','live-abyss.json'])assert.ok(M.nameOK(ID,name),'version 2\'s '+name+' is still a name a megapack may carry');
  assert.ok(!files.some(f=>/abyss/.test(f)),'the package holds nothing of the deep sea');

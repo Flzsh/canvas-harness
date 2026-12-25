@@ -86,3 +86,11 @@ test('Biscuit preset saves real Lite with dormant Custom choices and keeps curre
  assert.ok(F.enabled('pony'));const lite=await F.change({preset:'lite'},{keepPony:true});assert.deepEqual(plain(lite.value),saved({preset:'lite',custom:choice.custom}));assert.deepEqual(h.data['reserve:features'],saved({preset:'lite',custom:choice.custom}));assert.ok(!F.resolve(lite.value).enabled.includes('pony'));assert.ok(F.enabled('pony'),'loaded document selection remains active for Undo');await F.write(lite.before,{expected:lite.value});assert.deepEqual(h.data['reserve:features'],saved(choice));
  const full=await F.change({preset:'full'},{keepPony:true});assert.equal(full.value.preset,'full');assert.deepEqual(plain(full.value.custom),choice.custom);
 });
+
+test('art for one course: found by its real name when the student renamed it, and plain words when no course or two match',async()=>{
+ const {worker,message}=require('./market-worker-fixture.cjs'),{indexedMemory}=require('./market-indexed-fixture.cjs'),key='reserve:v1:https://school.instructure.com:7';
+ const art=name=>'<?ch-pack version="1"?><?ch-art course="'+name+'" slot="icon"?><svg viewBox="0 0 10 10"><path d="M0 0L10 10"/></svg><?ch-end parts="1"?>';
+ const h=worker({indexedDB:indexedMemory()});h.data[key]={settings:{coursePrefs:{10:{name:'Fish and frogs'}}}};
+ assert.deepEqual(await h.request(message('course-art',art('Biology'),'bio')),{ok:true});assert.ok(h.data[key].settings.coursePrefs[10].iconArt);assert.equal(h.data[key].settings.coursePrefs[10].name,'Fish and frogs');
+ assert.deepEqual(await h.request(message('course-art',art('US History'),'none')),{ok:false,reason:'None of your courses matches this art.'});
+});

@@ -66,6 +66,16 @@ test('a page object read in Firefox is copied before it is kept or changed',()=>
  for(const value of [undefined,null,5,'text',false])assert.equal(C.ReserveSite.ours(value),value);
 });
 
+test('the pieces of a download are ours before their checksum reads them byte by byte',()=>{
+ const {C}=firefox();C.load('site.js');
+ const piece=new Uint8Array([80,75,3,4]),own=C.ReserveSite.ours(piece);
+ assert.notEqual(own,piece);assert.equal(ArrayBuffer.isView(own),true);assert.deepEqual([...own],[80,75,3,4]);
+ own[0]=0;assert.equal(piece[0],80,'a copy, not the page’s own');
+ assert.match(read('course-zip.js'),/const bytes=own\(value\);[^\n]*\n\s*crc=Z\(\)\.crc32\(bytes,crc\)/,'Save files takes each piece over first');
+ // in Chrome the piece is the script's own already
+ const D=vm.createContext({console,URL,structuredClone});vm.runInContext(read('site.js'),D);assert.equal(D.ReserveSite.ours(piece),piece);
+});
+
 const owner={accountId:'7',origin:'https://school.instructure.com'};
 function memory(){const values=new Map();return {values,read:async key=>structuredClone(values.get(key)),write:async(key,value)=>{await wait(5);values.set(key,structuredClone(value));}};}
 test('the saved data is written in Firefox, one change at a time',async()=>{
@@ -157,6 +167,24 @@ test('a window’s own methods are called on it: taken off it they throw in a Fi
  const {resolve}=require('../extension/features.js'),manifest=JSON.parse(read('manifest.json'));
  for(const name of new Set([...resolve().js,...manifest.content_scripts.flatMap(group=>group.js)]))
   for(const taken of [/=[\s]*(?:\w+\.)?win\??\.(?:atob|btoa|fetch|(?:set|clear)(?:Timeout|Interval)|(?:request|cancel)(?:AnimationFrame|IdleCallback)|matchMedia|getComputedStyle)\s*(?:\|\||\?\?|[,;])/,/\((?:\w+\.)?win\??\.(?:atob|btoa|fetch|(?:set|clear)(?:Timeout|Interval)|(?:request|cancel)(?:AnimationFrame|IdleCallback)|matchMedia|getComputedStyle)\s*(?:\|\||\?\?)[^()]*\)\s*\(/])assert.doesNotMatch(read(name),taken,name);
+});
+
+test('both studios can be drawn again on the same page: what they set on the page’s prototypes in Firefox can be set again',()=>{
+ // (a plain assignment to a prototype of the page makes a property there that is neither writable nor configurable)
+ const seen=native=>new Proxy({},{get:(own,k)=>(Object.hasOwn(own,k)?own:native)[k],set:(own,k,value)=>Reflect.defineProperty(own,k,{value})});
+ class Rect{constructor(x,y,width,height){Object.assign(this,{x,y,width,height,left:x,top:y});}}
+ const drawn={getBoundingClientRect(){return new Rect(...this.drawn);}};
+ for(const name of ['studio-desk.js','first-run-studio.js']){
+  const text=read(name),from=text.indexOf('const realRect='),to=text.indexOf('const remeasure=',from);assert.ok(from>0&&to>from,name);
+  const Element={prototype:seen(drawn)},Range={prototype:seen(drawn)},body={drawn:[100,40,500,400],offsetWidth:1000,offsetLeft:0,offsetTop:0};
+  const open=()=>vm.runInNewContext('"use strict";'+text.slice(from,to)+'\nlens;',{W:{Element,Range},Element,Range,DOMRect:Rect,document:{body},back:{},front:{}});
+  const panel={drawn:[200,190,200,50],parentNode:body},words={drawn:panel.drawn,commonAncestorContainer:panel};
+  const measured=()=>[[Element,panel],[Range,words]].map(([K,it])=>{const r=K.prototype.getBoundingClientRect.call(it);return [r.x,r.y,r.width,r.height];});
+  for(const time of ['first','second','third']){
+   const lens=open();lens(true);assert.deepEqual(measured(),[[200,300,400,100],[200,300,400,100]],name+': as laid out, the '+time+' time');
+   lens(false);assert.deepEqual(measured(),[[200,190,200,50],[200,190,200,50]],name+': as drawn after it');
+  }
+ }
 });
 
 test('the package is asked for a downloaded file by reading it: Firefox answers 200 for a file it does not hold',async()=>{

@@ -7,6 +7,12 @@ test('appearance is shared across accounts while assignment notes remain isolate
  const ar=await createStore({accountId:'1',adapter}).load(),br=await createStore({accountId:'2',adapter}).load();
  assert.equal(ar.settings.theme,'dark');assert.equal(ar.tasks['7'].notes,'Only account one');assert.equal(br.tasks['7'],undefined);assert.equal(br.settings.theme,'dark');
 });
+test('the limit of own tasks: a save says how to go on, a backup says what is wrong with it',async()=>{
+ const adapter=memory(),store=createStore({accountId:'1',adapter});await store.load();const task=i=>({id:'local-'+i,name:'Task '+i,courseId:'personal',dueAt:null,createdAt:'2026-09-14T08:00:00Z'});
+ await store.update(data=>{for(let i=0;i<1000;i++)data.customTasks.push(task(i));});
+ await assert.rejects(store.update(data=>{data.customTasks.push(task(1000));}),error=>error.message==='You have 1,000 tasks. Delete some finished ones first.');assert.equal(store.get().customTasks.length,1000);
+ assert.throws(()=>validateBackup({format:'reserve-backup',version:1,data:{tasks:{},customTasks:Array.from({length:1001},(_,i)=>task(i))}}),/Backup contains too many personal tasks/);store.destroy();
+});
 test('queued independent edits survive a slow storage write',async()=>{
  const adapter=memory(),store=createStore({accountId:'1',adapter});await store.load();
  await Promise.all([store.update(s=>{s.tasks['1']={notes:'first'};}),store.update(s=>{s.tasks['2']={notes:'second'};})]);

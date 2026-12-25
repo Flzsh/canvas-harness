@@ -56,10 +56,10 @@ test('B4-4: an item listed in workItems, assignments and planner is described on
 });
 const dueWorld=()=>{const at=d=>new Date(Date.parse('2026-11-04T19:30:00Z')+d*day).toISOString(),rows=[['1','Homework for Tuesday','10',-12,1],['6','Quiz II','20',2],['7','Car Build','20',2],['9','Cycle Sheet','10',3],['12','Problem Set 7','20',0.15]].map(([id,title,courseId,d,missing])=>({id,title,courseId,dueAt:at(d),points:10,kind:'assignment',missing:!!missing,submitted:false}));return live({assignments:rows,workItems:rows,planner:rows});};
 test('B4-5: "whats due fri", "hw due friday", "what do i have fri" list Friday\'s work, not an old item due on a Friday',()=>{
- for(const line of ['whats due fri','whats due friday','hw due friday','homework due fri','what do i have fri']){const r=Engine.evaluate(line,dueWorld(),{});assert.match(r.message,/2 things due Fri: Quiz II/,line+': '+r.message);assert.doesNotMatch(r.message,/Homework for Tuesday/,line);}
+ for(const line of ['whats due fri','whats due friday','hw due friday','homework due fri','what do i have fri']){const r=Engine.evaluate(line,dueWorld(),{});assert.match(r.message,/2 things due (?:Fri|on Friday): Quiz II/,line+': '+r.message);assert.doesNotMatch(r.message,/Homework for Tuesday/,line);}
 });
 test('B4-6: "due sat" and "whats due sat" answer, they do not add a task named "Sat" or "Whats"',()=>{
- for(const line of ['due sat','whats due sat','anything due sat']){const r=Engine.evaluate(line,dueWorld(),{});assert.notEqual(r.action,'task',line+': '+r.message);assert.match(r.message,/due Sat: Cycle Sheet/,line);}
+ for(const line of ['due sat','whats due sat','anything due sat']){const r=Engine.evaluate(line,dueWorld(),{});assert.notEqual(r.action,'task',line+': '+r.message);assert.match(r.message,/due (?:Sat|on Saturday): Cycle Sheet/,line);}
  assert.equal(Engine.evaluate('sat prep',dueWorld(),{}).action,'task','SAT prep is still the student\'s own work');
 });
 test('B4-7: on a Wednesday, "due wed" does not answer "Nothing due Wed. Next up: ... on Wed."',()=>{

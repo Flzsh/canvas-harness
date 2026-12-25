@@ -43,10 +43,10 @@ function world({withHelp=true,toolbox={}}={}){
  return {S,UI:S.ReservePlannerUI,P:S.ReservePlanner,HP:S.ReserveHelpPlan,data,ctx,h};
 }
 // the planner's controller over a page that is only what the handlers ask of it
-function controller(w,{notePlan=null,noteDone=null,noteAdded=null,view=()=>{},nodes={}}={}){
+function controller(w,{notePlan=null,noteDone=null,noteAdded=null,noteUndo=null,view=()=>{},nodes={}}={}){
  const listeners={},doc={addEventListener:(t,f)=>{(listeners[t]||(listeners[t]=new Set())).add(f);},removeEventListener:(t,f)=>listeners[t]?.delete(f),createElement:()=>({setAttribute(){},style:{},remove(){},animate(){},querySelector:()=>null,contains:()=>false})};
  const container={dataset:{},style:{setProperty(){},removeProperty(){}},ownerDocument:doc,addEventListener(){},removeEventListener(){},querySelector:sel=>nodes[sel]||(sel==='.rd-plan'?{}:null),querySelectorAll:()=>[],append(){},contains:()=>true};
- const saves=[];const ui=w.UI.create({container,store:{get:()=>w.data},save:change=>{change(w.data);saves.push(1);return Promise.resolve(true);},rerender(){},getContext:w.ctx,helpers:()=>w.h,view,notePlan,noteDone,noteAdded});
+ const saves=[];const ui=w.UI.create({container,store:{get:()=>w.data},save:change=>{change(w.data);saves.push(1);return Promise.resolve(true);},rerender(){},getContext:w.ctx,helpers:()=>w.h,view,notePlan,noteDone,noteAdded,noteUndo});
  // (the press's target is the button itself: what the button is inside, the target is inside too)
  const press=(action,dataset={},attrs={},extra={})=>{const button={dataset:{rdAction:action,...dataset},getAttribute:k=>attrs[k]??null,closest:()=>null,classList:{contains:()=>false},...extra};return ui.click({target:{closest:sel=>sel==='[data-rd-action]'?button:button.closest(sel)}});};
  const field=(name,value,dataset={})=>({dataset:{rdField:name,...dataset},value,tagName:'INPUT',closest:()=>null});
@@ -71,7 +71,7 @@ test('the page: the chosen day at the left in time order, the add line under it,
  assert.match(p,/data-rd-key="pi-local-d"[^>]*data-priority="high"[\s\S]*?<b class="rd-plan-bang" aria-hidden="true">!<\/b>/);
  assert.match(p,/data-timed="true"/,'a time column only when the day has a timed row');
  // "Add a task" right under the list: the field itself, its day the chosen one; n and / jump to it
- assert.match(p,/<\/div><form class="rd-quick-add rd-plan-add" data-rd-form="plan-quick" data-day="2026-11-22" data-at=""><svg class="rd-plan-plus-art"[\s\S]*?<input type="text" data-rd-field="plan-quick" data-day="2026-11-22" data-at="" maxlength="200" autocomplete="off" aria-label="Add a task" aria-keyshortcuts="n \/" placeholder="Add a task" value="">/);
+ assert.match(p,/<\/div><form class="rd-quick-add rd-plan-add" data-rd-form="plan-quick" data-day="2026-11-22" data-at=""><svg class="rd-plan-plus-art"[\s\S]*?<input type="text" data-rd-field="plan-quick" data-day="2026-11-22" data-at="" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Add a task" aria-keyshortcuts="n \/" placeholder="Add a task" value="">/);
  // No date: own tasks with no day and no deadline
  assert.match(p,/<section class="rd-plan-nodate" data-rd-key="plan-nodate" data-plan-drop="" aria-labelledby="rd-plan-nodate-h"><h3 class="rd-plan-label" id="rd-plan-nodate-h"><span>No date<\/span><b>2<\/b><\/h3>/);
  assert.deepEqual(rowIds(between(p,'rd-plan-nodate','</section>')),['local-g','local-f']);
@@ -163,6 +163,15 @@ test('moving: the page\'s arrows and Today, the calendar\'s back and forward by 
  assert.equal(c.ui.read(c.field('plan-quick','buy poster board tomorrow',{day:'2026-11-27',at:''})).day,'2026-11-23','the words win');
 });
 
+test('words that could not be saved stay in the add line, through the next drawing too',()=>{
+ const w=world(),c=controller(w),f=c.field('plan-quick','buy poster board',{day:'2026-11-22',at:''}),line=()=>/data-rd-field="plan-quick"[^>]*data-at=""[^>]*/.exec(w.UI.render(w.ctx(),w.h,c.ui.ui))[0];
+ c.ui.input({target:f});assert.match(line(),/value="buy poster board"/);
+ f.value='';c.ui.adding(f,'local-new');assert.doesNotMatch(line(),/poster/,'on its way: the line is free');
+ f.value='buy poster board';c.ui.input({target:f});assert.match(line(),/value="buy poster board"/,'not saved: back in the line');
+ // widgets.js does just that when the save fails
+ assert.match(fs.readFileSync(ext('widgets.js'),'utf8'),/else\{input\.value=text;planner\?\.input\?\.\(\{target:input\}\);\}/);
+});
+
 test('Overdue: never poured into today; one line opens the list (each with its day button), All to today and Tick all each one note with Undo',async()=>{
  const w=world(),notes=[],done=[],c=controller(w,{notePlan:rows=>{notes.push(plain(rows));return true;},noteDone:ids=>{done.push(plain(ids));return true;}});
  assert.ok(!rowIds(page(w.UI.render(w.ctx(),w.h,{}))).includes('local-e'),'Thursday\'s task is not on today');
@@ -252,6 +261,22 @@ test('keys: n and / to the add line; the calendar a grid (arrows, Home / End, Pa
  c.press('plan-overdue');c.key('Escape',body);assert.equal(c.ui.ui.overdueOpen,false);
 });
 
+test('Goes with: a task whose course is no longer in the list still says its own course',()=>{
+ const w=world(),c=controller(w);c.press('plan-sheet',{id:'local-b'});
+ const goes=more=>{const html=w.UI.render({...w.ctx(),courses:[w.ctx().courses[1]],...more},w.h,c.ui.ui);return [...html.match(/data-rd-field="plan-sheet-course"[\s\S]*?<\/select>/)[0].matchAll(/<option value="(\w+)"( selected)?>([^<]*)</g)].map(m=>[m[1],m[3],!!m[2]]);};
+ assert.deepEqual(goes({allCourses:w.ctx().courses}).filter(x=>x[2]),[['7','Chemistry',true]],'hidden: its name');
+ assert.deepEqual(goes({s:{...w.ctx().s,coursePrefs:{7:{name:'Chem lab'}}}}).filter(x=>x[2]),[['7','Chem lab',true]],'gone: the name the student gave it');
+ const nameless=w.ctx().items.map(item=>({...item,courseName:''}));assert.deepEqual(goes({items:nameless}).filter(x=>x[2]),[['7','Another course',true]]);
+ assert.equal(goes({courses:w.ctx().courses}).filter(x=>x[0]==='7').length,1);
+});
+
+test('a step past the hundredth is not taken: the page says so and what was typed stays; a save that fails keeps it too',async()=>{
+ const w=world(),c=controller(w);c.press('plan-sheet',{id:'local-b'});w.data.tasks['local-b'].checklist=Array.from({length:99},(_,i)=>({id:'s'+i,text:'Step '+i,done:false}));
+ const field=text=>c.field('plan-step-new',text,{id:'local-b'}),steps=()=>w.data.tasks['local-b'].checklist.length,drawn=()=>w.UI.render(w.ctx(),w.h,c.ui.ui).match(/<input type="text" class="rd-plan-step-new[^>]*>/)?.[0]||'';
+ let f=field('The hundredth');c.key('Enter',f);await tick();assert.equal(steps(),100);assert.equal(f.value,'');assert.match(c.ui.ui.say,/^Step added: /);assert.equal(drawn(),'');
+ f=field('Hand it in');c.key('Enter',f);await tick();assert.equal(steps(),100);assert.equal(f.value,'Hand it in');assert.equal(c.ui.ui.say,'This plan already has 100 steps.');assert.match(drawn(),/value="Hand it in"/);
+});
+
 test('the sheet: one floating card beside what was pressed, with every field (rename, day by the shared picker, time, length, due, course, repeat, important, steps, note, delete)',async()=>{
  const w=world(),opened=[],c=controller(w,{view:id=>opened.push(id)}),inSheet={closest:s=>s==='.rd-plan-sheet'?{}:null},sp=(a,d,attrs={})=>c.press(a,d,attrs,inSheet);
  c.press('plan-sheet',{id:'local-b'});assert.equal(c.ui.ui.sheet,'local-b');
@@ -261,7 +286,7 @@ test('the sheet: one floating card beside what was pressed, with every field (re
  assert.ok(html.indexOf('rd-plan-sheet')>html.indexOf('<section class="rd-plan-cal"'),'after the page and the calendar: it pushes nothing');
  c.ui.ui.sheetPos={left:420,top:30,max:640};html=w.UI.render(w.ctx(),w.h,c.ui.ui);assert.match(html,/style="--rd-course:#286452;left:420px;top:30px;max-height:640px"/);assert.doesNotMatch(sheet(),/data-placing/);
  assert.match(html,/data-plan-id="local-b"[^>]*data-sheet="true"[\s\S]*?aria-expanded="true"/);
- for(const piece of ['data-rd-action="plan-sheet-close"','data-rd-field="plan-sheet-name" data-id="local-b" maxlength="200" value="Outline the lab"','data-rd-action="plan-view" data-id="local-b"','data-rd-field="plan-sheet-time" data-id="local-b" value="18:30"','data-rd-field="plan-sheet-due-day"','data-rd-field="plan-sheet-course"','<option value="7" selected>Chemistry</option>','data-rd-action="plan-repeat"','data-rd-action="plan-priority"','data-rd-action="plan-step-toggle" data-id="local-b" data-step="s1" aria-pressed="true"','data-rd-field="plan-step-new"','maxlength="2000"','>Use Tuesday&#39;s table.</textarea>','data-rd-action="plan-delete"'])assert.ok(sheet().includes(piece),piece);
+ for(const piece of ['data-rd-action="plan-sheet-close"','data-rd-field="plan-sheet-name" data-id="local-b" maxlength="200" value="Outline the lab"','data-rd-action="plan-view" data-id="local-b"','data-rd-field="plan-sheet-time" data-id="local-b" value="18:30"','data-rd-field="plan-sheet-due-day"','data-rd-field="plan-sheet-course"','<option value="7" selected>Chemistry</option>','data-rd-action="plan-repeat"','data-rd-action="plan-priority"','data-rd-action="plan-step-toggle" data-id="local-b" data-step="s1" aria-pressed="true"','data-rd-field="plan-step-new"','maxlength="20000"','>Use Tuesday&#39;s table.</textarea>','data-rd-action="plan-delete"'])assert.ok(sheet().includes(piece),piece);
  // its Day row is the same picker as the day button's: quick days, None, the small month
  assert.match(sheet(),/<div class="rd-plan-picker-body rd-plan-picker-inline" data-id="local-b"><div class="rd-plan-quickdays" role="group" aria-label="Quick days">/);
  assert.equal((sheet().match(/class="rd-plan-pick"/g)||[]).length,6,'Today, Tomorrow, four more days');assert.match(sheet(),/data-rd-action="plan-pick-day" data-id="local-b" data-day="2026-11-22" aria-pressed="true"[^>]*>Today</);
@@ -296,6 +321,8 @@ test('the sheet: one floating card beside what was pressed, with every field (re
  sp('plan-step-remove',{id:'local-b',step:'s1'});await tick();assert.deepEqual(steps().map(x=>x.text),['Write the method section']);
  // a note: saved when left; what is typed and not left is saved when the sheet closes (Escape)
  c.ui.change({target:c.field('plan-sheet-note','Ask about error bars.',{id:'local-b'})});await tick();assert.equal(w.data.tasks['local-b'].notes,'Ask about error bars.');
+ // (a note as long as the reader takes one: typed on past 2,000 letters, nothing is cut off)
+ const long='x'.repeat(2000)+' and the end';c.ui.input({target:c.field('plan-sheet-note',long,{id:'local-b'})});assert.equal(c.ui.ui.sheetDrafts['local-b'].note,long);c.ui.input({target:c.field('plan-sheet-note','y'.repeat(20001),{id:'local-b'})});assert.equal(c.ui.ui.sheetDrafts['local-b'].note.length,20000);
  c.ui.input({target:c.field('plan-sheet-note','Ask about error bars. And units.',{id:'local-b'})});c.key('Escape',{dataset:{},tagName:'DIV',closest:()=>null});await tick();
  assert.equal(c.ui.ui.sheet,null);assert.equal(w.data.tasks['local-b'].notes,'Ask about error bars. And units.');
  // Canvas work: its name fixed, Open is the reader; no rename, due, course, repeat, delete
@@ -343,6 +370,29 @@ test('Home\'s "My plan" is the Planner\'s own day page for today: its rows in ti
  const V=dense(fs.readFileSync(ext('dashboard-view.js'),'utf8'));assert.match(V,/const rows=asPlan\?root\.ReservePlannerUI\.dayPage\(c,h,c\.planUI\|\|\{\},\{courseId:state\.courseId\}\)/);
  assert.match(V,/if\(homePlan\(\)\)\{const k=planOpen\(\);if\(Number\.isFinite\(k\)\)n\.planned=k;\}/,'its count is the page\'s');
  assert.match(V,/data-rd-list-live>\$\{[^\n]*state\.mode==='planned'&&homePlan\(\)\?planOpen\(\):null\)\?\?c\.filtered\.items\.length/,'and a screen reader hears that same count');
+});
+
+test('Skip this one is said and can be taken back: the day it stood on and its deadline come back; not once the task has moved on',async()=>{
+ const w=world(),noted=[],c=controller(w,{noteUndo:rows=>{noted.push(...rows);return true;}}),rec=()=>plain(w.data.tasks['local-h']),task=w.data.customTasks.find(t=>t.id==='local-h');
+ task.dueAt='2026-11-24T04:59:00.000Z';const before=rec();
+ c.press('plan-repeat-skip',{id:'local-h'});await tick();assert.equal(rec().plannedDate,'2026-11-26');assert.equal(noted.length,1);assert.deepEqual([noted[0].kind,noted[0].taskId],['skip','local-h']);
+ noted[0].undo(w.data);assert.equal(rec().plannedDate,before.plannedDate);assert.deepEqual(rec().repeatLog,[]);assert.equal(task.dueAt,'2026-11-24T04:59:00.000Z');
+ c.press('plan-repeat-skip',{id:'local-h'});await tick();w.data.tasks['local-h'].plannedDate='2026-11-28';noted[1].undo(w.data);assert.equal(rec().plannedDate,'2026-11-28','the student moved it meanwhile: it stays');
+ const alone=controller(world());assert.ok(alone.press('plan-repeat-skip',{id:'local-h'}));await tick();assert.equal(alone.ui.ui.check.text,'Skipped: Piano.');assert.equal(alone.ui.ui.say,'Skipped: Piano');
+ const View=box(['dashboard-view.js']).ReserveDashboardView,n=View.noteHTML({entries:[{id:'skip:local-h',kind:'skip',name:'Piano',due:''}],state:'folded'},{E:w.h.E,icon:k=>`<i data-i="${k}"></i>`});
+ assert.equal(n.said,'Skipped: Piano');assert.match(n.html,/<span>Skipped<\/span> <span class="rd-note-one">Piano<\/span>/);
+});
+
+test('a step taken out of the sheet can be put back: in the page\'s note, else in the Planner\'s own line; words not saved yet come back too',async()=>{
+ const w=world(),noted=[],c=controller(w,{noteUndo:rows=>{noted.push(...rows);return true;}}),steps=()=>plain(w.data.tasks['local-b'].checklist);
+ w.data.tasks['local-b'].checklist=[{id:'s1',text:'Find the table',done:true},{id:'s2',text:'Write the method',done:false}];
+ c.ui.ui.sheet='local-b';c.ui.input({target:c.field('plan-step-text','Find the big table',{id:'local-b',step:'s1'})});
+ c.press('plan-step-remove',{id:'local-b',step:'s1'});await tick();assert.deepEqual(steps().map(x=>x.id),['s2']);
+ assert.equal(noted.length,1);assert.deepEqual([noted[0].kind,noted[0].taskId,noted[0].name],['step','local-b','Find the big table']);
+ noted[0].undo(w.data);noted[0].undo(w.data);assert.deepEqual(steps(),[{id:'s1',text:'Find the big table',done:true},{id:'s2',text:'Write the method',done:false}],'once, in its place, ticked as it was');
+ const alone=controller(w);alone.press('plan-step-remove',{id:'local-b',step:'s2'});await tick();assert.equal(alone.ui.ui.check.text,'Step taken out: Write the method.');
+ assert.match(w.UI.render(w.ctx(),w.h,alone.ui.ui),/<span>Step taken out: Write the method\.<\/span><button type="button" class="rd-text-button" data-rd-action="plan-check-undo" >Undo<\/button>/);
+ alone.press('plan-check-undo');await tick();assert.deepEqual(steps().map(x=>x.id),['s1','s2']);
 });
 
 test('Add a task from the top bar on any tab: one plus, the key n; the same add line and tags; Enter adds and the note says where it went',async()=>{
@@ -562,7 +612,7 @@ test('Split: "Add a task" stands inside the side the page has (the desk\'s room,
 test('Split: the Planner page\'s day sheet keeps to the side the page has, on all four edges, and is placed again when the side changes',()=>{
  const src=fs.readFileSync(ext('planner-ui.js'),'utf8');
  // the room it had (the window less 8 px, the Planner\'s workspace top and foot) is cut to the side: pageRoom, the desk\'s room less its rail
- assert.match(src,/const lo=\{top:Math\.max\(8,ws\?ws\.top\+6:8\),bottom:Math\.min\(vh-8,ws&&ws\.bottom>200\?ws\.bottom-6:vh-8\),left:8,right:vw-8\};\r?\n[^\n]*\r?\n\s*\{const s=pageRoom\(root\);lo\.left=Math\.max\(lo\.left,s\.l\+8\);lo\.right=Math\.min\(lo\.right,s\.r-8\);lo\.top=Math\.max\(lo\.top,s\.t\+8\);lo\.bottom=Math\.min\(lo\.bottom,s\.b-8\);\}\r?\n[^\n]*\r?\n\s*\{\s*const q=readerRoom\(doc,Math\.min\(sheet\.offsetWidth\|\|420,420\)\);\s*if\(q\)\{[^\n]*\}\s*\}\r?\n[\s\S]{0,700}?const maxH=Math\.max\(200,Math\.round\(lo\.bottom-lo\.top\)\);/);
+ assert.match(src,/const lo=\{top:Math\.max\(8,ws\?ws\.top\+6:8\),bottom:Math\.min\(vh-8,ws&&ws\.bottom>200\?ws\.bottom-6:vh-8\),left:8,right:vw-8\};\r?\n[^\n]*\r?\n\s*\{const s=pageRoom\(root\);lo\.left=Math\.max\(lo\.left,s\.l\+8\);lo\.right=Math\.min\(lo\.right,s\.r-8\);lo\.top=Math\.max\(lo\.top,s\.t\+8\);lo\.bottom=Math\.min\(lo\.bottom,s\.b-8\);\}\r?\n[^\n]*\r?\n\s*\{\s*const q=readerRoom\(doc,Math\.min\(sheet\.offsetWidth\|\|420,420\)\);\s*if\(q\)\{[^\n]*\}\s*\}\r?\n[\s\S]{0,1400}?const maxH=Math\.max\(200,Math\.round\(lo\.bottom-lo\.top\)\);/);
  // without the desk pageRoom is the window, so the room is the one it had: left 8, right the window less 8
  const w=world();assert.deepEqual({...w.UI.pageRoom({innerWidth:1280,innerHeight:800})},{l:0,t:0,r:1280,b:800});
  // a page in full screen (the Focus room) has the whole screen, desk or not
@@ -593,6 +643,9 @@ test('the Planner page\'s day sheet and the floating cards keep to the room a do
  panel.dataset.room='0,0,nope,900';assert.deepEqual(place(),before);
  // full screen (the Focus room): the reader is not seen there
  panel.dataset.room='0,0,1067,900';doc.fullscreenElement={};assert.deepEqual(place(),before);delete doc.fullscreenElement;
+ // the page's corner button ("Canvas dashboard", over the page at the foot, right): a sheet that would reach under it ends 8 px above it; one beside it, or without the button, has the whole height
+ const query=c.container.querySelector,corner={left:1000,top:845};c.container.querySelector=s=>s===':scope > .rd-corner-button'?{getBoundingClientRect:()=>({...corner,width:180,height:40})}:query.call(c.container,s);panel.dataset.room='';
+ assert.deepEqual(place(),['644px','-28px','829px']);corner.left=1500;assert.deepEqual(place(),before);c.container.querySelector=query;assert.deepEqual(place(),before);
  // the helper alone: none while hidden, too narrow for the card, or in full screen
  assert.equal(w.UI.readerRoom({getElementById:()=>null},420),null);
  assert.equal(w.UI.readerRoom({getElementById:()=>({hidden:true,classList:{contains:()=>false},dataset:{room:'0,0,1067,900'}})},420),null);
@@ -602,4 +655,24 @@ test('the Planner page\'s day sheet and the floating cards keep to the room a do
  const src=fs.readFileSync(ext('planner-ui.js'),'utf8');
  assert.match(src,/let L=0,T=0,R=vw,B=vh;\{const q=readerRoom\(doc,w\);if\(q\)\(\{l:L,t:T,r:R,b:B\}=q\);\}/);
  assert.match(src,/\{\s*const q=readerRoom\(doc,Math\.min\(sheet\.offsetWidth\|\|420,420\)\);\s*if\(q\)\{lo\.left=Math\.max\(lo\.left,q\.l\+8\);lo\.right=Math\.min\(lo\.right,q\.r-8\);lo\.top=Math\.max\(lo\.top,q\.t\+8\);lo\.bottom=Math\.min\(lo\.bottom,q\.b-8\);\}\s*\}/);
+});
+test('what is typed in the sheet is saved as the page goes, one that is kept for Back too',()=>{
+ const w=world(),heard={};w.S.addEventListener=(t,f)=>{heard[t]=f;};w.S.removeEventListener=t=>{delete heard[t];};
+ const c=controller(w);c.press('plan-sheet',{id:'local-b'});c.ui.input({target:c.field('plan-sheet-note','Typed last',{id:'local-b'})});assert.equal(w.data.tasks['local-b'].notes,'Use Tuesday\'s table.');
+ heard.pagehide();assert.equal(w.data.tasks['local-b'].notes,'Typed last');assert.equal(c.ui.ui.sheet,'local-b','the sheet stays open');const n=c.saves.length;heard.pagehide();assert.equal(c.saves.length,n,'nothing new: nothing saved');
+ // (Firefox: a page being closed is written for one event earlier, content.js)
+ c.ui.input({target:c.field('plan-sheet-note','Typed at the very end',{id:'local-b'})});heard.beforeunload();assert.equal(w.data.tasks['local-b'].notes,'Typed at the very end');
+ c.ui.destroy();assert.equal(heard.pagehide,undefined);assert.equal(heard.beforeunload,undefined);
+});
+test('a note on the sheet is saved after a pause in the typing, without the field being left',async()=>{
+ const w=world(),c=controller(w);let due=null,cleared=0;const set=w.S.setTimeout,clear=w.S.clearTimeout;
+ w.S.setTimeout=(fn,ms)=>{if(ms!==1200)return set?.(fn,ms);due=fn;return 7;};w.S.clearTimeout=n=>{if(n===7){cleared++;due=null;}else clear?.(n);};
+ const type=text=>c.ui.input({target:c.field('plan-sheet-note',text,{id:'local-b'})}),note=()=>w.data.tasks['local-b'].notes,draft=()=>c.ui.ui.sheetDrafts['local-b']?.note;
+ c.press('plan-sheet',{id:'local-b'});type('Bring');type('Bring the ');assert.ok(cleared>=1,'each letter starts the wait again');assert.equal(note(),'Use Tuesday\'s table.');
+ due();assert.equal(note(),'Bring the ','as typed, the last space too');assert.equal(draft(),'Bring the ');await tick();assert.equal(draft(),undefined,'saved: the draft is done with');
+ // typed on while it was being saved: what is newer stays, and is saved in its turn
+ type('Bring the lab');due();type('Bring the lab book');await tick();assert.equal(draft(),'Bring the lab book');due();assert.equal(note(),'Bring the lab book');await tick();
+ // nothing new, or the sheet is closed: nothing is saved
+ const n=c.saves.length;type('Bring the lab book');due();assert.equal(c.saves.length,n);type('Last words');const late=due;c.press('plan-sheet-close');assert.equal(note(),'Last words');const m=c.saves.length;late?.();assert.equal(c.saves.length,m);
+ c.ui.destroy();w.S.setTimeout=set;w.S.clearTimeout=clear;
 });

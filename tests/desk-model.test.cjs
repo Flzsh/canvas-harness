@@ -488,6 +488,10 @@ test('Leave lists what would be lost; Open live goes live, swaps a free live pan
  assert.deepEqual(M.liveDecision({id:'p2',panes:[{id:'p2'},{id:'p3',live:true,framed:true}],tabLive:false}),{action:'swap',demote:'p3'});
  assert.deepEqual(M.liveDecision({id:'p2',panes:[{id:'p2'},{id:'p3',live:true,framed:true,busy:true}]}),{action:'tab'});
  assert.deepEqual(M.liveDecision({id:'p2',panes:[{id:'p2'}],tabLive:true}),{action:'tab'});
+ // another page where something is typed: asked first; not when the side is at that page already, or nothing is typed
+ const at='/courses/5/discussion_topics/9',to='/courses/5/assignments/77';
+ assert.equal(M.turnAsks({busy:true,at,to}),true);assert.equal(M.turnAsks({busy:true,at,to:''}),true,'Back names no page');assert.equal(M.turnAsks({busy:true}),true);
+ assert.equal(M.turnAsks({busy:false,at,to}),false);assert.equal(M.turnAsks({busy:true,at:to+'#content',to}),false);assert.equal(M.turnAsks(),false);
 });
 
 test('Rule T: a free framed page in the tab pane\'s place loads it; else a new tab there; else route',()=>{

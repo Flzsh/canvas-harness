@@ -9,8 +9,10 @@ test('stored pet data is cleaned to known values and bounded counters',()=>{
  assert.equal(p.best,3,'best is never below the current run');assert.equal(p.streakDay,'');assert.equal(p.enabled,true);
  assert.deepEqual(P.clean(null),{...P.DEFAULTS,brain:B.cleanLearning(),skills:B.cleanSkills(),reminders:[],routines:[]});assert.deepEqual(P.clean(P.clean({coat:'ink',size:'large'})),P.clean({coat:'ink',size:'large'}));
 });
-test('the drawing has every pose the stylesheet poses, and no script or outside reference',()=>{
+// (4.6: a pose is a run of drawn frames, pet-film.js; the stylesheet only places the pet, and the still drawing is the first frame)
+test('every pose has its drawn frames, the stylesheet bends nothing, and the drawing holds no script or outside reference',()=>{
  const fs=require('node:fs'),css=fs.readFileSync(require('node:path').join(__dirname,'../extension/pet.css'),'utf8'),svg=globalThis.ReservePetArt.svg({title:'A <b>"pony"</b>'});
- for(const pose of ['walk','trot','lie','sleep','read','eat','cheer','flag','fall','held'])assert.ok(css.includes(`data-pose=${pose}`),pose);
+ const {CLIPS}=require('../extension/pet-film.js');for(const clip of ['stand','walk','stroll','trot','lie','sleep','read','cheer','held','leap','turn'])assert.ok(CLIPS[clip]>2,clip);
+ assert.doesNotMatch(css,/data-pose=/);
  assert.ok(!/<script|href=|url\(|<b>/.test(svg));assert.match(svg,/aria-label="A b"pony"\/b"|aria-label="A bpony\/b"/);
 });

@@ -31,6 +31,8 @@ function harness(options={}){
 }
 const gets=h=>h.sent.filter(m=>m.type==='megapack-get');
 const getting=(done,total=ROW.bytes)=>({ok:true,state:'getting',done,total,at:1});
+// the press itself is answered at once, before the size is known (market-bridge.test.cjs)
+const HEARD={ch:'market',id:'soul-passage',state:'getting'};
 
 test('a trusted click on a megapack sends megapack-get with the checked row; no pack file is downloaded',async()=>{
  const h=harness({catalog:[{...ROW,untrusted:'dropped'}],states:[getting(0),getting(1000),{ok:true,state:'here'}]});await tick();
@@ -38,15 +40,15 @@ test('a trusted click on a megapack sends megapack-get with the checked row; no 
  assert.deepEqual(gets(h),[{type:'megapack-get',id:'soul-passage',entry:ROW}]);
  assert.deepEqual(h.requests,[BASE+'packs.json'],'only packs.json is read here; the worker fetches the manifest and files');
  assert.equal(h.sent.some(m=>m.type==='market-install'),false);
- assert.deepEqual(h.messages().filter(m=>m.id),[{ch:'market',id:'soul-passage',state:'getting',done:0,total:ROW.bytes},{ch:'market',id:'soul-passage',state:'getting',done:1000,total:ROW.bytes},{ch:'market',id:'soul-passage',state:'added',reason:''}]);
+ assert.deepEqual(h.messages().filter(m=>m.id),[HEARD,{ch:'market',id:'soul-passage',state:'getting',done:0,total:ROW.bytes},{ch:'market',id:'soul-passage',state:'getting',done:1000,total:ROW.bytes},{ch:'market',id:'soul-passage',state:'added',reason:''}]);
  for(const p of h.posts)assert.equal(p.origin,ORIGIN);
 });
 test('progress: the worker is asked every 250 ms (at most 4 messages a second); an unchanged state is not posted again',async()=>{
  const states=[getting(0),getting(0),getting(0),getting(5e6),getting(5e6),getting(9e6),getting(ROW.bytes),{ok:true,state:'here'}],h=harness({states});await tick();await h.click().done;
  assert.ok(h.waits.length>=states.length&&h.waits.every(ms=>ms===250),'every ask waits 250 ms: '+JSON.stringify(h.waits));
- const posted=h.messages().filter(m=>m.state==='getting');assert.deepEqual(posted.map(m=>m.done),[0,5e6,9e6,ROW.bytes]);
+ const posted=h.messages().filter(m=>m.state==='getting'&&m.total);assert.deepEqual(posted.map(m=>m.done),[0,5e6,9e6,ROW.bytes]);
  // at most one "getting" between two waits: never more than 4 in any second
- const per=new Map();for(const p of h.posts.filter(p=>p.message.state==='getting'))per.set(p.at,(per.get(p.at)||0)+1);assert.ok([...per.values()].every(n=>n<=1));
+ const per=new Map();for(const p of h.posts.filter(p=>p.message.state==='getting'&&p.message.total))per.set(p.at,(per.get(p.at)||0)+1);assert.ok([...per.values()].every(n=>n<=1));
  assert.deepEqual(h.messages().at(-1),{ch:'market',id:'soul-passage',state:'added',reason:''});
  assert.equal(h.sent.filter(m=>m.type==='megapack-state').length,states.length);
 });
@@ -65,7 +67,7 @@ test('a click while the files are coming down does nothing; the next click after
  release();await first.done;assert.deepEqual(h.messages().at(-1).state,'added');await h.click().done;assert.equal(gets(h).length,2);
  assert.deepEqual(h.messages().at(-1).state,'added','already here: "added" at once');
 });
-test('already here: the answer "here" posts "added" at once',async()=>{const h=harness({first:'here'});await tick();await h.click().done;assert.deepEqual(h.messages().filter(m=>m.id),[{ch:'market',id:'soul-passage',state:'added',reason:''}]);assert.equal(h.sent.filter(m=>m.type==='megapack-state').length,0);});
+test('already here: the answer "here" posts "added" at once',async()=>{const h=harness({first:'here'});await tick();await h.click().done;assert.deepEqual(h.messages().filter(m=>m.id),[HEARD,{ch:'market',id:'soul-passage',state:'added',reason:''}]);assert.equal(h.sent.filter(m=>m.type==='megapack-state').length,0);});
 test('a newer engine, a scene this version has no code for, or more bytes than this version takes: "Update Canvas Harness to add this", nothing asked of the worker',async()=>{
  for(const patch of [{engine:2},{scene:'castle'},{bytes:80000001}]){const h=harness({catalog:[{...ROW,...patch}]});await tick();await h.click().done;assert.equal(gets(h).length,0);assert.deepEqual(h.messages().at(-1),{ch:'market',id:'soul-passage',state:'failed',reason:'Update Canvas Harness to add this'});}
 });

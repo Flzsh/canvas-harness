@@ -1,0 +1,667 @@
+{
+ "name": "fourth: written before any tuning; grade alerts are answered by What's new",
+ "lines": [
+  {
+   "id": "F001",
+   "feature": "screen-sharing",
+   "line": "hide my stuff im sharing",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F002",
+   "feature": "screen-sharing",
+   "line": "mom is behind me hide grades",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F003",
+   "feature": "screen-sharing",
+   "line": "fake grades for a screenshot",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F004",
+   "feature": "screen-sharing",
+   "line": "in a zoom rn",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F005",
+   "feature": "screen-sharing",
+   "line": "can ppl on the call see my grades",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F006",
+   "feature": "screen-sharing",
+   "line": "teacher is gonna put my laptop on the board",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F007",
+   "feature": "screen-sharing",
+   "line": "private mode",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F008",
+   "feature": "screen-sharing",
+   "line": "make it safe to show",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F009",
+   "feature": "screen-sharing",
+   "line": "done presenting",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F010",
+   "feature": "screen-sharing",
+   "line": "streaming on discord hide my name",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F011",
+   "feature": "screen-sharing",
+   "line": "my friend is looking hide everything",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F012",
+   "feature": "screen-sharing",
+   "line": "show real grades again",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F013",
+   "feature": "screen-sharing",
+   "line": "why does it say a different name",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F014",
+   "feature": "screen-sharing",
+   "line": "why are my grades fake",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F015",
+   "feature": "screen-sharing",
+   "line": "i have to show this page to my class tmrw and idk how to not show my grades",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F016",
+   "feature": "whats-new",
+   "line": "tell me when grades post",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F017",
+   "feature": "whats-new",
+   "line": "grade alerts",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F018",
+   "feature": "whats-new",
+   "line": "ping me when my essay is graded",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F019",
+   "feature": "whats-new",
+   "line": "notify me abt new grades",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F020",
+   "feature": "whats-new",
+   "line": "let me know when okafor grades the lab",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F021",
+   "feature": "whats-new",
+   "line": "grade notifications",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F022",
+   "feature": "whats-new",
+   "line": "alert me if my grade drops",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F023",
+   "feature": "whats-new",
+   "line": "can u tell me when a new score comes in",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F024",
+   "feature": "whats-new",
+   "line": "did my grades update",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F025",
+   "feature": "whats-new",
+   "line": "want a popup when i get a grade",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F026",
+   "feature": "whats-new",
+   "line": "grade notifs on",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F027",
+   "feature": "whats-new",
+   "line": "how do i know when something gets graded",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F028",
+   "feature": "whats-new",
+   "line": "are my grades in yet",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F029",
+   "feature": "whats-new",
+   "line": "anything graded today",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F030",
+   "feature": "whats-new",
+   "line": "i keep refreshing to see if my test got graded can u just tell me",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F031",
+   "feature": "dark-hours",
+   "line": "auto dark",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F032",
+   "feature": "dark-hours",
+   "line": "go dark at 8",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F033",
+   "feature": "dark-hours",
+   "line": "dark after 9 every night",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F034",
+   "feature": "dark-hours",
+   "line": "my eyes hurt at night",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F035",
+   "feature": "dark-hours",
+   "line": "stop it going dark",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F036",
+   "feature": "dark-hours",
+   "line": "dark only at night",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F037",
+   "feature": "dark-hours",
+   "line": "turn dark mode on by itself at night",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F038",
+   "feature": "dark-hours",
+   "line": "why is it dark rn",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F039",
+   "feature": "dark-hours",
+   "line": "light in the morning dark at night",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F040",
+   "feature": "dark-hours",
+   "line": "dark from 8 to 6",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F041",
+   "feature": "dark-hours",
+   "line": "when does it go light again",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F042",
+   "feature": "dark-hours",
+   "line": "same as my laptop dark mode",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F043",
+   "feature": "dark-hours",
+   "line": "dark hrs",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F044",
+   "feature": "dark-hours",
+   "line": "change when dark starts to 7",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F045",
+   "feature": "dark-hours",
+   "line": "its so bright at like 11pm when im doing hw can it change by itself",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F046",
+   "feature": "grade-impact",
+   "line": "if i get an 80 on the quiz",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F047",
+   "feature": "grade-impact",
+   "line": "can i still get an a in bio",
+   "course": "AP Biology - Okafor",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F048",
+   "feature": "grade-impact",
+   "line": "what would bring my grade up",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F049",
+   "feature": "grade-impact",
+   "line": "how bad is a zero on the lab",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F050",
+   "feature": "grade-impact",
+   "line": "what do i need on the test to keep my a",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F051",
+   "feature": "grade-impact",
+   "line": "will this ruin my grade",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F052",
+   "feature": "grade-impact",
+   "line": "is the essay worth doing",
+   "course": "English 10: World Literature",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F053",
+   "feature": "grade-impact",
+   "line": "whats dragging my bio grade down",
+   "course": "AP Biology - Okafor",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F054",
+   "feature": "grade-impact",
+   "line": "does quiz 7a even matter",
+   "course": "Algebra II Honors",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F055",
+   "feature": "grade-impact",
+   "line": "what if i skip the reading notes",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F056",
+   "feature": "grade-impact",
+   "line": "bio grade if i ace the test",
+   "course": "AP Biology - Okafor",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F057",
+   "feature": "grade-impact",
+   "line": "lowest i can get on quiz 7a and still have a b",
+   "course": "Algebra II Honors",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F058",
+   "feature": "grade-impact",
+   "line": "how do i get my algebra grade up",
+   "course": "Algebra II Honors",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F059",
+   "feature": "grade-impact",
+   "line": "can i fail this test and still pass",
+   "course": "",
+   "word": "",
+   "note": ""
+  },
+  {
+   "id": "F060",
+   "feature": "grade-impact",
+   "line": "i got a 62 on the last physics thing how much does that hurt me",
+   "course": "Conceptual Physics",
+   "word": "",
+   "note": ""
+  }
+ ],
+ "not": [
+  {
+   "id": "X01",
+   "near": "",
+   "line": "hide the notes module",
+   "want": ""
+  },
+  {
+   "id": "X02",
+   "near": "",
+   "line": "share my essay with ava",
+   "want": ""
+  },
+  {
+   "id": "X03",
+   "near": "",
+   "line": "my screen is too small",
+   "want": ""
+  },
+  {
+   "id": "X04",
+   "near": "",
+   "line": "what did i get on the collisions lab",
+   "want": ""
+  },
+  {
+   "id": "X05",
+   "near": "",
+   "line": "my bio grade",
+   "want": ""
+  },
+  {
+   "id": "X06",
+   "near": "",
+   "line": "remind me at 9 tonight",
+   "want": ""
+  },
+  {
+   "id": "X07",
+   "near": "",
+   "line": "alarm for 7am",
+   "want": ""
+  },
+  {
+   "id": "X08",
+   "near": "",
+   "line": "tell me when bio is due",
+   "want": ""
+  },
+  {
+   "id": "X09",
+   "near": "",
+   "line": "what time is it",
+   "want": ""
+  },
+  {
+   "id": "X10",
+   "near": "",
+   "line": "dark chocolate lab",
+   "want": ""
+  },
+  {
+   "id": "X11",
+   "near": "",
+   "line": "turn on dark mode",
+   "want": ""
+  },
+  {
+   "id": "X12",
+   "near": "",
+   "line": "light mode",
+   "want": ""
+  },
+  {
+   "id": "X13",
+   "near": "",
+   "line": "name my pony max",
+   "want": ""
+  },
+  {
+   "id": "X14",
+   "near": "",
+   "line": "show my grades",
+   "want": ""
+  },
+  {
+   "id": "X15",
+   "near": "",
+   "line": "hide grades on home",
+   "want": ""
+  },
+  {
+   "id": "X16",
+   "near": "",
+   "line": "when is the quiz",
+   "want": ""
+  },
+  {
+   "id": "X17",
+   "near": "",
+   "line": "what if i do the essay tomorrow",
+   "want": ""
+  },
+  {
+   "id": "X18",
+   "near": "",
+   "line": "how long will the lab take",
+   "want": ""
+  },
+  {
+   "id": "X19",
+   "near": "",
+   "line": "can i do the essay later",
+   "want": ""
+  },
+  {
+   "id": "X20",
+   "near": "",
+   "line": "how much bio work is left",
+   "want": ""
+  },
+  {
+   "id": "X21",
+   "near": "",
+   "line": "need help on the lab",
+   "want": ""
+  },
+  {
+   "id": "X22",
+   "near": "",
+   "line": "email okafor about my grade",
+   "want": ""
+  },
+  {
+   "id": "X23",
+   "near": "",
+   "line": "plan tonight from 8 to 10",
+   "want": ""
+  },
+  {
+   "id": "X24",
+   "near": "",
+   "line": "focus till 9",
+   "want": ""
+  },
+  {
+   "id": "X25",
+   "near": "",
+   "line": "whos presenting friday",
+   "want": ""
+  },
+  {
+   "id": "X26",
+   "near": "",
+   "line": "study for the presentation",
+   "want": ""
+  },
+  {
+   "id": "X27",
+   "near": "",
+   "line": "due by midnight",
+   "want": ""
+  },
+  {
+   "id": "X28",
+   "near": "",
+   "line": "sunset photo project",
+   "want": ""
+  },
+  {
+   "id": "X29",
+   "near": "",
+   "line": "is the test hard",
+   "want": ""
+  },
+  {
+   "id": "X30",
+   "near": "",
+   "line": "grade 10 english essay",
+   "want": ""
+  }
+ ]
+}

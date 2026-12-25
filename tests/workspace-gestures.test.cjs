@@ -88,6 +88,17 @@ test('mouse clicks and context menus cannot unlock movement or create placement 
  const f=fixture();f.controller.click({...f.event('work'),detail:1});assert.equal(f.controller.active(),false);assert.equal(f.controller.dragging(),false);assert.equal(f.toolbar.querySelector('.rd-place-choices'),null);
  assert.equal(f.controller.contextmenu(f.event('reader')),false);assert.equal(f.controller.active(),false);assert.equal(f.controller.dragging(),false);assert.equal(f.calls.length,0);f.controller.destroy();
 });
+test('a lifted panel keeps its painted frame: an empty copy behind it carries what stands outside its edge, and only the panel itself is cut',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const f=fixture(),panel=f.panels.work;panel.className='rd-work-column';
+ f.controller.pointerdown(f.event('work'));t.mock.timers.tick(420);
+ const ghost=f.toolbar.querySelector('.rd-lift-ghost'),[frame,copy]=ghost.children;assert.equal(ghost.children.length,2);
+ assert.ok(frame.matches('.rd-work-column')&&frame.matches('.rd-lift-frame')&&frame.matches('[data-arrange-key="work"]'),'the looks find it as the same panel');
+ assert.equal(frame.children.length,0,'and it is empty');assert.equal(frame.attrs['aria-hidden'],'true');assert.equal(frame.attrs.inert,'');assert.equal(frame.dataset.lifted,undefined,'it is not the hidden one on the page');
+ assert.ok(copy.matches('.rd-work-column')&&!copy.matches('.rd-lift-frame')&&copy.children.length>0,'the panel with its contents lies on it');assert.equal(panel.className,'rd-work-column','the panel on the page is left alone');
+ const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'../extension/customize.css'),'utf8');
+ assert.match(css,/\.rd-lift-ghost:not\(\.rd-lift-course\) \{overflow:visible;/);assert.match(css,/> \[data-arrange-key\]:not\(\.rd-lift-frame\) \{height:100%!important;overflow:hidden;\}/);assert.match(css,/> \.rd-lift-frame \{position:absolute!important;inset:0!important;overflow:visible!important;\}/);
+ f.controller.pointercancel({pointerId:1});assert.equal(f.toolbar.querySelector('.rd-lift-ghost'),null);f.controller.destroy();
+});
 test('a floating course preserves rail styling context and original dimensions, then cleans up on cancel',t=>{
  t.mock.timers.enable({apis:['setTimeout']});const f=fixture();const card=f.cards['1'];
  f.controller.pointerdown({...f.event('work'),target:card,clientX:20,clientY:20});t.mock.timers.tick(420);

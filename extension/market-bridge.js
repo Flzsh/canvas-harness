@@ -199,7 +199,8 @@
    }
   }catch(error){post({id,state:'failed',reason:reason(error)});}finally{following.delete(id);}
  }
- let busy=false;
+ const asked=new Set();
+ let line=null;
  document.addEventListener('click',async event=>{
   if(event.isTrusted!==true)return;
   const target=event.target?.nodeType===1?event.target:event.target?.parentElement,button=target?.closest?.('[data-ch-pack]');
@@ -207,14 +208,22 @@
   const id=button.getAttribute('data-ch-pack');
   if(!validId(id))return;
   event.preventDefault();
-  if(busy||following.has(id))return;
-  busy=true;
+  // The page is told that the press was heard, a second one too: after 2.5 s without a word it says that adding needs
+  // Canvas Harness.
+  post({id,state:'getting'});
+  if(asked.has(id)||following.has(id))return;
+  asked.add(id);
+  // One pack at a time: a press on another one meanwhile waits for its turn.
+  const before=line;
+  let ready;
+  const mine=line=new Promise(resolve=>{ready=resolve;});
+  if(before)await before;
   let megapack=null;
   try{
    const result=await install(id);
    if(result&&typeof result==='object'&&result.megapack)megapack=result.megapack;
    else post({id,state:'added',reason:''});
-  }catch(error){post({id,state:'failed',reason:reason(error)});}finally{busy=false;}
+  }catch(error){post({id,state:'failed',reason:reason(error)});}finally{asked.delete(id);if(line===mine)line=null;ready();}
   if(megapack)await follow(id,megapack);
  },true);
  void installed();

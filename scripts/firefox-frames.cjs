@@ -224,9 +224,9 @@ function css(name, text) {
 }
 
 // ---- stylesheets inside JavaScript strings ----
-// Two shapes: the whole declaration written in the string, and a constant PEN ("<picture> 30 30 30 30 stretch") put after
-// "-webkit-mask-box-image:'+PEN+'", once or more (the desk draws its buttons, tray and chips with one pen). Quotes stay as
-// they are written in the string.
+// Two shapes: the whole declaration written in the string, and a constant in capitals (PEN, "<picture> 30 30 30 30 stretch";
+// a tag's WASH and LINE) put after "-webkit-mask-box-image:'+PEN+'", once or more (the desk draws its buttons, tray and
+// chips with one pen). Quotes stay as they are written in the string.
 const PICTURE_JS = String.raw`url\((?:\\"data:image\/svg\+xml[^"]*?\\"|"data:image\/svg\+xml[^"]*?")\)`;
 function js(name, text) {
   if (!text.includes('mask-box-image')) return text;
@@ -235,11 +235,11 @@ function js(name, text) {
     return dataUrl(nine(svg, { slice: parts.slice }), quote) + PLACED + parts.flag;
   };
   let out = text;
-  if (out.includes(PROPERTY + ":'+PEN+'")) {
-    const pen = new RegExp(`(const PEN=')(${PICTURE_JS}[^']*)(')`).exec(out), uses = out.split(PROPERTY + ":'+PEN+'").length - 1;
-    // (PEN named nowhere else: the constant and its uses after the property, each of which becomes a mask)
-    if (!pen || out.split('PEN').length !== uses + 2) throw Error(name + ': PEN is not the one frame it was');
-    out = out.replace(pen[0], () => pen[1] + frame(pen[2]) + pen[3]).replaceAll(PROPERTY + ":'+PEN+'", "mask:'+PEN+'");
+  for (const pen of new Set([...out.matchAll(new RegExp(PROPERTY + ":'\\+(PEN|WASH|LINE)\\+'", 'g'))].map(m => m[1]))) {
+    const use = `${PROPERTY}:'+${pen}+'`, made = new RegExp(`(const ${pen}=')(${PICTURE_JS}[^']*)(')`).exec(out), uses = out.split(use).length - 1;
+    // (named nowhere else: the constant and its uses after the property, each of which becomes a mask)
+    if (!made || out.split(new RegExp(`\\b${pen}\\b`)).length !== uses + 2) throw Error(`${name}: ${pen} is not the one frame it was`);
+    out = out.replace(made[0], () => made[1] + frame(made[2]) + made[3]).replaceAll(use, `mask:'+${pen}+'`);
   }
   out = out.replace(new RegExp(`${PROPERTY}:\\s*(${PICTURE_JS}[^;}'"]*)`, 'g'), (m, value) => 'mask:' + frame(value));
   out = out.replace(new RegExp(`;?mask-border:\\s*${PICTURE_JS}[^;}'"]*`, 'g'), '');

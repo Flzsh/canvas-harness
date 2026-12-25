@@ -1,6 +1,6 @@
 # Install Canvas Harness
 
-Canvas Harness 4.5.0: use Features in the popup for Full, Lite or Custom. The optional Market asks for its own site access on first use; Make it yours → Settings → Add from a file imports artwork, kits, themes, pets and presets. Modules progress and To hand in are included; Focus room, Review deck and Grade impact are on in Full. AI help is in the package but off, and nothing of it shows, until you add it from the Market and agree to its notice; see [Study with AI](AI.md). Your school's own Canvas address is still added through the popup.
+Canvas Harness 4.6.0: use Features in the popup for Full, Lite or Custom. The optional Market asks for its own site access on first use; **Add from a file…** in Make it yours brings in artwork, kits, themes, pets and presets. To hand in is included; Focus room, Review deck and Grade impact are on in Full. AI help is in the package but off, and nothing of it shows, until you add it from the Market and agree to its notice; see [Study with AI](AI.md). Your school's own Canvas address is still added through the popup.
 
 Canvas Harness is a browser extension for your signed-in Canvas courses, assignments, bookmarks, artwork and study tools. It is designed for desktop Chrome and Edge, version 126 or newer, and for desktop Firefox, version 153 or newer.
 
@@ -10,7 +10,7 @@ The easiest way: open [Canvas Harness on the Chrome Web Store](https://chromeweb
 
 ## Firefox
 
-Canvas Harness for Firefox is a package of its own (`Canvas-Harness-<version>-firefox.zip`), made from the same source. AI help is not in it. To try that package as it is, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick the zip; Firefox takes it away again when it closes. If Canvas opens without Canvas Harness, open its popup and choose **Allow Canvas**: Firefox lets you switch a site off for an extension at any time.
+Canvas Harness for Firefox is a package of its own (`Canvas-Harness-<version>-firefox.zip`), made from the same source. AI help is not in it. To try that package as it is, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick the zip, then load your Canvas tabs again. Firefox takes it away when it closes: load the zip again and your plans, notes and settings are still there. **Remove** on that page erases them for good, so press **Export my backup** in Make it yours first. If Canvas opens without Canvas Harness, open its popup and choose **Allow Canvas**: Firefox lets you switch a site off for an extension at any time.
 
 ## Install from GitHub in desktop Chrome or Edge
 
@@ -22,7 +22,7 @@ Canvas Harness for Firefox is a package of its own (`Canvas-Harness-<version>-fi
 
 Keep the installed folder where it is. Moving or deleting it can break an unpacked installation. If your managed browser blocks unpacked extensions, ask your school's IT team which installation methods are allowed.
 
-## Version 4.5.0 feature choices
+## Version 4.6.0 feature choices
 
 Open **Features** in the popup and choose Full, Lite or Custom. Full is the default. Custom switches include dependencies automatically and remember your selection when you try another preset. Focus room, Review deck and Grade impact are on in Full; Custom can switch any of them off. AI help is not in any preset: it is listed in Features only after you add it from the Market and agree to its notice. Reload Canvas to apply. Turning features off preserves their saved data. Local artwork packs appear with Drawings; they are on in Full and in the default Custom selection and include the artwork editor they need.
 
@@ -30,7 +30,7 @@ Canvas Harness requires the browser's `scripting` permission to inject only the 
 
 ## First use
 
-Open **Appearance settings** to choose the layout, rename or hide courses locally, and upload your own SVG artwork. **Quick Upload** accepts a complete artwork pack by paste, file selection or drop. Review the previews and course matches before Apply; Undo last pack restores the previous affected artwork.
+Open **Make it yours** to choose the layout, rename or hide courses locally, and upload your own SVG artwork. **Quick Upload** accepts a complete artwork pack by paste, file selection or drop. Review the previews and course matches before Apply; Undo last pack restores the previous affected artwork.
 
 On Home, hold a course or panel heading until it lifts, then drag and release. You can reorder courses and place sections beside or below one another. Every move requires a separate hold; releasing returns to normal use. Keyboard controls are explained in the [README](https://github.com/Flzsh/canvas-harness#move-courses-and-panels-directly).
 
@@ -44,7 +44,7 @@ The popup can detect the current Canvas tab or accept your school's Canvas URL. 
 - Course information and fetched Canvas data can be cached in local browser storage. Personal settings, notes, bookmarks, checked-off work, imported art and GPA preferences are stored locally per Canvas site and account. Grades are hidden by default in the interface but may still exist in the local cache.
 - Checking off work in Canvas Harness does not submit an assignment or change Canvas grades.
 - Opening Desmos loads an external site. Canvas Harness does not send Canvas context to it.
-- With AI help on, **Tools → AI** opens an AI website. Clicking **Send** inserts your question and the chosen course text into that provider's draft; optional automatic submission can also send the message. On first use, the browser may ask for that provider's optional site permission. You can always use **Copy** and paste manually. Grades and local GPA data are excluded from AI context.
+- With AI help on, **Tools → AI** opens an AI website. Clicking **Send** inserts your question and the chosen course text into that provider's draft; optional automatic submission can also send the message. On first use, the browser may ask for that provider's optional site permission. You can always use **Copy** and paste manually. GPA data is never sent to an AI. Scores are taken out unless you turn on **Show grades**.
 - The package contains shared extension files, not the developer's private classes, assignments, grades, notes, account data or imported artwork. Never share your personal backup or private SVGs with a public release.
 
 Read the full [Privacy notice](PRIVACY.md) before using third-party AI tools.

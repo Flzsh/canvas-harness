@@ -92,7 +92,7 @@
 .rd .gi-svg path,.rd .gi-svg circle{fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round}
 .rd .gi-svg text{stroke:none;font-family:var(--rd-font,inherit);paint-order:stroke}
 .rd .gi-svg text.gi-lit{font-family:Literata,var(--rd-display,Georgia),serif}
-.rd .gi-svg .gi-t{fill:var(--gi-ink)}.rd .gi-svg .gi-ts{fill:var(--rd-muted,#5E5D59)}.rd .gi-svg .gi-tc{fill:var(--gi-tc)}
+.rd .gi-svg .gi-t{fill:var(--gi-ink)}.rd .gi-svg .gi-ts{fill:var(--rd-muted,#5E5D59)}.rd[data-theme=dark] .gi-svg .gi-tag-link .gi-ts{fill:color-mix(in srgb,var(--rd-muted,#A8A59C) 72%,var(--rd-ink,#F5F4EE))}.rd .gi-svg .gi-tc{fill:var(--gi-tc)}
 /* the letter stamped in the poise's clay: the clay's own dark, so it reads in every look */
 .rd .gi-svg .gi-onclay{fill:color-mix(in srgb,var(--gi-clay) 16%,#000)}
 .rd .gi-svg .gi-stamp{fill:var(--gi-stamp);font-family:Literata,Georgia,serif;letter-spacing:.02em}
@@ -148,7 +148,12 @@
 .rd[data-theme-kit=sea] .gi-view,.rd[data-theme-kit=starry] .gi-view,.rd[data-theme-kit=stars] .gi-view,.rd[data-theme-kit=blueprint] .gi-view{display:none!important}
 .rd[data-theme-kit=sea] .gi-view-sea,.rd[data-theme-kit=starry] .gi-view-starry,.rd[data-theme-kit=stars] .gi-view-stars,.rd[data-theme-kit=blueprint] .gi-view-blue{display:inline!important}
 .rd .gi-lamp-pool,.rd .gi-flame,.rd .gi-lamp-smoke{display:none}
-.rd .gi-svg[data-gi-night="1"] .gi-lamp-pool, .rd .gi-svg[data-gi-night="1"] .gi-flame, .rd .gi-svg[data-gi-night="1"] .gi-lamp-smoke, .rd[data-theme=dark] .gi-lamp-pool, .rd[data-theme=dark] .gi-flame, .rd[data-theme=dark] .gi-lamp-smoke, .rd:is([data-theme-kit=starry],[data-theme-kit=stars]) .gi-lamp-pool, .rd:is([data-theme-kit=starry],[data-theme-kit=stars]) .gi-flame, .rd:is([data-theme-kit=starry],[data-theme-kit=stars]) .gi-lamp-smoke{display:inline}
+.rd .gi-svg[data-gi-night="1"] .gi-lamp-pool, .rd .gi-svg[data-gi-night="1"] .gi-flame, .rd .gi-svg[data-gi-night="1"] .gi-lamp-smoke, .rd[data-theme=dark] .gi-lamp-pool, .rd[data-theme=dark] .gi-flame, .rd[data-theme=dark] .gi-lamp-smoke, .rd:is([data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .gi-lamp-pool, .rd:is([data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .gi-flame, .rd:is([data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .gi-lamp-smoke{display:inline}
+/* New Year: the same room as a plate of enamel: black and bronze cells, every line a brass wire, the lamp lit */
+.rd[data-theme-kit=newyear] .gi{--gi-wall:#17130c;--gi-wall2:#1e180f;--gi-oat:#231b10;--gi-board:#231b10;--gi-bench:#4a3718;--gi-benchf:#3d2d13;--gi-benchd:#31240f;--gi-floor:#0f0c07;--gi-cab:#3d2d13;--gi-cabd:#31240f;--gi-cloth:#55401b;--gi-crate:#4a3718;--gi-soft:#8f6b36;--gi-faint:#5a4522;--gi-hi:#e3be73;--gi-kg:#6b4f22}
+.rd[data-theme-kit=newyear] .gi{--gi-light:color-mix(in srgb,#FFD98A 10%,transparent);--gi-light2:color-mix(in srgb,#FFD98A 8%,transparent);--gi-brass:#e0b259;--gi-brassd:#b98b45;--gi-kbrass:#6b4f22;--gi-clay:#e6ab42;--gi-clayd:#a8772a;--gi-clayl:#f3cf7e;--gi-felt:#6b4310;--gi-cover:#6b4310;--gi-book1:#8a5a1e;--gi-book2:#3a2f1c;--gi-book3:#c08f3c;--gi-book4:#5a4522;--gi-pot:#8a5a1e;--gi-potd:#6b4310;--gi-nsky:#100e0a;--gi-nsky2:#1e180f;--gi-star:#f3e3b4;--gi-moon:#f3e3b4;--gi-kmoon:#e0b259;--gi-nhill:#241c10;--gi-nhill2:#18130b;--gi-nwater:#2a2112;--gi-ncloud:#33291a;--gi-roof:#7a5420;--gi-kw:#c99a4a}
+.rd[data-theme-kit=newyear] .gi-svg .gi-k{stroke:#b98b45}
+.rd[data-theme-kit=newyear] .gi-view-day{display:none}.rd[data-theme-kit=newyear] .gi-view-night{display:inline}
 .rd .gi-bird{opacity:0}
 .rd .gi-ghost[data-gi-on="0"]{display:none}
 .rd .gi-wt[data-gi-dial="1"] .gi-face{display:none}.rd .gi-wt:not([data-gi-dial="1"]) .gi-dial{display:none}

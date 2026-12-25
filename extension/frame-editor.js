@@ -74,11 +74,13 @@
    clearTimer(e);if(e.before)e.frame=copy(e.before);e.before=null;e.gesture=null;e.editing=false;e.dirty=false;
    for(const [id,p]of e.points){try{p.node.releasePointerCapture?.(id);}catch{}}e.points.clear();if(!dead)paint(e);
   }
-  function commit(e){
+  // An editor that goes while a zoom by the wheel waits for its save: that zoom is saved now. A drag that is still held is not.
+  function keepZoom(e){if(e.timer!==null&&!e.points.size&&!e.editing)commit(e,true);}
+  function commit(e,last=false){
    clearTimer(e);if(!e.dirty||dead)return;e.dirty=false;
    let frame;try{frame=frameAPI().resolve(copy(e.frame));}catch(cause){error(cause,e);return;}
    const version=++e.version;e.pending++;
-   const write=()=>{if(!dead)return save(e.id,e.kind,copy(frame));};
+   const write=()=>{if(!dead||last)return save(e.id,e.kind,copy(frame));};
    const finish=cause=>{
     e.pending--;
     if(cause&&!dead){
@@ -92,7 +94,8 @@
   function sync(){
    if(dead||!frameAPI())return;
    const wanted=new Set(container.querySelectorAll('[data-ch-frame-editor]'));if(container.matches?.('[data-ch-frame-editor]'))wanted.add(container);
-   for(const [node,e]of entries)if(!wanted.has(node)){cancel(e);entries.delete(node);}
+   // (a render may keep the node and give it to another course or slot: that is another editor)
+   for(const [node,e]of entries)if(!wanted.has(node)||node.dataset.chFrameId!==e.id||node.dataset.chFrameKind!==e.kind){keepZoom(e);cancel(e);entries.delete(node);}
    for(const node of wanted){let e=entries.get(node);if(e&&(active(e)||e.pending))continue;
     try{
       if(!e){
@@ -139,6 +142,7 @@
    const node=event.target?.closest?.('[data-ch-frame-preview]'),e=find(node);if(!e||event.button!==undefined&&event.button!==0||e.points.size>=2||e.gesture&&e.gesture.node!==node)return;
    const rect=node.getBoundingClientRect?.();if(!rect?.width||!rect?.height)return;
    event.preventDefault();
+   node.focus?.({preventScroll:true});
    clearTimer(e);
    if(!e.points.size){e.before=copy(e.frame);e.gesture=null;}
    e.points.set(event.pointerId??0,{x:event.clientX,y:event.clientY,node});
@@ -171,13 +175,13 @@
    }
   }
   function interrupted(event){for(const e of entries.values())if(e.points.has(event.pointerId??0)){cancel(e);return;}}
+  // The wheel scrolls the panel the picture stands in. It zooms the picture that was pressed or tabbed to, or with Ctrl held.
   function wheel(event){
-   const node=event.target?.closest?.('[data-ch-frame-preview]'),e=find(node);if(!e||e.points.size||!Number.isFinite(event.deltaY))return;event.preventDefault();
-   e.frame.zoom=clamp(e.frame.zoom*Math.exp(-event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?400:1)*.002),1,4);
-   e.dirty=true;
-   paint(e);
-   clearTimer(e);
-   e.timer=root.setTimeout(()=>{e.timer=null;if(!e.points.size&&!e.editing)commit(e);},150);
+   const node=event.target?.closest?.('[data-ch-frame-preview]'),e=find(node);
+   if(!e||e.points.size||!Number.isFinite(event.deltaY)||!event.ctrlKey&&(node.getRootNode?.()||doc).activeElement!==node)return;
+   event.preventDefault();
+   const zoom=clamp(e.frame.zoom*Math.exp(-event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?400:1)*.002),1,4);if(zoom===e.frame.zoom)return;
+   e.frame.zoom=zoom;e.dirty=true;paint(e);clearTimer(e);e.timer=root.setTimeout(()=>{e.timer=null;if(!e.points.size&&!e.editing)commit(e);},150);
   }
   function field(event){
    const node=event.target?.closest?.('[data-ch-frame-field]'),e=find(node);if(!e)return;
@@ -205,7 +209,7 @@
   function key(event){
    const node=event.target?.closest?.('[data-ch-frame-preview]'),e=find(node);if(!e||event.altKey||event.ctrlKey||event.metaKey)return;
    const step=event.shiftKey?0.1:0.01,direction={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];
-   if(event.key==='Escape'&&(e.points.size||e.dirty)){event.preventDefault();cancel(e);return;}
+   if(event.key==='Escape'&&e.points.size){event.preventDefault();cancel(e);return;}   // (only a held drag: else Escape closes the panel, and a zoom stays)
    if(direction)e.frame.focus={x:clamp(e.frame.focus.x+direction[0],0,1),y:clamp(e.frame.focus.y+direction[1],0,1)};
    else if(['+','=','-','_'].includes(event.key))e.frame.zoom=clamp(e.frame.zoom+(['-','_'].includes(event.key)?-.05:.05),1,4);else return;
    event.preventDefault();e.dirty=true;paint(e);commit(e);
@@ -221,6 +225,7 @@
   sync();
   return {sync,destroy(){
     if(dead)return;
+    for(const e of entries.values())keepZoom(e);
     dead=true;
     for(const e of entries.values())cancel(e);
     entries.clear();

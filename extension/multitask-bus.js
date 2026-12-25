@@ -217,7 +217,10 @@
   // and its strap wears the paper and ink at its own top
   'chd-pane-split':M('pane',{x:F.px,y:F.px,w:F.px,h:F.px},'my Split button was pressed: it is here in my window'),
   'chd-pane-studio':M('pane',{},'Make it yours was pressed in me'),
-  'chd-pane-look':M('pane',{paper:need(T.match(HEX,7)),ink:need(T.match(HEX,7)),dark:F.bool,card:need(T.match(HEX,7)),cardInk:need(T.match(HEX,7))},'the paper and ink at my top, and my cards\''),
+  'chd-pane-look':M(
+    'pane',
+    {paper:need(T.match(HEX,7)),ink:need(T.match(HEX,7)),dark:F.bool,card:need(T.match(HEX,7)),cardInk:need(T.match(HEX,7)),mark:may(T.match(HEX,7))},
+    'the paper and ink at my top, and my cards\''),
   'chd-pane-face':M('pane',{face:need(T.oneOf(FACES)),tools:F.bool},'I show Home, or Canvas\'s own page, and whether Tools can open on it'),
   // the desk to a pane
   'chd-shell-welcome':M(
@@ -584,7 +587,8 @@
  const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
  // a side's look, as the desk paints it: paper, the ground at the side's top (Home's scene ground, or the page's own), and
  // ink, readable on it (Home's ink, else its card paper, else the darker or lighter pen); card and cardInk, Home's card
- // paper and ink, for Split's card under that side's Split button
+ // paper and ink, for Split's card under that side's Split button. mark comes only from a scene that draws all of the page
+ // square (its --rd-nav-shape: New Year): the colour of its wire, and Split's own bars are drawn square in it too
  function lookOf(win){
   try{
    // (one pen for each window, kept: this is asked every 2 s in every side)
@@ -601,7 +605,8 @@
     const paper=hex(cs.getPropertyValue('--rd-bg'))||hex(cs.backgroundColor)||(dark?'#1f1e1b':'#ffffff');
     const card=hex(cs.getPropertyValue('--rd-surface'),paper)||(dark?'#2a2925':'#fffdf8');
     const cardInk=readable(card,[hex(cs.getPropertyValue('--rd-ink'),card),hex(cs.color,card)]);
-    return {paper,ink:readable(paper,[cardInk,card]),dark,card,cardInk};
+    const mark=cs.getPropertyValue('--rd-nav-shape').trim()==='square'?hex(cs.getPropertyValue('--rd-accent'),paper):null;
+    return {paper,ink:readable(paper,[cardInk,card]),dark,card,cardInk,...(mark?{mark}:{})};
    }
    const body=doc.body;if(!body)return null;
    const bs=win.getComputedStyle(body),hs=win.getComputedStyle(doc.documentElement);

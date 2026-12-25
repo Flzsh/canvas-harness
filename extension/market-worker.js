@@ -57,8 +57,24 @@
   // (no page opens: the scene's own tile in Make it yours shows the download)
   return {ok:true,state:result.state};
  }
+ // The popup, on one of its panels (popup.js reads the hint). Only a Canvas page the extension runs on may ask for it.
+ const PANEL_HINT='reserve:popup-panel';
+ const PANELS=['main','alerts','features','addons','look','menu','pony','native'];
+ async function openPopupPanel(panel='main'){
+  const words='Open the Canvas Harness extension popup.';
+  if(!PANELS.includes(panel))throw Error('Invalid popup request.');
+  if(typeof chrome.action?.openPopup!=='function')throw Error(words);
+  const hint={panel,at:Date.now()};
+  if(panel!=='main')await chrome.storage.local.set({[PANEL_HINT]:hint});
+  try{await chrome.action.openPopup();return {ok:true};}
+  catch{
+   const saved=(await chrome.storage.local.get(PANEL_HINT))[PANEL_HINT];
+   if(saved?.at===hint.at)await chrome.storage.local.remove(PANEL_HINT);
+   throw Error(words);
+  }
+ }
  chrome.runtime.onMessage.addListener((message,sender,reply)=>{
-  if(!['market-open','open-market','market-install','market-installed','market-list','market-remove','market-kit-remove','market-media-hold','market-media-migrate','market-local','market-catalogue','megapack-get','megapack-state','megapack-remove'].includes(message?.type))return;
+  if(!['market-open','open-market','open-popup','market-install','market-installed','market-list','market-remove','market-kit-remove','market-media-hold','market-media-migrate','market-local','market-catalogue','megapack-get','megapack-state','megapack-remove'].includes(message?.type))return;
   (async()=>{
    await root.ReserveMarketSite.ready();
    if(message.type.startsWith('megapack-'))return megapack(message,sender);
@@ -78,6 +94,10 @@
     await root.ReserveMarketSite.bind(tab.id,owner);
     await chrome.tabs.update(tab.id,{url:'https://flzsh.github.io/canvas-harness-packs/'});
     return {ok:true};
+   }
+   if(message.type==='open-popup'){
+    if(Object.keys(message).some(k=>!['type','panel'].includes(k))||!await canvas(sender))throw Error('Invalid popup request.');
+    return openPopupPanel(message.panel);
    }
    if(message.type==='market-list'){if(!popup(sender))throw Error('Invalid pack list request.');return {ok:true,packs:await root.ReservePacks.installed()};}
    if(message.type==='market-local'){

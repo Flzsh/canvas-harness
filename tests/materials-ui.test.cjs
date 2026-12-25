@@ -21,6 +21,14 @@ test('page reader accepts the string body returned by the real API contract and 
  const f=setup();await f.ui.load('7');f.ui.handle('material-read',{resource:'module:10:13',course:'7'});await new Promise(setImmediate);
  assert.equal(f.sanitized[0],'<p>Teacher instructions from the API body.</p>');assert.match(f.ui.renderLibrary({id:'7',name:'Chemistry'}),/SANITIZED.*Teacher instructions/);f.ui.destroy();
 });
+test('Materials reads a course, and its home page when the student opens that, as opened; without an answer the home page on hand is shown',async()=>{
+ for(const online of [true,false]){
+  const asked=[],f=setup({loadCourseResources:async(id,o)=>{asked.push([id,o.opened]);return {...f.raw,frontPage:{page_id:'72',url:'home',title:'Course home',html_url:'/courses/7/pages/home',body:'<p>Words on hand</p>'}};},
+   readCoursePage:async(id,slug,o)=>{asked.push([slug,o.opened]);if(!online)throw Error('Offline');return '<p>Words of today</p>';}});
+  await f.ui.load('7');f.ui.handle('material-read',{resource:'front:7:72',course:'7'});await new Promise(setImmediate);
+  assert.match(f.ui.renderLibrary({id:'7',name:'Chemistry'}),online?/SANITIZED.*Words of today/:/SANITIZED.*Words on hand/);assert.deepEqual(asked,[['7',true],['home',true]]);f.ui.destroy();
+ }
+});
 test('saved materials stay accessible beside assignments and failed custom saves keep the entered text',async()=>{
  const f=setup();await f.ui.load('7');f.ui.handle('material-pin',{resource:'module:10:11',course:'7'});await new Promise(setImmediate);
  assert.equal(f.store.get().resourcePins[0].url,'https://school.instructure.com/courses/7/modules/items/11');assert.match(f.ui.renderRelated({courseId:'7',name:'Gas work'}),/Gas worksheet/);

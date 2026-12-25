@@ -53,6 +53,13 @@ test('both modes render: the reading room and the module in three sizes, with no
  f.ui.destroy();
 });
 
+test('a box of several lines has a drawn frame of its own height, so its words stand inside the rule',async()=>{
+ const f=fixture([card('Latin','meaning')]);await f.action('tab',{tab:'cards'});await f.action('new');const html=f.ui.renderReviewDeck();
+ const boxes=[...html.matchAll(/<span class="rv-slip[^"]*">(<svg class="rv-frame[^>]*>)[\s\S]*?<\/svg>(<textarea[^>]*rows="(\d+)"|<select|<input)/g)];assert.ok(boxes.some(m=>m[3])&&boxes.some(m=>!m[3]),'the editor has both kinds');
+ for(const m of boxes)assert.match(m[1],new RegExp('viewBox="0 0 480 '+(m[3]?+m[3]*21+16:40)+'"'),m[2]);
+ f.ui.destroy();
+});
+
 test('one session across both modes: the module grows into the room and folds back on the same card',async()=>{
  const f=fixture([card('one','1'),card('two','2'),card('three','3'),card('four','4')],{size:'l'});
  await f.action('start',{course:'all',here:'true'});let mod=f.module('l');assert.match(mod,/data-rv-mode="study"/);assert.match(mod,/rv-card-mod-0/);
@@ -230,4 +237,22 @@ test('keys stay with the deck: nothing is taken from inputs, other pages, or a m
  f.ui.destroy();
  let selected=false;const g=UI.create({container:{querySelector:()=>null},store:{owner:{accountId:'7',origin:ORIGIN},get:()=>({settings:{reviewDecks:M.cleanDeck({cards:[card('a','1')]})}}),update:async()=>{}},getContext:()=>({user:{id:'7'},origin:ORIGIN,s:{timeZone:'UTC'},courses:[]}),isEnabled:()=>true,isSelected:()=>selected,now:()=>Date.parse(DAY+'T12:00:00Z')});
  await g.action('review-deck-start');assert.equal(key(g,' ',{tagName:'DIV',closest:()=>null}).handled,false,'another workspace keeps its keys');g.destroy();
+});
+
+test('a session names a test only of a course whose cards it holds',async()=>{
+ const f=fixture([card('molar mass','18 g/mol'),card('hola','hello',{course:'9'})]);
+ f.context.items=[{courseId:'7',name:'Reading quiz',dueAt:DAY+'T20:00:00Z'},{courseId:'9',name:'Vocabulary quiz',dueAt:'2026-10-22T20:00:00Z'}];
+ const ahead=M.testsAhead(f.context.items,DAY,value=>String(value).slice(0,10));assert.equal(ahead['7'],DAY);assert.equal(ahead['9'],'2026-10-22');
+ await f.action('start');assert.match(f.ui.renderReviewDeck(),/2 to go · test Thu first/,'not the quiz of today, whose course has no cards');
+ await f.action('leave');await f.action('start',{course:'5'});assert.match(f.ui.renderReviewDeck(),/<p class="rv-sub">1 to go<\/p>/);
+});
+
+test('B and E pressed on the card leave the focus on it, so Space still turns it',async()=>{
+ const {container,at,rootNode,node}=room(),f=fixture([card('a','1')],{container}),inRoom={inside:['[data-review-deck]']};
+ const shown=async(...kids)=>{const page=node('page'),made=kids.map(([sel,name])=>{const n=node(name,inRoom);page.kids.set(sel,n);return n;});if(rootNode.activeElement)rootNode.activeElement.isConnected=false;at.set('[data-review-deck]',page);f.ui.renderReviewDeck();await tick();return made;};
+ await f.action('start',{course:'all'});const [face]=await shown(['button.rv-card','card'],['[data-rd-key="rv-big"]','big']);assert.equal(rootNode.activeElement,face);
+ assert.equal(key(f.ui,'b').handled,true);const [grown,big]=await shown(['button.rv-card','card'],['[data-rd-key="rv-big"]','big']);assert.equal(rootNode.activeElement,grown,'by the key: the card');
+ await f.action('big');const [,back]=await shown(['button.rv-card','card'],['[data-rd-key="rv-big"]','big']);assert.equal(rootNode.activeElement,back,'by the button: the button');assert.equal(big.focused,0);
+ assert.equal(key(f.ui,'e').handled,true);await shown(['.rv-card-edit textarea','field']);assert.equal(rootNode.activeElement.name,'field');
+ assert.equal(key(f.ui,'Escape').handled,true);await shown(['button.rv-card','card'],['[data-rd-key="rv-pencil"]','pencil']);assert.equal(rootNode.activeElement.name,'card');
 });

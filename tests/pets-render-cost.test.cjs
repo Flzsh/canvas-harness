@@ -4,21 +4,12 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{fixture}=require('./pony-fixture.cjs');
 const B=require('../extension/pony-brain.js');
 
-function loop(){
- const seen={stateReads:0,writes:[],cancelled:false};let time=0,state='running';
- const a={animationName:'pet-tail',get playState(){seen.stateReads++;return seen.cancelled?'idle':state;},effect:{getTiming:()=>({duration:3400,iterations:Infinity}),getKeyframes:()=>[{computedOffset:0,transform:'rotate(5deg)'},{computedOffset:1,transform:'rotate(-7deg)'}]},pause(){state='paused';},get currentTime(){return seen.cancelled?null:time;},set currentTime(v){time=v;seen.writes.push(v);}};
- return {a,seen};
-}
-
-test('steady reel ticks read no style-flushing playState; a loop cancelled by style leaves the reel without another write',t=>{
- const f=fixture();t.after(()=>f.controller.destroy());const {a,seen}=loop();f.animations.push(a);f.node.emit('animationstart');f.advance(2000);
- assert.ok(seen.writes.length>=10,'the loop is driven (the first reel waits 1.5 s)');
- seen.stateReads=0;seen.writes.length=0;f.advance(1000);
- assert.ok(seen.writes.length>=23&&seen.writes.length<=25,'24 fps while in use: '+seen.writes.length);
- assert.equal(seen.stateReads,0,'cached ticks never read playState');
- seen.cancelled=true;const before=seen.writes.length;f.advance(1000);
- assert.equal(seen.writes.length,before,'a cancelled loop gets no current time written');
- seen.cancelled=false;f.node.emit('animationstart');f.advance(200);assert.ok(seen.writes.length>before,'a restarted loop is found again');
+test('a steady pony costs the page no style read, no write and no animation of its own',t=>{
+ const f=fixture();t.after(()=>f.controller.destroy());f.advance(6000);
+ f.clear();f.player.asked.length=0;f.advance(1000);
+ assert.ok(f.player.asked.length>=11,'he is drawn: '+f.player.asked.length);
+ assert.equal(f.writes.length,0,'nothing of the page is written for it');assert.equal(f.enumerations+f.layoutEnumerations,0,'no animation is looked for');
+ assert.deepEqual([f.reads.rect,f.reads.style,f.reads.hit],[0,0,0],'nothing is measured');
 });
 
 test('drawn-frame stroke loops ending or cancelling under the pointer do not re-measure places; a card\'s own motion still does',t=>{

@@ -21,7 +21,9 @@
  const cap=(v,n)=>{v=clean(v);return v.length>n?v.slice(0,n-1).replace(/\s+\S*$/,'')+'…':v;};
  const ENTITY={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',ndash:'–',mdash:'—',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”',hellip:'…'};
  const decode=v=>
-   str(v).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,(all,e)=>e[0]==='#'?String.fromCodePoint(e[1]==='x'||e[1]==='X'?parseInt(e.slice(2),16):Number(e.slice(1))):ENTITY[e.toLowerCase()]??all);
+   str(v).replace(
+     /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,
+     (all,e)=>e[0]==='#'?String.fromCodePoint(e[1]==='x'||e[1]==='X'?parseInt(e.slice(2),16):Number(e.slice(1))):Object.hasOwn(ENTITY,e.toLowerCase())?ENTITY[e.toLowerCase()]:all);
  // Plain text of loaded HTML (instructions, announcements, pages): block ends become breaks, tags go, entities decode.
  function plain(html){
    return decode(str(html).replace(/<(script|style)[\s\S]*?<\/\1>/gi,' ').replace(/<li[^>]*>/gi,'\n• ').replace(/<\/(p|div|h\d|li|tr|ol|ul|blockquote)>|<br\s*\/?>/gi,'\n').replace(/<\/?(a|span|strong|em|b|i|u|code|sub|sup|mark|small|font)\b[^>]*>/gi,'').replace(
@@ -86,6 +88,8 @@
   const weekday=(at,long=false)=>(long?F.weekdayLong:F.weekday).format(at);
   const date=at=>F.date.format(at);
   const dayWord=(at,{long=false}={})=>{const d=dayDiff(at);return d===0?'Today':d===1?'Tomorrow':d===-1?'Yesterday':d>1&&d<7?weekday(at,long):weekday(at)+', '+date(at);};
+  // the same after other words: "Was due yesterday", "what loaded today" (a weekday and a date keep their capital)
+  const dayIn=(at,o)=>dayWord(at,o).replace(/^(?:Today|Tomorrow|Yesterday)$/,w=>w.toLowerCase());
   const length=n=>{n=Math.round(n);return n<60?n+' min':n%60?Math.floor(n/60)+' h '+n%60+' min':n/60+' h';};
   // "Due today 11:59 PM", "Due Wed 8:00 AM", "Was due Mon · 5 days late"
   function due(at,{done=false}={}){
@@ -95,7 +99,7 @@
       const lateText=at>now-HOUR*20&&d===0?'late':days===1?'1 day late':days+' days late';
       return {
         at,
-        text:'Was due '+dayWord(at)+(Math.abs(d)<7?' '+clock(at):'')+' · '+lateText,
+        text:'Was due '+dayIn(at)+(Math.abs(d)<7?' '+clock(at):'')+' · '+lateText,
         long:'Was due '+weekday(at,true)+', '+date(at)+' · '+clock(at)+' · '+lateText,
         short:lateText,
         rel:'late',
@@ -105,13 +109,13 @@
     const rel=d===0?'today':d===1?'tomorrow':d<7?'week':'later';
     return {
       at,
-      text:(done?'Was due ':'Due ')+(d===0?'today':d===1?'tomorrow':dayWord(at))+(d<7?' '+clock(at):''),
-      long:(done?'Was due ':'Due ')+(d===0?'today':d===1?'tomorrow':weekday(at,true))+', '+date(at)+' · '+clock(at),
+      text:(done&&at<now?'Was due ':'Due ')+dayIn(at)+(d<7?' '+clock(at):''),
+      long:(done&&at<now?'Was due ':'Due ')+(d===0?'today':d===1?'tomorrow':weekday(at,true))+', '+date(at)+' · '+clock(at),
       short:d===0?clock(at):d===1?'Tmrw '+clock(at):d<7?weekday(at)+' '+clock(at):date(at),
       rel
     };
   }
-  return {zone,now,local,today,addDays,clock,span,dayDiff,weekday,date,dayWord,length,due};
+  return {zone,now,local,today,addDays,clock,span,dayDiff,weekday,date,dayWord,dayIn,length,due};
  }
  // ---- the student's courses and work, one row shape for every kind
  function courseOf(s,id){
@@ -283,7 +287,7 @@
       return {...prev,narrowed:id,source:{...prev.source,thread:line}};
     }
   }
-  if(/^(?:show |see )?(?:more|all|the rest|everything)\b/.test(low)&&(prev.kind==='list'||prev.kind==='plan'))return {...prev,widened:true,source:{...prev.source,thread:line}};
+  if(/^(?:show |see )?(?:more|all|the rest|everything)\b/.test(low)&&(prev.kind==='list'||prev.kind==='plan'))return {...prev,widened:true,stay:true,source:{...prev.source,thread:line}};
   const nth=/^(?:the\s+)?(first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th|last)(?:\s+one)?$/.exec(low),pickable=list(prev.rows).filter(r=>r.type==='work'||r.type==='file'||r.type==='page');
   if(nth&&pickable.length){
     const i={first:0,'1st':0,second:1,'2nd':1,third:2,'3rd':2,fourth:3,'4th':3,fifth:4,'5th':4}[nth[1]]??pickable.length-1,row=pickable[Math.min(i,pickable.length-1)];
@@ -315,20 +319,37 @@
     };
   return null;
  }
+ // a card about one course, its name in the title, does not say the name again on every row
+ function ownCourse(a){
+   const ids=new Set(a.rows.filter(r=>r?.course).map(r=>r.course.id)),course=a.rows.find(r=>r?.course)?.course;
+   if(ids.size!==1||
+     !['place','list'].includes(a.kind)||
+     !course.short||
+     !(' '+a.title.toLowerCase()+' ').replace(/[^a-z0-9]+/g,' ').includes(' '+course.short.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' '))
+     return;
+   a.rows=a.rows.map(r=>r.course?{...r,bare:true}:r);
+ }
  function finish(a,s,t){
    a.rows=list(a.rows);
+   ownCourse(a);
    a.acts=list(a.acts).filter(Boolean);
    if(s?.ai===false){a.acts=a.acts.filter(x=>x.intent!=='ai');for(const r of [...a.rows,...list(a.also),...list(a.before),...list(a.left)])if(r&&typeof r==='object')r.noAI=true;}
    const seen=new Set();
    a.follow=list(a.follow).filter(v=>{const k=typeof v==='string'?v:v?.line;if(!k||seen.has(k))return false;seen.add(k);return true;}).slice(0,4);
    a.notes=list(a.notes).filter(Boolean);
+   // (courses that did not load: what he says about work may not be all of it)
+   const missed=Number(s?.missed)||0;
+   if(missed>0&&['none','list','plan','week','next'].includes(a.kind)&&!a.notes.some(n=>n.key==='missed'))
+    a.notes.push({key:'missed',text:missed===1?'One course did not load':missed+' courses did not load'});
    if(!a.title&&!a.rows.length&&!a.value)a.title=a.text;
    return a;
  }
  function classify(c,s,line,reason){
   const action=str(c.action),items=list(c.items),first=items[0]||{},kinds=new Set(items.map(v=>v.kind));
   if(list(c.requests).length>1||action==='batch'||c.next?.action==='batch')return 'steps';
-  if(reason==='privacy'||/^Show grades is off/.test(str(c.message)))return 'blocked';
+  if(/^mind:offers/.test(reason))return 'offers';
+  if(list(c.marks).length)return 'steps';if(c.ask&&list(c.choices).length)return 'choose';
+  if(reason==='privacy'||/^(?:Show grades is off|Your grades are hidden)/.test(str(c.message)))return 'blocked';
   if(reason==='mind:tests-ahead'){const n=list(c.listRows).length;return n>1?'list':n===1&&items.length?'fact':'none';}
   // a rule that hands its whole list (listRows) is a list answer; the grades page shows the course grades
   if(c.answerKind==='mind'&&list(c.listRows).length>1&&['find','open','none'].includes(action)&&list(c.listRows).every(v=>!v.kind||['assignment','quiz','discussion','task'].includes(v.kind)))
@@ -336,8 +357,11 @@
   if(action==='navigate'&&str(c.next?.fields?.tab)==='grades'&&gradesShown(s))return 'grades';
   const counted=/^\d+ (?:things?|still|due|new|overdue|late)\b/.test(str(c.message));
   if(counted&&items.length&&items.every(v=>!v.kind||v.kind==='assignment'))return 'list';
+  // ("Accent can be clay, forest or rose": the choices are the answer)
+  if(c.clarify&&!list(c.choices).length&&/^[^.?]+ can be .+ or .+\.$/.test(str(c.message)))return 'chat';
   if(c.clarify||list(c.choices).length&&action==='none')return list(c.choices).length||items.length>1?'choose':'unknown';
   if(c.ui?.path)return 'feature';
+  if(c.answerKind==='papers')return 'papers';
   if(action==='make-it-yours'||c.next?.action==='make-it-yours')return 'feature';
   if(action==='plan'){if(c.next?.fields?.mode==='week')return 'week';if(/^mind:(?:what-now|stressed)$/.test(reason))return 'next';return 'plan';}
   if(['focus','break','focus-control','focus-status'].includes(action))return 'timer';
@@ -347,7 +371,7 @@
   if(action==='navigate')return items.length&&first.kind==='course'?'place':'place';
   if(['find','open','none'].includes(action)&&items.length){
    if([...kinds].every(k=>['grade','course-grade'].includes(k)))return 'grades';
-   if([...kinds].every(k=>['announcement','message','conversation'].includes(k)))return 'messages';
+   if(str(c.next?.fields?.kind)==='announcement'||[...kinds].every(k=>['announcement','message','conversation'].includes(k)))return 'messages';
    if([...kinds].every(k=>['file','page','syllabus','link','module','module-item'].includes(k)))return 'files';
    if(first.kind==='course')return 'place';
    if(counted||c.answerKind==='due'||/^mind:/.test(reason)&&LIST_SCOPE[reason.slice(5)]&&(c.answerKind==='mind'||items.length>1))return 'list';
@@ -357,7 +381,7 @@
    return 'item';
   }
   if(/^(?:I am not sure|Say a bit more|I do not know that one|I didn\u2019t catch that|I don\u2019t know that one)/.test(str(c.message)))return 'unknown';
-  if(['find','none'].includes(action)&&/^(?:Nothing|No )/.test(str(c.message)))return 'none';
+  if(['find','none'].includes(action)&&/^(?:Nothing|No |I don\u2019t see an?y? .+ (?:in that class|like that)\.$)/.test(str(c.message)))return 'none';
   if(action==='none'&&reason==='answer-request')return 'chat';
   return 'chat';
  }
@@ -412,14 +436,23 @@
    const day=[...days][0];
    return open(s,t).filter(v=>v.at!==null&&t.local(v.at).day===day);
  }
+ // the page's own order (dashboard-model.js): late within 14 days and what is coming, by date; then work without a date; then
+ // what is late for longer, the newest first. Late work alone starts with the newest.
+ const OLD=14*DAY,isOld=(r,t)=>r.state==='late'&&r.due.at!==null&&r.due.at<t.now-OLD,allLate=rows=>rows.length>0&&rows.every(r=>r.state==='late');
+ function homeOrder(rows,t){
+   const only=allLate(rows),part=r=>isOld(r,t)?2:r.due.at===null?1:0;
+   return rows.sort((x,y)=>only?(y.due.at??-Infinity)-(x.due.at??-Infinity):part(x)-part(y)||(isOld(x,t)?-1:1)*((x.due.at??0)-(y.due.at??0)));
+ }
  function groupRows(rows,t,by='due'){
   if(by==='course'){
     const map=new Map();
     for(const r of rows){const k=r.course?.id||'mine';if(!map.has(k))map.set(k,{key:k,label:r.course?.short||'Your own',rows:[]});map.get(k).rows.push(r.id);}
     return [...map.values()];
   }
-  const order=[['late','Late'],['today','Today'],['tomorrow','Tomorrow'],['week','This week'],['later','Later'],['none','No due date']],map=new Map(order.map(([k,label])=>[k,{key:k,label,rows:[]}]));
-  for(const r of rows)map.get(map.has(r.due?.rel)?r.due.rel:'none').rows.push(r.id);
+  const order=[['late','Late'],['today','Today'],['tomorrow','Tomorrow'],['week','This week'],['later','Later'],['none','No due date'],['older','Late for longer']],
+    map=new Map(order.map(([k,label])=>[k,{key:k,label,rows:[]}])),
+    only=allLate(rows);
+  for(const r of rows)map.get(!only&&isOld(r,t)?'older':map.has(r.due?.rel)?r.due.rel:'none').rows.push(r.id);
   return [...map.values()].filter(g=>g.rows.length);
  }
 
@@ -448,7 +481,7 @@
     scoped=own||LIST_SCOPE[key]?.(s,t,c,o.line),
     idx=index(s),
     base=scoped&&scoped.length?scoped.map(v=>v.raw):list(c.items).map(v=>idx.get(str(v.id))||v);
-  const rows=base.map(v=>key==='tests-ahead'?testRow(v,s,t):workRow(v,s,t));if(key!=='turned-in'&&key!=='graded')rows.sort((x,y)=>(x.due.at??Infinity)-(y.due.at??Infinity));a.rows=rows;
+  const rows=base.map(v=>key==='tests-ahead'?testRow(v,s,t):workRow(v,s,t));if(key!=='turned-in'&&key!=='graded'&&!c.ordered)homeOrder(rows,t);a.rows=rows;
   const late=rows.filter(r=>r.state==='late').length,
     mins=rows.reduce((n,r)=>n+(r.minutes||estimateOf(r)),0),
     courses=[...new Map(rows.filter(r=>r.course).map(r=>[r.course.id,r.course])).values()];
@@ -463,6 +496,7 @@
     [{key:'waiting',label:key==='graded'?'Not graded yet':'Not turned in yet',rows:waiting.map(r=>r.id)},{key:'done',label:key==='graded'?'Graded':'Turned in',rows:done.map(r=>r.id)}].filter(g=>
       g.rows.length):
     key==='course-work'?groupRows(rows,t,'due'):groupRows(rows,t,courses.length>1&&key==='how-much'?'due':'due');
+  if(c.ordered)a.groups=[{key:'all',label:'',rows:rows.map(r=>r.id)}];
   if(courses.length>1)a.filters=courses.map(v=>({id:v.id,label:v.short,color:v.color}));
   const open=rows.filter(r=>!['submitted','graded','done'].includes(r.state));
   if(open.length)a.acts.push(act('plan-these','Plan these','plan',{local:true,line:o.line||'plan',itemIds:open.slice(0,12).map(r=>r.id)},{primary:true}));
@@ -475,9 +509,9 @@
  };
  function listTitle(key,c,rows,line,t){
    const msg=str(c.message);
-   if(/^r42-/.test(key)&&c.listTitle)return cap(str(c.listTitle),60);
+   if(/^(?:r42-|late-course$|day$)/.test(key)&&c.listTitle)return cap(str(c.listTitle),60);
    if(key==='tests-ahead')return cap(str(c.listTitle),60)||'Tests ahead';
-   if(key==='next-up')return 'Next up';
+   if(key==='next-up')return str(obj(c.here).title)||'Next up';
    if(key==='turned-in'||key==='graded')return cap(str(c.message).split(/(?<=\.)\s/)[0],90)||(key==='graded'?'Graded?':'Turned in?');
    if(key==='due-week')return /next week/i.test(line)?'Due next week':'Due this week';
    if(key==='missed'||key==='overdue'||key==='r9-late'||key==='late-count')return 'Still open from before';
@@ -494,21 +528,28 @@
    const text=r.rawName+' '+r.kind;
    return /\b(?:essay|paper|project|lab|build|research)\b/i.test(text)?60:/\b(?:test|exam|quiz|reading|review)\b/i.test(text)?35:25;
  }
+ // a graded work is asked for its score, not for a day that is past ("algorithms quiz": 27 / 30 (90%)); grades hidden, not said
+ function scoreText(v,row,s){
+   const n=v?.score===null||v?.score===''?NaN:Number(v?.score);
+   if(row.type!=='work'||row.state!=='graded'||!Number.isFinite(n)||s.settings?.showGrades===false||s.privacy?.grades===false)return '';
+   return row.points>0?n+' / '+row.points+' ('+Math.round(n/row.points*1000)/10+'%)':'Score '+n;
+ }
  BUILD.item=(c,s,t,o)=>{
-   const a=o.base,
-     idx=index(s),
+   const a=o.base;
+   if(c.here?.line)a.lead=clean(c.here.line);
+   const idx=index(s),
      first=list(c.items)[0]||{},
      own=o.reason==='mind:tests-ahead'&&list(c.listRows).length===1?list(c.listRows)[0]:null,
      raw=own||idx.get(str(first.id))||first,
      row=own?{...testRow(own,s,t),open:true}:workRow(raw,s,t,{open:true});
    a.rows=[row];
    a.title=row.course&&dateOnlyTitle(row.name)?row.course.short+' · '+row.name:row.name;
-   a.summary=[row.course?.short,row.due.text].filter(Boolean).join(' · ');
+   a.summary=[row.course?.short,scoreText(raw,row,s)||row.due.text].filter(Boolean).join(' · ');
    a.focus=row.id;
    const more=list(c.items).slice(1).map(v=>idx.get(str(v.id))||v).filter(v=>v&&v.id);
    if(more.length)a.also=more.map(v=>workRow(v,s,t));
    a.acts=rowActs(row).filter(x=>x.intent!=='details');
-   a.text=[row.name,row.course?.short,row.due.at!==null?row.due.text.toLowerCase():''].filter(Boolean).join(', ')+'.';
+   a.text=[row.name,row.course?.short,scoreText(raw,row,s)||(row.due.at!==null?row.due.text.toLowerCase():'')].filter(Boolean).join(', ')+'.';
    a.follow=row.type==='work'&&!['submitted','graded','done'].includes(row.state)?
      [{label:'plan it',line:'plan '+row.rawName},{label:'how long will it take',line:'how long will '+row.rawName+' take'}]:
      [];
@@ -518,7 +559,8 @@
    const a=BUILD.item(c,s,t,o),row=a.rows[0],msg=str(c.message);
    delete a.focus;
    let label=c.answer?.label||'',value=c.answer?.value||'';
-   if(!c.answer?.label&&/^Not yet/.test(msg)){label='Turned in?';value='Not yet';}else if(!c.answer?.label&&/^Yes\b/.test(msg)){label='Turned in?';value='Yes';}
+   const asked=o.reason==='mind:graded'?'Graded?':'Turned in?';
+   if(!c.answer?.label&&/^Not yet/.test(msg)){label=asked;value='Not yet';}else if(!c.answer?.label&&/^Yes\b/.test(msg)){label=asked;value='Yes';}
    if(row&&(/ due$/.test(label)||!value)&&row.due.at!==null){
      label='Due';
      const dd=t.dayDiff(row.due.at);
@@ -611,7 +653,7 @@
   if(work.length||plan.reviewSuggestion)a.acts.push(act('use-plan','Use this plan','plan',fields,{primary:true,change:true}));
   if(work.length)
     a.acts.push(act('start-first','Start first','focus',{operation:'start',mode:'focus',minutes:Math.min(45,work[0].minutes),cycles:1,breakMinutes:0,itemId:work[0].itemId,courseId:work[0].course?.id}));
-  a.follow=followForPlan(fields,o.line,work,s);
+  a.follow=followForPlan(fields,o.line,work,s,t);
   return a;
  };
  function busyName(fields,b){const v=list(fields.avoid).find(x=>stamp(x?.start)===b.start);return clean(v?.label||v?.title||v?.name);}
@@ -652,14 +694,12 @@
    out.edited=(a.edited||0)+1;
    return out;
  }
- function followForPlan(fields,line,work,s){
-   const out=[];
-   if(!/\b(?:to|until|till)\b/.test(line))out.push('only 1 hour');
-   out.push(/tomorrow/.test(line)?'plan tonight':'plan tomorrow');
-   const courses=[...new Set(work.map(r=>r.course?.short).filter(Boolean))];
-   if(courses.length>1)out.push('only '+courses[0]);
-   return out;
- }
+ // (a chip carries its whole line: "only Bio" alone is nothing he could read)
+ function followForPlan(fields,line,work,s,t){
+  const out=[],word=work.length?t.dayWord(work[0].start,{long:true}).toLowerCase():'',day=word==='today'?'tonight':/^(?:tomorrow|(?:sun|mon|tues|wednes|thurs|fri|satur)day)$/.test(word)?word:'';
+  if(day&&!fields.minutes&&!/\b(?:to|until|till)\b/.test(line))out.push({line:'plan '+day+' for 1 hour',label:'only 1 hour'});
+  out.push(/tomorrow/.test(line)?'plan tonight':'plan tomorrow');
+  const courses=[...new Set(work.map(r=>r.course?.short).filter(Boolean))];if(day&&courses.length>1)out.push({line:'plan '+courses[0]+' '+day,label:'only '+courses[0]});return out;}
  BUILD.week=(c,s,t,o)=>{
   const a=o.base,A=Ask(),idx=index(s),wk=A?.buildPlan?.('week',{now:t.now,timeZone:t.zone,assignments:open(s,t).map(v=>({...v.raw,title:v.raw.title||v.raw.name}))});
   const days=new Map();
@@ -712,28 +752,44 @@
  BUILD.grades=(c,s,t,o)=>{
    const a=o.base,idx=index(s);
    a.rows=list(c.items).filter(v=>['grade','course-grade'].includes(v.kind)).map(v=>{
-     const g=list(s.grades).find(x=>str(x.id)===str(v.id))||v,course=courseOf(s,g.courseId),pct=Number(g.value??g.score);
+     const g=list(s.grades).find(x=>str(x.id)===str(v.id))||v,
+       course=courseOf(s,g.courseId),
+       M=load('ReserveBiscuitMind','./biscuit-mind.js'),
+       whole=g.kind==='course-grade'||!!M?.isClassGrade?.(g,s),
+       pct=Number(g.value??g.currentScore??g.score),
+       of=M?.outOf?.(g)??g.points;
      return {
        id:str(g.id),
        type:'grade',
-       name:g.kind==='course-grade'||/^course-grade-/.test(str(g.id))?(course?.short||g.title):clean(g.title),
+       name:whole?(course?.short||g.title):clean(v.title||g.title),
        course,
-       value:Number.isFinite(pct)?(g.points?pct+' / '+g.points:pct+'%'):str(g.text||g.value),
+       value:Number.isFinite(pct)?(whole?pct+'%':of?pct+' / '+of:String(pct)):str(g.text||g.value),
        url:''
      };
    });
    if(str(obj(c.next?.fields).tab)==='grades'&&c.action==='navigate'){const all=courseGrades(s);if(all.length)a.rows=all;}
    a.title=a.rows.length===1&&str(obj(c.next?.fields).tab)!=='grades'?a.rows[0].name:'Grades';
-   if(c.answer?.value){a.value={label:c.answer.label,text:c.answer.value};a.title=c.answer.label;a.rows=a.rows.slice(1);}
-   a.acts.push(act('grades','Open grades','navigate',{tab:'grades'},{primary:true}));
-   a.follow=['what counts most','my grades'];
+   if(c.listTitle&&!c.answer){a.title=clean(c.listTitle);a.summary=clean(c.listNote);}
+   const top=list(c.items)[0]||{},one=c.answer?.value?idx.get(str(top.id).replace(/^grade-/,'')):null;
+   if(c.answer?.value){a.value={label:c.answer.label,text:c.answer.value};a.title=c.answer.label;a.rows=a.rows.slice(1);if(c.note)a.summary=clean(c.note);}
+   if(one&&one.id)a.acts.push(act('open-work','Open','open',{itemId:str(one.id),courseId:str(one.courseId)}));
+   {
+     const of=c.answer?.value&&/^\d+$/.test(str(top.courseId))&&!/^(?:Lowest|Highest)/.test(str(c.answer.label))?str(top.courseId):'';
+     a.acts.push(act('grades','Open grades','navigate',{tab:'grades',...(of?{courseId:of}:{})},{primary:true}));
+   }
+   if(str(obj(c.next?.fields).tab)==='whats-new')a.acts.push(act('news','What’s new','navigate',{tab:'whats-new'}));
+   const own=top.kind==='course-grade'&&c.answer?courseOf(s,top.courseId):null;
+   a.follow=own?[{label:'what counts most',line:'what counts most in '+own.short},'my grades']:a.rows.length>1&&!a.value?['what counts most']:['what counts most','my grades'];
    return a;
  };
  const gradesShown=s=>s.showGrades!==false&&s.settings?.showGrades!==false&&s.privacy?.grades!==false&&(s.showGrades===true||s.settings?.showGrades===true);
  function courseGrades(s){
+   const of=load('ReserveBiscuitMind','./biscuit-mind.js')?.courseGrade;
    return list(s.courses).map(v=>{
-     const g=list(s.grades).find(x=>str(x.id)==='course-grade-'+str(v.id)||x.kind==='course-grade'&&str(x.courseId)===str(v.id)),n=Number(g?.value??g?.score??v.score);
-     return Number.isFinite(n)?{id:str(g?.id||'course-grade-'+v.id),type:'grade',name:courseOf(s,v.id)?.short||clean(v.shortName||v.name),course:courseOf(s,v.id),value:n+'%',url:''}:null;
+     const g=of?.(v,s);
+     return g?
+       {id:str(g.id),type:'grade',name:courseOf(s,v.id)?.short||clean(v.shortName||v.name),course:courseOf(s,v.id),value:typeof g.value==='number'?g.value+'%':str(g.value),url:''}:
+       null;
    }).filter(Boolean);
  }
  BUILD.messages=(c,s,t,o)=>{
@@ -757,8 +813,9 @@
    });
    const unread=a.rows.filter(r=>r.unread).length;
    a.title=a.rows.every(r=>r.type==='message')?'Messages':'Announcements';
-   a.summary=[a.rows.length+(a.rows.length===1?' post':' posts'),unread?unread+' new':''].filter(Boolean).join(' · ');
-   a.acts.push(act('inbox',a.title==='Messages'?'Open Inbox':'Open all','navigate',{tab:'messages'},{primary:true}));
+   a.summary=[a.rows.length+(a.rows.length===1?' post':' posts'),unread?unread+' new':''].filter(Boolean).join(' · ');/* (announcements are in their class's hub, never among the messages) */
+   const at=a.title==='Messages'?'':str(all.find(v=>str(v.id)===a.rows[0]?.id)?.courseId);
+   a.acts.push(at?act('hub','Open course hub','navigate',{tab:'course-hub',courseId:at},{primary:true}):act('inbox','Open Inbox','navigate',{tab:'messages'},{primary:true}));
    return a;
  };
  BUILD.files=(c,s,t,o)=>{
@@ -788,11 +845,24 @@
    a.title=a.rows.length===1?a.rows[0].name:'Found '+a.rows.length;
    a.summary=a.rows.length===1?[a.rows[0].format,a.rows[0].course?.short].filter(Boolean).join(' · '):'';
    if(a.rows.length===1)a.acts=rowActs({...a.rows[0],type:a.rows[0].type==='module'?'page':a.rows[0].type});
-   a.follow=a.rows[0]?[{label:'explain it',line:'explain '+a.rows[0].name.replace(/\.[a-z0-9]+$/i,'')}]:[];
+   a.follow=a.rows[0]&&s?.ai!==false?[{label:'explain it',line:'explain '+a.rows[0].name.replace(/\.[a-z0-9]+$/i,'')}]:[];
    return a;
  };
  function sizeText(n){return n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(1).replace(/\.0$/,'')+' MB';}
  const TOOL_TITLE={calculator:{graphing:'Graphing calculator',scientific:'Scientific calculator','':'Calculator'},gpa:{'':'GPA calculator'},quick:{'':'Quick open'}};
+ // a class's papers: what it has (the newest first) under the answer, and the way to all of them
+ BUILD.papers=(c,s,t,o)=>{
+   const a=BUILD.files(c,s,t,{...o,base:{...o.base,kind:'files'}}),f=obj(c.next?.fields);
+   a.title=str(c.message).replace(/\.$/,'').replace(/^Materials for (.+)$/,'$1 materials');
+   a.summary='';
+   a.also=[];
+   a.follow=[];
+   a.acts=[act('go','Open materials','navigate',f,{primary:true})];
+   // (a guide or a sheet that is not there can be made, where AI help is on)
+   const none=s?.ai===false?null:/^No (.*?)((?:study|review|cheat|formula) (?:guide|sheet|packet))(?: in (.+?))? that I can see$/.exec(a.title);
+   if(none)a.follow=[{line:'make a '+none[2]+(none[1]||none[3]?' for '+(none[1].trim()||none[3]):''),label:'make one'}];
+   return a;
+ };
  BUILD.place=(c,s,t,o)=>{
    const a=o.base,f=obj(c.next?.fields);
    if(f.tool&&TOOL_TITLE[f.tool]){
@@ -804,24 +874,46 @@
    }
    return placeOf(c,s,t,o);
  };
+ // (whose page it is, only where the line says so: "files" is every course's, not the first one's)
+ function saysWhose(line,item,s){
+   if(line==null||!item)return true;
+   let hit=false;
+   try{hit=!!load('ReserveBiscuitMind','./biscuit-mind.js')?.courseNamed?.(line,s);}catch{}
+   const q=' '+String(line).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
+   return hit||String(item.title||'').toLowerCase().split(/[^a-z0-9]+/).some(w=>w.length>3&&q.includes(' '+w+' '));
+ }
  function placeOf(c,s,t,o){
    const a=o.base,
      f=obj(c.next?.fields),
-     course=courseOf(s,f.courseId||list(c.items)[0]?.courseId||list(c.items)[0]?.id),
-     TAB={grades:'Grades',planner:'Planner',messages:'Messages',materials:'Materials',assignments:'Assignments',home:'Home',course:'Course'};
+     course=courseOf(
+       s,
+       f.courseId||
+         (['focus-room','home','planner','messages','review','today'].includes(f.tab)||f.tab&&f.tab!=='course'&&!saysWhose(o.line,list(c.items)[0],s)?'':list(c.items)[0]?.courseId||list(c.items)[0]?.id)),
+     TAB={'focus-room':'Focus room',grades:'Grades',planner:'Planner',messages:'Messages',materials:'Materials',assignments:'Assignments',home:'Home',course:'Course','course-hub':'Course hub'};
    a.place={tab:clean(f.tab),label:course&&(!f.tab||f.tab==='course')?course.short:TAB[f.tab]||cap(str(c.message).replace(/^Open (the )?/i,'').replace(/\.$/,''),30)};
+   if(course&&f.tab==='impact'){a.place.label=a.title='Grade impact';a.summary=course.short;a.acts.push(act('go','Open','navigate',f,{primary:true}));return a;}
    a.title=course?course.short:a.place.label;
    if(course){
      const work=open(s,t).filter(v=>str(v.raw.courseId)===course.id);
      a.rows=work.slice(0,4).map(v=>workRow(v.raw,s,t));
-     a.summary=work.length?[work.length+' open',work[0]?.at!=null?'next '+t.due(work[0].at).short:''].filter(Boolean).join(' · '):'Nothing open';
+     const next=work.find(v=>v.at!=null&&v.at>=t.now),late=work.filter(v=>v.at!=null&&v.at<t.now).length;
+     a.summary=work.length?[work.length+' open',late?late+' late':'',next?'next '+t.dayWord(next.at).replace(/^T(?=oday|omorrow)/,'t')+' '+t.clock(next.at):''].filter(Boolean).join(' · '):'Nothing open';
      a.more=Math.max(0,work.length-4);
    }
    a.acts.push(act('go','Open '+a.title,c.next?.action||'navigate',f,{primary:true}));
    return a;
  }
- BUILD.choose=(c,s,t,o)=>{
-   const a=o.base,idx=index(s),choices=list(c.choices).length?list(c.choices):list(c.items);
+ BUILD.choose=(c,s,t,o)=>{const a=o.base;
+   // (a question with its own answers: "when should I remind you?", Today or Tomorrow; Enter leaves it open)
+   if(c.ask){
+     a.title=clean(c.ask);
+     a.summary=cap(c.askAbout||'',90);
+     a.question=a.title;
+     a.stay=true;
+     a.rows=list(c.choices).map((v,i)=>({id:'choice-'+i,type:'choice',choice:i+1,name:clean(v.label),when:clean(v.when),pick:{intent:v.action,fields:obj(v.fields)}}));
+     return a;
+   }
+   const idx=index(s),choices=list(c.choices).length?list(c.choices):list(c.items);
    a.title=/^Which course do you mean/.test(str(c.message))||/have that name/.test(str(c.message))?'Which one?':cap(str(c.message).replace(/\s*Which one do you want.*$/,''),90)||'Which one?';
    a.question=/Which/.test(a.text)?a.text.match(/Which[^.?]*\?/)?.[0]||'Which one?':'Which one?';
    a.rows=choices.slice(0,9).map((v,i)=>{
@@ -832,14 +924,42 @@
    a.kind='choose';
    return a;
  };
- BUILD.steps=(c,s,t,o)=>{
-   const a=o.base,steps=list(c.requests).length?list(c.requests):list(c.next?.fields?.steps);
-   a.rows=steps.map((v,i)=>
-     ({id:'step-'+i,type:'step',step:i+1,name:clean(v.message||v.label)||('Step '+(i+1)),state:'waiting',intent:v.next?.action||v.action,fields:obj(v.next?.fields||v.fields)}));
-   a.title=a.rows.length+' steps';
-   a.summary='';
-   a.acts.push(act('run-all','Do all '+a.rows.length,'batch',obj(c.next?.fields),{primary:true,change:true}),act('run-one','One at a time','step',{},{local:true}));
-   return a;
+ // "what can you do": the student's own next things, a press each (biscuit-mind.js `offers`). `stay`: Enter leaves it as it is.
+ BUILD.offers=(c,s,t,o)=>{
+   const a=o.base,
+     M=load('ReserveBiscuitMind','./biscuit-mind.js'),
+     who=/-who$/.test(o.reason),
+     before=str(o.previous?.source?.reason),
+     page=M.offerPage(s,/^mind:offers/.test(before)&&/-more$/.test(o.reason)||/\b(?:else|other)\b/i.test(o.line)),
+     idx=index(s);
+  a.kind='choose';a.stay=true;a.lead=[who?'I’m '+M.petName(s)+'.':'',page.second?'':page.quiet].filter(Boolean).join(' ');
+  a.title=!page.rows.length?'Ask me about your homework, a due date or a course':page.second?'Or one of these':'Where do you want to start?';
+  a.rows=page.rows.map((v,i)=>
+    ({
+      ...(v.item?workRow(idx.get(str(v.item.id))||v.item,s,t):{id:'offer-'+v.key,type:'offer',name:v.name,when:cap(v.sub||'',70)}),
+      choice:i+1,
+      offer:v.key,
+      ...(v.line?{line:v.line}:{pick:v.pick})
+    }));
+  a.follow=page.more?[{line:'what else can you do',label:'More'}]:[];return a;};
+ BUILD.steps=(c,s,t,o)=>{const a=o.base;
+  // (what may be finished: one press marks one)
+  if(list(c.marks).length){
+    a.marks=true;
+    a.stay=true;
+    a.title=str(c.markTitle)||'Mark done';
+    a.summary=str(c.markNote);
+    a.head=str(c.markHead);
+    a.rows=list(c.marks).map(v=>({...workRow(v,s,t),id:'done-'+v.id,itemId:str(v.id),state:'waiting',intent:'complete',fields:{itemId:str(v.id)}}));
+    return a;
+  }
+  const steps=list(c.requests).length?list(c.requests):list(c.next?.fields?.steps);
+  a.rows=steps.map((v,i)=>
+    ({id:'step-'+i,type:'step',step:i+1,name:clean(v.message||v.label)||('Step '+(i+1)),state:'waiting',intent:v.next?.action||v.action,fields:obj(v.next?.fields||v.fields)}));
+  a.title=a.rows.length+' steps';
+  a.summary='';
+  a.acts.push(act('run-all','Do all '+a.rows.length,'batch',obj(c.next?.fields),{primary:true,change:true}),act('run-one','One at a time','step',{},{local:true}));
+  return a;
  };
  // Each setting and each choice by the name Make it yours gives it.
  const SETTING_NAMES={theme:'Light or dark',sceneTheme:'Scene',motion:'Motion',livingArt:'Living drawings',showGrades:'Show grades',bedtime:'Bedtime',
@@ -848,10 +968,10 @@
   dockNamesAlways:'Names always',dockCounts:'Counts',dockLively:'Lively',dockHide:'Hide until near',deskOrder:'Panel order',dashboardLayout:'Home',
   courseCardStyle:'Course frames',bannerSize:'Banner size',panelFrame:'Module outline',nightArt:'Artwork at night',greeting:'Greeting',quickOpen:'Open at once',
   showBookmarks:'Bookmarks shelf',showCourseIcons:'Course drawings',showCourseInformation:'Course information',showCourseStrip:'Course list',
-  showDeadlinePreview:'Next deadlines on courses',showRecentGrades:'Recent scored work',showHelp:'Help on Home',biscuitOffers:'Offers',
+  showDeadlinePreview:'Next deadlines on courses',showRecentGrades:'Recent scored work',showHelp:'Help on Home',biscuitOffers:'Offers',darkHours:'Dark',demoMode:'Screen sharing',
   'pet.enabled':'Companion','pet.nudges':'Reminders','pet.knowledge':'How much it knows'};
  const VALUE_NAMES={courseNavigation:{sidebar:'Down the side',topbar:'Across the top',dock:'At the bottom'},motion:{still:'Fades only'},textSize:{large:'Larger'},
-  sceneTheme:{'':'None',starry:'Starry Night',sea:'Under the Sea',stars:'Starfield',maple:'Maple Wind',winter:'Maple Frost',train:'Soul Passage'},
+  sceneTheme:{'':'None',starry:'Starry Night',sea:'Under the Sea',stars:'Starfield',maple:'Maple Wind',winter:'Maple Frost',train:'Soul Passage',newyear:'New Year'},
   density:{comfortable:'Roomy'},deskOrder:{'context-first':'Course first','work-first':'Work first',stacked:'One column'},bannerSize:{compact:'Small',standard:'Medium',large:'Tall'},
   surfaceStyle:{paper:'Warm paper',contrast:'High contrast'},courseCardStyle:{sketch:'Hand-drawn'},dockStyle:{tiles:'Icons'},graphics:{xhigh:'Extra high'},
   readingFont:{book:'Book serif',interface:'Same as letters',easy:'Easy read'},font:{system:'Modern'},
@@ -861,7 +981,15 @@
   const target=idx.get(str(f.itemId))||items[0];
   const row=target&&target.id?workRow(target,s,t):null;
   const say=(name,from,to,extra={})=>({id:'c-'+a.rows.length,type:'change',name,from,to,...extra});
-  if(action==='complete'&&row){a.title='Mark done';a.rows=[{...row,change:{from:row.stateText||'Open',to:'Done on your list'}}];a.note='Canvas is not changed';}
+  // (a moment as he says it: "Tomorrow, 4:00 PM"; the number itself is never shown)
+  const moment=v=>{const at=stamp(v);return at?t.dayWord(at,{long:true})+', '+t.clock(at):'';};
+  if(action==='complete'&&row){a.title='Mark done';a.rows=[{...row,change:{from:row.stateText||'Open',to:'Done on your list'}}];a.note='Canvas is not changed';
+   const others=list(c.others);
+   if(others.length){
+     a.also=others.map(v=>({...workRow(v,s,t),bare:str(v.courseId)===str(target.courseId)&&!!row.course}));
+     a.choices=a.also.map((r,i)=>({id:String(i+1),label:r.name,intent:'complete',fields:{itemId:str(r.itemId||r.id)}}));
+   }
+  }
   else if(action==='bookmark'&&row){a.title='Bookmark';a.rows=[{...row,change:{from:'',to:'Bookmarks'}}];}
   else if(action==='move'&&row){
     a.title='Move';
@@ -873,32 +1001,59 @@
     ];
   }
   else if(action==='remove'&&row){a.title='Take off the plan';a.rows=[{...row,change:{from:row.planned?'Planned':'In the plan',to:'Not planned'}}];}
-  else if(action==='reminder'){const at=stamp(f.at);a.title='Reminder';a.rows=[say(cap(f.title||f.text||'Reminder',80),'',at?t.dayWord(at,{long:true})+', '+t.clock(at):'',{when:at})];}
+  else if(action==='reminder'){const when=moment(f.at);a.title='Reminder';a.rows=[say(cap(f.title||f.text||'Reminder',80),'',when,{when})];}
   else if(action==='note'){a.title='Note';a.rows=[say(cap(f.text||'',160),'','Your notes')];}
   else if(action==='task'){
     a.title='Add to your list';
-    a.rows=[say(cap(f.name||'',90),'',[f.day?t.dayWord(Date.parse(f.day+'T17:00:00Z')):'',f.estimate?'about '+t.length(f.estimate)+' (a guess)':''].filter(Boolean).join(' · ')||'Your list')];
-  }
+    const day=f.day?Date.parse(f.day+'T17:00:00Z'):null,
+      when=f.repeat?load('ReserveBiscuitMind','./biscuit-mind.js')?.everyWords?.(f.repeat)||'':day===null?'':(f.due===true?'due ':'')+(f.due===true?t.dayIn(day,{long:true}):t.dayWord(day,{long:true})),
+      hm=/^(\d\d):(\d\d)$/.exec(str(f.at)),
+      hour=hm?(+hm[1]%12||12)+':'+hm[2]+(+hm[1]<12?' AM':' PM'):'';
+   a.rows=[
+     say(
+       cap(f.name||'',90),
+       '',
+       [
+         courseOf(s,f.courseId)?.short||'',
+         [when,hour].filter(Boolean).join(' '),
+         f.estimate?c.lengthSaid?t.length(f.estimate):'about '+t.length(f.estimate)+' (a guess)':''
+       ].filter(Boolean).map((v,i)=>
+         i?v:v.replace(/^[a-z]/,x=>x.toUpperCase())).join(' · ')||
+         'Your list')
+   ];}
   else if(action==='setting'){
-    const now=obj(s.settings)[f.key];
-    const said=SETTING_NAMES[f.key]||cap(plainKey(f.key),40),named=v=>VALUE_NAMES[f.key]?.[v]||valueText(v);
-    a.title=said;a.rows=[say(said,/^pet\./.test(f.key)?'':named(now),named(f.value))];
+    const now=f.key==='darkHours'?s.darkHours||{}:f.key==='demoMode'?s.screenSharing===true:obj(s.settings)[f.key];
+    const said=settingName(f.key);
+    a.title=said;
+    a.rows=[say(said,/^pet\./.test(f.key)?'':settingValue(f.key,now),f.key==='pet.quietUntil'?moment(f.value).replace(/^Today, /,''):settingValue(f.key,f.value))];
+    if(c.lit===true&&obj(f.value).mode==='clock'){a.title='Light';a.rows=[say('Light','',nightText({...f.value,from:f.value.to,to:f.value.from})+', then dark')];}
   }
   else if(action==='module'){
+    const m=list(s.homeModules).find(v=>str(v.id)===str(f.key)),
+      name=clean(m?.title)||cap(str(f.key).replace(/^./,x=>x.toUpperCase()),40),
+      here=typeof m?.on==='boolean'?m.on:f.action==='hide';
     a.title=cap(str(c.message).replace(/\.$/,''),50);
-    a.rows=[say(cap(str(f.key).replace(/^./,x=>x.toUpperCase()),40)+' on Home',f.action==='hide'?'Shown':'Hidden',f.action==='hide'?'Hidden':'Shown')];
+    a.rows=[say(name+' on Home',here?'Shown':'Hidden',{hide:'Hidden',top:'At the top',wide:'Wide'}[f.action]||'Shown')];
   }
   else if(action==='feature'){
     const id=str(f.id),
       part=id&&(root.ReserveFeatures?.catalogue?.find(x=>x.id===id)?.name||plainKey(id)),
-      told=part?str(c.message).split(id).join(part):str(c.message);
+      told=part?str(c.message).replace(new RegExp('(^|[^\\w-])'+id.replace(/[^\w-]/g,'')+'(?![\\w-])','g'),(m,b)=>b+part):str(c.message);
     a.title=cap(told.split('.')[0],60);
     a.rows=[say(cap(told.replace(/^(Enable|Disable|Turn (on|off)) /i,'').split('.')[0],50),/^(Disable|Turn off)/i.test(c.message)?'On':'Off',/^(Disable|Turn off)/i.test(c.message)?'Off':'On')];
     if(/Reload/.test(c.message))a.note='Canvas reloads after';
   }
   else if(action==='undo'){a.title='Undo';a.rows=[];a.undo=true;}
   else {a.title=cap(str(c.message).replace(/\.$/,''),70);}
-  a.acts.push(act('apply',action==='undo'?'Undo':a.rows.length>1?'Apply '+a.rows.length:applyWord(action),action,f,{primary:true,change:true}));
+  // (it is so already: that is the answer, and there is nothing to press)
+  if(['setting','module'].includes(action)&&a.rows.length===1&&a.rows[0].from&&a.rows[0].from===a.rows[0].to){
+    a.title=a.rows[0].name;
+    a.summary='Already '+a.rows[0].to.replace(/^[A-Z](?=[a-z])/,x=>x.toLowerCase());
+    a.rows=[];
+    a.same=true;
+    return a;
+  }
+  a.acts.push(act('apply',action==='undo'?'Undo':a.rows.length>1?'Apply '+a.rows.length:f.key==='demoMode'?f.value===true?'Turn on':'Turn off':applyWord(action),action,f,{primary:true,change:true}));
   return a;
  };
  const applyWord=action=>
@@ -918,31 +1073,80 @@
      'Do it');
  // a key with no name of its own here, as words: "dockScale" reads "Dock scale"
  const plainKey=key=>str(key).replace(/^pet\./,'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/-/g,' ').toLowerCase().replace(/^./,x=>x.toUpperCase());
+ // the dark choice as Make it yours names it: by hand, with the computer, or its hours
+ const nightText=v=>{const D=load('ReserveDarkHours','./dark-hours.js'),m=obj(v).mode;return m==='clock'?D?.label?.(v)||'By the clock':m==='system'?'With system':'By hand';};
  const valueText=v=>v===true?'On':v===false?'Off':v===undefined||v===null||v===''?'Default':cap(str(v).replace(/^./,x=>x.toUpperCase()),24);
- BUILD.timer=(c,s,t,o)=>{
-   const a=o.base,
-     f=obj(c.next?.fields),
-     idx=index(s),
-     raw=idx.get(str(f.itemId)),
-     minutes=Number(f.minutes)||(str(c.action)==='break'?5:25),
-     focus=obj(s.focus),
-     running=focus.running||stamp(focus.endsAt)>t.now;
-   a.timer={
-     mode:str(c.action)==='break'||f.mode==='break'?'break':'focus',
-     minutes,
-     until:t.now+minutes*MIN,
-     running,
-     left:running&&stamp(focus.endsAt)?Math.max(0,stamp(focus.endsAt)-t.now):null
-   };
-   a.title=(a.timer.mode==='break'?'Break ':'Focus ')+t.length(minutes);
-   a.summary='Until '+t.clock(a.timer.until);
-   if(raw)a.rows=[workRow(raw,s,t)];
-   a.acts.push(act('start','Start','focus'===str(c.action)?'focus':str(c.action),f,{primary:true}));
-   a.follow=a.timer.mode==='focus'?['take a break','plan tonight']:[];
-   return a;
+ const settingName=key=>SETTING_NAMES[key]||cap(plainKey(key),40),
+   settingValue=(key,v)=>key==='darkHours'?nightText(v):key==='bedtime'&&/^\d\d:\d\d$/.test(v)?(+v.slice(0,2)%12||12)+v.slice(2)+(+v.slice(0,2)<12?' AM':' PM'):VALUE_NAMES[key]?.[v]||valueText(v);
+ // What he says once it is done, when the action has no words of its own: the place that opened, or the setting and what it is now.
+ const PAST={
+   Start:'Started.',
+   Pause:'Timer paused.',
+   Resume:'Timer running.',
+   Stop:'Timer stopped.',
+   Finish:'Session finished.',
+   Reset:'Timer reset.',
+   'Do it':'Done.',
+   'Add it':'Added to your list.',
+   'Save note':'Saved in Your notes.',
+   'Set reminder':'Reminder set.',
+   'Move it':'Moved.',
+   'Take it off':'Taken off the plan.',
+   Bookmark:'Bookmarked.',
+   'Mark done':'Marked done.',
+   'Save it':'Saved.',
+   'Change it':'Changed.'
  };
+ function doneWords(a,done){
+  const label=str(done?.label),f=obj(done?.fields),rows=list(a?.rows).filter(r=>r.type==='change');
+  if(done?.intent==='navigate'||/^Open(?: |$)/.test(label)){const name=label.replace(/^Open ?/,'')||str(list(a?.path).at(-1)||a?.title);return name?'Opened '+name.replace(/\.$/,'')+'.':label;}
+  if(done?.intent==='focus-control'&&f.action==='adjust')return label.replace(/^Add /,'Added ').replace(/^Take /,'Took ')+'.';
+  if(['setting','module','feature'].includes(done?.intent)){
+    if(rows.length===1&&rows[0].to)return rows[0].name+': '+rows[0].to;
+    if(done.intent==='setting'&&f.key)return settingName(f.key)+': '+settingValue(f.key,f.value);
+  }
+  return Object.hasOwn(PAST,label)?PAST[label]:label;
+ }
+ // The timer that runs or stands paused: what is left, and the one press that was asked for. With none there is nothing to press.
+ const timerNow=s=>load('ReserveBiscuitMind','./biscuit-mind.js')?.timerNow?.(s)||{on:'',left:null,minutes:25,length:25},
+   timerLeft=(now,t)=>now.open?t.length(Math.floor(now.spent/MIN))+' so far':now.left===null?'Timer running':t.length(Math.max(1,Math.ceil(now.left/MIN)))+' left';
+ function timerCard(a,f,s,t,part){
+  const now=timerNow(s),n=Number(f.minutes)||0,press=(label,fields)=>a.acts.push(act('start',label,'focus-control',fields,{primary:true})),to=min=>{
+    a.title='Timer';
+    a.summary=timerLeft(now,t).replace(/ left$/,'')+' → '+t.length(min);
+  };
+  if(!now.on){a.kind='chat';a.title='No timer is running.';a.follow=['focus 25 min'];return a;}
+  a.timer={mode:now.rest?'break':'focus',minutes:now.minutes,running:now.on==='running',left:now.open?null:now.left};
+  if(part==='adjust'){to(Math.max(1,Math.ceil((now.left||0)/MIN)+n));press((n<0?'Take off ':'Add ')+t.length(Math.abs(n)),{action:'adjust',minutes:n});return a;}
+  if(part==='set-remaining'){to(n);press('Change it',{action:part,minutes:n});return a;}
+  if(part==='reset'){to(now.length);press('Reset',{action:part});return a;}
+  a.title=timerLeft(now,t);a.summary=now.on==='paused'?now.rest?'Break paused':'Paused':now.open||now.left===null?'':(now.rest?'Break until ':'Until ')+t.clock(t.now+now.left);
+  if(part==='stop')press('Stop',f);else if(part==='finish')press('Finish',f);
+  else{press(now.on==='paused'?'Resume':'Pause',{action:now.on==='paused'?'resume':'pause'});if(part==='status')a.follow=['add 5 minutes','stop the timer'];}
+  return a;
+ }
+ // A new session or break. While another runs or stands paused the card says what it takes the place of; "take a break" alone is a pause then.
+ BUILD.timer=(c,s,t,o)=>{
+   const a=o.base,f=obj(c.next?.fields),action=str(c.action),now=timerNow(s);
+   if(action==='focus-status'||action==='focus-control')return timerCard(a,f,s,t,action==='focus-status'?'status':str(f.action)||'status');
+  const rest=action==='break'||f.mode==='break';if(rest&&now.on&&!/\d|\b(?:an?|one|two|three|five|ten|fifteen|twenty|thirty) (?:min|hour|hr)/i.test(o.line))return timerCard(a,f,s,t,'pause');
+  const raw=index(s).get(str(f.itemId)),minutes=Number(f.minutes)||(rest?5:25);
+  a.timer={mode:rest?'break':'focus',minutes,until:t.now+minutes*MIN,running:now.on==='running',left:null};
+  a.title=(rest?'Break ':'Focus ')+t.length(minutes);
+  a.summary=now.on&&!now.rest?'Instead of '+(now.open||now.left===null?'the one running':'the '+timerLeft(now,t)):'Until '+t.clock(a.timer.until);
+  if(raw)a.rows=[workRow(raw,s,t)];a.acts.push(act('start','Start',action,now.on?{...f,replace:true}:f,{primary:true}));a.follow=rest?[]:['take a break','plan tonight'];return a;};
+ // The door of a place named by its way: a page of the workspace, or the extension's popup on one of its panels.
+ const PAGES={Grades:'grades',Materials:'materials',Messages:'messages',Planner:'planner',Assignments:'assignments',Home:'home'};
+ const POPUP={features:'Features',look:'Look',menu:'Canvas menu bar',pony:'Pony',native:'Canvas pages',addons:'Installed add-ons',alerts:'Deadline alerts'};
+ const popupName=panel=>POPUP[panel]||'';
+ function doorOf(path){
+  const [at,...rest]=path;if(/popup$/i.test(str(at))){const panel=Object.keys(POPUP).find(k=>rest.includes(POPUP[k]));return {tab:'popup',...(panel?{panel}:{})};}
+  const tab=PAGES[at==='Workspace'?rest[0]:at];return tab?{tab}:null;
+ }
+ // `c.here` (biscuit-places.js): the place's own line, a switch beside the way there, and what is new.
  BUILD.feature=(c,s,t,o)=>{
    const a=o.base,
+     here=obj(c.here),
      path=list(c.ui?.path).length?
        list(c.ui.path):
        [
@@ -952,15 +1156,16 @@
        ];
    a.path=path.map((v,i)=>cap(i===1&&path[0]==='Make it yours'&&v==='Features'&&s?.studio!==true?'Settings':v,24));
    a.title=a.path.at(-1)||'Make it yours';
-   a.off=/first\.?$|is off|Turn on/i.test(str(c.message));
-   a.summary=a.off?'Off right now':'';
+   a.off=!here.line&&/first\.?$|is off|Turn on/i.test(str(c.message));
+   a.summary=here.line?clean(here.line):a.off?'Off right now':'';
    const tab=(path[1]||'').toLowerCase(),
+     door=c.open?.fields?null:doorOf(path),
      tool=a.path[0]==='Tools'?{Calculator:'calculator',GPA:'gpa','Quick open':'quick'}[a.path[1]]:null,
      mode=tool==='calculator'?{Graphing:'graphing',Scientific:'scientific'}[a.path[2]]:null;
    if(tool)a.title=({calculator:{graphing:'Graphing calculator',scientific:'Scientific calculator'}}[tool]||{})[mode]||a.path[1];
-   if(c.open?.fields||tool)
-     a.acts.push(act('open',c.open?.label||'Open',c.open?.intent||'navigate',c.open?.fields||{tool,...(mode?{mode}:{})},{primary:true}));
-   else if(a.path[0]!=='Tools')
+   if(c.open?.fields||tool||door)
+     a.acts.push(act('open',c.open?.label||'Open',c.open?.intent||'navigate',c.open?.fields||door||{tool,...(mode?{mode}:{})},{primary:true}));
+   else if(a.path[0]==='Make it yours')
      a.acts.push(act(
        'show',
        'Show me',
@@ -986,9 +1191,21 @@
        },
        {primary:true}));
    if(a.off)a.acts.push(act('turn-on','Turn on','follow',{line:'turn on '+a.title}));
+   if(here.title)a.title=clean(here.title);
+   if(here.turn?.fields)a.acts.push(act('turn',here.turn.label,'setting',here.turn.fields,{change:true}));
+   if(list(here.news).length){a.rows=newsRows(here.news,s,t);a.more=Number(here.more)||0;}
    a.choices=list(c.choices).map((v,i)=>({id:'choice-'+i,label:v.label,intent:v.action,fields:v.fields}));
    return a;
  };
+ // What is new, a row each: a piece of work opens into its details, as everywhere; the rest says what it is.
+ const NEWS_WORD={graded:'Graded',comment:'Comment',announcement:'Announcement',work:'New work',moved:'Moved',file:'File'};
+ function newsRows(rows,s,t){
+   const idx=index(s);
+   return list(rows).map((v,i)=>{
+     const raw=['graded','comment','work','moved'].includes(v.kind)?idx.get(str(v.ref)):null,word=NEWS_WORD[v.kind]||'New';
+     return raw?{...workRow(raw,s,t),id:'news-'+i,itemId:str(raw.id),state:'',when:word}:{id:'news-'+i,type:'news',name:clean(v.title)||word,course:courseOf(s,v.courseId),when:word};
+   });
+ }
  BUILD.ai=(c,s,t,o)=>{
    const a=o.base,f=obj(c.next?.fields),h=obj(f.handoff),idx=index(s);
    a.title='Ask your AI';
@@ -1003,14 +1220,15 @@
  };
  BUILD.blocked=(c,s,t,o)=>{
    const a=o.base;
-   a.title=/grades/i.test(a.text)?'Grades are hidden':cap(a.text,60);
+   a.title=/grades/i.test(a.text)?'Grades are hidden':cap(a.text,60);/* (Enter leaves the button where it is) */
+   if(str(c.next?.action)==='none')a.stay=true;
    a.acts.push(act('show-grades','Show grades','setting',{key:'showGrades',value:true},{primary:true,change:true}));
    return a;
  };
  BUILD.none=(c,s,t,o)=>{
    const a=o.base,msg=str(c.message),m=/^(.*?)(?:\.\s*)?Next(?: up)?(?: is)?:?\s*(.+?)(?: on (\w+))?\.?$/.exec(msg);
    a.title=cap((m?m[1]:msg).replace(/\.$/,''),70);
-   const next=/^No (?:matching|courses or Canvas items|loaded)\b/i.test(msg)?null:c.offerCourse?rankNext(s,t,c.offerCourse)[0]:rankNext(s,t)[0];
+   const next=/^(?:No (?:matching|courses or Canvas items|loaded)\b|I don\u2019t (?:see|have) )/i.test(msg)?null:c.offerCourse?rankNext(s,t,c.offerCourse)[0]:rankNext(s,t)[0];
    if(next){a.rows=[workRow(next,s,t)];a.nextLabel=c.offerCourse?'Due next in '+(courseOf(s,c.offerCourse)?.short||'that course'):'Next up';}
    a.follow=list(c.follow).length?list(c.follow):['what is due this week','plan tonight'];
    return a;
@@ -1036,8 +1254,7 @@
  BUILD.chat=(c,s,t,o)=>{
    const a=o.base;
    a.title=a.text;
-   if(/^Try /.test(a.text)){a.title='Things to try';a.follow=[...a.text.matchAll(/"([^"]+)"/g)].map(m=>m[1]).slice(0,4);}
-   else if(o.reason==='answer-request'){a.follow=['explain the question','make me a practice question'];}
+   if(o.reason==='answer-request'){a.follow=['explain the question','make me a practice question'];}
    else if(/^Okay, nothing changed/.test(a.text)){a.follow=[];}else a.follow=['what should i do','plan tonight'];
    return a;
  };
@@ -1091,10 +1308,29 @@
  // ---- after an action ran: what changed, and how to put it back
  function result(intent,fields,res,snapshot={},previous=null){
    const s=obj(snapshot),t=timeKit(s),ok=res!==false&&res?.ok!==false,msg=tidy(res?.message||(typeof res==='string'?res:''));
-   const a={v:1,kind:ok?'done':'error',title:ok?(msg||'Done.'):(msg||'That did not work.'),summary:'',rows:[],notes:[],acts:[],follow:[],text:msg,source:{action:intent}};
+   const a={
+     v:1,
+     kind:ok?'done':'error',
+     title:ok?(msg||'Done.'):(msg||'That did not work.'),
+     summary:'',
+     rows:[],
+     notes:[],
+     acts:[],
+     follow:[],
+     text:msg,
+     source:{action:intent}
+   };/* ("Or one of these": the one that was marked, not the one above it) */
+   if(previous&&ok&&intent==='complete'&&previous.kind==='change'&&list(previous.also).length){
+     const said=r=>{
+       const n=clean(r.rawName||r.name).toLowerCase();
+       return n.length>2&&msg.toLowerCase().includes(n);
+     },hit=[...list(previous.rows),...previous.also].filter(said).sort((a,b)=>clean(b.rawName||b.name).length-clean(a.rawName||a.name).length)[0];
+     if(hit)previous={...previous,rows:[hit]};
+   }
    if(previous&&ok){
      a.rows=list(previous.rows).filter(r=>r.type==='work'||r.type==='change').slice(0,6).map(r=>
        intent==='complete'?{...r,state:'done',stateText:'Done on your list',due:r.due?.at!=null?t.due(r.due.at,{done:true}):r.due}:r);
+     if(previous.kind==='change'&&a.rows.length===1&&a.rows[0].type==='change'&&msg===a.rows[0].name+': '+a.rows[0].to)a.rows=[];
      if(previous.kind==='plan'){
        a.rows=list(previous.rows);
        a.kind='plan';
@@ -1125,6 +1361,8 @@
    return a;
  }
  function progress(label){return {v:1,kind:'progress',title:clean(label)||'Working',rows:[],notes:[],acts:[],follow:[],text:''};}
+ // a line that was stopped by hidden grades is asked again once Show grades is on: the answer it wanted comes next, not "Done."
+ function again(previous,intent,fields){return previous?.kind==='blocked'&&intent==='setting'&&fields?.key==='showGrades'&&fields.value===true?str(previous.source?.line):'';}
  function offline(snapshot){
    const s=obj(snapshot),t=timeKit(s),at=stamp(s.loadedAt||s.syncedAt);
    return {
@@ -1132,7 +1370,7 @@
      kind:'error',
      offline:true,
      title:'Offline',
-     summary:at?'Showing what loaded '+t.dayWord(at)+' '+t.clock(at):'Showing what was loaded',
+     summary:at?'Showing what loaded '+t.dayIn(at)+' '+t.clock(at):'Showing what was loaded',
      rows:[],
      notes:[],
      acts:[act('retry','Try again','retry',{},{primary:true})],
@@ -1140,6 +1378,23 @@
      text:''
    };
  }
- const api={build,edit,result,progress,offline,plain,links,tidy,timeKit,classify,rowActs,workRow:(v,s)=>workRow(v,obj(s),timeKit(obj(s))),dateOnlyTitle};
+ const api={
+   popupName,
+   build,
+   edit,
+   result,
+   again,
+   doneWords,
+   progress,
+   offline,
+   plain,
+   links,
+   tidy,
+   timeKit,
+   classify,
+   rowActs,
+   workRow:(v,s)=>workRow(v,obj(s),timeKit(obj(s))),
+   dateOnlyTitle
+ };
  root.ReserveBiscuitAnswer=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

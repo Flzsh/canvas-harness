@@ -7,7 +7,7 @@ const settle=async()=>{for(let i=0;i<20;i++)await new Promise(setImmediate);};
 const TASK={title:'Equilibrium worksheet',course:'Chemistry',due:'Fri 11:59 PM',color:'#9CCB8E'};
 const running=(left,minutes=25,sessions=2)=>({minutes,remaining:minutes*60,elapsed:0,endsAt:Date.now()+left*1000,sessions});
 
-function fixture({idle=null,on=true,quiz=false,reject=false,reduce=false,motion='gentle',theme='light',kit='',market='',kitBg='#1F4F8F',focus=running(600),pony=true,due=null}={}){
+function fixture({idle=null,on=true,quiz=false,reject=false,reduce=false,motion='gentle',theme='light',kit='',market='',kitBg='#1F4F8F',focus=running(600),pony=true,due=null,extra=null}={}){
  const document=createDOM(`<html><body><div class="rd" data-theme="${theme}" data-motion-style="${motion}"${kit?` data-theme-kit="${kit}"`:''}${market?` data-rd-data-theme="${market}"`:''}><main class="rd-shell"><section class="rd-widget"><header class="rd-widget-head"><h2>Focus</h2><button type="button" data-rd-action="room-open">Room ↗</button></header><div class="rd-widget-body" id="body"></div></section></main><div class="tk-starframes"></div></div></body></html>`);
  const Element=document.createElement('div').constructor;Object.defineProperty(Element.prototype,'ownerDocument',{configurable:true,get:()=>document});
  const docEvents={};document.fullscreenElement=null;document.visibilityState='visible';
@@ -23,6 +23,7 @@ function fixture({idle=null,on=true,quiz=false,reject=false,reduce=false,motion=
   ...(idle?{requestIdleCallback:(fn,o)=>{if(o?.timeout===2000)idle.push(fn);else setTimeout(fn,0);return idle.length+1;},cancelIdleCallback(){}}:{}),
   addEventListener:(t,fn)=>winEvents[t]=fn,removeEventListener:t=>delete winEvents[t],getComputedStyle:()=>({getPropertyValue:()=>kit||market?kitBg:''})});
  env.globalThis=env;
+ extra?.(env,Element);
  vm.runInContext(read('focus-room-art.js'),env,{filename:'focus-room-art.js'});vm.runInContext(read('focus-room.js'),env,{filename:'focus-room.js'});
  const orig=Element.prototype.animate;Element.prototype.animate=function(frames,options){animations.push({node:this,frames,options});return orig.call(this,frames,options);};
  const F=env.ReserveFocusRoom;F.prefs.place='lake';
@@ -176,6 +177,18 @@ test('Gentle motion: the end acts once (Biscuit, the lantern, the place\'s life,
  f.done();
 });
 
+test('Break over ends after an hour as Done does; ready shows the chosen length; three hours counts down unless it is Open',()=>{
+ const C=require('../extension/core.js'),V=(()=>{const f=fixture();const view=f.F.view;f.done();return view;})(),at=Date.parse('2026-12-20T21:00:00Z');
+ const data={focus:{...C.resetFocus(C.chooseFocus({sessions:1},50,at-36e5),5,at),phase:'break'}},over=at+5*60000;C.settleFocus(data,over+60000);
+ const soon=V(data.focus,over+60000);assert.equal(soon.mode,'break-over');assert.equal(soon.label,'Break over');assert.equal(soon.pressed,'50');
+ for(const later of [over+36e5,over+12*36e5,over+7*864e5]){const v=V(data.focus,later);assert.equal(v.mode,'ready');assert.equal(v.time,'50:00');assert.equal(v.label,'');assert.equal(v.seal,'Start');assert.equal(v.sealAction,'timer-toggle');assert.equal(v.pressed,'50');}
+ // (a break stopped by hand, or five minutes taken off: the length that was chosen stands there, not the break's)
+ const stopped=V({...data.focus,restedAt:undefined,minutes:5,remaining:180,stoppedAt:at},at+1000);assert.equal(stopped.time,'50:00');assert.equal(stopped.total,3000);
+ const three=V(C.chooseFocus({},180,at),at+600000);assert.equal(three.open,false);assert.equal(three.time,'170:00');assert.equal(three.label,'Focus · 180');assert.equal(three.plus,true);
+ const open=V(C.chooseFocus({},'open',at),at+600000);assert.equal(open.open,true);assert.equal(open.time,'10:00');assert.equal(open.label,'Open');
+ const waiting=V({...C.chooseFocus({},'open',at),endsAt:null},at);assert.equal(waiting.time,'00:00');assert.equal(waiting.pressed,'open');
+});
+
 test('Open counts up, breaks offer "Back to it", and +5 shows only where it means something',()=>{
  const f=fixture(),V=f.F.view,now=Date.now();
  const open=V({minutes:180,remaining:10800,elapsed:0,endsAt:now+10800000-754000,sessions:0},now);
@@ -204,7 +217,7 @@ test('the room follows the theme: dark and Fire are night (no white), a theme ki
  const fire=fixture();fire.F.prefs.place='fire';await fire.room.open();assert.equal(fire.panel.getAttribute('data-night'),'true');assert.ok(fire.panel.querySelector('.fr-owl'));assert.ok(fire.panel.querySelector('.fr-firelight'));fire.done();
  const nopony=fixture({pony:false});await nopony.room.open();assert.equal(nopony.panel.getAttribute('data-pony'),'false');nopony.done();
  // every colour the drawings use has a day and a night value, and the night has no white
- const {DAY,NIGHT}=(()=>{const css=read('focus-room.css'),pick=sel=>{const m=css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\{([^}]*)\\}'));return Object.fromEntries(m[1].split(';').map(x=>x.split(':')).map(([k,v])=>[k.replace('--c-',''),v]));};return {DAY:pick('.fr-room,.fr-mod'),NIGHT:pick('.fr-room[data-night="true"],.rd[data-theme="dark"] .fr-mod,.rd:is([data-theme-kit="starry"],[data-theme-kit="stars"]) .fr-mod,.fr-mod[data-fr-night="true"],.fr-mod .fr-nightart')};})();
+ const {DAY,NIGHT}=(()=>{const css=read('focus-room.css'),pick=sel=>{const m=css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\{([^}]*)\\}'));return Object.fromEntries(m[1].split(';').map(x=>x.split(':')).map(([k,v])=>[k.replace('--c-',''),v]));};return {DAY:pick('.fr-room,.fr-mod'),NIGHT:pick('.fr-room[data-night="true"],.rd[data-theme="dark"] .fr-mod,.rd:is([data-theme-kit="starry"],[data-theme-kit="stars"],[data-theme-kit="newyear"]) .fr-mod,.fr-mod[data-fr-night="true"],.fr-mod .fr-nightart')};})();
  const A=require('../extension/focus-room-art.js'),used=new Set();
  for(const place of A.PLACES)for(const night of [false,true])for(const m of A.stage(place,{night}).html.matchAll(/class="([^"]+)"/g))for(const c of m[1].split(' '))if(/^[fs]-/.test(c))used.add(c.slice(2));
  for(const token of used){assert.ok(DAY[token],'day colour for '+token);assert.ok(NIGHT[token],'night colour for '+token);}
@@ -589,4 +602,41 @@ test('the Due list beside the PDF reader docked by Home (Split off): it stands i
  assert.equal(f.F.readerRoom({fullscreenElement:{},getElementById:()=>({hidden:false,classList:{contains:()=>false},dataset:{room:'12,0,980,900'}})},400),null);
  assert.deepEqual({...f.F.readerRoom({getElementById:()=>({hidden:false,classList:{contains:()=>false},dataset:{room:'12,0,980,900'}})},400)},{l:12,t:0,r:980,b:900});
  f.done();
+});
+
+// Biscuit in the room is the companion the student chose, over the place's own drawn pony.
+function filmed(){
+ const log=[],made=[];
+ return {log,made,extra:(env,Element)=>{
+  Element.prototype.getContext=()=>({});
+  env.ReservePetArt={COATS:{oat:{name:'oat'},berry:{name:'berry'}},HARNESS:{red:{name:'red'},teal:{name:'teal'}}};
+  env.ReservePetFilm={BOX:{w:114,h:104},handOf:node=>node.getAttribute('data-theme-kit')||'plain',create(canvas){const film={canvas,ready:true,gone:false,dress(look){log.push(['dress',look]);return true;},show(pose){log.push(['show',pose]);return film.ready;},need(clip){log.push(['need',clip]);return Promise.resolve(true);},destroy(){film.gone=true;}};made.push(film);return film;}};
+ }};
+}
+test('Biscuit in the room is the student\'s own: asleep through a session, up when it ends, down again at the next start, gone with the room',async()=>{
+ const k=filmed(),f=fixture({extra:k.extra,focus:running(600)});f.data.pet={coat:'berry',harness:'teal'};
+ await f.room.open();await settle();const p=f.panel,seat=p.querySelector('.fr-biscuit');
+ assert.ok(seat.querySelector('canvas.fr-ponyfilm[aria-hidden="true"]'));assert.ok(seat.hasAttribute('data-film'),'his frames are up: the drawn pony steps back');
+ const look=k.log.find(x=>x[0]==='dress')[1];assert.equal(look.coat.name,'berry');assert.equal(look.harness.name,'teal');
+ const last=()=>k.log.filter(x=>x[0]==='show').at(-1)[1];assert.equal(last().clip,'sleep');
+ for(const clip of ['stand','lie','lower','cheer'])assert.ok(k.log.some(x=>x[0]==='need'&&x[1]===clip),clip+' is read before it is needed');
+ f.data.focus={minutes:25,remaining:0,elapsed:1500,endsAt:null,sessions:3};f.room.sync();await settle();assert.notEqual(last().clip,undefined);assert.ok(['sleep','lower','lie','stand','cheer'].includes(last().clip));
+ const film=k.made.at(-1);await f.room.close();await settle();assert.equal(film.gone,true,'his film is let go');f.done();
+});
+test('Biscuit in the room: Still holds one frame at each moment; the companion switched off means no film; a frame not here yet leaves the drawn pony',async()=>{
+ const k=filmed(),f=fixture({extra:k.extra,motion:'still',focus:running(600)});await f.room.open();await settle();
+ const last=()=>k.log.filter(x=>x[0]==='show').at(-1)[1];assert.deepEqual([last().clip,last().i],['sleep',0]);
+ f.data.focus={minutes:25,remaining:0,elapsed:1500,endsAt:null,sessions:3};f.room.sync();await settle();assert.deepEqual([last().clip,last().i],['stand',0],'up at once');await f.room.close();f.done();
+ const o=filmed(),g=fixture({extra:o.extra,pony:false});await g.room.open();await settle();assert.equal(o.made.length,0);g.done();
+ const m=filmed(),h=fixture({extra:(env,E)=>{m.extra(env,E);const make=env.ReservePetFilm.create;env.ReservePetFilm.create=c=>{const film=make(c);film.ready=false;film.need=()=>Promise.resolve(false);return film;};}});
+ await h.room.open();await settle();assert.equal(h.panel.querySelector('.fr-biscuit').hasAttribute('data-film'),false);h.done();
+});
+test('a window narrower than the picture shows Biscuit whole: the land is moved over, never past the picture, and the sky stays',()=>{
+ const A=require('../extension/focus-room-art.js'),F=fixture().env.ReserveFocusRoom,css=read('focus-room.css');assert.match(css,/\.fr-room \.fr-depth:not\(\.fr-d0\) \{ left:var\(--fr-pan,0px\); \}/);
+ for(const place of F.PLACES)for(const [w,h] of [[984,931],[800,1400],[1024,1366],[700,900],[1366,768],[1440,900],[1920,1080]]){
+  const s=Math.max(w/1440,h/900),half=w/2/s,pan=F.panFor(w,s,place,true),box=name=>A.stage(place,{night:true}).boxes.find(b=>b[0]===name),said=place+' '+w+'x'+h;
+  assert.ok(Math.abs(pan)<=Math.max(0,720-half)+.5,said+': the picture still fills the window');if(w/h>=1.6)assert.equal(pan,0,said);
+  assert.ok(box('biscuit')[1]+pan>=720-half,said+': his tail');assert.ok(box('biscuit-head')[3]+pan<=720+half,said+': his nose');
+  assert.match(A.stage(place,{night:true}).html,/^<div class="fr-depth fr-d0[\s\S]*?fr-skyl[\s\S]*?fr-sun[\s\S]*?fr-d1/,place+': the sky ground holds the sun and its arc');
+ }
 });

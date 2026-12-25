@@ -12,10 +12,10 @@ test('the film clock reads every loop state before it writes any frame (one rest
 });
 test('the pony\u2019s endless loops run on a film clock and its walk at most 24 frames a second',()=>{
  const js=read('pets.js');
- assert.match(js,/const quiet=now\(\)-lastInput;if\(!reels\.size\|\|quiet>=120000\)return;\s*scheduleReel\(1000\/\(quiet<6000\?24:quiet<25000\?12:6\)\)/,'24 a second while used, 12 after, 6 in the idle rest, held after two minutes');assert.match(js,/if\(!reel&&layer&&!doc\.hidden&&\(reelsDirty\|\|reels\.size\)\)roll\(\);/,'the next input lets it go on');assert.match(read('pet.css'),/\.pet-layer\{position:fixed;inset:0;z-index:1500;pointer-events:none;overflow:visible;contain:strict\}/,'its paint is walled off from the page');
- assert.match(js,/iterations!==Infinity\)continue;/,'only endless loops are taken over');
+ assert.match(js,/const quiet=now\(\)-lastInput;if\(quiet>=120000\)return;\s*scheduleReel\(1000\/\(quiet<6000\?24:quiet<25000\?12:6\)\)/,'live loops run 24 a second while used, 12 after, 6 in the idle rest, held after two minutes');assert.match(js,/if\(!reel&&layer&&!doc\.hidden&&player\)roll\(\);/,'the next input resumes him');assert.match(read('pet.css'),/\.pet-layer\{position:fixed;inset:0;z-index:1500;pointer-events:none;overflow:visible;contain:strict\}/,'its paint is walled off from the page');
+ assert.doesNotMatch(read('pet.css').replace(/\/\*[\s\S]*?\*\//g,''),/@keyframes pet-(?!fade)|animation:pet-[^;}]*infinite/,'no loop of his is left to the screen\u2019s own rate');
  assert.match(js,/FILM=1000\/24/,'movement shares the 24fps film cadence');assert.match(js,/film=setTimeout\(frame,/,'a 120-240 Hz screen does not schedule movement at every refresh');
- assert.match(js,/clearTimeout\(reel\);reel=0;reels\.clear\(\);(?:resetReels\(\);|reelsDirty=true;)?layer\.remove\(\)/,'the clock stops with the pony');
+ assert.match(js,/clearTimeout\(reel\);reel=0;player\?\.destroy\(\);player=null;turning=null;layer\.remove\(\)/,'the clock stops with the pony');
 });
 test('the page does not scroll on desktop: the workspace column is as tall as the rail and scrolls by itself',()=>{
  const css=read('refresh.css');

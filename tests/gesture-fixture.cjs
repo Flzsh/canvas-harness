@@ -15,7 +15,7 @@ function fixture({motion=false}={}){
   closest(s){if(s.includes(','))return s.split(',').map(x=>this.closest(x)).find(Boolean)||null;return this.matches(s)?this:this.parentNode?.closest(s)||null;}
   querySelectorAll(s){if(s.includes(' > ')){const [parent,child]=s.split(' > ');return this.querySelectorAll(parent).flatMap(n=>n.children.filter(c=>c.matches(child)));}return this.children.flatMap(c=>[...(c.matches(s)?[c]:[]),...c.querySelectorAll(s)]);}
   querySelector(s){if(s.includes(','))return s.split(',').map(x=>this.querySelector(x)).find(Boolean)||null;return this.querySelectorAll(s)[0]||null;}
-  cloneNode(){const c=new Element(this.className,{...this.dataset});c.rect={...this.rect};for(const child of this.children)c.append(child.cloneNode());return c;}
+  cloneNode(deep){const c=new Element(this.className,{...this.dataset});c.rect={...this.rect};if(deep)for(const child of this.children)c.append(child.cloneNode(true));return c;}
   getBoundingClientRect(){return this.rect;}
   setPointerCapture(id){this.captured=id;}hasPointerCapture(){return true;}releasePointerCapture(){delete this.captured;}focus(){}
  }

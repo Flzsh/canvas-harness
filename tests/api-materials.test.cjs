@@ -46,7 +46,7 @@ test('loads one course resource catalog, falls back for incomplete inline module
     throw Error('unexpected '+url);
   }});
 
-  const result=await client.loadCourseResources('7',{user:{id:'9'}});
+  const result=await client.loadCourseResources('7',{user:{id:'9'},opened:true});
   assert.equal(result.origin,'https://school.instructure.com');
   assert.equal(result.accountId,'9');
   assert.equal(result.courseId,'7');
@@ -75,7 +75,7 @@ test('partial source errors are preserved while auth is fatal',async()=>{
     if(/\/courses\/7\?/.test(url))return response({id:'7',syllabus_body:''});
     throw Error('unexpected '+url);
   }});
-  const result=await partial.loadCourseResources('7',{user});
+  const result=await partial.loadCourseResources('7',{user,opened:true});
   assert.equal(result.files.length,1);
   assert.equal(result.frontPage,null);
   assert.equal(result.errors.length,1);
@@ -108,7 +108,9 @@ test('readCoursePage verifies ownership before and after and returns only the Ca
   let profiles=0;
   const client=createClient({fetchImpl:async url=>{
     if(url.includes('/profile')){profiles++;return response({id:'9'});}
-    if(url.includes('/courses/7/pages/unit-1-vectors'))return response({url:'unit-1-vectors',body:'<table><tr><td>Vectors</td></tr></table>'});
+    if(url.includes('/courses/7/pages?'))return response([{url:'unit-1-vectors',published:true,locked_for_user:false}]);
+    if(url.endsWith('/courses/7/pages/unit-1-vectors/revisions/latest'))return response({url:'unit-1-vectors',body:'<table><tr><td>Vectors</td></tr></table>'});
+    if(url.includes('/courses/7/modules?'))return response([]);
     throw Error('unexpected '+url);
   }});
   const body=await client.readCoursePage('7','unit-1-vectors',{user:{id:'9'}});

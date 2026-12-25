@@ -77,16 +77,18 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   const PRESSABLE='button,a[href],summary,[role="button"],[role="tab"],[role="switch"],[role="menuitem"]';
   function pressGuard(scope){
     let held=null;
+    // (the hand's own time, not the page's: on a slow computer a press of a tenth of a second can take seconds to arrive)
+    const when=event=>Number(event.timeStamp)>0?Number(event.timeStamp):Date.now();
     const plain=event=>event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey;
     return {
       down(event){
         held=null;if(!plain(event))return;
         const at=event.composedPath?.()[0]||event.target,el=at?.closest?.(PRESSABLE);
         if(!el||!scope.contains?.(el)||el.disabled||el.getAttribute?.('aria-disabled')==='true')return;
-        held={el,box:el.getBoundingClientRect?.(),t:Date.now()};
+        held={el,box:el.getBoundingClientRect?.(),t:when(event)};
       },
       click(event){
-        const h=held;held=null;if(!h||!h.box||!event.detail||!plain(event)||event.defaultPrevented||Date.now()-h.t>2000)return false;
+        const h=held;held=null;if(!h||!h.box||!event.detail||!plain(event)||event.defaultPrevented||when(event)-h.t>2000)return false;
         const at=event.composedPath?.()[0]||event.target;
         if(!h.el.isConnected||h.el===at||h.el.contains?.(at)||!at?.contains?.(h.el))return false;
         const x=event.clientX,y=event.clientY,b=h.box;if(!(x>=b.left-1&&x<=b.right+1&&y>=b.top-1&&y<=b.bottom+1))return false;
@@ -306,6 +308,21 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     const headOf=node=>node.querySelector('[data-arrange-head]');
     const bodyOf=node=>node.querySelector(RAIL_BODY);
     const theme=()=>container.dataset.theme==='dark'?RAIL_INK.dark:RAIL_INK.light;
+    // In a scene the layer wears that scene: its paper, ink, line and pen, and for the edges the colours of the page's own
+    // scroll bars. It hangs beside .rd, where none of them reaches it by itself (a white tray stood at the foot of a black
+    // page). They are read again when the scene, its sheet or the light and dark setting is another.
+    const WEAR={'--rail-paper':'--rd-surface','--rail-ink':'--rd-ink','--rail-line':'--rd-line-strong','--rail-mark':'--rd-accent','--rail-pen':'--rd-pen-line','--rail-wire':'--tk-wire'};
+    let worn='',wornInk=null;
+    const lookKey=()=>{const d=container.dataset,id=d.themeKit||d.rdDataTheme;return id?[id,d.themeKitReady??'-',d.theme||''].join('|'):'';};// (a scene, or a downloaded theme)
+    function wear(L){
+      const key=lookKey();if(key===worn)return wornInk||theme();
+      worn=key;wornInk=null;
+      const css=key?win.getComputedStyle?.(container):null,read=name=>String(css?.getPropertyValue?.(name)||'').trim(),on=!!(read('--rd-surface')&&read('--rd-ink'));
+      for(const [to,from] of Object.entries(WEAR)){const value=on?read(from):'';if(value)L.style.setProperty(to,value);else L.style.removeProperty(to);}
+      if(!on){delete L.dataset.scene;return theme();}
+      L.dataset.scene=read('--rd-nav-shape')==='square'?'square':'pen';
+      const base=theme();return wornInk={...base,ink:read('--rd-bar-ink')||base.ink,kraft:read('--rd-bar-slip')||base.kraft,track:read('--rd-bar-line')||base.track};
+    }
     function write(text){
       if(!sheet){sheet=doc.createElement('style');sheet.setAttribute('data-pdf-rail','');(shadow||container.parentNode)?.appendChild?.(sheet);}
       if(text!==lastSheet){sheet.textContent=text;lastSheet=text;}
@@ -567,7 +584,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     };
     function paint(){
       if(dead||mode!=='column'||!plan){return;}
-      const L=ensureLayer(),ink=theme(),list=modules(),seen=new Set();L.hidden=roomUp();L.dataset.theme=container.dataset.theme==='dark'?'dark':'light';
+      const L=ensureLayer(),ink=wear(L),list=modules(),seen=new Set();L.hidden=roomUp();L.dataset.theme=container.dataset.theme==='dark'?'dark':'light';
       // the layer is the room itself (nothing of it under the reader); what is in it stands in the room's own coordinates
       const room=reader()?.room||[0,0,win.innerWidth||0,win.innerHeight||0],ox=room[0],oy=room[1];
       L.style.inset='auto';
@@ -590,8 +607,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           e.button.style.left=Math.round(box.right-30-ox)+'px';e.button.style.top=Math.round(box.top-oy)+'px';
           e.button.hidden=!column||box.top<column.top-2||box.top>column.top+column.height-24;
         }else e.button.hidden=true;
-        // the drawn edge, while the card has more than it shows
-        if(open&&body&&body.scrollHeight>body.clientHeight+2){
+        // the drawn edge, while the card has more than it shows (and shows enough of it to hold the edge's own 30px grip: in a
+        // very short window an open card can be its heading alone, and the grip hung out under its foot)
+        if(open&&body&&body.clientHeight>=34&&body.scrollHeight>body.clientHeight+2){
           const br=body.getBoundingClientRect(),h=Math.max(30,Math.round(br.height-8)),th=Math.max(30,Math.round(h*body.clientHeight/body.scrollHeight));
           e.edge.hidden=false;e.edge.style.left=Math.round(br.right-16-ox)+'px';e.edge.style.top=Math.round(br.top+4-oy)+'px';e.edge.style.height=h+'px';
           if(e.h!==h||e.ink!==ink){e.edge.innerHTML=edgeSVG(h,ink);e.h=h;e.ink=ink;e.th=0;}
@@ -614,7 +632,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const r=d.getBoundingClientRect();
       return [r.left,r.top,r.width,...modules().map(n=>n.getBoundingClientRect().top)].map(Math.round).join(',');
     };
-    function look(){if(dead||mode!=='column'||frame||doc.hidden||!plan)return;if(where()!==drawn)frame=raf(layout);}
+    function look(){if(dead||mode!=='column'||frame||doc.hidden||!plan)return;if(where()!==drawn||lookKey()!==worn)frame=raf(layout);}
     let scrollFrame=0;
     function onDeskScroll(){if(mode!=='column'||scrollFrame)return;scrollFrame=raf(()=>{scrollFrame=0;paint();});}
     function scrolled(key){
@@ -1458,7 +1476,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       // (read from the settings alone: building the whole page's context here cost each of the room's moves a long frame)
       try{
         const ctx={s:settings()};
-        ctx.theme=effectiveTheme(ctx.s);
+        ctx.theme=pageTheme(ctx.s);
         container.dataset.theme=ctx.theme;
         container.dataset.motionStyle=MOTION_STYLES.includes(ctx.s.motion)?ctx.s.motion:'gentle';
         container.toggleAttribute?.('data-calm',container.dataset.motionStyle==='off');
@@ -1733,7 +1751,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       // the look the room follows (Motion, light or dark) still comes through at once
       try{
         const s=settings();
-        container.dataset.theme=effectiveTheme(s);
+        container.dataset.theme=pageTheme(s);
         container.dataset.motionStyle=MOTION_STYLES.includes(s.motion)?s.motion:'gentle';
         container.toggleAttribute?.('data-calm',container.dataset.motionStyle==='off');
         container.dataset.featureMotion=enabled('motion')?'on':'off';
@@ -1950,6 +1968,17 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         saved:()=>personal.gradeImpact
       }):
       null;
+    const feedback=enabled('grades')?
+      root.ReserveFeedback?.create({
+        client:resourceClient,
+        user:currentSnapshot.user,
+        container,
+        snapshot:()=>currentSnapshot,
+        onChange:()=>scheduleRender(),
+        onAuthError
+      })||
+        null:
+      null;
     const materials=enabled('materials')?
       root.ReserveMaterialsUI?.create({
         store,
@@ -1982,7 +2011,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         onCapture:draft=>toolbox?.capture(draft,container.querySelector(':focus'))
       }):
       null;
-    let customKits=[],kitName='',kitsLoaded=false,frameWrites=Promise.resolve(),makeWrites=Promise.resolve();
+    // (petName: the companion's name while it is typed, saved when the field is left; until then every redraw shows it)
+    let customKits=[],kitName='',petName=null,kitsLoaded=false,frameWrites=Promise.resolve(),makeWrites=Promise.resolve();
     const mediaStore=store.owner&&root.ReserveMedia?root.ReserveMedia.createStore(store.owner):null;
     const mediaController=mediaStore?root.ReserveMedia.createController(container,mediaStore,{motion:()=>enabled('motion')&&settings().motion==='gentle',onError:error=>{
       customizeStatus=error.message;
@@ -2003,8 +2033,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     const quickUpload=enabled('quick-pack')&&enabled('customization')&&enabled('course-art')?
       root.CanvasHarnessQuickUpload?.create({store,getCourses:()=>normalizeData(settings()).allCourses,onChange:sourceChange}):
       null;
-    // Deadline changes (PR #52): moved, added or removed due dates seen across refreshes; optional, Lite leaves it out.
-    const deadlineChanges=enabled('deadline-changes')?root.ReserveDeadlineChanges?.create({container,store,onChange:sourceChange,getTimeZone:()=>settings().timeZone}):null;
+    // What's new (whatsnew.js): grades, comments, announcements, new work and files since the last look, and the due dates
+    // that moved (deadline-changes.js, PR #52), behind one button. Optional; Lite leaves it out.
+    const whatsNew=enabled('deadline-changes')?root.ReserveWhatsNew?.create({container,store,onChange:sourceChange,getTimeZone:()=>settings().timeZone}):null;
     const makeOwn=enabled('customization')?
       root.ReserveMakeYourOwn?.create({
         store,
@@ -2013,15 +2044,18 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         onChange:sourceChange
       }):
       null;
-    const preferences=root.ReserveSettingsDock?.createPreferences?.({store,flush:async()=>{
+    const preferences=root.ReserveSettingsDock?.createPreferences?.({
+      store,
+      look:()=>root.ReserveMakeYourOwn?.activeLook?.(makeOwn?.state,personal.settings)?.key||'',
+      flush:async()=>{
       const drafts=await flushDrafts();
       if(drafts.includes(false))return false;
       return board?.flush?.();
-    },onChange:sourceChange,calendar:()=>{
+    },onChange:sourceChange,restored:()=>{kitsLoaded=false;},calendar:()=>{
       const c=buildContext();
       return c.items.filter(item=>!root.ReserveCore.isWorkComplete(item,c.local[item.id])&&item.dueAt&&Date.parse(item.dueAt)>=Date.now()).map(item=>{
         const text=document.createElement('template');
-        text.innerHTML=item.description||'';
+        text.innerHTML=root.ReserveCalendar?.lines?.(item.description)??item.description??'';
         return {...item,description:text.content?.textContent||'',url:item.personal?(root.ReservePersonalWork.safeSource(item.source)?.url||CANVAS_ORIGIN+'/'):item.url};
       });
         },
@@ -2040,15 +2074,20 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       dockMenu=open;
       render();
     },redraw:()=>render()});
+    const panelFocus=root.ReserveSettingsDock?.createPanelFocus?.(container);
     const settingsDock=root.ReserveSite?.pane?.()===true?
       null:
       root.ReserveSettingsDock?.createDock({container,store,getCustomPet:()=>makeOwn?.state.pet||companionPack,
       onOpen:()=>{if(drawerOpen())setDrawer(false,{focus:false});toolbox?.close({restoreFocus:false});customizeCourseId=state.courseId;},
-      onChange:open=>{customizeOpen=open;panelOverSplit();makeOwn?.setOpen?.(open);if(!open)preferences?.cancel();render();}
+      // (the kits are read again with every opening: another window may have saved one)
+      onChange:open=>{customizeOpen=open;panelOverSplit();if(open)kitsLoaded=false;makeOwn?.setOpen?.(open);if(!open)preferences?.cancel();render();}
     });
     const arrange=enabled('arrange')&&(!root.ReserveFeatures||root.ReserveWorkspaceGestures?.create)?
       Arrange?.createController({container,getSettings:settings,getCourseIds:()=>normalizeData(settings()).allCourses.map(course=>String(course.id)),
-      onChange:command=>savePersonal(data=>{Arrange.change(data.settings,command);pinHomeCommand(data,command);}),
+      onChange:command=>command?.type==='undo'&&layoutOwed(lastLayoutPress()).some(layoutStep)?undoLayout():savePersonal(data=>{
+        Arrange.change(data.settings,command);
+        pinHomeCommand(data,command);
+      }),
       onModeChange:open=>{
         if(open){settingsDock?.close({restoreFocus:false});toolbox?.close({restoreFocus:false});workspace='work';}
         render();
@@ -2078,6 +2117,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     noteDone:ids=>noteDone(ids),
     noteAdded:list=>noteAdded(list),
     noteGone:list=>noteGone(list),
+    noteUndo:list=>noteUndo(list),
     save:change=>savePersonal(change),
     rerender:()=>render(),
     getContext:()=>{
@@ -2088,6 +2128,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         pageKind:room?room.kind==='impact'?'course':'dashboard':readerOpen?'assignment':state.courseId!=='all'?'course':'dashboard',
         biscuitData:{
           ...(firstRunDone?{firstRun:{doneAt:firstRunDone}}:{}),
+          news:whatsNew?.rows?.(),
+          missed:c.unsure.size,
           courseId:hereCourse(),
           itemId:!room&&readerOpen?selectedId:null,
           files:c.courses.flatMap(course=>materials?.getItems(course.id)||[]),
@@ -2190,6 +2232,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         if(workspace==='inbox')hub?.setCourse?.(state.courseId);
         materials?.activate(state.courseId);
         render({tabMotion:event.detail>0,motionTarget:'.rd-workspace',motionKind:'course',snapshot});
+        // (by the keyboard, and the pressed control is not on the new page, nor its like in the course list: the page's own title has the focus)
+        if(event.detail===0&&
+          !container.querySelector(':focus'))[...(container.querySelectorAll?.('.rd-workspace :is(h1,h2)[tabindex="-1"]')||[])].find(n=>n.getClientRects().length)?.focus({preventScroll:true});
         const heading=container.querySelector('.rd-workspace-heading, .rd-page-heading, .rd-materials-header');
         if(heading&&above(heading.getBoundingClientRect()))heading.scrollIntoView({block:'start',behavior:'instant'});
         if(workspace==='materials')materials?.load(state.courseId);if(workspace==='hub')hub?.loadCourse(state.courseId);return;
@@ -2248,7 +2293,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const builtins=[
         {id:'builtin:pet',name:personal.pet?.name||'Biscuit',kind:'pet',current:!s.makeYourOwn?.pet},
         ...['light','dark'].map(id=>({id:'builtin:mode:'+id,name:({light:'Light',dark:'Dark'})[id],kind:'theme',current:!s.makeYourOwn?.theme&&!s.sceneTheme&&(s.theme==='dark'?'dark':'light')===id})),
-        ...['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter'].map(id=>
+        ...['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter','newyear'].map(id=>
           ({
             id:'builtin:scene:'+id,
             name:({
@@ -2260,7 +2305,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
               thanksgiving:'Thanksgiving',
               christmas:'Christmas',
               train:'Soul Passage',
-              winter:'Maple Frost'
+              winter:'Maple Frost',
+              newyear:'New Year'
             })[id],
             kind:'scene',
             current:!s.makeYourOwn?.theme&&s.sceneTheme===id
@@ -2313,7 +2359,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(request.tool){
         const names={calculator:{graphing:'the graphing calculator',scientific:'the scientific calculator','':'the calculator'},gpa:{'':'the GPA calculator'},quick:{'':'Quick open'}}[request.tool];
         if(!names||!toolbox?.openTool)return false;
-        const opened=toolbox.openTool(request.tool,{mode:request.mode});
+        const opened=toolbox.openTool(request.tool,{mode:request.mode,query:request.query,courseId:request.courseId});
+        if(opened&&request.query)return {ok:true};
         return opened?{ok:true,message:'Opened '+(names[request.mode||'']||names[''])+' in Tools.'}:{ok:false,message:'Tools could not open here.'};
       }
       /* Biscuit opens the Review deck room, Grade impact for a course, and the Assignments views; each undo puts the page back */
@@ -2344,12 +2391,54 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         render();
         return {ok:true,undo};
       }
+      /* 4.6: Feedback for one course or all, a course's Save files, What's new, and a panel of the popup */
+      if(request.tab==='feedback'&&request.courseId){
+        const id=String(request.courseId),ctx=buildContext();
+        if(!workspaceEnabled('grades')||id!=='all'&&!ctx.courses.some(course=>String(course.id)===id)||!feedback?.usable({...ctx,user:currentSnapshot.user,demo}))return false;
+        const undo=rememberBiscuitView(),was=feedback.view();feedback.setView('feedback');switchCourse(id);selectWorkspace('open-feedback',{dataset:{tab:'grades'}});
+        return {ok:true,message:'Opened Feedback'+(id==='all'?'':' for '+(ctx.courses.find(course=>String(course.id)===id)?.shortName||'this course'))+'.',undo:()=>{feedback.setView(was);return undo();}};
+      }
+      if(request.tab==='save-files'){
+        const id=request.courseId?String(request.courseId):'';if(!workspaceEnabled('materials')||id&&!buildContext().courses.some(course=>String(course.id)===id))return false;
+        const undo=rememberBiscuitView();if(workspace!=='materials'||id&&id!==state.courseId)selectWorkspace('open-materials',{dataset:id?{id}:{}});
+        const at=state.courseId,name=buildContext().courses.find(course=>String(course.id)===at)?.shortName||'this course';
+        return showSaveFiles(at,!!id).then(found=>({ok:true,undo,message:found?'Opened Save files.':'No files to save in '+name+' yet.'}));
+      }
+      if(request.tab==='whats-new'){if(!whatsNew)return false;whatsNew.open(container.querySelector('.rd-toolbar [data-rd-action="deadline-changes"]')||undefined);return {ok:true};}
+      if(request.tab==='alerts'||request.tab==='popup')return openPopupPanel(request.tab==='alerts'?'alerts':request.panel);
       const tab={planner:'plan',messages:'inbox','course-hub':'hub',assignments:'work',home:'work',materials:'materials',grades:'grades'}[request.tab];
       if(!request.courseId&&!tab||tab&&!workspaceEnabled(tab))return false;
       if(request.courseId&&!buildContext().courses.some(course=>String(course.id)===String(request.courseId)))return false;
       const undo=rememberBiscuitView();
+      // (one course's grades: the Grades page, on that course)
+      if(request.courseId&&request.tab==='grades')return gradeImpactNavigate({to:'grades',courseId:request.courseId})===false?false:{ok:true,undo};
+      // (one course's hub, wherever its announcements are asked for)
+      if(request.courseId&&request.tab==='course-hub'){selectWorkspace('open-hub',{dataset:{id:String(request.courseId)}});return {ok:true,undo};}
+      if(request.courseId&&request.tab==='materials'){selectWorkspace('open-materials',{dataset:{id:String(request.courseId)}});return {ok:true,undo};}
       if(request.courseId)selectDashboardCourse(String(request.courseId));else selectWorkspace('workspace',{dataset:{tab:{planner:'plan',messages:'inbox','course-hub':'hub'}[request.tab]||request.tab}});
       return {ok:true,undo};
+    }
+    // Save files stands in the head of a course's shelf, once its materials are in: pressed when the course was named, else marked.
+    // False when the shelf is in and has nothing to save.
+    async function showSaveFiles(id,press){
+      try{await Promise.race([materials?.load(id),new Promise(resolve=>setTimeout(resolve,8000))]);}catch{}
+      for(let i=0;i<8&&!destroyed&&workspace==='materials'&&state.courseId===id;i++){
+        const button=container.querySelector('[data-zip-act="open"][data-course="'+id+'"]');
+        if(button?.getClientRects().length){
+          button.scrollIntoView?.({block:'center',behavior:'instant'});
+          if(press&&button.getAttribute('aria-expanded')!=='true'&&button.getAttribute('aria-disabled')!=='true')button.click();
+          else{button.setAttribute('data-biscuit-point','');setTimeout(()=>button.removeAttribute('data-biscuit-point'),2600);}
+          return true;
+        }
+        await new Promise(resolve=>setTimeout(resolve,150));
+      }
+      return false;
+    }
+    // The extension's popup, on one of its panels (market-worker.js). A browser that does not let a page open it: the way there, in words.
+    async function openPopupPanel(panel){
+      const name=root.ReserveBiscuitAnswer?.popupName?.(panel);
+      try{const reply=await root.chrome.runtime.sendMessage({type:'open-popup',panel:panel||'main'});if(reply?.ok===true)return {ok:true};}catch{}
+      return {ok:false,message:'Open the Canvas Harness extension popup'+(name?' and choose '+name:'')+'.'};
     }
     function rememberBiscuitView(){
       const before={
@@ -2438,7 +2527,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         readerOpen=false;
         showPreview(id,{detail:0});
       },
-      onPlanner:options=>openPlanner(options),onRefresh:()=>runRefresh({reportError:true}),onCustomize:()=>settingsDock?.open()
+      onPlanner:options=>openPlanner(options),
+      getPet:()=>board?.petHere?.()||null,
+      onPet:()=>board?.askPet?.(),
+      onRefresh:()=>runRefresh({reportError:true}),
+      onCustomize:()=>settingsDock?.open()
     // A running focus session turns "your week" into Home, where its card lives,
     }):null;
     // for the toolbar button and the Tools dock (Quick open's Planner) alike.
@@ -2459,7 +2552,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         ...(!enabled('grades')?{showGrades:false}:{}),
         ...(!enabled('motion')?{motion:'off',livingArt:'off'}:{}),
         ...(!enabled('course-hub')?{showCourseInformation:false}:{}),
-        ...(!enabled('course-art')&&!(enabled('scene-themes')&&['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter'].includes(personal.settings.sceneTheme))?
+        ...(!enabled('course-art')&&!(enabled('scene-themes')&&['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter','newyear'].includes(personal.settings.sceneTheme))?
           {courseCardStyle:'rounded',showCourseIcons:false}:
           {})
       };
@@ -2472,11 +2565,15 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const wanted=s.theme==='dark'?'dark':'light',colors=makeOwn?.state.theme?.colors,adjusted=s.makeYourOwn?.adjustments?.['pack:'+s.makeYourOwn?.theme?.id]?.colors;
       return colors&&!colors[wanted]&&!adjusted?.[wanted]?(colors.light?'light':'dark'):wanted;
     }
+    // A scene painted only by day keeps its page light whatever Light or Dark says, so nothing on it is drawn for a dark page.
+    function pageTheme(s){return ['maple','winter','christmas','thanksgiving'].includes(s.sceneTheme)&&enabled('scene-themes')&&root.ReserveSceneThemes?'light':effectiveTheme(s);}
     // ARTWORK AT NIGHT (dark theme): 0-49 the drawings are chalk on the dark page (brightest at 0), 50-100 they stay on
-    // paper, dimmed (least at 100). Sets data-night and the numbers refresh.css reads; light mode carries none of it.
+    // paper, dimmed (least at 100). Sets data-night and the numbers refresh.css reads; light mode carries none of it, nor
+    // does a scene that is painted only by day: its page stays light whatever the setting, and chalk would be lost on it.
+    const DAY_SCENES=['maple','winter','christmas','thanksgiving'];let dayScene=false;
     function applyNight(value){
       const v=Math.max(0,Math.min(100,Math.round(Number(value)||0))),style=container.style;
-      if(container.dataset.theme!=='dark'){
+      if(container.dataset.theme!=='dark'||dayScene){
         delete container.dataset.night;
         for(const name of ['--rd-chalk','--rd-night-wash','--rd-night-b'])if(style.getPropertyValue?.(name)!=='')style.removeProperty?.(name);
         return;
@@ -2536,7 +2633,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     // clock's buttons and Due leave (8 to 10). The tabs' words are the widest thing on the bar, so step 7 can free far
     // more than was missing: while only words are folded, each earlier word that fits again is given back, the last one
     // folded first. Fitted after every render, when the bar's width changes, when a thing in it appears or goes (the
-    // clock, Split, an open list) and when the page's fonts arrive: always before the frame is painted. Its writes change
+    // clock, Split, an open list), when a mark on its host shows or hides one of its buttons (a side of Split) and when the
+    // page's fonts arrive: always before the frame is painted. Its writes change
     // what is inside the bar, never the bar's own box, so the observers cannot call each other.
     const BAR_STEPS=11,BAR_WORDS=8;let barNodes=[],barFitted='';
     const barWatch=typeof root.ResizeObserver==='function'?new root.ResizeObserver(()=>fitBar()):null;
@@ -2552,12 +2650,21 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         if(bar)barWatch?.observe(bar);
         if(tools)barChanges?.observe(tools,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','style','aria-expanded']});
         if(tabs)barChanges?.observe(tabs,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+        // (in a side of Split a mark on the host shows Make it yours, and another sets the side's own row: both come late,
+        // from outside, with nothing in the bar changed)
+        const host=container.getRootNode?.()?.host;if(bar&&host)barChanges?.observe(host,{attributes:true,attributeFilter:['data-chd-studio','data-chd-side']});
       }
       if(!bar||!tools||!bar.clientWidth)return;
-      // The row as it stands: the bar's width, the tools' and the tabs' boxes, where the first tool stands, the steps taken.
+      // The row as it stands: the bar's width, the tools' and the tabs' boxes, where the first tool stands and the last one ends,
+      // how wide the tools are together, the steps taken. (In a side of Split the box is the whole row and the first tool stands at
+      // its start whatever is on it: a clock that came pushed the last tools off the side, and the row seemed not to have changed.)
       // (the search field is not in it: on a tab without it its room is kept on the bar, refresh.css "the same on every tab")
-      const first=()=>Array.prototype.find.call(tools.children,node=>node.offsetWidth>0)||null;
-      const stands=()=>[bar.clientWidth,tools.offsetLeft,tools.offsetWidth,tabs?.offsetWidth||0,first()?.offsetLeft||0,bar.getAttribute('data-fit')||''].join(' ');
+      const shown=()=>Array.prototype.filter.call(tools.children,node=>node.offsetWidth>0),first=()=>shown()[0]||null;
+      const ends=()=>{
+        const row=shown();
+        return row.length?[Math.round(row[row.length-1].getBoundingClientRect().right),row.reduce((sum,node)=>sum+node.offsetWidth,0)]:[];
+      };
+      const stands=()=>[bar.clientWidth,tools.offsetLeft,tools.offsetWidth,tabs?.offsetWidth||0,first()?.offsetLeft||0,...ends(),bar.getAttribute('data-fit')||''].join(' ');
       // (exactly as the last fit left it: a clock counting down, a render that changed nothing on the bar)
       if(!again&&barFitted&&stands()===barFitted)return;
       const right=parseFloat(root.getComputedStyle?.(bar)?.paddingRight)||0,taken=new Set();
@@ -2566,10 +2673,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         if(!value){if(bar.hasAttribute('data-fit'))bar.removeAttribute('data-fit');}else if(bar.getAttribute('data-fit')!==value)bar.setAttribute('data-fit',value);
       };
       // The tools pass the bar's right edge (the wide row), or stand out of their own box on its left (the phone row
-      // packs them to the right, so what does not fit leaves on that side).
+      // packs them to the right, so what does not fit leaves on that side). In a side of Split the tools' box is the bar's
+      // whole row, spread from end to end: what does not fit there stands past its right (a running clock pushed the
+      // light and dark switch and Make it yours off the side).
       const over=()=>{
         if(tools.offsetLeft+tools.offsetWidth>bar.clientWidth-right+1)return true;
-        const node=first();return !!node&&node.getBoundingClientRect().left<tools.getBoundingClientRect().left-1;
+        const row=shown();if(!row.length)return false;const box=tools.getBoundingClientRect();
+        return row[0].getBoundingClientRect().left<box.left-1||row[row.length-1].getBoundingClientRect().right>box.right+1;
       };
       write();
       let last=0;for(let step=1;step<=BAR_STEPS&&over();step++){taken.add(last=step);write();}
@@ -2685,6 +2795,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     }
     // Canvas's pages in the dark (dark-pages.js keeps the choice): a change made elsewhere redraws an open panel
     let darkShown=root.ReserveDarkPages?.value?.();
+    // (Grade impact draws from a made-up grade while Screen sharing is on: drawn again when that is switched)
+    const sharingOff=root.ReserveDemoMode?.changed?.(()=>{if(!destroyed&&gradeImpact)roomChanged('impact');});
     const darkOff=root.ReserveDarkPages?.subscribe?.(value=>{if(value===darkShown)return;darkShown=value;if(customizeOpen&&!destroyed)sourceChange();});
     try{
       root.chrome?.storage?.local?.get?.('reserve:canvasNav')?.then?.(saved=>navChanged({'reserve:canvasNav':{newValue:saved?.['reserve:canvasNav']??'drawn'}},'local'))?.catch?.(()=>{});
@@ -2838,7 +2950,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const filtered=Model.filterAssignments(items,{...state,now,timeZone:s.timeZone,local,prioritizePins:false,newIds:newShown||new Set(newIds)});
       // The New view moves the mark for what it shows: the chosen course's work only, so other courses' new work stays new.
       if(state.mode==='new'&&newShown?.size&&filtered.items.some(x=>newIds.includes(String(x.id))))markSeen(items.filter(x=>here(x.id)),items);
-      const palette=effectiveTheme(s)==='dark'?DARK_ACCENTS:ACCENTS;
+      const palette=pageTheme(s)==='dark'?DARK_ACCENTS:ACCENTS;
       const accent=/^#[\da-f]{6}$/i.test(s.accent)?s.accent:palette[s.accent]||palette.clay;
       const retained=readerOpen?items.find(x=>x.id===selectedId&&x.personal&&(state.courseId==='all'||state.courseId===x.courseId)):null;
       const selected=retained||filtered.items.find(x=>x.id===selectedId)||filtered.items[0]||null;
@@ -2881,10 +2993,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         now,
         accent,
         local,
-        deadlineChanges:deadlineChanges?.summary(),
+        deadlineChanges:whatsNew?.summary(courses),
         resourcePins:personal.resourcePins||[],
         insights,
         courseLoad,
+        unsure:unsureCourses(),
         glance,
         modeCounts,
         unread:hub?.unreadCount?.()||0,
@@ -2897,7 +3010,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         selectionIds,
         archiveUndo,
         archiving,
-        theme:effectiveTheme(s),
+        theme:pageTheme(s),
         focusClock:C.focusClock?.(personal.focus,now)||''
       };
     }
@@ -3082,10 +3195,19 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
 
     function icon(name){return typeof root.ReserveIcon==='function'?root.ReserveIcon(name,'rd-icon'):'';}
 
+    // The courses whose work did not come this time, as the notice names them: what is due in them is not known, so no part of
+    // the page may say that nothing is due. (One that Canvas refuses has nothing to wait for.)
+    function unsureCourses(){
+      const errors=currentSnapshot.partial===true&&Array.isArray(currentSnapshot.errors)?currentSnapshot.errors:[];
+      return new Set(errors.filter(e=>e?.kept!==true&&!/^(?:403|404)$/.test(String(e?.code||''))).map(e=>String(e?.courseId)));
+    }
+
     function renderWarning(){
       const saveWarning=transientStatus.startsWith('Could not save:')?`<div class="rd-warning" role="alert"><span>${E(transientStatus)} ${drafts.size?'Your text is kept here.':'Your work has not been changed. Try the action again.'}</span>${drafts.size?'<button type="button" class="rd-button" data-rd-action="retry-save">Retry save</button>':''}</div>`:'';
       if(currentSnapshot.partial!==true)return saveWarning;
-      const errors=Array.isArray(currentSnapshot.errors)?currentSnapshot.errors:[];
+      // (a course that did not load but whose work still stands as it was today, api.js keepUnread, is not spoken of)
+      const all=Array.isArray(currentSnapshot.errors)?currentSnapshot.errors:[],errors=all.filter(error=>error?.kept!==true);
+      if(all.length&&!errors.length)return saveWarning;
       const names=errors.map(error=>error?.courseName).filter(Boolean).slice(0,3);
       return saveWarning+`<div class="rd-warning" role="note">${icon('warning')}<div><strong>Some Canvas data is incomplete.</strong><span>${errors.length} course${errors.length===1?'':'s'} did not fully load${names.length?`: ${E(names.join(', '))}`:''}. Refresh when Canvas is available.</span></div></div>`;
     }
@@ -3149,6 +3271,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         workPage:workspace==='work'?workPage:'',
         gradeImpact,
         gradeImpactRevision:currentSnapshot.fetchedAt,
+        feedback,
         reviewDeck,
         reviewDeckHTML:!panel&&workspace==='review'?reviewDeck?.renderReviewDeck()||'':'',
         gradeQuery,
@@ -3171,9 +3294,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         customizeCourseId,
         customizeStatus,
         customizeBusy,
+        artUndo:artUndo(),
+        kitUndo:!!kitOwed(),
+        petUndo:{routine:!!petOwed('routine'),learned:!!petOwed('learned')},
+        layoutUndo:!!lastLayoutPress(),
         customizeDrafts,
         customKits,
         kitName,
+        petName,
         megapack:megaView(),
         preferences:preferences?.state,
         makeOwn:makeOwn?{...makeOwn.state,pet:makeOwn.state.pet||companionPack}:companionPack?{pet:companionPack}:null,
@@ -3189,7 +3317,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         visibleLimit,
         noteStatus:drafts.has(`notes:${ctx.selected?.id}`)?
           transientStatus.startsWith('Could not save:')?'Not saved. Retry above.':'Saving note…':
-          ctx.local[ctx.selected?.id]?.notes?'Note saved on this device.':'Notes save automatically.',
+          ctx.local[ctx.selected?.id]?.notes?'Note saved.':'Notes save automatically.',
         readerContent:assignmentContent,
         warning:panel?'':renderWarning(),
         status:statusLabel(currentSnapshot,externalStatus,transientStatus)
@@ -3205,7 +3333,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const template=document.createElement('template');template.innerHTML=View.renderCustomization(viewArgs(ctx,{html:'',links:[]},true));
       const next=template.content.querySelector('.rd-appearance .t-acc-panel-inner');if(!next)return false;
       const sections=new Map(Array.from(inner.querySelectorAll?.('details[data-rd-section]')||[]).map(el=>[el.dataset.rdSection,el.open]));
-      rendering=true;try{patchUI(inner,next);}finally{rendering=false;}
+      panelFocus?.hold();rendering=true;try{patchUI(inner,next);}finally{rendering=false;}
       // What a whole render does for the panel after its patch: media and frame previews, saved kits, the Features
       // mount, unsaved text and open sections.
       mediaController?.sync();frameController?.sync();frameEditor?.sync();
@@ -3219,7 +3347,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       for(const draft of drafts.values()){const field=container.querySelector(`[data-rd-field="${draft.field}"][data-id="${draft.id}"]`);if(field)field.value=draft.value;}
       for(const [id,value] of stepDrafts){const field=container.querySelector(`[data-rd-field="new-step"][data-id="${id}"]`);if(field)field.value=value;}
       for(const el of inner.querySelectorAll?.('details[data-rd-section]')||[])if(sections.has(el.dataset.rdSection))setProp(el,'open',sections.get(el.dataset.rdSection));
-      megaSync();
+      megaSync();panelFocus?.settle();
       return true;
     }
     // A page swap (a room growing out of its module or folding back into it, Home and Assignments, a tab's page): the
@@ -3266,7 +3394,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(oldMaterialPage)materials?.rememberPageScroll(oldMaterialPage.dataset.materialCourse,oldMaterialPage.dataset.materialResource,oldMaterialPage.scrollTop);
       const previousSelected=container.querySelector('.rd-reader')?.dataset?.id;
       const disclosures=new Map(Array.from(container.querySelectorAll?.('details[data-rd-section]')||[]).map(el=>[el.dataset.rdSection,el.open]));
-      let focus=null;
+      let focus=null;panelFocus?.hold();
       if(preserveFocus){
         const active=container.querySelector(':focus');
         if(active?.id==='rd-material-title')focus={materialTitle:true};
@@ -3316,18 +3444,23 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       consumeSources();
       setData('featureMotion',enabled('motion')?'on':'off');setData('arrange',arrange?'on':'off');
       const dataTheme=enabled('customization')&&!ctx.s.sceneTheme?makeOwn?.state.theme:null;
-      const scene=!dataTheme&&enabled('scene-themes')&&root.ReserveSceneThemes&&['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter'].includes(ctx.s.sceneTheme)?
+      const scene=!dataTheme&&enabled('scene-themes')&&root.ReserveSceneThemes&&['starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter','newyear'].includes(ctx.s.sceneTheme)?
         ctx.s.sceneTheme:
         '';
-      setData('theme',ctx.theme);applyNight(ctx.s.nightArt);
+      setData('theme',ctx.theme);dayScene=DAY_SCENES.includes(scene);applyNight(ctx.s.nightArt);
       setData('density',ctx.s.density==='compact'?'compact':'comfortable');
       setData('font',['humanist','serif'].includes(ctx.s.font)?ctx.s.font:'system');
       setData('textSize',ctx.s.textSize||'standard');
       setData('layout',ctx.s.deskOrder==='stacked'?'list':'split');
       setData('workspaceMode',Arrange?.snapshot(ctx.s).mode||'side-by-side');
       setData('arranging',String(!!arrange?.active()));
+      // (a scene's or a Market theme's own panel frame has its room inside, whatever outline was chosen before it: with
+      // "None" the words stood on the frame. An outline chosen over the look is that look's own part and stays as it is)
+      const lookParts=scene||dataTheme?.frames?.panel?lookSelection(ctx.s).layer?.parts||{}:null,
+        ownFrames=!!lookParts&&lookParts.frames!==false&&lookParts.panel!==false;
       for(const [key,value] of Object.entries(root.ReserveCustomization?.defaults||{})){
-        const shown=ctx.s[key]??value;
+        let shown=ctx.s[key]??value;
+        if(ownFrames&&key==='panelFrame'&&shown==='none')shown='pen';
         if(shown===null||typeof shown!=='object')setData(key,String(shown));
       }
       setVar('--rd-dock-scale',String(Number(ctx.s.dockScale)||1));
@@ -3348,7 +3481,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       setData('readingFont',['interface','easy'].includes(ctx.s.readingFont)?ctx.s.readingFont:'book');
       setData('readerOpen',String(readerOpen));
       if(listPlace&&(workspace!=='work'||!readerOpen||listPlace.id!==selectedId))forgetPlace();
-      setData('courses',String(ctx.s.showCourseStrip!==false));
+      // (the dock is the course list of its own kind: a list switched off beside the page earlier does not count there)
+      setData('courses',String(ctx.s.showCourseStrip!==false||ctx.s.courseNavigation==='dock'));
       // Show grades makes the course dock taller (a grade under each course); the end of the page keeps room for it.
       setData('showGrades',String(ctx.s.showGrades===true));
       if(scene||dataTheme){if(container.style.getPropertyValue?.('--rd-accent')!=='')container.style.removeProperty('--rd-accent');}else setVar('--rd-accent',ctx.accent);
@@ -3417,7 +3551,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         // Stable controls retain focus and let the grade switch finish its tween.
         const tools=toolbar.querySelector('.rd-tools');
         const deadlineButton=tools.querySelector('[data-rd-action="deadline-changes"]'),nextDeadline=nextToolbar?.querySelector('[data-rd-action="deadline-changes"]');
-        if(deadlineButton&&nextDeadline)patchUI(deadlineButton,nextDeadline);else if(nextDeadline)tools.prepend(nextDeadline);else deadlineButton?.remove();
+        // (What's new comes in a moment after the page: behind "Add a task", as in the bar's own order, so that the two never change places)
+        const addTask=tools.querySelector('[data-rd-action="plan-add-pop"]');
+        if(deadlineButton&&nextDeadline)patchUI(deadlineButton,nextDeadline);
+        else if(nextDeadline){if(addTask)addTask.after(nextDeadline);else tools.prepend(nextDeadline);}
+        else deadlineButton?.remove();
         barState(toolbar,ctx);
         nextToolbar.remove();
         // The "Canvas dashboard" corner button (dashboard-view.js cornerButton) is kept like the bar: it stays right after it.
@@ -3476,6 +3614,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(ctx.s.courseNavigation==='dock'&&container.dataset.drawer==='open')setDrawer(false,{focus:false});
       panelOverSplit();
       courseDock.sync();
+      whatsNew?.place(ctx);
       // The Help band keeps its last height across a page swap: a new host (Home drawn again after a room folds) starts at
       // that height in its first frame, so the module row under it does not jump 24 px when the band's content comes in
       // a moment later; the hold is let go once the band has had time to fill (idle, after 1.5 s)
@@ -3608,6 +3747,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       }else if(helpBand&&(!Band||!helpBand.rehost||!enabled('ai'))){helpBand.destroy();helpBand=null;helpBandHost=null;helpBandSignature='';}
       // Reset before motion measures the shared column.
       gradeImpact?.ensure({...ctx,workspace,workPage:workspace==='work'?workPage:'',state,user:currentSnapshot.user,gradeImpactRevision:currentSnapshot.fetchedAt});
+      feedback?.ensure({...ctx,workspace,workPage:workspace==='work'?workPage:'',state,user:currentSnapshot.user,demo});
       if(resetWorkspaceScroll&&!scrollReset){const column=container.querySelector('.rd-shell > .rd-workspace');if(column?.scrollTop)column.scrollTop=0;}
       // Arrange has now installed the final layout. Measure its layout before motion paints a drag spring
       // and before the next timer/frame, so course rows cannot linger at a compressed intermediate size.
@@ -3677,6 +3817,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         }
         else if(focus.action==='arrange-menu')container.querySelector('.rd-toolbar [data-rd-action="arrange"]')?.focus({preventScroll:true});
       }
+      panelFocus?.settle();
       const materialPage=container.querySelector('.rd-material-page');
       if(materialPage)materialPage.scrollTop=materials?.pageScroll(materialPage.dataset.materialCourse,materialPage.dataset.materialResource)||0;
       const requested=materials?.takeFocusRequest();let materialFocus;
@@ -3877,6 +4018,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(field?.startsWith('review-deck-')){reviewDeck?.input(event);return;}
       if(field==='quick-pack-source'){quickPackDraft=event.target.value.slice(0,3145728);quickPackFileName='';quickPackError='';return;}
       if(field==='kit-name'){kitName=event.target.value.slice(0,40);return;}
+      if(field==='pet'&&event.target.dataset.key==='name'){petName=event.target.value.slice(0,24);return;}
       if(field==='art-source'){
         const {course,kind}=event.target.dataset;
         if(validArtTarget(course)&&['banner','card','background','icon','border','title'].includes(kind))customizeDrafts[course+':'+kind]=event.target.value.slice(0,262144);
@@ -3902,10 +4044,33 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       scheduleRender({preserveFocus:true});
     }
 
+    // A file dialog can outlast the view of the page: another window over it, or the dialog itself as large as the window, has
+    // the browser call the page hidden, so the panel comes down and the account is checked again on the way back. What was
+    // picked meanwhile waits for that check, in the box the dialog was opened from (it may stand in the page no more).
+    const fileBoxes=new WeakSet();
+    let pickedIn=null;
+    function watchFileBox(box){
+      if(box?.type!=='file'||fileBoxes.has(box))return;
+      fileBoxes.add(box);
+      box.addEventListener('change',event=>{
+        const pending=!!container.dataset.chLinksPending;
+        if(destroyed||container.contains(box)&&(!pending||fieldEnabled(box)))return;
+        event.stopPropagation();
+        pickedIn=box;
+        if(!pending)takePicked();
+      });
+    }
+    function takePicked(){
+      const box=pickedIn;
+      pickedIn=null;
+      if(box&&!destroyed)onChange({target:box});
+    }
+
     function onChange(event){
       if(!fieldEnabled(event.target))return;
       const field=event.target?.dataset?.rdField;
       if(field==='preferences-backup'){const file=event.target.files?.[0];event.target.value='';void preferences?.change(file);return;}
+      if(field==='preferences-sync'){void preferences?.action(event.target.checked?'sync-ask':'sync-off');return;}
       if(field==='preferences-timezone'){void preferences?.setting('timeZone',event.target.value);return;}
       if(field==='hub-own-files'){const files=Array.from(event.target.files||[]);event.target.value='';void hub?.input(field,files,event.target.dataset);return;}
       if(field==='make-file'){const file=event.target.files?.[0];event.target.value='';void makeOwn?.choose(file);return;}
@@ -3927,7 +4092,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           id=node.dataset.id;
         makeWrites=makeWrites.catch(()=>{}).then(()=>makeOwn?.action('adjust',id,{patch}));return;
       }
-      if(field==='pet'&&event.target.dataset.key==='name'){const value=event.target.value;void savePersonal(data=>{data.pet.name=value;},'name');return;}
+      if(field==='pet'&&event.target.dataset.key==='name'){const value=event.target.value;petName=null;void savePersonal(data=>{data.pet.name=value;},'name');return;}
       if((field==='pet'||field==='pet-skill')&&(!board||!enabled('planner'))){
         const key=event.target.dataset.key,value=event.target.type==='checkbox'?event.target.checked:event.target.value;
         if(field==='pet-skill'&&Object.hasOwn(root.ReservePonyBrain?.SKILLS||{},key))void savePersonal(data=>{data.pet.skills={...data.pet.skills,[key]:value===true};});
@@ -4037,7 +4202,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     let tabAt=0;
     function onFocusout(event){
       // Some input methods report input and blur without a change event.
-      if(['course-name','estimate','planned-date','notes','personal-name','personal-due'].includes(event.target?.dataset?.rdField))onChange(event);
+      const left=event.target?.dataset;
+      if(['course-name','estimate','planned-date','notes','personal-name','personal-due'].includes(left?.rdField)||petName!==null&&left?.rdField==='pet'&&left.key==='name')onChange(event);
       // Phones: Tab or Shift+Tab out of the open drawer closes it (it is non-modal), so focus never sits
       onHeaderFocusout(event);
       // under its scrim. Only a real destination counts: a lost window focus (no relatedTarget) keeps it open.
@@ -4076,10 +4242,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const draft={field,id,value,key,pending:null};drafts.set(key,draft);return draft;
     }
 
-    function persistDraft(draft){
-      if(draft.pending)return draft.pending;
-      const {field,id,value}=draft;
-      draft.pending=savePersonal(data=>{
+    function writeDraft(data,{field,id,value}){
         if(field==='personal-name'||field==='personal-due'){
           const reminder=data.customTasks.find(x=>x.id===id);
           if(!reminder)throw Error('This reminder is no longer available.');
@@ -4097,7 +4260,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         if(field==='planned-date')task.plannedDate=value;
         if(field==='estimate')task.estimate=Math.min(1440,Math.max(0,Number(value)||0));
         if(field==='notes')task.notes=value;
-      }).then(saved=>{
+    }
+    function persistDraft(draft){
+      if(draft.pending)return draft.pending;
+      draft.pending=savePersonal(data=>writeDraft(data,draft)).then(saved=>{
         draft.pending=null;
         if(saved&&drafts.get(draft.key)===draft)drafts.delete(draft.key);
         if(saved&&!drafts.size&&transientStatus.startsWith('Could not save:'))transientStatus='';
@@ -4106,20 +4272,25 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       return draft.pending;
     }
 
+    // The page is going (content.js, inside store.leaving): what is typed and not saved yet is sent off now, a save that waits for
+    // its answer included.
+    function keepTyped(){for(const draft of drafts.values())void store.update(data=>writeDraft(data,draft))?.catch?.(()=>{});void board?.flush?.()?.catch?.(()=>{});}
     function flushDrafts(){clearTimeout(draftTimer);return Promise.all([...drafts.values()].map(persistDraft));}
 
     async function addStep(id){
       if(!/^(?:\d+|quiz-\d+|local-[\w-]+)$/.test(id||''))return;
       const input=container.querySelector(`[data-rd-field="new-step"][data-id="${id}"]`),text=input?.value.trim().slice(0,300);
-      if(!text)return;
-      stepDrafts.set(id,input.value);
-      if((personal.tasks?.[id]?.checklist?.length||0)>=100){transientStatus='This plan already has 100 steps.';render();return;}
+      if(!text){input?.focus?.();return;}
+      if((personal.tasks?.[id]?.checklist?.length||0)>=100){stepDrafts.set(id,input.value);transientStatus='This plan already has 100 steps.';render();return;}
+      // The field is free at once: a second Enter adds nothing twice, and the next step typed while this one is saved stays.
+      stepDrafts.delete(id);input.value='';
       const saved=await savePersonal(data=>{
         const task=data.tasks[id]||(data.tasks[id]={});
         const steps=task.checklist||(task.checklist=[]);
         steps.push({id:root.crypto?.randomUUID?.()||`step-${Date.now()}-${steps.length}`,text,done:false});
       });
-      const next=container.querySelector(`[data-rd-field="new-step"][data-id="${id}"]`);if(saved){stepDrafts.delete(id);if(next){next.value='';next.focus();}}
+      const next=container.querySelector(`[data-rd-field="new-step"][data-id="${id}"]`);if(saved){next?.focus();return;}
+      const back=[text,stepDrafts.get(id)||''].filter(s=>s.trim()).join(', ').slice(0,300);stepDrafts.set(id,back);if(next)next.value=back;
     }
 
     // A desktop preview stays beside the list. Only reveal an offscreen pane: where the page is one column its card stands
@@ -4280,6 +4451,43 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         const ids=new Set(rows.map(x=>x.taskId));note.entries=note.entries.filter(x=>!ids.has(String(x.taskId||x.id)));
         noteAdd(rows);render();drawNote();return true;}catch{return false;}
     }
+    // a step taken out of a task, a repeating task's day skipped: the change that puts it back is given with it (undo). The
+    // same task skipped again: one line in the note, and its Undo takes both back, the newer first
+    function noteUndo(list){
+      try{
+        const ctx=buildContext(),byId=new Map(ctx.items.map(x=>[String(x.id),x])),rows=(Array.isArray(list)?list:[]).map(x=>{
+          const item=byId.get(String(x?.taskId));
+          return !item||typeof x.undo!=='function'?
+            null:
+            {
+              ...noteFacts(item,ctx),
+              ...(x.kind==='step'?{name:String(x.name||'Step'),course:String(item.name||'')}:{}),
+              due:'',
+              id:x.kind+':'+x.id,
+              taskId:String(x.taskId),
+              kind:x.kind,
+              undo:x.undo
+            };
+        }).filter(Boolean);
+        for(const x of rows){const before=note.entries.find(y=>y.id===x.id)?.undo,now=x.undo;if(before)x.undo=data=>{now(data);before(data);};}
+        if(!rows.length)return false;noteAdd(rows);render();drawNote();return true;}catch{return false;}
+    }
+    // The reader's own list of steps: a step taken out goes back to its place in the list, once, with what it said.
+    async function takeStepOut(id,step){
+      if(!/^(?:\d+|quiz-\d+|local-[\w-]+)$/.test(id||''))return;
+      let kept=null;
+      const saved=await savePersonal(data=>{
+        const list=data.tasks[id]?.checklist||[],at=list.findIndex(x=>x.id===step);
+        if(at<0)return;
+        kept={at,step:{...list[at]}};
+        data.tasks[id].checklist=list.filter(x=>x.id!==step);
+      });
+      if(!saved||!kept||destroyed)return;
+      noteUndo([{id:step,taskId:id,kind:'step',name:kept.step.text,undo:data=>{
+        const task=data.tasks[id]||(data.tasks[id]={}),list=task.checklist||(task.checklist=[]);
+        if(!list.some(x=>x.id===step))list.splice(Math.min(kept.at,list.length),0,kept.step);
+      }}]);
+    }
     async function putBack(ids){
       if(archiving)return;const chosen=note.entries.filter(x=>ids.includes(x.id));if(!chosen.length)return;
       archiving=true;render();drawNote();
@@ -4287,6 +4495,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       try{
         saved=await savePersonal(data=>{
           for(const x of chosen){
+            if(typeof x.undo==='function'){x.undo(data);continue;}
             if(x.kind==='gone'){root.ReservePlanner?.restore?.(x.kept)(data);continue;}
             if(x.kind==='add'){if(/^local-[\w-]+$/.test(x.taskId||'')){data.customTasks=(data.customTasks||[]).filter(t=>t&&t.id!==x.taskId);delete data.tasks[x.taskId];}continue;}
             if(x.kind==='plan'){
@@ -4504,6 +4713,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         'course-down':'customization',
         'layout-preset':'arrange',
         'layout-reset':'arrange',
+        'layout-undo':'arrange',
         toolbox:'tools',
         capture:'tools',
         'selection-ai':'ai',
@@ -4528,8 +4738,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     const guard=pressGuard(container);
     function onClick(event){
       if(guard.click(event))return;
+      watchFileBox(event.target);
       const candidate=event.target.closest?.('[data-rd-action]');
       if(candidate&&!actionEnabled(candidate.dataset.rdAction,candidate))return;
+      panelFocus?.press(candidate);
       if(candidate?.dataset.rdAction?.startsWith('preferences-')){void preferences?.action(candidate.dataset.rdAction.slice(12));return;}
       // (a tab opens at its top: the panel kept the last tab's place, so a tab opened halfway down, or at its end)
       // (a tab press can also pick the artwork it opens on, and the slot to show: Look's "Adjust" on your own banner)
@@ -4545,6 +4757,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(candidate?.dataset.rdAction==='hidden-courses')customizeTab='courses';
       if(!candidate&&pdfRail?.headingPress(event))return;
       if(arrange?.click(event))return;
+      if(candidate&&/^pet-(?:routine-remove|reset-learning)$/.test(candidate.dataset.rdAction))keepPet(candidate);
       if(board?.click(event))return;
       // FIRST for pointer motion: a read-only snapshot of what is painted, taken
       const button=event.target.closest?.('[data-rd-action]');
@@ -4591,7 +4804,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(action==='select-source'){const id=button.dataset.source;if(typeof id==='string'&&/^(?:assignment|page|file|home|syllabus|announcement):/.test(id))toggleSelection(id);return;}
       if(action==='selection-clear'){selectionIds.clear();render();toolbox?.update();syncSelectionDock();return;}
       if(action==='selection-ai'){toolbox?.open('ai',button);return;}
-      if(action==='deadline-changes'){deadlineChanges?.open(button);return;}
+      if(action==='deadline-changes'){whatsNew?.open(button);return;}
       if(action==='help-this'){helpWithItem({itemId:button.dataset.id,page:readerTab==='plan'?'notes':'assignment',selectedText:root.getSelection?.()?.toString()||''});return;}
       if(action==='open-aid'){toolbox?.openAid(button.dataset.aidKey);return;}
       if(action==='selection-archive'||action==='selection-undo'){void archiveSelection(action==='selection-undo');return;}
@@ -4639,11 +4852,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(action==='native'){if(drawerOpen())setDrawer(false,{focus:false});onNative?.();return;}
       if(action==='retry-save'){flushDrafts();return;}
       if(action==='add-step'){addStep(button.dataset.id);return;}
-      if(action==='remove-step'){
-        const id=button.dataset.id,step=button.dataset.step;
-        if(/^(?:\d+|quiz-\d+|local-[\w-]+)$/.test(id||''))savePersonal(data=>{const task=data.tasks[id];if(task)task.checklist=(task.checklist||[]).filter(x=>x.id!==step);});
-        return;
-      }
+      if(action==='remove-step'){void takeStepOut(button.dataset.id,button.dataset.step);return;}
       if(action==='planner'){openPlanner({page:'week'});return;}
       if(action==='settings'){settingsDock?.toggle(button);return;}
       if(action==='settings-close'){settingsDock?.close();return;}
@@ -4744,6 +4953,92 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           (data.settings.overviewArt||(data.settings.overviewArt={})):
           ((data.settings.coursePrefs||(data.settings.coursePrefs={}))[id]||(data.settings.coursePrefs[id]={}));
     }
+    // What Use default and Reset this course's artwork took off, the newest last, each entry for one course (or the theme).
+    // Undo gives a thing back where nothing newer stands in its place. An uploaded picture is held meanwhile
+    // (media-store.js), as a later upload could drop it as unused; the hold ends with the page.
+    const artTaken=[],sameArt=sameData,artNow=id=>(id==='theme'?settings().themeArt:id==='all'?settings().overviewArt:settings().coursePrefs?.[id])||{};
+    const artOwed=entry=>{const now=artNow(entry.id);return Object.keys(entry.was).filter(key=>sameArt(now[key],entry.left[key]));};
+    const letGo=entry=>void entry.held?.then(token=>token&&mediaStore.release(token)).catch(()=>{});
+    async function takeArt(id,keys){
+      const was=JSON.parse(JSON.stringify(artNow(id)));
+      if(!await savePersonal(data=>{const pref=appearanceFor(data,id);for(const key of keys)delete pref[key];}))return;
+      keepArt(id,keys,was);render();
+    }
+    // (`framing`: the drags, zooms and choices that frame one picture after another are one Undo, back to how it was before them)
+    function keepArt(id,keys,was,framing=''){
+      const now=artNow(id),last=artTaken[artTaken.length-1];if(destroyed)return;
+      if(framing&&last?.framing===framing&&last.id===id&&keys.every(key=>sameArt(last.left[key],was[key]))){
+        for(const key of keys)last.left[key]=now[key];
+        if(keys.every(key=>sameArt(last.was[key],now[key])))letGo(artTaken.pop());
+        return;
+      }
+      const entry={id,framing,was:{},left:{}};
+      for(const key of keys)if(was[key]!==undefined&&!sameArt(was[key],now[key])){entry.was[key]=was[key];if(now[key]!==undefined)entry.left[key]=now[key];}
+      if(!Object.keys(entry.was).length)return;
+      const refs=mediaStore&&root.ReserveMedia.referenced({overviewArt:entry.was}),token=refs?.size?root.crypto.randomUUID():'';
+      if(token)entry.held=mediaStore.reserve(refs,token).then(()=>token,()=>'');
+      artTaken.push(entry);if(artTaken.length>20)letGo(artTaken.shift());
+    }
+    // (`key`: the Undo that stands for one thing, the picture an older build saved or your own banner, gives back that one; the
+    //  other gives back the newest of the course's artwork)
+    async function undoArt(id,key=''){
+      const entry=artTaken.filter(x=>x.id===id&&artOwed(x).some(k=>key?k===key:k!=='image')).pop();if(!entry)return;
+      const saved=await savePersonal(data=>{const pref=appearanceFor(data,id);for(const key of artOwed(entry))pref[key]=JSON.parse(JSON.stringify(entry.was[key]));});
+      customizeStatus=saved?'Artwork put back.':transientStatus;
+      if(saved){artTaken.splice(artTaken.indexOf(entry),1);letGo(entry);}
+      if(!destroyed)render();
+    }
+    // For the panel: whose artwork an Undo would give back now, and which of it.
+    const artUndo=()=>{
+      const out={};
+      for(const entry of artTaken){const keys=artOwed(entry);if(keys.length)out[entry.id]=[...new Set([...(out[entry.id]||[]),...keys])];}
+      return out;
+    };
+    // A kit that is removed is kept the same way, its pictures held: Undo saves it again as it was, under its own id.
+    const kitTaken=[],
+      kitGone=kit=>!customKits.some(row=>row.id===kit.id),
+      kitOwed=()=>kitTaken.filter(x=>kitGone(x.kit)).pop();
+    async function takeKit(kit){
+      const entry={kit:JSON.parse(JSON.stringify(kit))},
+        refs=root.ReserveMedia.referenced({overviewArt:kit.appearance}),
+        token=refs.size?root.crypto.randomUUID():'';
+      if(token){await mediaStore.reserve(refs,token);entry.held=Promise.resolve(token);}
+      try{await mediaStore.removeKit(kit.id);customKits=await mediaStore.listKits();}catch(error){letGo(entry);throw error;}
+      if(destroyed||!kitGone(kit)){letGo(entry);if(!destroyed)throw Error('This kit could not be removed.');return;}
+      kitTaken.push(entry);if(kitTaken.length>20)letGo(kitTaken.shift());
+    }
+    async function undoKit(){
+      const entry=kitOwed();if(!entry||customizeBusy||!mediaStore)return;customizeBusy=true;customizeStatus='';render();
+      try{
+        await mediaStore.saveKit(entry.kit,mediaOptions());await root.ReservePacks?.registerKit?.(entry.kit.id,{store});
+        kitTaken.splice(kitTaken.indexOf(entry),1);letGo(entry);customizeStatus='Kit put back.';
+        if(!destroyed)customKits=await mediaStore.listKits();
+      }catch(error){customizeStatus=error?.message||'This kit could not be put back.';}
+      finally{customizeBusy=false;if(!destroyed)render();else mediaStore.close();}
+    }
+    // What a routine's Remove and "Reset what Biscuit learned" take off is kept here just before the press (widgets.js, or
+    // handleCustomizeAction without it), the newest last; Undo gives it back. What was learned since is added to it.
+    const petTaken=[],petNow=()=>({routines:personal?.pet?.routines||[],kinds:personal?.pet?.brain?.kinds||{}});
+    function keepPet(button){
+      const now=petNow(),at=now.routines.findIndex(row=>row.id===button.dataset.id),learned=button.dataset.rdAction==='pet-reset-learning';
+      if(learned?!Object.keys(now.kinds).length:at<0)return;
+      petTaken.push(JSON.parse(JSON.stringify(learned?{kind:'learned',kinds:now.kinds}:{kind:'routine',at,row:now.routines[at]})));if(petTaken.length>20)petTaken.shift();
+    }
+    const petOwed=kind=>
+      petTaken.filter(x=>x.kind===kind&&(kind==='routine'?!petNow().routines.some(row=>row.id===x.row.id):Object.keys(x.kinds).some(key=>!petNow().kinds[key]))).pop();
+    async function undoPet(kind){
+      const x=petOwed(kind);if(!x)return;
+      const saved=await savePersonal(data=>{const pet=data.pet;
+        if(kind==='routine'){const rows=[...(pet.routines||[])];if(!rows.some(row=>row.id===x.row.id))rows.splice(Math.min(x.at,rows.length),0,x.row);pet.routines=rows;return;}
+        const brain=root.ReservePonyBrain?.cleanLearning(pet.brain)||pet.brain||{},kinds={...brain.kinds};
+        for(const [key,was] of Object.entries(x.kinds)){
+          const now=kinds[key];
+          kinds[key]=now?{shown:was.shown+now.shown,used:was.used+now.used,ignored:was.ignored+now.ignored,streak:now.used?now.streak:was.streak+now.streak}:was;
+        }
+        pet.brain={...brain,kinds};
+      });
+      if(saved&&!destroyed){petTaken.splice(petTaken.indexOf(x),1);render();}
+    }
     async function uploadArtwork(input){
       const file=input.files?.[0],id=input.dataset.id,kind=input.dataset.kind;
       if(!enabled('customization')||!enabled('course-art')||!root.ReserveCustomArt||!file||customizeBusy||!validArtTarget(id)||!['banner','card','background','icon','border','title'].includes(kind))return;
@@ -4780,7 +5075,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     async function saveFraming(id,kind,value){
       if(destroyed||!validArtTarget(id)||!['banner','card','background'].includes(kind))return;if(customizeBusy)throw Error('Artwork is busy. Try again.');
       const pref=id==='theme'?settings().themeArt:id==='all'?settings().overviewArt:settings().coursePrefs?.[id],before=pref?.[kind+'Art'];if(!before)return;
-      let frame=root.ReserveMediaFrame.clean(value),hold=null;customizeBusy=true;
+      const was={[kind+'Art']:JSON.parse(JSON.stringify(before))};let frame=root.ReserveMediaFrame.clean(value),hold=null;customizeBusy=true;
       try{const old=root.ReserveMediaFrame.resolve(before,pref),changed=old.still!==frame.still||JSON.stringify(old.loop)!==JSON.stringify(frame.loop);
         if(changed&&frame.asset.kind==='video'){
           const row=await mediaStore.get(frame.asset.mediaId);
@@ -4791,7 +5086,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           await mediaStore.putMany([item],{...mediaOptions(),hold});
           frame={...frame,asset:item.asset,...item.framing};
         }
-        if(destroyed)return;const saved=await savePersonal(data=>{appearanceFor(data,id)[kind+'Art']=frame;});customizeStatus=saved?'':transientStatus;
+        if(destroyed)return;
+        const saved=await savePersonal(data=>{appearanceFor(data,id)[kind+'Art']=frame;});
+        customizeStatus=saved?'':transientStatus;
+        if(saved)keepArt(id,[kind+'Art'],was,kind);
       }catch(error){customizeStatus=error.message;throw error;}finally{if(hold)await mediaStore.release(hold).catch(()=>{});customizeBusy=false;if(!destroyed)render();}
     }
     function artworkTarget(event){
@@ -4894,7 +5192,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           await root.ReservePacks?.registerKit?.(imported.kit.id,{store});
         }
         else{const kit=customKits.find(k=>k.id===button.dataset.kit);if(!kit)return;
-          if(action==='kit-remove')await mediaStore.removeKit(kit.id);
+          if(action==='kit-remove')await takeKit(kit);
           if(action==='kit-export'){const blob=await root.ReserveCustomKits.exportKit(kit,mediaStore);if(!destroyed)download(blob,kit.name.replace(/[^\w -]/g,'_')+'.chkit');}
           if(action==='kit-use'){
             const refs=root.ReserveMedia.referenced({overviewArt:kit.appearance});
@@ -4933,12 +5231,15 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     }
 
     function handleCustomizeAction(action,button){
+      if(action==='pet-undo'){if(enabled('customization')&&enabled('pony'))void undoPet(button.dataset.id);return true;}
       if(!board&&enabled('pony')&&action==='pet-routine-remove'){void savePersonal(data=>{data.pet.routines=(data.pet.routines||[]).filter(r=>r.id!==button.dataset.id);});return true;}
       if(!board&&enabled('pony')&&action==='pet-reset-learning'){void savePersonal(data=>{data.pet.brain=null;});return true;}
       if(!board&&action==='board-frame'){void saveAppearance('panelFrame',button.dataset.value);return true;}
       if(action==='legacy-image-remove'){
-        if(!customizeBusy&&!container.dataset.chLinksPending&&enabled('customization')&&enabled('course-art')&&/^\d+$/.test(button.dataset.id||'')&&validArtTarget(button.dataset.id))
-          void savePersonal(data=>{delete appearanceFor(data,button.dataset.id).image;});
+        if(!customizeBusy&&!container.dataset.chLinksPending&&enabled('customization')&&enabled('course-art')&&/^\d+$/.test(button.dataset.id||'')&&validArtTarget(button.dataset.id)){
+          customizeStatus='Saved course image removed.';
+          void takeArt(button.dataset.id,['image']);
+        }
         return true;
       }
       if(action==='megapack-get'){void megaGet();return true;}
@@ -4948,6 +5249,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         void makeOwn?.action(action.slice(5),button.dataset.id,{target:button.dataset.target,piece:button.dataset.piece,slot:button.dataset.slot});
         return true;
       }
+      if(action==='kit-undo'){void undoKit();return true;}
       if(action.startsWith('kit-')){void runKit(action,button);return true;}
       if(customizeBusy&&(action.startsWith('art-')||action==='course-reset'))return true;
       const id=button.dataset.id,kind=button.dataset.kind;
@@ -4974,15 +5276,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         const a=document.createElement('a');a.href=url;a.download='canvas-harness-'+kind+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;
       }
       if(action==='art-remove'&&(validArtTarget(id)||/^\d+$/.test(id||'')&&Object.hasOwn(personal.settings.coursePrefs||{},id))&&['banner','card','background','icon','border','title'].includes(kind)){
-        customizeStatus='Custom artwork removed.';void savePersonal(data=>{delete appearanceFor(data,id)[kind+'Art'];});return true;
+        customizeStatus='Custom artwork removed.';void takeArt(id,[kind+'Art']);return true;
       }
+      if(action==='art-undo'){void undoArt(id,button.dataset.key);return true;}
       if(action==='course-reset'&&validArtTarget(id)){
         customizeStatus='Course artwork reset. Your name, color and other preferences are kept.';
-        void savePersonal(data=>{
-          const pref=appearanceFor(data,id);
-          for(const key of [...(root.ReserveCustomization?.artKeys||[]),'bannerFit','bannerPosition','titlePlacement','subjectArt'])delete pref[key];
-        });return true;
+        void takeArt(id,[...(root.ReserveCustomization?.artKeys||[]),'bannerFit','bannerPosition','titlePlacement','subjectArt']);return true;
       }
+      if(action==='layout-undo'){if(lastLayoutPress())void undoLayout();return true;}
       if(action==='layout-preset'||action==='layout-reset'){
         void saveLayoutPreset(action==='layout-reset'?'studio':button.dataset.value);return true;
       }
@@ -5064,7 +5365,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
             data.settings.dashboardLayout=data.settings.deskOrder==='stacked'?'list':'split';
             Arrange.resetCore(data.settings,before.layout);
             pinHomeCommand(data,{type:'mode'});
-            if(JSON.stringify(Arrange.snapshot(data.settings))!==JSON.stringify(before))data.settings.workspaceUndo=Arrange.undoCopy?Arrange.undoCopy(before):before;
+            if(JSON.stringify(Arrange.snapshot(data.settings))!==JSON.stringify(before))
+              data.settings.workspaceUndo=Arrange.undoCopy?Arrange.undoCopy(before,Arrange.snapshot(data.settings)):before;
           }
         });
     }
@@ -5074,17 +5376,44 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         // Presets control layout only. Recent grades, spacing, AI and course art
         const preset=model?.presets[name];
         // remain the user's explicit choices until they edit those settings.
-        const keys=['courseNavigation','dockSize','deskOrder','surfaceStyle','courseCardStyle','bannerSize','showCourseIcons','showDeadlinePreview','showBookmarks','showCourseInformation','showCourseStrip'];
+        const keys=model?.layoutKeys||[];
+        let was=null,look='';
         if(preset)return savePersonal(data=>{
+          was=JSON.parse(JSON.stringify(data.settings));look=lookSelection(data.settings).key||'';
           const before=Arrange?.snapshot(data.settings);
           for(const key of keys)if(fieldEnabled({dataset:{rdField:'setting',setting:key}})&&Object.hasOwn(preset,key))data.settings[key]=preset[key];
           data.settings.dashboardLayout=data.settings.deskOrder==='stacked'?'list':'split';
           if(Arrange){
             Arrange.resetCore(data.settings,before.layout);
             pinHomeCommand(data,{type:'mode'});
-            if(JSON.stringify(Arrange.snapshot(data.settings))!==JSON.stringify(before))data.settings.workspaceUndo=Arrange.undoCopy?Arrange.undoCopy(before):before;
+            if(JSON.stringify(Arrange.snapshot(data.settings))!==JSON.stringify(before))
+              data.settings.workspaceUndo=Arrange.undoCopy?Arrange.undoCopy(before,Arrange.snapshot(data.settings)):before;
           }
+        }).then(saved=>{
+          // (the cards' style with the scene's own cards, which savePersonal puts away when a style is chosen; the panels'
+          //  places as one; and the step Undo move goes back to)
+          if(saved){
+            const made=model.press(was,personal.settings,[
+              ...keys.filter(key=>key!=='deskOrder').map(key=>key==='courseCardStyle'&&look?[[key],['makeYourOwn','adjustments',look,'parts','card']]:[[key]]),
+              ['deskOrder','dashboardLayout','workspaceMode','workspaceOrder','workspaceLayout','helpLayout'].map(key=>[key]),
+              [['workspaceUndo']]
+            ]);
+            if(made.length){layoutPresses.push(made);layoutPresses.splice(0,layoutPresses.length-20);}
+            render();
+          }
+          return saved;
         });return Promise.resolve(false);
+    }
+    // Undo after a layout tile or Reset layout, the last press first: beside them in the settings, and Home's Undo move
+    // while it is that press it would take back.
+    const layoutPresses=[],layoutStep=group=>group[0].path[0]==='workspaceUndo',layoutOwed=(made,s=personal.settings)=>root.ReserveCustomization?.owed?.(s,made)||[];
+    const lastLayoutPress=()=>layoutPresses.filter(made=>layoutOwed(made).some(group=>!layoutStep(group))).pop();
+    function undoLayout(made=lastLayoutPress()){
+      return savePersonal(data=>root.ReserveCustomization.giveBack(data.settings,layoutOwed(made,data.settings)),'',{parts:false}).then(saved=>{
+        if(saved)layoutPresses.splice(layoutPresses.indexOf(made),1);
+        if(!destroyed)render();
+        return saved;
+      });
     }
 
     // Help and the planner (4.2, help-plan.js): "Put it in my planner" on a help card and the check of the week read the
@@ -5112,7 +5441,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         return HP.weekCheck(W.plan({...ctx,__plan:null},{dayKey,complete}).list,{now:ctx.now,zone:ctx.s.timeZone,items:ctx.items,toolbox:personal.toolbox});
       }catch{return [];}
     }
-    async function savePersonal(change,petField){
+    async function savePersonal(change,petField,{parts=true}={}){
       // The store stays silent when a save leaves the data as it was (storage.js update), so a control the store
       // cleaned back to the saved value still gets its redraw here: a fresh notify replaces `personal`.
       const personalBefore=personal;
@@ -5137,7 +5466,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
               custom.pet??={};
               custom.pet[key]=data.pet[key];
             }
-        if(look.key&&keepsLooks()&&lookSelection(data.settings).key===look.key)
+        if(parts&&look.key&&keepsLooks()&&lookSelection(data.settings).key===look.key)
           for(const [key,part]of [['font','title'],['panelFrame','panel'],['courseCardStyle','card']])if(old[key]!==data.settings[key]){const custom=layer(look.key);custom.parts??={};custom.parts[part]=false;}
       });
       if(personal===personalBefore&&typeof store.subscribe==='function')scheduleRender();
@@ -5360,16 +5689,17 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     if(root.requestAnimationFrame)scheduleRender();else render();
 
     return {
-      isReady(){return mounted;},
+      isReady(){return mounted;},keepTyped,
       getState(){return navigationState(true);},
       closePersonalFiles({forget=false}={}){
         heldDock=forget?null:customizeOpen?{top:container.querySelector('.ch-settings-dock .t-acc-panel')?.scrollTop||0}:heldDock;
+        if(forget)pickedIn=null;
         personalRevision++;
         companionTurn++;
         companionKey='';
         companionPack=null;
         container.dataset.chLinksPending='true';
-        preferences?.cancel();
+        preferences?.cancel(forget);
         settingsDock?.close({restoreFocus:false});
         makeOwn?.setOpen?.(false);
         courseFileOpen?.close();
@@ -5379,6 +5709,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         const held=heldDock;
         heldDock=null;
         if(held&&!customizeOpen){settingsDock?.open();root.requestAnimationFrame?.(()=>{const panel=container.querySelector('.ch-settings-dock .t-acc-panel');if(panel)panel.scrollTop=held.top;});}
+        takePicked();
       },
       destroy(){
         if(destroyed)return;
@@ -5392,6 +5723,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         clearTimeout(note.leaveTimer);
         root.chrome?.storage?.onChanged?.removeListener?.(navChanged);
         darkOff?.();
+        sharingOff?.();
         root.chrome?.storage?.onChanged?.removeListener?.(firstRunChanged);
         root.chrome?.storage?.onChanged?.removeListener?.(studyChanged);
         root.clearTimeout(megaTimer);megaTimer=0;megaTurn++;root.chrome?.storage?.onChanged?.removeListener?.(megaChanged);
@@ -5416,7 +5748,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         ++quickPackRead;
         reviewDeck?.destroy();
         gradeImpact?.destroy();
-        deadlineChanges?.destroy();
+        feedback?.destroy();
+        whatsNew?.destroy();
         quickUpload?.destroy();
         arrange?.destroy();
         pdfRail?.destroy();

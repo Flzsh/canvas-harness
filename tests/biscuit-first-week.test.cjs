@@ -24,11 +24,11 @@ test('the seven lines come in order, one a calendar day of the student\'s, never
  assert.deepEqual(said,[
   [0,'21:53','first-week-plan-2026-12-02','Want to give Read chapter 4 a time?','plan',{local:true,itemId:'w1'}],
   [1,'09:00','first-week-focus-2026-12-03','Want to see the Focus room?','navigate',{tab:'focus-room'}],
-  [2,'09:00','first-week-impact-2026-12-04','Want to see what counts most for your grade?','navigate',{tab:'impact'}],
-  [3,'09:00','first-week-planner-2026-12-05','Your week is in the Planner. Look?','navigate',{tab:'planner'}],
-  [4,'09:00','first-week-scenes-2026-12-06','Want another look? Scenes has more.','find',{key:'sceneTheme',entryId:'sceneTheme',kind:'setting'}],
-  [5,'09:00','first-week-courses-2026-12-07','Hide a course you never open?','make-it-yours',{tab:'courses'}],
-  [6,'09:00','first-week-ask-2026-12-08','Ask me where anything is.','help',{}]
+  [2,'09:00','first-week-impact-2026-12-04','Want to see what counts most in a class?','navigate',{tab:'impact'}],
+  [3,'09:00','first-week-planner-2026-12-05','Want to see your week?','navigate',{tab:'planner'}],
+  [4,'09:00','first-week-scenes-2026-12-06','Want a new look for this page?','find',{key:'sceneTheme',entryId:'sceneTheme',kind:'setting'}],
+  [5,'09:00','first-week-courses-2026-12-07','Want to hide a class you never open?','make-it-yours',{tab:'courses'}],
+  [6,'09:00','first-week-ask-2026-12-08','Can’t find something? Ask me.','help',{}]
  ]);
  for(const [,,,label] of said)assert.doesNotMatch(label,/!|\p{Extended_Pictographic}/u);
  assert.equal(pick({},ORDER),null,'all seven said: nothing more');

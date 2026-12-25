@@ -2,18 +2,21 @@
    frames, the pills, the button; titles in a brush hand. Colours: night blues, a gold that is the stars' and the lamps'. */
 .rd.rd.rd.rd[data-theme-kit]{--rd-bg:#141B3D;--rd-surface:#1D2756;--rd-surface-2:#22306a;--rd-ink:#EFE9CF;--rd-muted:#AEB6DA;--rd-ink-2:#E4DEC4;--rd-faint:#9AA2C8;--rd-line:rgba(143,182,238,.28);--rd-accent:#F2C94C;--rd-soft:rgba(242,201,76,.14);--rd-course:#F2C94C;--rd-danger:#FF9C7A;
   background:#141B3D url(ground.png) repeat!important;color:var(--rd-ink)!important}
-.rd[data-theme-kit] :is(h1,h2,h3,.rd-rail-name,.rd-rail-heading){font-family:"Caveat Brush",cursive!important;font-weight:400!important;letter-spacing:.01em;color:#FFF4C8!important}
+.rd[data-theme-kit] :is(h1,h2,h3,.rd-rail-name,.rd-rail-heading,.ch-band-title){font-family:"Caveat Brush","Comic Sans MS","Comic Neue","Chalkboard SE",cursive!important;font-weight:400!important;letter-spacing:.01em;color:#FFF4C8!important}
+.rd[data-theme-kit]{--tk-hello:46px;--tk-letter:.49}
 .rd[data-theme-kit] h1{font-size:46px!important;text-shadow:0 2px 0 #0d1440,0 0 22px rgba(10,16,60,.85)}
-.rd[data-theme-kit] .rd-rail-name{font-size:19px!important}.rd[data-theme-kit] .rd-rail-heading{font-size:20px!important}
+.rd[data-theme-kit]{--tk-name:clamp(16.5px,calc(1.25vw - 3.6px),19px)}.rd[data-theme-kit] .rd-rail-name{font-size:var(--tk-name)!important}.rd[data-theme-kit] .rd-rail-heading{font-size:20px!important}
 /* a short window: the whole list of courses stands in it, with no scroll bar taking its width */
-@media (max-height:800px){.rd[data-theme-kit] .rd-rail-name{font-size:16.5px!important}}
+/* (the letters grow with the list, 16.5px in a narrow one; a long word stays whole, and these letters are narrower than the house font) */
+@media (max-height:800px){.rd[data-theme-kit]{--tk-name:16.5px}}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-rail-course[data-wide-word] .rd-rail-name{font-size:max(12.5px,min(var(--tk-name),calc(100cqi / var(--rd-long) / .92)))!important}
 .rd[data-theme-kit] :is(small,p,.rd-heading-date,.rd-rail-next){color:var(--rd-muted)!important}
 /* the toolbar and the search */
 .rd[data-theme-kit] .rd-toolbar{background:transparent!important}
-.rd[data-theme-kit] :is(.rd-workspace-tabs,.rd-tools,.rd-filter-group,.rd-week){background:url(pill.png) center/100% 100% no-repeat!important;box-shadow:none!important}
-.rd[data-theme-kit] :is(.rd-workspace-tab,.rd-filter,.rd-day-filter){color:#D7DCF2!important}
-.rd[data-theme-kit] :is(.rd-workspace-tab[aria-selected=true],.rd-filter[aria-pressed=true],.rd-day-filter[aria-pressed=true]){background:url(pill-on.png) center/100% 100% no-repeat!important;color:#1B2350!important;font-weight:700}
-.rd[data-theme-kit] :is(.rd-workspace-tab,.rd-filter,.rd-day-filter)::before,.rd[data-theme-kit] :is(.rd-workspace-tabs,.rd-tools,.rd-filter-group,.rd-week)::before{background:transparent!important;box-shadow:none!important}
+.rd[data-theme-kit] .rd-workspace-tabs, .rd[data-theme-kit] .rd-tools, .rd[data-theme-kit] .rd-filter-group, .rd[data-theme-kit] .rd-week{background:url(pill.png) center/100% 100% no-repeat!important;box-shadow:none!important}
+.rd[data-theme-kit] .rd-workspace-tab, .rd[data-theme-kit] .rd-filter, .rd[data-theme-kit] .rd-day-filter{color:#D7DCF2!important}
+.rd[data-theme-kit] .rd-workspace-tab[aria-selected=true], .rd[data-theme-kit] .rd-filter[aria-pressed=true], .rd[data-theme-kit] .rd-day-filter[aria-pressed=true]{background:url(pill-on.png) center/100% 100% no-repeat!important;color:#1B2350!important;font-weight:700}
+.rd[data-theme-kit] .rd-workspace-tab::before, .rd[data-theme-kit] .rd-filter::before, .rd[data-theme-kit] .rd-day-filter::before, .rd[data-theme-kit] .rd-workspace-tabs::before, .rd[data-theme-kit] .rd-tools::before, .rd[data-theme-kit] .rd-filter-group::before, .rd[data-theme-kit] .rd-week::before{background:transparent!important;box-shadow:none!important}
 .rd[data-theme-kit] .rd-search input{background:rgba(20,27,61,.7)!important;color:var(--rd-ink)!important;border:1px solid rgba(143,182,238,.35)!important}
 /* the heading: the painted sky behind the greeting, falling into the ground at its left */
 .rd[data-theme-kit] .rd-heading-art{display:block!important;inset:0 0 auto 0;height:100%;z-index:-2;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 34%);mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 34%)}
@@ -29,33 +32,33 @@
 .rd[data-theme-kit] .rd-rail-art > svg{display:none!important}
 .rd[data-theme-kit] .tk-icon{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(5,8,30,.6))}
 /* the three panels: the big painted frame, the painted ground inside */
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget){background:url(sheet.png)!important;border-radius:4px!important}
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget)::after{-webkit-mask-box-image:none!important;mask:none!important;background:none!important;border:26px solid transparent!important;border-image:url(frame-panel.png) 48 round!important;inset:-12px!important}
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget)::before{display:none!important}
-.rd[data-theme-kit] :is(.rd-announcement,.rd-reader,.rd-work-item,.rd-deck-section){background:transparent!important}
+.rd[data-theme-kit] .rd-course-information, .rd[data-theme-kit] .rd-work-column, .rd[data-theme-kit] .rd-information, .rd[data-theme-kit] .rd-widget, .rd[data-theme-kit] .ch-band-host{background:url(sheet.png)!important;border-radius:4px!important}
+.rd[data-theme-kit] .rd-course-information::after, .rd[data-theme-kit] .rd-work-column::after, .rd[data-theme-kit] .rd-information::after, .rd[data-theme-kit] .rd-widget::after, .rd[data-theme-kit] .ch-band-host::after{-webkit-mask-box-image:none!important;mask:none!important;background:none!important;border:26px solid transparent!important;border-image:url(frame-panel.png) 48 round!important;inset:-12px!important}
+.rd[data-theme-kit] .rd-course-information::before, .rd[data-theme-kit] .rd-work-column::before, .rd[data-theme-kit] .rd-information::before, .rd[data-theme-kit] .rd-widget::before, .rd[data-theme-kit] .ch-band-host::before{display:none!important}
+.rd[data-theme-kit] .rd-announcement, .rd[data-theme-kit] .rd-reader, .rd[data-theme-kit] .rd-work-item, .rd[data-theme-kit] .rd-deck-section{background:transparent!important}
 .rd[data-theme-kit] .rd-bookmarks{border-bottom:0!important;background:url(divider.png) bottom/600px 12px repeat-x;padding-bottom:16px}
 /* buttons */
 .rd[data-theme-kit] .rd-button--primary{background:url(button.png) center/100% 100%!important;color:#1B2350!important;border:0!important;font-weight:700;text-shadow:0 1px 0 rgba(255,240,180,.6)}
 .rd[data-theme-kit] .rd-button:not(.rd-button--primary){background:rgba(29,39,86,.85)!important;color:var(--rd-ink)!important;border:1px solid rgba(143,182,238,.4)!important}
 .rd[data-theme-kit] a{color:#F6D84A}
 /* text the dashboard colours by hand (warm greys, clay) follows the night's ink and gold here */
-.rd[data-theme-kit] :is(button,label,span,b,strong,small,em,time,li,td,th,dt,dd){color:inherit}
-.rd[data-theme-kit] :is(.rd-text-button,.rd-grade-switch,.rd-board-edit,.rd-toolbox-trigger){color:var(--rd-ink)!important}
+.rd[data-theme-kit] button, .rd[data-theme-kit] label, .rd[data-theme-kit] span, .rd[data-theme-kit] b, .rd[data-theme-kit] strong, .rd[data-theme-kit] small, .rd[data-theme-kit] em, .rd[data-theme-kit] time, .rd[data-theme-kit] li, .rd[data-theme-kit] td, .rd[data-theme-kit] th, .rd[data-theme-kit] dt, .rd[data-theme-kit] dd{color:inherit}
+.rd[data-theme-kit] .rd-text-button, .rd[data-theme-kit] .rd-grade-switch, .rd[data-theme-kit] .rd-board-edit, .rd[data-theme-kit] .rd-toolbox-trigger{color:var(--rd-ink)!important}
 .rd[data-theme-kit] :is(.rd-rail-next b,.rd-reader-facts span:first-child,[class*=due]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-]),[class*=time]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-])){color:#FFB08A!important}
 .rd[data-theme-kit] .rd-reader-facts span:not(:first-child){color:var(--rd-muted)!important}
 .rd.rd.rd.rd[data-theme-kit]{--rd-muted:#C3C9E6}
 /* the chosen assignment: a gold glaze, not a white card */
 .rd[data-theme-kit] .rd-assignment--selected,.rd[data-theme-kit] .rd-assignment--selected::before,.rd[data-theme-kit] .rd-assignment--selected::after{background:rgba(242,201,76,.13)!important;box-shadow:inset 0 0 0 1px rgba(246,216,74,.45)!important;border-radius:12px}
-.rd[data-theme-kit] .rd-assignment--selected :is(h3,h4,b,strong,a){color:#FFF4C8!important}
+.rd[data-theme-kit] .rd-assignment--selected h3, .rd[data-theme-kit] .rd-assignment--selected h4, .rd[data-theme-kit] .rd-assignment--selected b, .rd[data-theme-kit] .rd-assignment--selected strong, .rd[data-theme-kit] .rd-assignment--selected a{color:#FFF4C8!important}
 /* the banner: no edges, it fades into the ground on the left and at the foot */
 .rd[data-theme-kit] .rd-heading-art{-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 18%,#000 46%),linear-gradient(180deg,#000 72%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 18%,#000 46%),linear-gradient(180deg,#000 72%,transparent);mask-composite:intersect}
 .rd[data-theme-kit] .tk-banner{border-radius:0}
 /* calm where you read: flat night blue inside every card and panel, thinner frames, full-contrast text */
 .rd.rd.rd.rd[data-theme-kit]{--rd-ink:#F3EEDA;--rd-muted:#C9CFEA}
 .rd[data-theme-kit] .rd-frame{border-width:9px;border-image:url(frame-card.png) 30 round;background:#1A2350 padding-box}
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget){background:#19224D!important}
-.rd[data-theme-kit] :is(.rd-course-information,.rd-work-column,.rd-information,.rd-widget)::after{border-width:16px!important;border-image:url(frame-panel.png) 48 round!important;inset:-8px!important}
-.rd[data-theme-kit] :is(.rd-workspace-tabs,.rd-tools,.rd-filter-group,.rd-week){background:rgba(26,35,80,.92)!important;box-shadow:inset 0 0 0 1px rgba(143,182,238,.22)!important}
+.rd[data-theme-kit] .rd-course-information, .rd[data-theme-kit] .rd-work-column, .rd[data-theme-kit] .rd-information, .rd[data-theme-kit] .rd-widget, .rd[data-theme-kit] .ch-band-host{background:#19224D!important}
+.rd[data-theme-kit] .rd-course-information::after, .rd[data-theme-kit] .rd-work-column::after, .rd[data-theme-kit] .rd-information::after, .rd[data-theme-kit] .rd-widget::after, .rd[data-theme-kit] .ch-band-host::after{border-width:16px!important;border-image:url(frame-panel.png) 48 round!important;inset:-8px!important}
+.rd[data-theme-kit] .rd-workspace-tabs, .rd[data-theme-kit] .rd-tools, .rd[data-theme-kit] .rd-filter-group, .rd[data-theme-kit] .rd-week{background:rgba(26,35,80,.92)!important;box-shadow:inset 0 0 0 1px rgba(143,182,238,.22)!important}
 .rd[data-theme-kit] h1{text-shadow:0 2px 6px rgba(8,12,40,.9)}
 .rd[data-theme-kit] .rd-bookmarks{background-size:600px 10px}
 /* the sliding highlight under the chosen assignment */
@@ -68,8 +71,8 @@
   mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.3) 16%,#000 44%,#000 86%,transparent 100%),linear-gradient(180deg,transparent 0,#000 24%,#000 52%,transparent 100%);
   -webkit-mask-composite:source-in;mask-composite:intersect;inset:-14px -10px auto 0;height:calc(100% + 30px)}
 /* the chosen course: only a gold glow round its painted frame, none of the original's inner box */
-.rd[data-theme-kit] :is(.rd-rail-all,.rd-rail-course,.rd-course-name){background:transparent!important;box-shadow:none!important;outline:none!important;border-color:transparent!important}
-.rd[data-theme-kit] :is(.rd-rail-all,.rd-rail-course)::before,.rd[data-theme-kit] :is(.rd-rail-all,.rd-rail-course)::after{display:none!important}
+.rd[data-theme-kit] .rd-rail-all, .rd[data-theme-kit] .rd-rail-course, .rd[data-theme-kit] .rd-course-name{background:transparent!important;box-shadow:none!important;outline:none!important;border-color:transparent!important}
+.rd[data-theme-kit] .rd-rail-all::before, .rd[data-theme-kit] .rd-rail-course::before, .rd[data-theme-kit] .rd-rail-all::after, .rd[data-theme-kit] .rd-rail-course::after{display:none!important}
 .rd[data-theme-kit] .rd-frame{background:#1A2350 border-box!important;border-radius:6px}
 .rd[data-theme-kit] .rd-rail-art::before,.rd[data-theme-kit] .rd-rail-art::after{display:none!important}
 /* the large sky: across the whole top, behind the toolbar, the rail's head and the greeting, down to the widgets: the band,
@@ -94,7 +97,7 @@
 .rd[data-theme-kit] .rd-reader-tab[aria-pressed=true],.rd[data-theme-kit] .rd-reader-tab[aria-selected=true],.rd[data-theme-kit] .rd-reader-tab.is-active{background:url(pill-on.png) center/100% 100%!important;color:#1B2350!important}
 .rd[data-theme-kit] .rd-reader-tabs::before{background:url(pill-on.png) center/100% 100%!important;box-shadow:none!important}
 /* everything typed by teachers, in the night's ink */
-.rd[data-theme-kit] .rd-rich-text,.rd[data-theme-kit] .rd-rich-text :is(p,li,ol,ul,span,em,strong,b,td,th,h4,h5,h6){color:var(--rd-ink)!important}
+.rd[data-theme-kit] .rd-rich-text, .rd[data-theme-kit] .rd-rich-text p, .rd[data-theme-kit] .rd-rich-text li, .rd[data-theme-kit] .rd-rich-text ol, .rd[data-theme-kit] .rd-rich-text ul, .rd[data-theme-kit] .rd-rich-text span, .rd[data-theme-kit] .rd-rich-text em, .rd[data-theme-kit] .rd-rich-text strong, .rd[data-theme-kit] .rd-rich-text b, .rd[data-theme-kit] .rd-rich-text td, .rd[data-theme-kit] .rd-rich-text th, .rd[data-theme-kit] .rd-rich-text h4, .rd[data-theme-kit] .rd-rich-text h5, .rd[data-theme-kit] .rd-rich-text h6{color:var(--rd-ink)!important}
 /* the search over the sky: solid night */
 .rd[data-theme-kit] .rd-search input{background:rgba(16,22,54,.92)!important}
 .rd[data-theme-kit] .rd-search input::placeholder{color:#B9C0E2}
@@ -143,10 +146,10 @@
 @keyframes tk-glowop{0%,100%{opacity:.55}50%{opacity:.85}}
 .rd[data-theme-kit] .rd-rail-all[aria-pressed=true] .rd-frame::after,.rd[data-theme-kit] .rd-rail-course:has([aria-pressed=true]) .rd-frame::after{animation-duration:7s!important}
 /* the last labels in the original serif follow the theme title face */
-.rd[data-theme-kit] :is(.rd-rail-heading,.rd-rail-heading *,.rd-rail-all > span,.rd-day-filter strong,.rd-day-filter b){font-family:"Caveat Brush",cursive!important;font-weight:400!important}
+.rd[data-theme-kit] :is(.rd-rail-heading,.rd-rail-heading *,.rd-rail-all > span,.rd-day-filter strong,.rd-day-filter b){font-family:"Caveat Brush","Comic Sans MS","Comic Neue","Chalkboard SE",cursive!important;font-weight:400!important}
 /* small things in the painting's language: tick circles are painted gold rings, section headings sit on a brush stroke */
 .rd[data-theme-kit] .rd-check-off{border:0!important;background:radial-gradient(circle,transparent 0 55%,#f2c94c 59% 68%,#c99a2a 71%,transparent 76%)!important;box-shadow:none!important}
-.rd[data-theme-kit] :is(.rd-sheet-heading h3,.rd-deck-header h2,.rd-work-heading h2){padding-bottom:6px;background:url(divider.png) 0 100%/220px 7px no-repeat}
+.rd[data-theme-kit] :is(.rd-sheet-heading h3,.rd-deck-header h2,.rd-work-heading h2,.ch-band-title){padding-bottom:6px;background:url(divider.png) 0 100%/220px 7px no-repeat}
 /* room for the frames: the workspace clips what spills past its sides, so widen its box without moving anything in it */
 .rd[data-theme-kit] .rd-workspace{padding-inline:26px!important;margin-inline:-26px!important}
 /* the brush hand needs size to read: the rail heading and All courses at their own sizes */
@@ -169,3 +172,179 @@
 .rd[data-theme-kit] .rd-more-views > select{background:rgba(26,35,80,.92);box-shadow:inset 0 0 0 1px rgba(143,182,238,.22);color:#E4DEC4}
 .rd[data-theme-kit] .rd-more-views > select:hover{background:#26306A;color:#F5EFD6}
 .rd[data-theme-kit] .rd-more-views option{background:#26306A;color:#F5EFD6}
+/* ---- painted rooms ---- */
+/* The Review room by the banner's own hand: the same room, thing for thing, in loaded dabs, its window the banner's own sky.
+   Three layers as before (the wall with the window, what stands at it, the desk and what lies on it), and the wide left half. */
+.rd.rd[data-theme-kit] .rv-room{--rv-wall:#294592}
+.rd.rd[data-theme-kit] .rv-world>.rv-l>*{display:none}
+.rd.rd[data-theme-kit] .rv-world>.rv-l-wall{background:url(room-wall.webp) 0 0/100% 100% no-repeat}
+.rd.rd[data-theme-kit] .rv-world>.rv-l-mid{background:url(room-mid.webp) 0 0/100% 100% no-repeat}
+.rd.rd[data-theme-kit] .rv-world>.rv-l-near{background:url(room-near.webp) 0 0/100% 100% no-repeat}
+.rd.rd[data-theme-kit] .rv-world>.rv-view>*:not(.pr-sky){display:none}
+.rd.rd[data-theme-kit] .rv-world .pr-sky{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.rd.rd[data-theme-kit] .rv-world .pr-sky[data-on]{opacity:1;transition:opacity .5s}
+.rd.rd[data-theme-kit] .rv-world>.rv-glow{display:none}
+/* (Low graphics puts the middle of a drawn room away; here it is one picture, and the window without its curtains is not the room) */
+.rd.rd[data-theme-kit] .rv-world>.rv-l-mid{display:block}
+.rd.rd[data-theme-kit] .rv-world>.rv-l-view{display:block}
+@container (min-aspect-ratio:166/100){
+.rd.rd[data-theme-kit] .rv-world::after{content:"";position:absolute;left:-100%;top:0;width:101.5%;height:100%;background:url(room-left.webp) 0 0/100% 100% no-repeat;pointer-events:none}
+.rd.rd[data-theme-kit] .rv-world[data-rv-enter]>.rv-l-mid,.rd.rd[data-theme-kit] .rv-world[data-rv-enter]>.rv-l-near{animation:none}
+}
+/* what still moves in it, in its paints: steam, the lamp's chain, the book's page */
+.rd.rd[data-theme-kit] .rv-world{--rv-stm:#E6E9D2;--rv-br:#F0C648;--rv-br2:#E3B23C;--rv-rk:#141B4A}
+.rd.rd[data-theme-kit] .rv-world .rv-steam .stm{stroke-width:3.4;opacity:.8}
+.rd.rd[data-theme-kit] .rv-world .rv-chain .k{stroke-width:1.6}
+.rd.rd[data-theme-kit] .rv-world .rv-leaf .pp{fill:url(#pr-paper) #EADDAE}
+.rd.rd[data-theme-kit] .rv-world .rv-leaf .k{stroke-width:2.2}
+.rd.rd[data-theme-kit] .rv-world .rv-leaf .kp{stroke:#8C7B52}
+.rd.rd[data-theme-kit] .rv-world:not([data-rv-leaf]) .rv-leaf{visibility:hidden}
+/* words that lie on the painted wood stand on a slip of paper, as the pad's name does */
+.rd.rd[data-theme-kit] .rv .rv-pencil{padding:4px 9px;border-radius:7px 9px 6px 8px;background:var(--rv-paper)}
+.rd.rd.rd.rd.rd.rd[data-theme-kit] .rv .rv-pencil,.rd.rd.rd.rd.rd.rd[data-theme-kit] .rv .rv-pencil span{color:var(--rv-ink)!important}
+.rd.rd[data-theme-kit] .rv-room{--rv-wall-muted:#DCE1F6}
+.rd.rd[data-theme-kit] .rv .rv-pile-n{padding:3px 7px;border-radius:6px 7px 5px 7px;background:var(--rv-paper)}
+.rd.rd.rd.rd.rd.rd[data-theme-kit] .rv .rv-pile-n{color:var(--rv-ink)!important}
+/* the things on the desk that are the student's: the same cloth of paint, cut to each shape */
+.rd.rd[data-theme-kit] .rv .bx-kr,.rd.rd[data-theme-kit] .rv .bx-bev{fill:url(#pr-oak) #C98A3A}
+.rd.rd[data-theme-kit] .rv .bx-kr2,.rd.rd[data-theme-kit] .rv .bx-wear{fill:url(#pr-oak2) #7C4C2A}
+.rd.rd[data-theme-kit] .rv .bx-in{fill:url(#pr-dark) #3A2838}
+.rd.rd[data-theme-kit] .rv .bx-br{fill:url(#pr-brass) #E0B040}
+.rd.rd[data-theme-kit] .rv .bx-card,.rd.rd[data-theme-kit] .rv .bx-div,.rd.rd[data-theme-kit] .rv .rv-newart .cd-paper,.rd.rd[data-theme-kit] .rv .rv-pileart .cd-paper,.rd.rd[data-theme-kit] .rv-fly .rv-newart .cd-paper,.rd.rd[data-theme-kit] .rv-fly .rv-pileart .cd-paper{fill:url(#pr-paper) #F0E2B4}
+.rd.rd[data-theme-kit] .rv .bx-tab{fill:url(#pr-rust) #BC5A30}
+.rd.rd[data-theme-kit] .rv .rv-boxart .K,.rd.rd[data-theme-kit] .rv .rv-boxart .k{stroke:#141B4A;stroke-width:2.6}
+.rd.rd[data-theme-kit] .rv .rv-boxart .Kf,.rd.rd[data-theme-kit] .rv .rv-boxart .kf{stroke:#1C2560;stroke-width:1.3}
+.rd.rd[data-theme-kit] .rv .rv-newart .K,.rd.rd[data-theme-kit] .rv .rv-newart .k{stroke:#141B4A;stroke-width:2.6}
+.rd.rd[data-theme-kit] .rv .rv-newart .Kf,.rd.rd[data-theme-kit] .rv .rv-newart .kf{stroke:#1C2560;stroke-width:1.3}
+.rd.rd[data-theme-kit] .rv .rv-pileart .K,.rd.rd[data-theme-kit] .rv .rv-pileart .k{stroke:#141B4A;stroke-width:2.6}
+.rd.rd[data-theme-kit] .rv .rv-pileart .Kf,.rd.rd[data-theme-kit] .rv .rv-pileart .kf{stroke:#1C2560;stroke-width:1.3}
+.rd.rd[data-theme-kit] .rv .rv-drawerart .bx-kr{fill:url(#pr-board) #B87A34}
+.rd.rd[data-theme-kit] .rv .bx-gr{stroke:#6E3F20}
+.rd.rd[data-theme-kit] .rv .bx-sd{fill:#0E1236;opacity:.42}
+/* The Grades room, put together by painted-rooms.js from one large picture and the things that stand in it; the scale, its
+   weights and their papers stay drawings that answer the hand, cut from the same cloths. */
+.rd.rd[data-theme-kit] .gi-room{background:#294592}
+.rd.rd[data-theme-kit] .gi-room .gi-painted{position:absolute;z-index:-1;left:0;right:0;top:0;pointer-events:none}
+.rd.rd[data-theme-kit] .gi-room .pr-grades{position:relative;width:100%}
+.rd.rd[data-theme-kit] .gi-room .pr-plate{position:absolute;left:0;top:0;width:100%;height:100%;animation:tk-in .3s}
+.rd.rd[data-theme-kit] .gi-room .pr-view{position:absolute;overflow:hidden;background:#1C2A66}
+.rd.rd[data-theme-kit] .gi-room .pr-sky{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.rd.rd[data-theme-kit] .gi-room .pr-sky[data-on]{opacity:1;transition:opacity .5s}
+@keyframes tk-in{from{opacity:0}}
+.rd.rd[data-theme-kit]:is([data-motion-style=off],[data-feature-motion=off]) .gi-room .pr-plate{animation:none}
+@media (prefers-reduced-motion:reduce){.rd.rd[data-theme-kit] .gi-room .pr-plate{animation:none}}
+.rd.rd[data-theme-kit] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-env{visibility:hidden}
+/* (what moves on its own shows once the painting it belongs to is up) */
+.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-beam,.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-pull,.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-flame,.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-lamp-smoke,.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-ledger-turn{visibility:visible}
+.rd.rd[data-theme-kit] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-view.gi-view{display:none!important}
+.rd.rd[data-theme-kit] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-backing{display:none}
+.rd.rd[data-theme-kit] .gi-room .gi-svg{--gi-ink:#141B4A;--gi-envk:#141B4A;--gi-soft:#3A3F78;--gi-faint:#C2B182;--gi-hi:#F6E7A8;--gi-kg:#6E3F20;--gi-shadow:rgba(12,16,52,.42);--gi-clayl:#E09A52;--gi-clayd:#7E3220;--gi-brassd:#B9802C;--gi-kbrass:#6E4A1C;--gi-kiron:#A9BCC2;--gi-smoke:#C9D2DA;--gi-glassf:transparent}
+.rd.rd[data-theme-kit] .gi-strip .gi-svg{--gi-ink:#141B4A;--gi-envk:#141B4A;--gi-soft:#3A3F78;--gi-faint:#C2B182;--gi-hi:#F6E7A8;--gi-kg:#6E3F20;--gi-shadow:rgba(12,16,52,.42);--gi-clayl:#E09A52;--gi-clayd:#7E3220;--gi-brassd:#B9802C;--gi-kbrass:#6E4A1C;--gi-kiron:#A9BCC2;--gi-smoke:#C9D2DA;--gi-glassf:transparent}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tag,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-slip,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-manila,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-page,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tag,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-slip,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-manila,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-page{fill:url(#pr-paper) #F0E2B4}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-brass,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-brass{fill:url(#pr-brass) #E0B040}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-app>.gi-brass,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-app>.gi-brass{fill:url(#pr-bar) #E0B040}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-iron,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-iron{fill:url(#pr-iron) #5E7488}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-irond,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-irond{fill:url(#pr-iron2) #43566E}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-clay,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-dial-fill,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-clay,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-dial-fill{fill:url(#pr-rust) #BC5A30}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-app .gi-bench,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-app .gi-bench{fill:url(#pr-board) #B87A34}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-hook,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-hook{stroke:#E6BC4E}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-cord,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-cord{stroke:#D8C48E}
+/* the letters' fields: colour rubbed into the board, its grain still there */
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-a,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-a{fill:rgba(84,170,120,.40)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-b,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-b{fill:rgba(228,176,64,.32)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-c,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-c{fill:rgba(214,150,96,.24)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-d,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-d{fill:rgba(160,150,200,.18)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-f,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-f{fill:rgba(190,80,80,.22)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-kc,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-kc{stroke:#F6C65E}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tc,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tc{fill:#F6D46A}
+/* words on the wall and the board are light, words on paper are dark */
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-figs text,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-bands text,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-poise text.gi-t,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-ledger-link text,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-figs text,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-bands text,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-poise text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-ledger-link text{fill:#FBF1CF}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-figs text{paint-order:stroke;stroke:#22397E;stroke-width:3px;stroke-linejoin:round}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-ledger-link text{paint-order:stroke;stroke:#6B3F1C;stroke-width:3px;stroke-linejoin:round}
+.rd.rd[data-theme-kit] .gi-room .gi-grade{color:#F3EBD2}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tagg text.gi-t,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-slip-g text.gi-t,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-more text.gi-t,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-box text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tagg text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-slip-g text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-more text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-box text.gi-t{fill:#1B2050}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tagg .gi-ts,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-slip-g .gi-ts,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-box .gi-ts,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tagg .gi-ts,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-slip-g .gi-ts,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-box .gi-ts{fill:#484468}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tagg .gi-tc,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-slip-g .gi-tc,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tagg .gi-tc,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-slip-g .gi-tc{fill:#8A3517}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-stamp,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-stamp{fill:#F1EBCB}
+/* the card on Home: a brass rule, and paper for its letters, its tags and its knobs */
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-rule,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-bands,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-cat-tag,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob2{--gi-ink:#141B4A;--gi-soft:#7A6A3C;--gi-hi:#FBF1C4;--gi-kg:#8A5A1E;--gi-faint:#8A5A1E}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-ruler{fill:url(#pr-bar) #E0B040}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-a,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-b,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-c,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-d,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-f,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-tag,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob-paper{fill:url(#pr-paper) #F0E2B4}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-tab-on,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob-on .gi-knob-paper{fill:url(#pr-brass) #E0B040}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob-rest{opacity:1}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob-rest:not(.gi-knob-need) .gi-knob-paper{fill:url(#pr-oak) #B87A34}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-bands .gi-kc{stroke:#7E3220}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-rule text.gi-ts,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-bands text.gi-t,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-bands text.gi-tc,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob2 text.gi-t{fill:#141B4A}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-cat-tag text.gi-ts{fill:#3A3C66}
+/* Add assignment: a slip of the same paper */
+.rd.rd[data-theme-kit] .gi .gi-cat,.rd.rd[data-theme-kit] .gi-room .gi-room-add{--gi-ink:#1B2050;--rd-ink:#1B2050;--rd-muted:#484468;--gi-tc:#7A2C10;--gi-clayd:#8A3517;--gi-manila:#F6EBC6;color:#1B2050}
+.rd.rd[data-theme-kit] .gi .gi-cat .gi-chip-paper{fill:url(#pr-paper) #F0E2B4}
+.rd.rd[data-theme-kit] .gi .gi-cat[aria-checked=true] .gi-chip-paper{fill:url(#pr-brass) #E0B040}
+.rd.rd[data-theme-kit] .gi .gi-cat[aria-checked=true]{color:#1B2050}
+.rd.rd[data-theme-kit] .gi-room .gi-room-add>.gi-chip-art .gi-chip-paper{fill:#F0E2B4}
+.rd.rd[data-theme-kit] .gi-room .gi-room-add::after{content:"";position:absolute;z-index:-1;left:-2px;top:-1px;width:calc(100% + 6px);height:calc(100% + 6px);background:url(room-paper.webp) 0 0/224px 140px;clip-path:polygon(calc(3% + 1px) calc(8.4% + 1px),50% calc(6.2% + 1px),calc(97% - 1px) calc(9.5% + 1px),calc(97.5% - 1px) 50%,calc(96.7% - 1px) calc(91.6% - 1px),50% calc(93.8% - 1px),calc(2.7% + 1px) calc(90.5% - 1px),calc(2.3% + 1px) 50%);pointer-events:none}
+.rd.rd.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-fold .gi-chip-paper,.rd.rd.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-show .gi-chip-paper{fill:url(#pr-paper) #F0E2B4}
+.rd.rd.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-fold,.rd.rd.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-show{color:#1B2050!important}
+/* ---- /painted rooms ---- */
+/* ---- painted focus ---- */
+/* The Focus room by the banner's own hand: each still ground is a picture (painted-rooms.js puts them in), and what moves
+   between them wears the same paints and the same night-blue line. */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-stage{--c-mtnfar:#34498F;--c-mtn:#29397A;--c-hill:#29406E;--c-treefar:#234A5C;--c-tree1:#214740;--c-tree2:#28505A;--c-tree3:#182C34;--c-treeshade:#111A30;--c-ground:#2B456F;--c-ground2:#1F3058;--c-path:#6B6488;--c-sand:#7F7678;--c-sand2:#9A8A68;--c-water:#23408C;--c-water2:#1B3075;--c-water3:#86AED4;--c-ripple:#7AA5D4;--c-foam:#C6DAE4;--c-fallline:#A6C6E2;--c-mist:#6E8CBC;--c-grass:#6B8C48;--c-grass2:#37644F;--c-fern:#4C8A54;--c-moss:#4C7C48;--c-leaf:#4C8C5A;--c-leaf2:#35694F;--c-leaf3:#6FA45A;--c-rock:#6A81A8;--c-rock2:#43578A;--c-wood:#A36C38;--c-wood2:#875637;--c-wood3:#5A3C3C;--c-bark:#574048;--c-birch:#AEB8C4;--c-roof:#B2583A;--c-roof2:#7C3E3A;--c-snow:#A9C2E0;--c-snowf:#8FB0DE;--c-snow2:#5876BA;--c-ice:#4A80B4;--c-ice2:#8CB8D4;--c-fl1:#E3B83E;--c-fl2:#D0663C;--c-fl3:#9A7CC0;--c-fl4:#E6DEB6;--c-hyd1:#567FCC;--c-hyd2:#8474C4;--c-hyd3:#A6BEE4;--c-lily:#4C8A60;--c-reed:#7A8E4A;--c-reed2:#AEA652;--c-cattail:#8A5432;--c-boat:#AE5A34;--c-boat2:#6A3A38;--c-tent:#BE8A46;--c-tent2:#80543E;--c-tentlit:#F0B848;--c-iron:#2C3862;--c-page:#E4DAB0;--c-page2:#B4AE94;--c-rain:#9DB9DC;--c-steam:#B4C6DC;--c-glow:#F0C95A;--c-glowcore:#FAE9A2;--c-blue:#2F64AC;--c-blue2:#1E3C7C;--c-cap:#BC5434;--c-can:#5C82A0;--c-can2:#42608A;--c-clay2:#A25C3A;--c-enamel:#33609A;--c-enamel2:#A8B8C4;--c-bag:#B2583A;--c-bagend:#D8C48E;--c-rope:#C2A468;--c-tin:#8A9CB4;--c-mug:#33609A;--c-seed:#C8B682;--c-pencil:#E3B83E;--c-duck:#8E6E54;--c-duck2:#6A5052;--c-duckhead:#2F6E58;--c-wing:#6C86B4;--c-beak:#E0A23C;--c-kingfisher:#2F8AA8;--c-breast:#D0663C;--c-blanket:#C2482E;--c-mane2:#8E5230;--c-snail:#A8947A;--c-shell:#A06A3E;--c-eraser:#D0663C;--c-eye:#10142E;--c-ash:#5A5468;--c-ember:#F08A3A;--c-kettle2:#50689A;--c-rule:#7E8EA8;--c-star:#F2E6A8;--c-ink:#101639;--c-sun:#F2CE58;--c-sun2:#E0A23C;--c-moon:#F6DE86;--c-moon2:#D9A640;--c-cloud:#5F83BC;--c-cloud2:#3F5C9C;--c-glint:#F6E08E;--c-heron:#8FA6CC;--c-heron2:#5F79AE;--c-heronw:#D3DEE4;--c-heronleg:#C39A4A;--c-heronp:#1E2A58;--c-flake:#E6EDF0;--c-lowsun:#33509A;--c-eyeshine:#F8E8A8;--c-pony:#DFA862;--c-pony2:#B9793E;--c-mane:#6A3526;--c-muzzle:#EBC898;--c-hoof:#3A2838;--c-blanket2:#84302E;--c-mouth:#7A2C2A;--c-shade:#0E1430;--c-shadow:#0E1430;--c-light:#F8D868;--c-glass:#8A7A4A;--c-candle:#F4E8C0;--c-flame:#F6C048;--c-flame2:#E4602E;--c-flame3:#FFEFB0;--c-smoke:#7C8CB4;--c-firesmoke:#7C8CB4;--c-kettle:#2B3A66;--c-bucket:#6C86AC;--c-frog:#7FA64E;--c-frog2:#4C7A46;--c-owl:#B08E5C;--c-owl2:#7C5E48;--c-owleye:#F6D35C;--c-fish:#C7A25C;--c-fish2:#8C7050;--c-kfback:#4FB0C6;--c-string:#C46A3E;--c-clay:#C0683C;--c-swirl:#8FB2DC;--c-arc:#B9A968}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted]{--c-tagink:#1B2050;--c-tagmeta:#484468;--c-tagtext:#FFF3CE;--c-sealtext:#FFF3CE;--c-sealink:#4E1C1C;--c-seallight:#E08A54;--c-sealdark:#7A2A24;--c-sealring:#F2C08A;--c-uink:#F6EBC6;--c-umuted:#EBE1B6;--c-utime:#FBF1CC;--c-ulabel:#E6DBB0;--c-sky0:#1D2C6E;background:#1D2C6E}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-starry{display:none}
+/* what is painted into the ground already (the lantern's pool, its rings) is not laid on it again */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-lpool,.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-lantern .fr-glow{display:none}
+/* the clouds that drift are pictures; their boxes and their drift are the room's own */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-cloud svg>*{display:none}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-cloud svg{background:url(focus-wisp-1.webp) 0 0/100% 100% no-repeat}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-cloud:nth-child(even) svg{background-image:url(focus-wisp-2.webp)}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted][data-place=rain] .fr-cloud svg{background-image:url(focus-bank-1.webp)}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted][data-place=rain] .fr-cloud:nth-child(even) svg{background-image:url(focus-bank-2.webp)}
+/* the cloths of the other painted rooms */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-flames .f-flame{fill:url(#pr-flame) #F6C048}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-flames .f-flame2{fill:url(#pr-flame2) #E4602E}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-flames .f-flame3{fill:url(#pr-flame3) #FFEFB0}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-kettle .f-kettle{fill:url(#pr-iron2) #2B3A66}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-kettle .f-kettle2{fill:url(#pr-iron) #50689A}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-lantern .f-iron{fill:url(#pr-iron2) #2C3862}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-heron .f-heron{fill:url(#pr-plume) #8FA6CC}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-frog .f-frog{fill:url(#pr-leaf) #7FA64E}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-owl .f-owl{fill:url(#pr-oak) #B08E5C}
+/* the tags, the seal and the board of places: paper, oak and wax, as on the desk of the Review room */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-tagbtn .f-tag{fill:url(#pr-oak2) #7A4A2A}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-task .f-bigtag{fill:url(#pr-paper) #F0E2B4}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-seal .f-seal{fill:url(#pr-wax) #B8402B}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-picker-ground .f-wood{fill:url(#pr-dark) #4E3226}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-picker-ground .f-wood3, .rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-picker-ground .s-wood2, .rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-picker-ground .s-wood3{display:none}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-card .f-tag{fill:url(#pr-brass) #E0B040}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .f-knob{fill:url(#pr-iron2) #43566E}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .f-knob2{fill:url(#pr-iron) #5E7488}
+/* Low graphics leaves the near layers out of a drawn room (thousands of shapes); painted ones are a few still pictures: all stay, and stand still */
+.rd.rd[data-theme-kit][data-g-rooms=simple] .fr-room[data-fr-painted] .fr-mid2{display:block}
+.rd.rd[data-theme-kit][data-g-rooms=simple] .fr-room[data-fr-painted] .fr-near{display:block}
+.rd.rd[data-theme-kit][data-g-rooms=simple] .fr-room[data-fr-painted] .fr-actors{display:block}
+.rd.rd[data-theme-kit][data-g-rooms=simple] .fr-room[data-fr-painted] .fr-front{display:block}
+.rd.rd[data-theme-kit][data-g-rooms=most] .fr-room[data-fr-painted] .fr-front{display:block}
+.rd.rd[data-theme-kit][data-g-life=off] .fr-room[data-fr-painted] .fr-actors *{animation:none!important}
+.rd.rd[data-theme-kit][data-g-life=off] .fr-room[data-fr-painted] .fr-cloud{animation:none!important}
+.rd.rd[data-theme-kit][data-g-life=off] .fr-room[data-fr-painted] .fr-firelight{animation:none!important}
+.rd.rd[data-theme-kit][data-g-life=off] .fr-room[data-fr-painted] .fr-a{animation:none!important}
+/* the Focus card on Home: the same wax, oak and paper, and the banner's moon on its way */
+.rd.rd[data-theme-kit] .fr-mod{--c-tagink:#1B2050;--c-tagmeta:#484468;--c-tagtext:#FFF3CE;--c-sealtext:#FFF3CE;--c-sealink:#4E1C1C;--c-seallight:#E08A54;--c-sealdark:#7A2A24;--c-sealring:#F2C08A;--c-string:#C46A3E;--c-taghole:#101639;--c-arc:#B9A968}
+.rd.rd[data-theme-kit] .fr-mod .fr-tagbtn .f-tag{fill:url(#pr-oak2) #7A4A2A}
+.rd.rd[data-theme-kit] .fr-mod .fr-mod-tag .f-bigtag{fill:url(#pr-paper) #F0E2B4}
+.rd.rd[data-theme-kit] .fr-mod .fr-seal .f-seal{fill:url(#pr-wax) #B8402B}
+.rd.rd[data-theme-kit] .fr-mod .fr-mod-thumb .f-tag{fill:url(#pr-brass) #E0B040}
+.rd.rd[data-theme-kit] .fr-mod .fr-arc-line{stroke:#B9A968}
+.rd.rd[data-theme-kit] .fr-mod .fr-mod-sun-wash{fill:url(#pr-moon) #F0C95A}
+.rd.rd[data-theme-kit] .fr-mod .fr-mod-sun-line{display:none}
+/* the small picture of a place, on its card in the room and on Home */
+.rd.rd[data-theme-kit] .fr-thumb{display:none}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=lake] .fr-thumbpaint{fill:url(#pr-card-lake) #223C8C}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=stream] .fr-thumbpaint{fill:url(#pr-card-stream) #223C8C}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=rain] .fr-thumbpaint{fill:url(#pr-card-rain) #223C8C}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=fire] .fr-thumbpaint{fill:url(#pr-card-fire) #223C8C}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=winter] .fr-thumbpaint{fill:url(#pr-card-winter) #223C8C}
+/* ---- /painted focus ---- */
+/* (the Help box wears the same frame as the panels under it, with their room inside) */
+.rd[data-theme-kit]{--rd-help-pad:14px 18px 18px}

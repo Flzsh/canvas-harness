@@ -187,6 +187,9 @@
  const UNDER='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="4.2 20.4 15.6 3.2" preserveAspectRatio="none"><path d="M5.1 22.45q3.5-1.05 7-.3q3.4.75 6.8-.45" fill="none" stroke="#A9522F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>')+'")';
  // (strip 0: no strip above the sides, desk-model.js SIZES)
  const SIZE={strip:0,tag:30};
+ // (for a scene that draws everything square: a bead on the divider's wire, and the three nicks in the rail's brass slip)
+ const small=(w,h,d)=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+d+'</svg>')+'")';
+ const BEAD=small(9,9,'<circle cx="4.5" cy="4.5" r="1.35" fill="#C99A3C"/>'),NICKS=small(4,9,'<path d="M0 .5H4M0 4.5H4M0 8.5H4" stroke="#1C1407"/>');
 
  // ---------------------------------------------------------------- the look (the desk's shadow root)
  const CSS=':host{all:initial}*{box-sizing:border-box}'
@@ -194,14 +197,14 @@
   +'.ctl{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;margin:0;padding:0 8px 0 4px;border:0;border-radius:9px 7px 10px 6px/7px 10px 6px 9px;background:none;color:color-mix(in srgb,var(--side-ink,#2B2A27) 80%,var(--side-paper,#F3F1EA));font:600 12.5px/1 '+UI+';white-space:nowrap;cursor:pointer;text-decoration:none}'
   +'.ctl svg{width:20px;height:20px;flex:none;overflow:visible}.ctl.mini svg{width:24px;height:24px}.ctl:hover{background:color-mix(in srgb,#F6DE9A 38%,transparent);color:var(--side-ink,#2B2A27)}.ctl:active{transform:translateY(1px)}'
   +'.ctl:focus-visible,.title:focus-visible,.ftab:focus-visible,.pic:focus-visible,.btn:focus-visible,.clip:focus-visible{outline:2px solid var(--side-ink,#2B2A27);outline-offset:1px}'
-  +'.ctl[aria-pressed=true]{color:#A9522F}.ctl[aria-disabled=true]{opacity:.38;cursor:default;pointer-events:none}.ctl.icon{padding:0 3px}'
+  +'.ctl[aria-pressed=true]{color:#A9522F}.sheet[data-night] .ctl[aria-pressed=true]{color:color-mix(in srgb,#F0A987 78%,var(--side-ink,#F0EEE6))}.sheet[data-night] .ctl[aria-pressed=true] [stroke="#A9522F"]{stroke:currentColor}.ctl[aria-disabled=true]{opacity:.38;cursor:default;pointer-events:none}.ctl.icon{padding:0 3px}'
   +'.sheet{position:absolute;display:flex;flex-direction:column;background:#FFFDF8;pointer-events:auto;overflow:hidden}.sheet.off{visibility:hidden;pointer-events:none}'
   +'.sheet[data-desk-tab]{height:30px;background:none;overflow:visible}'
   // (each side's strap wears the paper and ink at that side's top, --side-paper and --side-ink on its sheet)
   +'.tag{position:relative;flex:none;display:flex;align-items:center;gap:1px;height:30px;min-width:0;padding:0 4px 0 2px;background:var(--side-paper,#F3F1EA);color:var(--side-ink,#2B2A27);--mt-on:var(--side-ink,#2B2A27);--mt-ink:var(--side-ink,#2B2A27)}'
   +'.tag .gap{flex:1 1 0;min-width:4px}'
   +'.title{position:relative;display:inline-flex;align-items:center;min-width:0;max-width:var(--title-w,320px);height:24px;margin:0 2px 0 0;padding:0 12px 0 17px;border:0 solid transparent;border-image:var(--strip-art) 11 10 11 16 fill/11px 10px 11px 16px stretch;background:var(--strip-bg,none);color:#2B2A27;font:500 13px/1 '+READ+';cursor:grab;touch-action:none;user-select:none}'
-  +'.title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:2px}'
+  +'.title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:3px;margin-bottom:-1px}'
   +'.sheet[data-desk-focused="1"] .title{font-weight:700}.sheet[data-desk-focused="1"] .title::after{content:"";position:absolute;left:17px;right:12px;bottom:3px;height:4px;background:'+UNDER+' no-repeat 0 0/100% 100%;pointer-events:none}'
   // (the second page of a slot: the title's own tag as an unfocused title wears it, without the clay mark, a size
   //  smaller: its 22 px box, the strip's slices drawn at 10/11, its padding clear of the eyelet)
@@ -241,7 +244,7 @@
   +'.tray.card{gap:6px;min-width:252px;padding:12px;border-radius:13px 11px 14px 12px/12px 14px 11px 13px;background:var(--card-paper,#FFFDF8);color:var(--card-ink,#2B2A27);box-shadow:3px 4px 0 rgb(20 20 19/.12);--mt-on:var(--card-ink,#2B2A27);--mt-ink:var(--card-ink,#2B2A27)}'
   +'.tray.card[data-dark]{box-shadow:3px 4px 0 rgb(0 0 0/.35)}.tray.card::after{background:var(--card-ink,#2B2A27)}'
   +'.tray.card .ctl,.tray.card .pic{color:var(--card-ink,#2B2A27)}.tray.card .ctl:hover,.tray.card .pic:hover{background:color-mix(in srgb,var(--card-ink,#2B2A27) 9%,transparent)}'
-  +'.tray.card .pic[aria-pressed=true]{color:#A9522F}.tray.card[data-dark] .pic[aria-pressed=true]{color:#F0A987}.tray.card .row.pics{flex-wrap:nowrap;gap:2px}'
+  +'.tray.card .pic[aria-pressed=true]{color:#A9522F}.tray.card[data-dark] .pic[aria-pressed=true]{color:color-mix(in srgb,#F0A987 78%,var(--card-ink,#F0EEE6))}.tray.card[data-dark] .pic [stroke="#A9522F"]{stroke:currentColor}.tray.card .row.pics{flex-wrap:nowrap;gap:2px}'
   +'.tray.card .ctl:focus-visible,.tray.card .pic:focus-visible{outline-color:var(--card-ink,#2B2A27)}'
   +'.pic{display:grid;justify-items:center;gap:3px;width:78px;padding:6px 4px 5px;border:0;border-radius:9px 7px 10px 6px/7px 10px 6px 9px;background:none;color:#2B2A27;font:600 12px/1.15 '+UI+';cursor:pointer;text-align:center}'
   +'.pic svg{width:40px;height:40px;overflow:visible}.pic:hover{background:rgb(255 253 248/.55)}.pic[aria-pressed=true]{color:#A9522F}'
@@ -251,6 +254,20 @@
   +'.place{position:absolute;z-index:4;pointer-events:none;overflow:visible}.place path{fill:none;stroke-linecap:round;stroke-linejoin:round}.place .fb{stroke:#F6C04A;stroke-width:5.5px}.place .fp{stroke:#9A6F12;stroke-width:1.6px}'
   +'.place-name{position:absolute;z-index:5;height:24px;padding:0 12px 0 17px;border:0 solid transparent;border-image:var(--strip-art) 11 10 11 16 fill/11px 10px 11px 16px stretch;background:var(--strip-bg,none);color:#2B2A27;font:600 13px/24px '+READ+';rotate:-1deg;pointer-events:none;white-space:nowrap}'
   +'.sheet.lifted .tag{opacity:.5}'
+  // (2026-12-23) under a scene that draws everything square (New Year), these are too: a side's name, a card and a button are
+  // plates in the scene's wire, the line under a name is straight, the divider is two wires with beads between them and the
+  // rail a flat brass slip. The shape is the desk's: the sides that show a Canvas page have it with their own paper.
+  +'.layer[data-square]{--wire:inset 0 1px 0 color-mix(in srgb,var(--desk-mark) 58%,#fff),inset 0 -1px 0 color-mix(in srgb,var(--desk-mark) 90%,#fff),inset 1px 0 0 color-mix(in srgb,var(--desk-mark) 68%,#000),inset -1px 0 0 color-mix(in srgb,var(--desk-mark) 68%,#000),inset 0 0 0 2px color-mix(in srgb,var(--desk-mark) 42%,#000)}'
+  +'.layer[data-square] :is(.title,.ftab,.held-tag,.place-name){padding:0 12px;border-image:none;background:var(--side-paper,var(--desk-paper));color:var(--side-ink,var(--desk-ink));font-family:'+UI+';box-shadow:var(--wire);rotate:none}'
+  +'.layer[data-square] .sheet[data-desk-focused="1"] .title::after{left:12px;right:12px;bottom:3px;height:2px;background:var(--desk-mark)}'
+  +'.layer[data-square] :is(.ctl,.pic){border-radius:0}.layer[data-square] .ctl:hover{background:color-mix(in srgb,var(--desk-mark) 22%,transparent)}.layer[data-square] .tag .ctl[aria-pressed=true]{color:color-mix(in srgb,var(--desk-mark) 70%,var(--side-ink,#2B2A27))}'
+  +'.layer[data-square] .tray{border-radius:0;background:var(--card-paper,var(--desk-paper));color:var(--card-ink,var(--desk-ink));box-shadow:var(--wire),4px 5px 0 rgb(0 0 0/.45)}.layer[data-square] :is(.tray,.btn)::after{content:none}'
+  +'.layer[data-square] .tray :is(.ctl,.pic){color:var(--card-ink,var(--desk-ink))}.layer[data-square] .tray :is(.ctl,.pic):hover{background:color-mix(in srgb,var(--desk-mark) 16%,transparent)}.layer[data-square] .tray .pic[aria-pressed=true]{color:var(--desk-mark);box-shadow:var(--wire)}'
+  +'.layer[data-square] .btn{border-radius:0;background:var(--side-paper,var(--desk-paper));color:var(--side-ink,var(--desk-ink));box-shadow:var(--wire)}'
+  +'.layer[data-square] .divider .strap svg{display:none}.layer[data-square] .divider .strap{width:9px;margin-left:-4.5px;background:'+BEAD+' 50% 0/9px 9px repeat-y,#100e0a;box-shadow:inset 1px 0 0 var(--desk-mark),inset -1px 0 0 color-mix(in srgb,var(--desk-mark) 62%,#000)}'
+  +'.layer[data-square] .divider[data-axis=y] .strap{width:auto;height:9px;margin:-4.5px 0 0;background:'+BEAD+' 0 50%/9px 9px repeat-x,#100e0a;box-shadow:inset 0 1px 0 var(--desk-mark),inset 0 -1px 0 color-mix(in srgb,var(--desk-mark) 62%,#000)}'
+  +'.layer[data-square] .grip{border-radius:0}.layer[data-square] .grip svg path{stroke:#1c1407}'
+  +'.layer[data-square] .rail b svg{display:none}.layer[data-square] .rail b{left:1px;width:10px;border:1.5px solid #1c1407;background:'+NICKS+' 50% 50%/4px 9px no-repeat,color-mix(in srgb,var(--desk-mark) 82%,#000)}.layer[data-square] .rail i svg path{stroke:color-mix(in srgb,var(--desk-mark) 44%,transparent)}'
   +'@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}';
  // the Split chip on Canvas pages: Open beside's chip (multitask.js CHIP_CSS), with the desk's drawing
  const CHIP_CSS=':host{all:initial;display:inline-flex;align-items:center;flex:0 0 auto;margin:0 0 0 auto;padding:6px 0 6px 10px;color:#141413;font:13px/1.3 '+UI+'}:host([hidden]){display:none}:host([data-place=content]){display:flex;margin:0 0 8px;padding:0;justify-content:flex-end}'
@@ -508,7 +525,24 @@
   if(L.extra[id]?.tab)sheet.dataset.deskTab='1';
   else{body=doc.createElement('div');body.className='body';sheet.append(body);}
   L.layer.append(sheet);
-  P={id,sheet,tag,body,frame:null,token:'',handle:null,bodyKind:'',bodyKey:'',state:'none',hello:false,ready:false,busy:false,kBusy:false,hiddenSince:NaN,shown:false,
+  P={
+    id,
+    sheet,
+    tag,
+    body,
+    frame:null,
+    token:'',
+    handle:null,
+    bodyKind:'',
+    bodyKey:'',
+    state:'none',
+    hello:false,
+    ready:false,
+    busy:false,
+    busyDoc:null,
+    kBusy:false,
+    hiddenSince:NaN,
+    shown:false,
    expect:'',sent:false,sentSize:'',waitTimer:0,helloTimer:0,gate:'',refused:false,capParked:false,cover:null,still:null,stillWhy:'',tagSig:'',rect:null,sentState:''};
   L.panes.set(id,P);
   return P;
@@ -621,8 +655,12 @@
  // (a dark paper, whichever theme it comes from: a painting's night is one in the light theme too)
  const night=hex=>{const n=parseInt(String(hex||'').slice(1),16);return Number.isFinite(n)&&((n>>16&255)*3+(n>>8&255)*6+(n&255))/10<110;};
  function paintLooks(L){
-  const look=tabLook(L)||{paper:'#FAF9F5',ink:'#2B2A27',dark:false},key=look.paper+look.ink;
-  if(L.deskLook!==key){L.deskLook=key;L.layer.style.setProperty('--desk-paper',look.paper);L.layer.style.setProperty('--desk-ink',look.ink);}
+  // (square for the whole desk as soon as one side's Home is drawn square: one shape, whichever side has the scene)
+  const look=tabLook(L)||{paper:'#FAF9F5',ink:'#2B2A27',dark:false},mark=look.mark||[...L.looks.values()].find(l=>l.mark)?.mark||'',key=look.paper+look.ink+mark;
+  if(L.deskLook!==key){
+   L.deskLook=key;L.layer.style.setProperty('--desk-paper',look.paper);L.layer.style.setProperty('--desk-ink',look.ink);
+   if(mark)L.layer.style.setProperty('--desk-mark',mark);else L.layer.style.removeProperty('--desk-mark');L.layer.toggleAttribute('data-square',!!mark);
+  }
   for(const pane of L.s.panes){
    // (a side that has not said its own yet, or is still under its cover, wears the tab's: every side wears the one look)
    const P=L.panes.get(pane.id)||paneRec(L,pane.id);
@@ -818,12 +856,13 @@
   const set=(k,v)=>{if(h.style.getPropertyValue(k)!==v)h.style.setProperty(k,v);};
   if(leftOf(h)!==r.l)putAtOnce();
   set('--desk-l',r.l+'px');set('--desk-r',r.r+'px');set('--desk-t',r.t+'px');set('--desk-b',r.b+'px');
-  // narrow cells: Canvas's course menu folds below 900 px, the page zooms below 640 px (never under 80 %)
-  if(!tabIsHome()){
-   if(r.rect.width<900&&doc.body?.classList.contains('course-menu-expanded')){doc.body.classList.remove('course-menu-expanded');L.menuFolded=true;}
-   const z=M().tabZoom(r.rect.width);
-   if(z<1){set('--desk-zoom',String(z));h.classList.add('chd-desk-zoom');}else{h.classList.remove('chd-desk-zoom');h.style.removeProperty('--desk-zoom');}
-  }
+  // narrow cells: Canvas's course menu folds below 900 px, the page zooms below 640 px (never under 80 %). Home has a narrow
+  // layout of its own and is never zoomed: desk.css sees to that, by Home's own mark on the page. (2026-12-23: the zoom was
+  // left out here while the tab is Home, but after a reload Split is back before Home is: the zoom of that moment stayed, and
+  // Home stood in its half at 80 %, with an empty strip below it.)
+  if(!tabIsHome()&&r.rect.width<900&&doc.body?.classList.contains('course-menu-expanded')){doc.body.classList.remove('course-menu-expanded');L.menuFolded=true;}
+  const z=M().tabZoom(r.rect.width);
+  if(z<1){set('--desk-zoom',String(z));h.classList.add('chd-desk-zoom');}else{h.classList.remove('chd-desk-zoom');h.style.removeProperty('--desk-zoom');}
   // a cell too narrow to give the Tools dock (Quick open) its room beside the page: the dock lies over the page instead
   // (native-tools.js reserves room only without this class), so the page keeps its layout
   h.classList.toggle('chd-desk-tight',!M().dockFits(r.rect.width));
@@ -996,7 +1035,7 @@
   if(P.frame){try{L.bus?.remove(P.id);}catch{}L.tokens.delete(P.token);P.frame.remove();P.frame=null;P.token='';}
   try{P.handle?.destroy?.();}catch{}P.handle=null;
   P.kindEl?.remove();P.kindEl=null;hideStill(P);hideCover(P);
-  P.bodyKind='';P.bodyKey='';P.hello=false;P.ready=false;P.state='none';P.kBusy=false;
+  P.bodyKind='';P.bodyKey='';P.hello=false;P.ready=false;P.state='none';P.busy=false;P.busyDoc=null;P.kBusy=false;
   // (a body made again is told again whether it fills the desk)
   delete P.sentWide;
   if(L.loading===P.id)L.loading=null;
@@ -1311,11 +1350,12 @@
   sub('chd-pane-handin',(body,id)=>{
     const pane=paneOf(L,id);
     if(L.extra[id]?.live&&placed(body.path)?.assignment===liveKey(pane)&&!placed(body.path)?.odd)return;
-    toContent(L,id,{kind:'reading',url:body.path,title:body.title||'',auto:body.how==='click'},{push:true});
+    askTurn(L,id,{to:body.path},()=>{toContent(L,id,{kind:'reading',url:body.path,title:body.title||'',auto:body.how==='click'},{push:true});});
   });
   // a quiz or an outside tool: its still; any other page a pane stopped (an address it could not place, a module item that
   // launches a tool): a still with Open in tab
-  sub('chd-pane-full',(body,id,P)=>{try{P?.frame?.contentWindow?.stop();}catch{}const pane=paneOf(L,id);
+  sub('chd-pane-full',(body,id,P)=>askTurn(L,id,{to:body.path},()=>goneFull(body,id,P)));
+  const goneFull=(body,id,P)=>{try{P?.frame?.contentWindow?.stop();}catch{}const pane=paneOf(L,id);
    // (from a second Canvas Harness its Home stays one Back away, and the still is not named Home)
    if(M().isQuizPath(body.path)||M().isToolPath(body.path)){
      // (named by the link that was pressed; a page the desk itself opened keeps the name it was opened with. A page that was up
@@ -1324,7 +1364,7 @@
      toContent(L,id,{kind:'page',url:body.path,title:named},{push:home||up});
      return;
    }
-   if(pane&&P){if(body.path!==pane.url&&safe(body.path))L.s=Lay().replace(L.s,id,{...pane,url:body.path});refuse(L,P,{soft:true});}});
+   if(pane&&P){if(body.path!==pane.url&&safe(body.path))L.s=Lay().replace(L.s,id,{...pane,url:body.path});refuse(L,P,{soft:true});}};
   sub('chd-pane-scroll',(body,id)=>{const ex=L.extra[id]=L.extra[id]||{};ex.scroll={x:body.x,y:body.y};scheduleSave(L,M().TIMES.scroll);});
   // a side's own bar: its Split opens Split's card under that button, its Make it yours the tab's studio;
   // the paper and ink at its top paint its strap
@@ -1337,7 +1377,7 @@
   sub('chd-pane-studio',()=>openStudio(L));
   sub('chd-pane-face',(body,id)=>setFace(L,id,{face:body.face,tools:body.tools===true}));
   sub('chd-pane-look',(body,id)=>{
-    const was=L.looks.get(id),now={paper:body.paper,ink:body.ink,dark:body.dark,card:body.card,cardInk:body.cardInk};
+    const was=L.looks.get(id),now={paper:body.paper,ink:body.ink,dark:body.dark,card:body.card,cardInk:body.cardInk,...(body.mark?{mark:body.mark}:{})};
     if(was&&JSON.stringify(was)===JSON.stringify(now))return;
     L.looks.set(id,now);
     paintLooks(L);
@@ -1371,8 +1411,13 @@
   if(L.extra[id]?.tab)return tabTyping(L);
   const P=L.panes.get(id);if(!P)return false;
   let k=false;try{k=!!P.handle?.busy?.();}catch{}
+  // (what was typed goes with the page it was typed in: the next page in this side starts without the mark)
+  if(P.busy&&P.busyDoc&&docOf(P)!==P.busyDoc){P.busy=false;P.busyDoc=null;}
   return !!(P.busy||P.kBusy||P.handing||k);
  }
+ // (typing in a page of Canvas's, or its form still being sent: that goes with the page. Notes in a side save themselves)
+ const pageBusy=(L,id)=>{const P=L.panes.get(id);return !!P?.frame&&isBusy(L,id)&&!!(P.busy||P.handing);};
+ const docOf=P=>{try{return P.frame?.contentDocument||null;}catch{return null;}};
  function busySet(L){const out=new Set();if(L.s)for(const p of L.s.panes)if(isBusy(L,p.id))out.add(p.id);return out;}
  // (a field taken out of the page, or an editor frame that is gone, was sent or given up: it no longer counts, as in a side)
  const tabTyping=L=>{
@@ -1383,7 +1428,7 @@
  const liveAny=L=>!!L.s&&L.s.panes.some(p=>L.extra[p.id]?.live===true);
  function setBusy(L,id,onNow,from){
   const P=L.panes.get(id);if(!P)return;
-  if(from==='k')P.kBusy=onNow;else P.busy=onNow;
+  if(from==='k')P.kBusy=onNow;else{P.busy=onNow;P.busyDoc=onNow?docOf(P):null;}
   P.tagSig='';schedulePaint(L);
  }
  // a live hand-in sent its form: typing is "off" from that moment (pane-client), but the upload may still be on its way.
@@ -1787,6 +1832,8 @@
  function goBack(L,id){
   const ex=L.extra[id]||{},list=(ex.back||[]).filter(b=>b&&safe(b.url)),last=list.pop();
   if(!last){if(ex.ruleT){closePane(L,id);focusPane(L,tabId(L),{keys:true});}return;}
+  // (yes: the page goes for good, so Canvas's own question about leaving it is not asked on top)
+  const P=L.panes.get(id);if(pageBusy(L,id)){askTurn(L,id,{anchor:P.tag.querySelector('[data-act="back"]')},()=>{destroyBody(L,P);goBack(L,id);});return;}
   ex.back=list;
   // (an assignment's own page on the list comes back as itself, by way of its reading view: framed as a plain page the
   //  gate would stop it, it would show as a sheet and go on the list again, and Back would never get past it)
@@ -1957,7 +2004,7 @@
   const inner=(top?'<div class="row">'+top+'</div>':'')+(pics.length>1?'<div class="row pics">'+pics.map(pic).join('')+'</div>':'')+'<div class="row">'+item('leave','leave')+'</div>';
   const box={left:rect.left,top:rect.top,right:rect.right??rect.left+rect.width,bottom:rect.bottom??rect.top+rect.height};
   openTray(L,'split',{getBoundingClientRect:()=>box},inner,{opener:'split',cls:'card',vars:{'--card-paper':look.card,'--card-ink':look.cardInk}});
-  if(look.dark)L.tray.el.dataset.dark='';
+  if(look.dark||night(look.card))L.tray.el.dataset.dark='';
   L.tray.from=from;L.tray.el.setAttribute('aria-label',nameOf('split'));
  }
  // Make it yours pressed in a side: the tab's one studio, opened by the tab's own Home (the side shows it only then)
@@ -1985,6 +2032,13 @@
      '</span></button>';
   });
   openTray(L,'more',anchor,'<div class="row" style="flex-direction:column;align-items:stretch">'+items.join('')+'</div>',{opener:'more'});
+ }
+ // A press that puts another page where something is typed and not sent: asked first, as Close asks. `to`: the page it
+ // goes to; a side that is there already (Canvas's own routing) has nothing left to ask about.
+ function askTurn(L,id,{to='',anchor=null},go){
+  const P=L.panes.get(id);let at='';try{at=pathOf(P.frame.contentWindow.location.href)||'';}catch{}
+  if(!M().turnAsks({busy:pageBusy(L,id),at,to})){go();return;}
+  confirmTray(L,anchor||P?.tag,{list:[id],yes:'Leave page',no:'Stay',onYes:()=>{if(L.s&&paneOf(L,id))go();}});
  }
  // Leave and Close ask first when typing would be lost: each busy pane, then the clay word and the quiet one
  function confirmTray(L,anchor,{list,yes,no,onYes}){

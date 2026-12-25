@@ -512,6 +512,9 @@
  // the PDF view takes the page and the desk steps aside (its panes unload, the tab page stays): every busy pane but the
  // tab's, and every live hand-in (an upload may be under way), asked first as Leave asks
  const yieldList=({tabId,busy,live}={})=>[...new Set([...leaveList({from:tabId,tabId,busy}),...setOf(live)])].filter(id=>id!==tabId);
+ // another page `to` for a side that shows `at`: asked first when something typed there would go with it. Not when the
+ // side is at that page already (Canvas went there by itself: what was typed is gone, and the page may not stay)
+ const turnAsks=({busy,at,to}={})=>busy===true&&!(typeof to==='string'&&!!to&&typeof at==='string'&&!!at&&at.split('#')[0]===to.split('#')[0]);
  // Open live in reading pane `id`. panes: [{id, live, framed, busy, key}]; tabLive: the tab page is an assignment.
  // key, tabKey: the assignment each one shows. Every side is a browser tab of its own, so two
  // DIFFERENT assignments stand live side by side; only the same assignment is never live twice. A caller that gives
@@ -597,7 +600,7 @@
   clipDivider,
   pushBack,
   backContent,
-  cleanExtra,makeRecord,readRecord,leaveList,yieldList,liveDecision,ruleT,homeAction,chordOf,keyIs,linksFor,miniRects};
+  cleanExtra,makeRecord,readRecord,leaveList,yieldList,turnAsks,liveDecision,ruleT,homeAction,chordOf,keyIs,linksFor,miniRects};
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.ReserveDeskModel=api;
 })(globalThis);

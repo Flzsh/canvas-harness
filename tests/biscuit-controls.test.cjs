@@ -68,6 +68,21 @@ test('proposals are pure; arbitrary settings, properties and disabled features a
 });
 
 // Training inventory and authoring-corpus validation belong to the private development suite.
+test('the new features\' controls by their plain names: a break stays a break, Finish finishes, Review and Grade impact names point to their controls',()=>{
+ const now=Date.parse('2026-10-28T20:00:00Z'),features=on=>['focus-room','grade-impact','review-deck'].map(id=>({id,title:id,on})),world=(focus,on=true)=>({now,timeZone:'America/New_York',features:features(on),focus,courses:[{id:'10',name:'Chemistry'}],assignments:[{id:'1',title:'A close reading of chapter three',courseId:'10'}]});
+ const done={completedAt:now-30000,completedMinutes:25,remaining:0,endsAt:null},running={running:true,endsAt:now+600000,remaining:600},paused={pausedAt:now-1000,remaining:300,endsAt:null},onBreak={phase:'break',endsAt:now+120000,breakUntil:now+120000};
+ for(const line of ['take a break','break','start a break','Take a break!','a break please']){
+  for(const f of [done,{}]){const r=Controls.featureControl(line,world(f));assert.equal(r.next.action,'break',line);assert.deepEqual(r.next.fields,{minutes:5},line);}
+  for(const [f,press] of [[running,'pause'],[paused,'resume']]){const r=Controls.featureControl(line,world(f)),a=require('../extension/biscuit-answer.js').build(r,world(f),{},{line});assert.equal(r.next.action,'break',line+' while working');assert.deepEqual(a.acts.filter(v=>v.primary).map(v=>v.fields.action),[press],line+': what runs is paused, not thrown away');}
+  assert.equal(Controls.featureControl(line,world(onBreak)).next.action,'focus-status',line+' on a break: what is left of it');}
+ assert.deepEqual(Controls.featureControl('take a 10 minute break',world(done)).next.fields,{minutes:10});assert.deepEqual(Controls.featureControl('break for 15 min',world(done)).next.fields,{minutes:15});
+ for(const line of ['finish focus','finish the session','finish my focus session'])assert.deepEqual(Controls.featureControl(line,world(running)).next,{action:'focus-control',fields:{action:'finish'},label:'Continue'},line);
+ assert.deepEqual(Controls.featureControl('finish',world(running)).next.fields,{action:'finish'});assert.equal(Controls.featureControl('finish',world(done)),null,'a bare finish with no session is left to the other rules');
+ assert.match(Controls.featureControl('finish focus',world(done)).message,/No focus session is running/);
+ const where={'study all':'Workspace > Review > Study all','carry on':'Workspace > Review > Carry on','new card':'Workspace > Review > New card','add a card':'Workspace > Review > New card','clear what-ifs':'Workspace > Grades > Clear what-ifs','clear my what ifs':'Workspace > Grades > Clear what-ifs'};
+ for(const [line,path] of Object.entries(where)){const r=Controls.featureControl(line,world({}));assert.equal(r.next.action,'none',line);assert.equal(r.ui.path.join(' > '),path,line);assert.equal(r.items.length,0,line+' opens no assignment');assert.match(Controls.featureControl(line,world({},false)).message,/ is off\. Turn it on in Make it yours, under Settings\.$/,line+' (feature off)');}
+ for(const line of ['breakfast','break my code','study all chemistry notes','new cards per day'])assert.equal(Controls.featureControl(line,world(done)),null,line);
+});
 
 const fs=require('node:fs'),path=require('node:path'),EXT=path.join(__dirname,'../extension'),Inventory=require('../scripts/biscuit-control-inventory.cjs');
 test('every way Biscuit gives into Make it yours names a tab that stands there',()=>{
@@ -75,7 +90,7 @@ test('every way Biscuit gives into Make it yours names a tab that stands there',
  assert.ok(live.size>=5&&live.has('Scenes')&&live.has('Settings'),'the tabs were read: '+[...live]);
  const seen=new Set(),walk=v=>{if(!v||typeof v!=='object'||seen.has(v))return;seen.add(v);if(Array.isArray(v)){if(v[0]==='Make it yours'&&typeof v[1]==='string')found.push(v);v.forEach(walk);return;}Object.values(v).forEach(walk);},found=[];
  walk(Inventory.extract());
- const text=['biscuit-controls.js','biscuit-mind.js','biscuit-engine.js','biscuit-answer.js'].map(f=>fs.readFileSync(path.join(EXT,f),'utf8')).join('\n');
+  const text=['biscuit-controls.js','biscuit-mind.js','biscuit-places.js','biscuit-engine.js','biscuit-answer.js'].map(f=>fs.readFileSync(path.join(EXT,f),'utf8')).join('\n');
  for(const m of text.matchAll(/\[["']Make it yours["'],["']([^"']+)["']/g))found.push(['Make it yours',m[1]]);
  // (an old name that is only looked for, to be replaced, is not a way given)
  for(const m of text.matchAll(/Make it yours (?:>|›|→) ([A-Z][a-z]+)(?!\w|\/g)/g))found.push(['Make it yours',m[1]]);

@@ -199,7 +199,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       onNavigate:workspace=>launch({workspace}),onPlanner:options=>launch(options),
       onRefresh:async()=>{
        const expected=verified;if(!expected)throw Error('Reopen Tools to verify your Canvas account.');
-       const fresh=await client.loadSnapshot({user:expected.user});
+       const fresh=await client.loadSnapshot({user:expected.user,last:expected.snapshot});
        if(dead||verified!==expected||String(fresh.user?.id)!==String(expected.user.id))throw Error('Your Canvas session changed. Reopen Tools.');
        await expected.store.writeCache(fresh);expected.snapshot=fresh;toolbox?.update();
        if(fresh.partial)throw Error('Some courses could not refresh. Available grades have been updated.');

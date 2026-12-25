@@ -144,7 +144,7 @@ test('invalid dock size settings and undo snapshots reject atomically across val
 test('legacy saved settings, backups, recovery, undo and presets default dock size to medium',async t=>{
  assert.equal(customization.cleanSettings({}).dockSize,'medium');assert.equal(Arrange.DEFAULT.dockSize,'medium');assert.equal(Arrange.snapshot({}).dockSize,'medium');
  const options=account(),first=storage.createStore(options),next=storage.createStore(options);t.after(()=>{first.destroy();next.destroy();});await saveDock(first,'large');
- const backup=first.exportBackup();delete backup.data.settings.dockSize;delete backup.data.settings.workspaceUndo.dockSize;
+ const backup=first.exportBackup();delete backup.data.settings.dockSize;delete backup.data.settings.workspaceUndo.dockSize;delete backup.data.settings.workspaceUndo.changed; // (as a record from then: no list of what the move changed)
  const key=`reserve:v1:${options.origin}:${options.accountId}`;await options.adapter.write(key,backup.data);await options.adapter.write(`${key}:recovery`,backup);
  for(const data of [await next.load(),storage.validateBackup(JSON.stringify(backup),next.owner),await next.readRecovery()]){assert.equal(data.settings.dockSize,'medium');assert.equal(data.settings.workspaceUndo.dockSize,'medium');}
  await next.update(data=>{data.settings.dockSize='small';Arrange.change(data.settings,{type:'undo'});});assert.equal(next.get().settings.dockSize,'medium');

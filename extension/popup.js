@@ -13,6 +13,7 @@
  let featurePrefs,featureSaved,featureReady=false,featureLoading=false,featurePending=0,featureRevision=0,featureWrites=Promise.resolve();
  let origin='',lastRow=null,statusTimer=0,popupClosed=false;
  const MARKET_URL='https://flzsh.github.io/canvas-harness-packs/',PACKS_KEY='reserve:packs';
+ const PANEL_HINT='reserve:popup-panel';
  let packInstalled=[],packLoading=false,packRevision=0,packWrites=Promise.resolve();const packPending=new Set();
  $('product-name').textContent=manifest.name;$('version').textContent=manifest.version_name||manifest.version;document.title=manifest.name;
  $('school-section').hidden=!publicBuild;
@@ -106,7 +107,7 @@
  $('addons-retry').addEventListener('click',refreshInstalled);
  // (each feature's drawing: the one the settings panel has for it)
  const FEATURE_ART={'deadline-changes':'deadline','course-hub':'hub','course-files':'links',desk:'split','scene-themes':'art','course-art':'art','quick-pack':'upload',motion:'living',
-  'canvas-nav':'canvasnav','course-nav':'coursemenu','native-appearance':'native','focus-room':'focus','review-deck':'review','grade-impact':'grades'};
+  'canvas-nav':'canvasnav','course-nav':'coursemenu','native-appearance':'native','focus-room':'focus','review-deck':'review','grade-impact':'grades','course-search':'search-course'};
  function buildFeatures(){
   if(!featuresAvailable)return;
   const knob=document.querySelector('#enabled + .switch-track')?.innerHTML||'';
@@ -278,13 +279,24 @@
      notice('Saved.');
    }catch{enabled.checked=!enabled.checked;notice('Could not save. Try again.',true);}finally{enabled.disabled=false;}
  });
- for(const row of all('[data-detail]'))row.addEventListener('click',()=>{
+ function openDetail(row){
   if(row.hidden)return;
   lastRow=row;$('main-view').hidden=true;$('detail-view').hidden=false;$('detail-title').textContent=titles[row.dataset.detail];
   for(const panel of all('[data-panel]'))panel.hidden=panel.dataset.panel!==row.dataset.detail;
   if(row.dataset.detail==='addons')void refreshInstalled();
   $('back').focus();
- });
+ }
+ for(const row of all('[data-detail]'))row.addEventListener('click',()=>openDetail(row));
+ // (asked for from a page, market-worker.js: the popup opens on that panel; Deadline alerts draws its own, popup-alerts.js)
+ chrome.storage.local.get(PANEL_HINT).then(async saved=>{
+  const hint=saved?.[PANEL_HINT];
+  if(hint===undefined||popupClosed)return;
+  await chrome.storage.local.remove(PANEL_HINT);
+  if(typeof hint?.panel!=='string'||!/^[a-z]+$/.test(hint.panel)||!Number.isFinite(hint.at)||Date.now()-hint.at<0||Date.now()-hint.at>15000)return;
+  if(hint.panel==='alerts'){globalThis.ReservePopupWants='alerts';globalThis.ReservePopupAlerts?.open();return;}
+  const row=document.querySelector('[data-detail="'+hint.panel+'"]');
+  if(row)openDetail(row);
+ }).catch(()=>{});
  function back(){if($('detail-view').hidden)return;$('detail-view').hidden=true;$('main-view').hidden=false;(lastRow&&!lastRow.hidden?lastRow:$('open')).focus();}
  $('back').addEventListener('click',back);// (on the first page Escape is the browser's: it closes the popup)
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('detail-view').hidden){event.preventDefault();back();}});

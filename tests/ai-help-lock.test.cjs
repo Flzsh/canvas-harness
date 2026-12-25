@@ -322,9 +322,23 @@ test('Biscuit offers, names and opens nothing of AI help while it is locked',()=
   assert.ok(!(r.action==='feature'&&r.next?.fields?.id==='ai'),line);
   assert.ok(!['help','showHelp'].includes(r.next?.fields?.key),line);
  }
- assert.equal(Engine.evaluate('open cell lab',biscuit(),{}).action,'open','the rest of Biscuit is unchanged');
+ const opened=ai=>{const r=Engine.evaluate('open cell lab',biscuit({ai}),{});return [r.action,r.next.action,r.next.fields.itemId,r.message];};
+ assert.deepEqual(opened(false),opened(true),'the rest of Biscuit is unchanged');assert.match(opened(false)[1],/^(?:open|find)$/);assert.equal(opened(false)[2],'a1');
  const created=Engine.create();assert.notEqual(created.evaluate('explain photosynthesis',biscuit(),{}).action,'ai','every engine passes the check');
  assert.equal(Engine.evaluate('explain photosynthesis',biscuit({ai:true}),{}).action,'ai','agreed: Biscuit hands questions to AI help');
+});
+test('papers in Biscuit: with AI help locked or off none is offered to be made or explained, and a line that asks for one gets no word of it',async()=>{
+ const Controls=require('../extension/biscuit-controls.js'),Answer=require('../extension/biscuit-answer.js'),M=require('../scripts/biscuit-42-eval.cjs'),K=require('./biscuit-46/everyday-check.cjs'),W=require('./biscuit-42/world.cjs');
+ const switched=featureWorker(Unlocked.prefs());await switched.F.change({id:'ai',on:false});
+ const on=prefs=>F.resolve(prefs).enabled.includes('ai'),states={locked:on('full'),off:on(switched.value),agreed:on(Unlocked.prefs())};
+ assert.deepEqual(states,{locked:false,off:false,agreed:true});
+ const said=(line,ai,bare)=>{const s=K.world(W,'a');s.ai=ai;if(bare)Object.assign(s,{files:[],pages:[],materials:[],links:[],modules:[]});const {card,answer}=M.run(line,{Engine,Controls,Answer},Engine.create(),s);return {act:card.next.action,message:String(card.message),chips:(answer.follow||[]).map(v=>v.label||v),all:JSON.stringify([card,answer])};};
+ const papers=['study guide','bio study guide','gatsby study guide','cheat sheet','physics formula sheet','bio slides'],made=['make a cheat sheet','make a cheat sheet for the unit 4 test','make a study guide for bio','make a quiz','make a poster','make me a review sheet','can you make me a cheat sheet pls','make a formula sheet for physics'];
+ for(const [state,ai] of Object.entries(states)){
+  for(const line of papers)for(const bare of [false,true]){const v=said(line,ai,bare);assert.notEqual(v.act,'ai',line);if(!ai){assert.ok(!v.chips.some(c=>/make one|explain/.test(c)),state+': '+line+' offers '+v.chips);assert.doesNotMatch(v.all,AI_TEXT,state+': '+line);}}
+  for(const line of made){const v=said(line,ai);if(ai)assert.equal(v.act,'ai',line);else{assert.equal(v.act,'none',state+': '+line);assert.equal(v.message,'I can find and open your work, but I can\u2019t write or explain it.',state+': '+line);assert.doesNotMatch(v.all,AI_TEXT,state+': '+line);}}
+ }
+ assert.deepEqual(said('gatsby study guide',true).chips,['make one']);assert.deepEqual(said('bio slides',true).chips,['explain it']);
 });
 test('Biscuit learns the lock from Home: its snapshot says whether AI help is on',()=>{
  const widgets=source('widgets.js');assert.match(widgets,/ai:enabled\('ai'\)&&typeof askAI==='function',/);

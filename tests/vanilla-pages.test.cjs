@@ -29,10 +29,15 @@ const ordinaryRoutes=[
 // (Canvas's pages in the dark: dark-pages.js reads its first-frame hint, reserve:dark-pages; until the student chose Dark it does nothing else)
 const SITE_KEYS=['reserve:features-hint','reserve:off','reserve:page-off','reserve:beside','reserve:dark-pages'],FEATURE_READ=JSON.stringify(['reserve:features','reserve:dev30','reserve:features:registered','reserve:enabled']);
 function context(route,{off=false}={}){
- const attempts=[],allowedClicks=[],switchWaits=[],besideWaits=[],forbidden=label=>(...args)=>{attempts.push([label,...args]);throw Error('Unexpected page effect: '+label);};
+ const attempts=[],allowedClicks=[],switchWaits=[],besideWaits=[],handinWaits=[],forbidden=label=>(...args)=>{attempts.push([label,...args]);throw Error('Unexpected page effect: '+label);};
  const site=new Map(off?[['reserve:page-off',JSON.stringify({[decodeURIComponent(new URL(route,'https://school.instructure.com').pathname).match(/\d+/g).slice(0,2).join('/')]:1})]]:[]);
  let executing='';
  const document=new Proxy({}, {get:(_target,key)=>{
+  // (Tool hand-ins is meant for an assignment's own page: it waits for the page, once, before it reads anything)
+  if(key==='readyState'&&executing==='handin-tool.js')return 'loading';
+  if(key==='addEventListener'&&executing==='handin-tool.js')return (type,handler,options)=>{
+   assert.equal(type,'DOMContentLoaded');assert.equal(typeof handler,'function');assert.equal(options?.once,true);handinWaits.push(handler);
+  };
   if(key==='addEventListener'&&executing==='pdf-host.js')return (type,handler,capture)=>{
    assert.equal(type,'click');assert.equal(typeof handler,'function');assert.equal(capture,true);
    assert.equal(allowedClicks.length,0,'Only one delegated PDF click handler may exist at rest');allowedClicks.push(handler);
@@ -49,7 +54,7 @@ function context(route,{off=false}={}){
   chrome:{runtime:{getURL:forbidden('runtime.getURL'),onMessage:{addListener:forbidden('runtime.addListener')}},storage:{local:{get:forbidden('storage.get'),set:forbidden('storage.set')},onChanged:{addListener:forbidden('storage.addListener')}}}});
  vm.runInContext('window=globalThis; top=globalThis;',env);
  vm.runInContext(read('site.js'),env,{filename:'site.js'});
- return {env,site,attempts,allowedClicks,switchWaits,besideWaits,run:file=>{executing=file;try{return vm.runInContext(read(file),env,{filename:file});}finally{executing='';}}};
+ return {env,site,attempts,allowedClicks,switchWaits,besideWaits,handinWaits,run:file=>{executing=file;try{return vm.runInContext(read(file),env,{filename:file});}finally{executing='';}}};
 }
 
 test('vanillaPage recognizes assignment, feedback and submit/upload URLs independently of query/hash and host',()=>{
@@ -69,6 +74,8 @@ test('workspace scripts stay dormant on vanilla pages; menu, PDF and submission 
   const h=context(route);
   for(const file of scripts)assert.doesNotThrow(()=>h.run(file),route+' '+file);
   assert.deepEqual(h.attempts,[],route);assert.equal(h.allowedClicks.length,1,'One dormant PDF capture click listener');
+  const own=/^\/courses\/\d+\/assignments\/\d+\/?$/.test(decodeURIComponent(h.env.location.pathname));
+  assert.equal(h.handinWaits.length,own?1:0,'Tool hand-ins waits once, on the assignment\'s own page');
   assert.equal(h.env.ReserveContentStarted,undefined);assert.equal(h.env.ReserveStartup,undefined);
  }
 });

@@ -66,7 +66,8 @@
     const id=String(a.id),courseId=String(a.course_id);
     if(!ID.test(id)||!safeCourses.has(courseId))continue;
     const key=courseId+':'+id;
-    if(seen.has(key))throw Error('Canvas returned duplicate assignments.');
+    // (work added while Canvas's pages are read moves a row onto the next page as well: it counts once)
+    if(seen.has(key))continue;
     seen.add(key);
    if(!Object.prototype.hasOwnProperty.call(a,'due_at')||a.due_at!==null&&!instant(a.due_at)){safeCourses.delete(courseId);continue;}
    const dueAt=a.due_at==null?null:instant(a.due_at),before=old.get(key);
@@ -95,7 +96,8 @@
   return clean({version:1,observedAt,baseline:[...next.values()],history});
  }
  function acknowledge(value,ids){const next=clean(value),seen=new Set(ids);next.history=next.history.map(h=>seen.has(h.id)?{...h,read:true}:h);return next;}
- const api=Object.freeze({empty,clean,observe,acknowledge,current,LIMIT,RETENTION});
+ function unread(value,ids){const next=clean(value),seen=new Set(ids);next.history=next.history.map(h=>seen.has(h.id)?{...h,read:false}:h);return next;}
+ const api=Object.freeze({empty,clean,observe,acknowledge,unread,current,LIMIT,RETENTION});
  root.ReserveDeadlineModel=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

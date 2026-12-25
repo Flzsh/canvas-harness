@@ -32,3 +32,14 @@ test('with AI help off no answer offers the AI: no Ask AI, no Help with this',()
   assert.doesNotMatch(JSON.stringify(a),/Help with this|Ask AI|Your AI/,line);
  }
 });
+test('a sentence that names the AI only once it is put plainly is not said with AI help off either',()=>{
+ const Replies=require('../extension/biscuit-replies.js'),before=globalThis.ReserveBiscuitReplies,s=world({ai:false}),on=world({ai:true});
+ const saying=sentence=>({...Replies,plain:(r,line)=>Replies.plain({...r,message:r.message.startsWith('I can find and open')?r.message:sentence},line)});
+ try{
+  for(const sentence of ['Teacher feedback sharing is off.','This needs explanation, feedback or new practice.','This needs explanation.']){
+   globalThis.ReserveBiscuitReplies=saying(sentence);
+   assert.match(E.evaluate('titration lab',on).message,/\bYour AI\b/,sentence);
+   const r=E.evaluate('titration lab',s);assert.equal(r.message,'I can find and open your work, but I can’t write or explain it.',sentence);assert.equal(r.action,'none');
+  }
+ }finally{if(before===undefined)delete globalThis.ReserveBiscuitReplies;else globalThis.ReserveBiscuitReplies=before;}
+});

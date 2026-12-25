@@ -75,7 +75,7 @@ const ART={};
   {id:'early',slot:'greet-early',when:'5:00-7:59',lines:['Good morning','Early start','Bright and early']},
   {id:'morning',slot:'greet-morning',when:'8:00-11:59',lines:['Good morning','Morning','Have a good morning']},
   {id:'midday',slot:'greet-midday',when:'12:00-13:59',lines:['Good afternoon','Midday already','Hope lunch was good']},
-  {id:'afternoon',slot:'greet-afternoon',when:'14:00-16:59',lines:['Good afternoon','Afternoon','Hello this afternoon']},
+  {id:'afternoon',slot:'greet-afternoon',when:'14:00-16:59',lines:['Good afternoon','Afternoon','Welcome back']},
   {id:'evening',slot:'greet-evening',when:'17:00-21:59',lines:['Good evening','Evening','Hope today went well']}
  ].map(Object.freeze));
  const BY_ID=new Map(GREETINGS.map(g=>[g.id,g]));
@@ -95,14 +95,14 @@ const ART={};
  }
  // Which variant, by precedence: late night; the day before a test; something gone overdue today or yesterday; the
  // weekend; a clear weekday; else the time of day. `situation` comes from the same counts as the chips (dashboard.js
- // glance): {overdue, today, slipped, testTomorrow}.
+ // glance): {overdue, today, slipped, testTomorrow}, and `unsure`: courses that did not load (then no day is called clear).
  function variant(t,situation={}){
   const s=situation||{},h=t.hour;
   if(h>=22||h<5)return 'late';
   if(s.testTomorrow>0)return 'test';
   if(s.slipped>0)return 'overdue';
   if(t.weekday===0||t.weekday===6)return 'weekend';
-  if(!(s.today>0)&&!(s.overdue>0))return 'clear';
+  if(!(s.today>0)&&!(s.overdue>0)&&!(s.unsure>0))return 'clear';
   return h<8?'early':h<12?'morning':h<14?'midday':h<17?'afternoon':'evening';
  }
  const hash=value=>{let h=2166136261;for(const c of String(value))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};

@@ -4,8 +4,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const load=file=>{
   const source=fs.readFileSync(path.join(__dirname,'../extension',file),'utf8');
-  const line=source.split(/\r?\n/).find(x=>/^\s*function headline\(/.test(x));
-  assert.ok(line,file+' has headline()');
+  const at=source.search(/^\s*function headline\(/m);assert.ok(at>=0,file+' has headline()');
+  let end=source.indexOf('{',at),deep=0;do{if(source[end]==='{')deep++;else if(source[end]==='}')deep--;end++;}while(deep);
+  const line=source.slice(at,end);
   return rd=>new Function('rd',line+'\nreturn headline(rd);')(rd);
 };
 const box=(width,height)=>({getBoundingClientRect:()=>({width,height})});

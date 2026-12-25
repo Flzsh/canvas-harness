@@ -106,14 +106,7 @@
  // How the pony moves. Everything that changes over time is a number eased every frame, so there is no cut between
  // resting and walking: speed builds and falls away, the legs' swing grows with the speed, the body sinks when it
  // lies down and rises before it walks, and the neck swings to wherever the pose wants it.
- const POSE={
-   stand:{down:0,neck:9,head:0},
-   flag:{down:0,neck:6,head:-2},
-   lie:{down:11.5,neck:10,head:0},
-   sleep:{down:11.5,neck:44,head:18},
-   read:{down:11.5,neck:29,head:14},
-   eat:{down:0,neck:60,head:22}
- };
+ const POSE={stand:{down:0,neck:9},flag:{down:0,neck:6},lie:{down:11.5,neck:10},sleep:{down:11.5,neck:44},read:{down:11.5,neck:29}};
  const PetArt=()=>root.ReservePetArt||(typeof module==='object'&&module.exports?require('./pet-art.js'):null),
    customPose=(...args)=>PetArt().customPose(...args),
    customDrawing=(...args)=>PetArt().customDrawing(...args);
@@ -269,7 +262,8 @@
   }
   const activeUse=createActivity({now,storage:()=>win.sessionStorage,hidden:()=>doc.hidden});
   // what it is doing: null (resting), a walk, or a jump; and the eased numbers
-  let goal=null,rest='stand',speed=0,phase=0,follow=0,reel=0,reelDue=0,reelEvery=0,offFilm=null,filmAt=-Infinity,filmTick=0;const ch={leg:0,down:0,neck:9,head:0,alpha:1};
+  let goal=null,rest='stand',speed=0,phase=0,follow=0,reel=0,reelDue=0,reelEvery=0,offFilm=null,filmAt=-Infinity,filmTick=0,player=null,turning=null,poseAt=now(),laid=false;
+  const ch={down:0,neck:9,alpha:1};
   const FILM=1000/24,STEP=1/60,watched=new Set();
   let geometry=null,
     dirty=true,
@@ -306,7 +300,6 @@
    layer.append(reply);
    layer._reply=reply;/* Biscuit's replies are said here: a live bubble inserted already full is not read */
    node.addEventListener('pointerdown',down);node.addEventListener('click',click);node.addEventListener('keydown',key);
-    for(const type of ['animationstart','animationend','animationcancel'])node.addEventListener(type,resetReels);
    win.addEventListener('scroll',invalidate,{passive:true,capture:true});win.addEventListener('resize',invalidate,{passive:true});
    // the PDF reader opened, closed or moved (pdf-host.js): the room the pony may walk in changed
    win.addEventListener('reserve-pdf-room',invalidate);
@@ -326,11 +319,10 @@
    if(win.MutationObserver){
     layoutWatch=new win.MutationObserver(records=>{
      if(mounted!==life)return;
-     for(const r of records)
-       if(node?.contains(r.target)){
-         if(r.type==='childList'){rig=null;resetReels();}else if(r.type==='attributes'&&['class','data-pose','data-face','data-lying','data-still','data-gear'].includes(r.attributeName))resetReels();
-       }
-     if(records.some(r=>r.type==='attributes'&&(r.target===container||r.target.contains?.(container))&&['class','style','data-motion-style','data-feature-motion'].includes(r.attributeName))){
+     if(records.some(r=>
+       r.type==='attributes'&&
+         (r.target===container||r.target.contains?.(container))&&
+         ['class','style','data-motion-style','data-feature-motion','data-theme','data-theme-kit','data-g-film'].includes(r.attributeName))){
        dress();
        resetReels();
      }
@@ -350,7 +342,6 @@
   function unmount(){
    if(!layer)return;offFilm?.();offFilm=null;closeBubble();stop();clearTimeout(node._cheer);releaseGrab?.();grab=null;goal=null;speed=0;life++;
    node.removeEventListener('pointerdown',down);node.removeEventListener('click',click);node.removeEventListener('keydown',key);
-    for(const type of ['animationstart','animationend','animationcancel'])node.removeEventListener(type,resetReels);
    motionMedia?.removeEventListener?.('change',motionChange);motionChange=null;
     cancelPlaces();
     resizeWatch?.disconnect();
@@ -360,7 +351,6 @@
     layoutAnimations=new WeakSet();
     geometry=null;
     dirty=true;
-    rig=null;
    win.removeEventListener('scroll',invalidate,{capture:true});
    container.removeEventListener('scroll',invalidate,{capture:true});
    win.removeEventListener('resize',invalidate);
@@ -370,7 +360,7 @@
    doc.removeEventListener('pointermove',seen);doc.removeEventListener('keydown',seen);doc.removeEventListener('visibilitychange',wake);win.removeEventListener('pagehide',saveActivity);
    for(const type of ['input','beforeinput','compositionstart','compositionend','pointerdown','pointerup','pointercancel','dragstart','dragend'])doc.removeEventListener(type,activity,{capture:true});
    clearInterval(brainTick);brainTick=0;
-    clearTimeout(reel);reel=0;reels.clear();reelsDirty=true;layer.remove();layer=node=drawingNode=customImage=null;customSource='';
+    clearTimeout(reel);reel=0;player?.destroy();player=null;turning=null;layer.remove();layer=node=drawingNode=customImage=null;customSource='';
   }
   function startBrain(){
     if(Brain()&&!doc.hidden&&!brainTick)brainTick=setInterval(()=>{refreshBrain(true);checkSchedule();offerBreak();offerStretch();maybeNudge();},60000);
@@ -380,7 +370,7 @@
     if(!doc.hidden)activeUse.input(now());
     lastInput=now();
     scheduleFollow();
-    if(!reel&&layer&&!doc.hidden&&(reelsDirty||reels.size))roll();
+    if(!reel&&layer&&!doc.hidden&&player)roll();
     if(rest==='sleep'&&!goal&&!menuOpen)settle('lie',4000);
   }
   function activity(event){
@@ -409,19 +399,15 @@
     }
     if(layer){startBrain();refreshBrain(true);invalidate();resetReels();run();if(!goal&&!menuOpen)plan(900);roll();}
   }
-  // THE PONY ON THE FILM CLOCK. Its little loops (the tail, the nod, the blink, breathing, the Zs) are CSS animations.
-  // Left to run, each one makes Chrome draw the whole page at the screen's own rate (60 to 240 times a second: on a
-  // battery that was most of an idle page's cost) to move a few pixels. Like the drawings (motion.js), they are paused
-  // and set to the film's time instead: 24 frames a second while someone uses the page, 12 after, none while the tab is
-  // hidden. A loop between two keyframes that say the same thing (a blink's long open stretch) is not written at all.
-  // Only endless loops: a short one (a hop, the book appearing) plays as written. Reduced motion has none.
+  // THE PONY ON THE FILM CLOCK. Every movement is a run of drawn frames (pet-film.js) laid on one canvas, so nothing of his is
+  // an animation the browser runs at the screen's own rate. Like the drawings (motion.js) he keeps the film's time: 24 frames
+  // a second while someone uses the page, 12 after, none while the tab is hidden, and a frame that is the same as the last
+  // one is not drawn again. Reduced motion shows one frame of what he is doing.
   // An answer's rows: its items, or for a clarifying question that picks nothing (several homeworks match) the choices
   // it offers to tap.
   const engineRows=c=>c?.items?.length?c.items:(Array.isArray(c?.choices)?c.choices.slice(0,3):[]);
-  const reels=new Map();let reelsDirty=true,reelStarted=false;
-  // The first reel waits until the page has drawn: reading every animation forces a full restyle, which on a slow
-  // laptop cost a quarter second of the dashboard's start. The drawing simply plays as written until then.
-  const FIRST_REEL_MS=1500;
+  // The first movement waits until the page has drawn; the still drawing (pet-art.js) stands there until then.
+  let firstAt=0,begun=false,readFor=null,waitingFor='';const FIRST_REEL_MS=1500;
   // While the art film runs at the reel's rate or faster, the reel's own timer waits half a film tick past the due, so
   // the film's tick nearest the due draws it (onFilm: at most half a tick early) and the page draws one frame for both;
   // the next frame is then due a whole period after that tick, so the reel follows the film's grid evenly. A reel faster
@@ -431,48 +417,21 @@
    const mounted=life,at=filmNow(),slack=delay>0&&filmTick>0&&delay>=filmTick-1&&at-filmAt<filmTick*1.5?filmTick/2:0;
    const id=setTimeout(()=>{if(mounted===life&&reel===id)roll();},delay+slack);reel=id;reel?.unref?.();reelDue=at+delay;reelEvery=delay;
   }
+  function waitLeft(){firstAt||=filmNow()+FIRST_REEL_MS;return Math.max(0,firstAt-filmNow());}
   function resetReels(){
-    reelsDirty=true;
-    if(custom||reduced()){clearTimeout(reel);reel=0;reels.clear();return;}
-    if(node&&!dead&&!doc.hidden&&!reel)scheduleReel(reelStarted?0:FIRST_REEL_MS);
-  }
-  function restsOf(a){
-   try{
-    const timing=a.effect?.getTiming?.(),frames=a.effect?.getKeyframes?.();
-    if(!timing||!frames||frames.length<2||!(timing.duration>0)||(timing.direction&&timing.direction!=='normal')||timing.iterationStart)return null;
-    const skip=k=>k==='offset'||k==='computedOffset'||k==='easing'||k==='composite',list=[];
-    const same=(x,y)=>{for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(!skip(k)&&x[k]!==y[k])return false;return true;};
-    for(let i=0;i+1<frames.length;i++){const x=frames[i].computedOffset,y=frames[i+1].computedOffset;if(y>x&&same(frames[i],frames[i+1]))list.push([x,y]);}
-    return list.length?{list,delay:timing.delay||0,duration:timing.duration}:null;
-   }catch{return null;}
+   if(custom){clearTimeout(reel);reel=0;return;}
+   if(begun&&reduced()){clearTimeout(reel);reel=0;if(player)paint();return;}
+   if(node&&!dead&&!doc.hidden&&!reel)scheduleReel(begun?0:waitLeft());
   }
   function roll(){
    clearTimeout(reel);reel=0;if(!node||dead||doc.hidden||menuOpen)return;if(roomBusy()){scheduleReel(1200);return;}
-   if(custom||reduced()){reels.clear();reelsDirty=true;return;}
-   reelStarted=true;
-    // every state is read before any time is written, so Chrome restyles once a frame, not once a loop
-    const t=now();
-    if(reelsDirty){
-     reelsDirty=false;let list=[];try{list=node.getAnimations?.({subtree:true})||[];}catch{reelsDirty=true;}
-     const live=new Set();
-     for(const a of list){
-      if(!a.animationName||a.playState==='idle'||a.playState==='finished'||a.effect?.getTiming?.().iterations!==Infinity)continue;
-      live.add(a);if(!reels.has(a)){try{a.pause();}catch{continue;}reels.set(a,{origin:t-(+a.currentTime||0),rests:restsOf(a),rest:-1});}
-     }
-     for(const a of [...reels.keys()])if(!live.has(a))reels.delete(a);
-   }
-    // A cancelled loop has no current time. Reading currentTime does not flush style (playState does, once per tick,
-    // pulling the banner's restyles in between frames); these paused infinite loops never finish.
-    for(const a of reels.keys())if(a.currentTime==null)reels.delete(a);
-   for(const [a,r] of reels){
-    const time=Math.max(0,t-r.origin);let at=-1;
-    if(r.rests){const local=time-r.rests.delay;if(local>=0){const p=(local/r.rests.duration)%1;at=r.rests.list.findIndex(h=>p>=h[0]&&p<h[1]);}}
-    if(at<0||at!==r.rest){try{a.currentTime=time;}catch{}}
-    r.rest=at;
-   }
+   if(custom||!player)return;if(!begun){const left=waitLeft();if(left>1){scheduleReel(left);return;}begun=true;}if(reduced()){draw();return;}
+   if(player!==readFor){const mine=readFor=player;void root.ReservePetFilm.readAll(mine,{go:()=>player===mine&&!dead});}
+   // (a step under way draws him itself, on the same 24 a second)
+   if(!film)draw();if(resting())return;
    // 24 a second while the page is used, 12 after, 6 in the idle rest (a sleeping pony's breathing is slow), and after
    // two minutes without input it holds where it is until the next input (seen()), so an open page costs nothing.
-   const quiet=now()-lastInput;if(!reels.size||quiet>=120000)return;
+   const quiet=now()-lastInput;if(quiet>=120000)return;
    scheduleReel(1000/(quiet<6000?24:quiet<25000?12:6));
   }
   // THE PONY ON THE ART FILM'S TICKS. While the drawings' film clock runs (motion.js: 24 or 12 a second), a reel or a step
@@ -495,9 +454,12 @@
    if(value===custom&&drawingNode===node)return;
    custom=value;
    customSource='';
-   rig=null;
+   player?.destroy();
+   player=null;
+   turning=null;
+   delete node.dataset.drawn;
    if(custom){
-    ch.leg=ch.down=0;ch.neck=9;ch.head=0;
+    ch.down=0;ch.neck=9;
     if(!customImage||drawingNode!==node){
       customImage=doc.createElement('img');
       customImage.className='pet-svg';
@@ -508,8 +470,17 @@
       node.replaceChildren(customImage);
     }
     customImage.width=custom.size[0];customImage.height=custom.size[1];
-   }else{customImage=null;node.innerHTML=art.svg({title:companionName()});}
+   }else{
+    customImage=null;node.innerHTML=art.svg({title:companionName()});
+    const Film=root.ReservePetFilm,canvas=Film&&doc.createElement('canvas');
+    if(canvas?.getContext){canvas.className='pet-film';canvas.setAttribute('aria-hidden','true');player=Film.create(canvas);if(player){node.append(canvas);dressFilm();}}
+   }
    drawingNode=node;resetReels();
+  }
+  const handHere=()=>root.ReservePetFilm.handOf(container);
+  function dressFilm(){
+   if(!player)return;const c=art.COATS[pet.coat]||art.COATS.oat,harness=art.HARNESS[pet.harness]?pet.harness:'red';
+   if(player.dress({coat:c,harness:art.HARNESS[harness],harnessName:harness,gear:pet.gear,hand:handHere(),size:size(),dpr:win.devicePixelRatio||1}))draw();
   }
   function drawCustom(){
    if(!customImage||!node)return;const drawing=customDrawing(custom,pose,face,doc.hidden||reduced()),transform=drawing.mirror?'scaleX(-1)':'scaleX(1)';
@@ -518,7 +489,11 @@
   }
   function dress(){
    if(!node)return;refreshDrawing();const c=art.COATS[pet.coat]||art.COATS.oat;
-   node.style.setProperty('--pet-coat',c.coat);node.style.setProperty('--pet-shade',c.shade);node.style.setProperty('--pet-mane',c.mane);node.style.setProperty('--pet-muzzle',c.muzzle);
+   node.style.setProperty('--pet-coat',c.coat);
+   node.style.setProperty('--pet-shade',c.shade);
+   node.style.setProperty('--pet-mane',c.mane);
+   node.style.setProperty('--pet-maneshade',c.maneshade);
+   node.style.setProperty('--pet-muzzle',c.muzzle);
    node.style.setProperty('--pet-harness',art.HARNESS[pet.harness]||art.HARNESS.red);node.style.setProperty('--pet-size',size()+'px');
    node.style.width=custom?size()+'px':'';node.style.height=custom?height()+'px':'';node.style.aspectRatio=custom?`${size()} / ${height()}`:'';
     if(node.dataset.gear!==pet.gear){node.dataset.gear=pet.gear;resetReels();}
@@ -537,19 +512,18 @@
     if(node.dataset.still!==still){
       node.dataset.still=still;
       resetReels();
-      if(still==='true'&&goal&&!goal.drop&&!grab){goal=null;speed=0;ch.leg=0;settle(focusing?'read':nudge(snapshot),30000);}
+      if(still==='true'&&goal&&!goal.drop&&!grab){goal=null;speed=0;turning=null;settle(focusing?'read':nudge(snapshot),30000);}
     }
-   drawCustom();if(Number.isFinite(node._x)&&Number.isFinite(node._y))moveTo(node._x,node._y);
+   dressFilm();drawCustom();if(Number.isFinite(node._x)&&Number.isFinite(node._y))moveTo(node._x,node._y);
   }
   function setPose(value,facing){
-    if(!node)return;
-    pose=value;
-    if(facing)face=facing;
-    if(stepping)return;
-    let changed=false;
-    if(node.dataset.pose!==pose){node.dataset.pose=pose;changed=true;resetReels();}
-    if(node.dataset.face!==face){node.dataset.face=face;changed=true;resetReels();}
-    if(changed)drawCustom();
+   if(!node)return;if(pose!==value){pose=value;poseAt=now();}
+   if(facing&&facing!==face){if(player?.ready('turn')&&!reduced()&&!grab&&pose!=='fall')turning={from:face,k:0};face=facing;}
+   if(stepping)return;
+   let changed=false;
+   if(node.dataset.pose!==pose){node.dataset.pose=pose;changed=true;resetReels();}
+   if(node.dataset.face!==face){node.dataset.face=face;changed=true;resetReels();}
+   if(changed)drawCustom();
   }
   // ---- places to stand: the top edge of every module, inside the paddock, and the bottom of the window
   // A snapshot is measured on external changes and before decisions, never by a movement/easing frame. Keep the same drawn
@@ -801,7 +775,7 @@
   function moveForRoam(before){
    if(!node||before===pet.roam||!['page','home'].includes(pet.roam))return false;
    releaseGrab?.();if(grab){grab=null;node.dataset.grabbed='false';}
-   stop();cancelPlaces();clearTimeout(node._cheer);goal=null;speed=0;ch.leg=0;
+   stop();cancelPlaces();clearTimeout(node._cheer);goal=null;speed=0;turning=null;
    measurePlaces();home();place();rest=focusing?'read':'stand';setPose(rest);paint();if(bubble)placeBubble();
    if(!menuOpen){run();plan(1400);}return true;
   }
@@ -824,40 +798,61 @@
   }
   // The pose is written onto the few parts that move, and only when a value changed. (Setting the numbers as
   // variables on the pony instead would restyle every shape of the drawing on every frame.)
-  let rig=null;
-  function parts(){
-   if(rig&&rig.of===node)return rig;
-   const q=sel=>node.querySelector(sel),all=sel=>[...node.querySelectorAll(sel)];
-   return rig={
-     of:node,
-     up:q('.pet-up'),
-     neck:q('.pet-neck'),
-     head:q('.pet-head'),
-     a:all('.pet-leg.lf,.pet-leg.lh2'),
-     b:all('.pet-leg.lh,.pet-leg.lf2'),
-     legs:all('.pet-legs'),
-     tuck:all('.pet-tuck,.pet-tuck2'),
-     shadow:q('.pet-shadow'),
-     last:new Map()
-   };
+  // Which frame he is on: from the turn, the step, how far he has sunk to lie down, how low his head is, and the time.
+  const LOOPS={rest:3200,sleep:4600,read:6400,stand:3200,held:1100},at=(name,ms,t)=>Math.floor(t/ms*root.ReservePetFilm.CLIPS[name])%root.ReservePetFilm.CLIPS[name];
+  // Low graphics: he keeps still between walks
+  const resting=()=>container.dataset?.gFilm==='off';
+  function shot(){
+   const clips=root.ReservePetFilm.CLIPS,
+     still=reduced(),
+     since=Math.max(0,now()-poseAt),
+     t=still||resting()?0:since,
+     mirror=face==='left',
+     low=clamp((ch.neck-10)/34,0,1),
+     base={mirror};
+   if(pose==='held')return {...base,clip:'held',i:at('held',LOOPS.held,t)};
+   if(turning&&!still){const i=Math.min(17,Math.floor(turning.k*18));return i<9?{clip:'turn',i,mirror:turning.from==='left'}:{clip:'turn',i:17-i,mirror};}
+   if(pose==='fall'){const p=goal?.type==='jump'?clamp(goal.t,0,1):1;return {...base,clip:'leap',i:Math.round((goal?.drop?.55+.45*p:p)*(clips.leap-1))};}
+   const shut=!still&&(t%4600>4420||t%11300>11160);
+   if(ch.down>.05&&laid){
+    if(ch.down<11.4)return {...base,clip:'lie',i:clamp(Math.ceil(ch.down/11.5*clips.lie)-1,0,clips.lie-1),shut};
+    const nod=Math.round(low*7),asleep=pose==='sleep';
+    if(asleep&&nod>=7)return {...base,clip:'sleep',i:at('sleep',LOOPS.sleep,t),shut:true,thing:'zz',at:t?t/2800%1:-1};
+    if(pose==='read'&&Math.abs(ch.neck-POSE.read.neck)<1.5)return {...base,clip:'read',i:at('read',LOOPS.read,t),shut,thing:'book'};
+    if(nod>0)return {...base,clip:'lower',i:Math.min(5,nod-1),shut:asleep&&low>.5||shut,thing:pose==='read'?'book':''};
+    const turnTo=menuOpen?4:glance(t,5);return {...base,...(turnTo<0?{clip:'rest',i:at('rest',LOOPS.rest,t)}:{clip:'glance',i:turnTo}),shut};
+   }
+   if(ch.down>.05)return {...base,clip:'crouch',i:clamp(Math.ceil(ch.down/3.4*3)-1,0,2)};
+   if(goal?.type==='walk'&&Math.abs(speed)>3){const name=gait(),n=clips[name];return {...base,clip:name,i:Math.floor(phase*n)%n,shut};}
+   if(pose==='cheer'){
+     const hop=still?0:Math.floor(since*24/1000);
+     return {...base,...(still||hop>=32?{clip:'stand',i:at('stand',LOOPS.stand,t)}:{clip:'cheer',i:hop%16}),thing:'sparks',at:still?-1:since/930%1};
+   }
+   // while his menu is open he looks up at whoever is asking
+   if(menuOpen&&pose!=='flag')return {...base,clip:'look',i:5};
+   const flag=pose==='flag'?{thing:'flag',at:still?0:t/1900%1}:{},look=flag.thing?-1:glance(t,6);
+   if(look>=0)return {...base,clip:'look',i:look,shut};
+   if(!still&&t%9100>8860)return {...base,clip:'flick',i:Math.floor((t%9100-8860)/80)%3,shut,...flag};
+   return {...base,clip:'stand',i:at('stand',LOOPS.stand,t),shut,...flag};
   }
-  function put(el,prop,value){if(!el)return;const seen=rig.last.get(el)||rig.last.set(el,{}).get(el);if(seen[prop]!==value){seen[prop]=value;el.style[prop]=value;}}
+  // Now and then he turns his head to whoever is reading, holds it a moment, and looks ahead again.
+  function glance(t,frames){
+    if(!t)return -1;
+    const u=t%19000-7000,step=1000/24;
+    if(u<0||u>=2200)return -1;
+    return u<frames*step?Math.floor(u/step):u<2200-frames*step?frames-1:Math.max(0,Math.ceil((2200-u)/step)-1);
+  }
+  const gait=()=>Math.abs(speed)>40?'trot':Math.abs(speed)>15?'walk':'stroll';
+  function draw(){
+   if(!player||custom||!node||doc.hidden)return;if(!begun)return;
+   const s=shot();if(player.show(s)){if(node.dataset.drawn!=='film')node.dataset.drawn='film';return;}
+   // that movement is still being read: he is drawn as soon as it is here
+   if(waitingFor===s.clip)return;waitingFor=s.clip;const mine=player;void mine.need(s.clip).then(ok=>{waitingFor='';if(ok&&player===mine)draw();});
+  }
   function paint(){
-   if(!node)return;
-   if(custom){const opacity=ch.alpha<.995?ch.alpha.toFixed(2):'';if(node.style.opacity!==opacity)node.style.opacity=opacity;return;}
-   const p=parts(),leg=Math.sin(phase)*ch.leg,down=ch.down,bob=-Math.abs(Math.sin(phase))*ch.leg*.055;
-   // in the air, held, or cheering, the stylesheet poses the legs and shadow itself
-   const neck=ch.neck+(pose==='eat'?Math.sin(phase*2.4)*2.5:leg*.12),fold=(1-down/14.6).toFixed(3);
-   const free=pose==='fall'||pose==='held'||pose==='cheer';
-   put(p.up,'transform',`translateY(${(down+bob).toFixed(2)}px)`);
-   put(p.neck,'transform',`rotate(${neck.toFixed(2)}deg)`);put(p.head,'transform',`rotate(${ch.head.toFixed(2)}deg)`);
-   for(const el of p.a)put(el,'transform',free?'':`rotate(${leg.toFixed(2)}deg) scaleY(${fold})`);
-   for(const el of p.b)put(el,'transform',free?'':`rotate(${(-leg).toFixed(2)}deg) scaleY(${fold})`);
-   const standing=clamp((10-down)/2.5,0,1).toFixed(2),lyingDown=clamp((down-7)/3.5,0,1).toFixed(2);
-   for(const el of p.legs)put(el,'opacity',standing);for(const el of p.tuck)put(el,'opacity',lyingDown);
-   put(p.shadow,'transform',free?'':`scaleX(${(1+down/60).toFixed(3)})`);
-   put(node,'opacity',ch.alpha<.995?ch.alpha.toFixed(2):'');
-    const lying=String(down>5.5);if(node.dataset.lying!==lying){node.dataset.lying=lying;resetReels();}
+   if(!node)return;const opacity=ch.alpha<.995?ch.alpha.toFixed(2):'';if(node.style.opacity!==opacity)node.style.opacity=opacity;if(custom)return;
+   const lying=String(ch.down>5.5);if(node.dataset.lying!==lying)node.dataset.lying=lying;
+   draw();
   }
   // ---- deciding
   function stop(){clearTimeout(film);clearTimeout(timer);film=0;timer=0;debt=0;}
@@ -922,6 +917,8 @@
    for(const other of ledges())if(other.el!==here.el){const to=freeOn(other);if(to!=null){jumpTo(other,to);return;}}settle('stand',6000);
   }
   function walk(){
+   // not before the steps are here to draw
+   if(player&&!player.ready('walk')){settle('stand',1200);return;}
    const l=current(),span=l.x1-l.x0;if(span<70){settle('stand',4000);return;}
    const to=freeOn(l);if(to==null){settle('stand',6000);return;}
    if(Math.abs(to-spot.u)<36){settle('stand',3500);return;}
@@ -936,6 +933,8 @@
    spot={ledge:target.el,u:freeOn(target)??clamp((target.x1-target.x0)*(.2+Math.random()*.6),14,Math.max(14,target.x1-target.x0-14))};
    ch.alpha=0;ch.down=0;speed=0;goal=null;rest='stand';setPose('stand');place();run();plan(3500);
   }
+  // lying down and getting up take their time at an even pace; the drawings carry the give in it
+  const glide=(key,to,rate,dt)=>{const d=to-ch[key],m=rate*dt;if(Math.abs(d)<=m){const moved=d!==0;ch[key]=to;return moved;}ch[key]+=Math.sign(d)*m;return true;};
   const ease=(key,to,rate,dt)=>{const d=to-ch[key];if(Math.abs(d)<.02){ch[key]=to;return false;}ch[key]+=d*Math.min(1,rate*dt);return true;};
   function frame(){
    // Retain the 60 Hz integrator in memory, including acceleration, braking and easing, but commit only one drawing
@@ -948,7 +947,12 @@
   function step(dt){
    let busy=false;
    const want=POSE[goal?'stand':rest]||POSE.stand;
-   if(goal?.type==='walk'){
+   if(ch.down>5.5)laid=true;else if(ch.down<=0)laid=want.down>0;
+   // he turns on the spot, on small steps, before he goes the other way
+   if(reduced()&&!menuOpen){turning=null;ch.down=goal?.type==='jump'?ch.down:want.down;ch.neck=want.neck;laid=want.down>0;}
+   if(turning){turning.k+=dt/.42;if(turning.k>=1)turning=null;busy=true;}
+   if(turning){speed=0;}
+   else if(goal?.type==='walk'){
     // get up first
     if(ch.down>.6){busy=true;}
     else{
@@ -957,9 +961,10 @@
      if(Math.sign(speed)!==dir&&Math.abs(speed)>4)speed+=dir*220*dt;
      else speed=dir*Math.min(target,Math.abs(speed)+70*dt);
      const trot=Math.abs(speed)>40;
-     // the legs turn over as fast as the ground passes under them, so the feet do not slide
+     // the steps go by the ground he covers, not by the clock, so the feet do not slide: one stride of each gait, in his sizes
      if(Math.abs(speed)>3)setPose(trot?'trot':'walk',speed>0?'right':'left');
-     spot.u+=speed*dt;phase+=Math.abs(speed)*dt*(trot?15.5:21.9)/size();
+     if(turning)speed=0;
+     spot.u+=speed*dt;phase=(phase+Math.abs(speed)*dt/(size()*{trot:.525,walk:.254,stroll:.127}[gait()]))%1;
      if(Math.abs(dist)<1.2||dir*(goal.to-spot.u)<=0){
        spot.u=goal.to;
        speed=0;
@@ -973,7 +978,7 @@
     }
    }else if(goal?.type==='jump'){
     const g=goal;
-    if(ch.down>.6&&g.t<0&&!g.from){ease('down',0,7,dt);busy=true;}
+    if(ch.down>.6&&g.t<0&&!g.from){glide('down',0,16,dt);busy=true;}
     else{
      if(!g.from){
        g.from={x:node._x,y:node._y};
@@ -981,6 +986,7 @@
        g.dur=clamp(Math.hypot(l0.x0+g.u-g.from.x,l0.y-g.from.y)/520,.42,.85);
        setPose('stand',l0.x0+g.u>g.from.x?'right':'left');
      }
+     if(turning)return true;
      g.t+=dt/(g.t<0?1:g.dur);
      const l=ledgeFor(g.target.el)||g.target,end={x:l.x0+g.u,y:l.y};
      // a short crouch before it goes
@@ -997,12 +1003,10 @@
    if(custom)ch.down=0;
    else{
     if(!goal||goal.type==='walk'){
-     if(ease('leg',goal&&ch.down<=.6?clamp(Math.abs(speed)/26,0,1)*(Math.abs(speed)>40?27:21):0,9,dt))busy=true;
-     if(ease('down',want.down,goal?7:4.2,dt))busy=true;
+     if(glide('down',want.down,goal?16:12.8,dt))busy=true;
     }
     if(ease('neck',goal?.type==='walk'&&ch.down<=.6?9:want.neck,5,dt))busy=true;
-    if(ease('head',want.head,5,dt))busy=true;
-    if(pose==='eat'){phase+=dt*4;busy=true;}
+    if(pose==='cheer'&&now()-poseAt<1400)busy=true;
    }
    if(ease('alpha',1,3.2,dt))busy=true;
    return busy;
@@ -1021,11 +1025,11 @@
       stop();
       goal=null;
       speed=0;
-      ch.leg=0;
+      turning=null;
       ch.down=0;
-      paint();
       closeBubble();
       setPose('held');
+      paint();
       try{node.setPointerCapture?.(start.id);}catch{}
       node.dataset.grabbed='true';
     }
@@ -1110,11 +1114,11 @@
        bubble=null;
      }
      if(menuOpen){menuOpen=false;node?.setAttribute('aria-expanded','false');dress();invalidate();run();plan(1500);}
-     learn(ignored.map(s=>[s.kind,'ignored']));
+     learn(ignored.filter(s=>!s.asked).map(s=>[s.kind,'ignored']));
    }
   function show(html,{menu=false,ms=0}={}){
    closeBubble();if(!layer)return;
-   bubble=doc.createElement('div');bubble.className='pet-bubble';bubble.innerHTML=html;
+   bubble=doc.createElement('div');bubble.className='pet-bubble';bubble.innerHTML=html;ownGrades();
    bubble.setAttribute('aria-label',companionName());
    if(menu){
      bubble.setAttribute('role','dialog');
@@ -1140,6 +1144,18 @@
     bubble.addEventListener('submit',submitAsk);bubble.addEventListener('change',answerChange);bubble.addEventListener('keydown',askKey);bubble.addEventListener('input',previewAsk);
    if(ms)sayTimer=setTimeout(()=>{if(bubble&&!menuOpen)closeBubble();},ms);
   }
+  // While Screen sharing is on he is told made-up grades (widgets.js), so nothing he says of one is made up a second time. When
+  // it is switched, what stood in his bubble is said anew: a typed line is read again, anything else is folded.
+  function ownGrades(){if(snapshot.screenSharing===true)bubble?.setAttribute('data-rd-demo-own','');else if(bubble?.hasAttribute?.('data-rd-demo-own'))bubble.removeAttribute('data-rd-demo-own');}
+  function sharingSwitched(){
+    if(dead)return;
+    recentAnswers.length=0;
+    for(const v of answerHistory)v.label=v.label.replace(/\d+(?:\.\d+)?(?:\s*%|\s*\/\s*\d+(?:\.\d+)?)/g,'\u2026');
+    refreshBrain(true);
+    if(!bubble)return;
+    const line=bubble.querySelector?.('[data-pet-question]');
+    if(line?.value?.trim()){ownGrades();previewAsk({target:line,flush:true});}else closeBubble();
+  }
   function tell(text){
     const r=layer?._reply,words=String(text||'').replace(/\s+/g,' ').trim();
     if(!r)return;
@@ -1159,7 +1175,10 @@
       return {...current,brain:next};
     });
   }
-  function expose(list,shown=true){exposed=list.slice(0,3);if(shown){if(exposed.some(s=>s.kind==='stretch'))activeUse.shown(now());learn(exposed.map(s=>[s.kind,'shown']));}}
+  function expose(list,shown=true){
+    exposed=list.slice(0,3);
+    if(shown){if(exposed.some(s=>s.kind==='stretch'))activeUse.shown(now());learn(exposed.filter(s=>!s.asked).map(s=>[s.kind,'shown']));}
+  }
   function suggestionItems(list,menu=true){
     return list.slice(0,menu?2:3).map(s=>`<button type="button" role="button" class="pet-item biscuit-suggestion" data-pet-action="suggestion" data-pet-suggestion="${E(s.id)}">${E(s.label)}</button>`).join('');
   }
@@ -1325,11 +1344,20 @@
      }
      paintAnswer(askText&&Answer()?Answer().build(engineCard,world,engineSession,{line:askText,previous:threadFor(askText)}):null);
    }
-   function companionDrawing(){
-     const markup=art.drawing(personal||pet,custom);
-     return markup.startsWith('<svg ')?`<img class="pet-svg" src="${E('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup.replace(/class="[^"]*"/g,'').replace(/^<svg (?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg" ')))}" alt="" draggable="false">`:markup;
+   // His picture beside his name is whole (his ears stand out of his box) and wears the colours of the hand he is drawn in.
+   function stillColours(){
+    const Film=root.ReservePetFilm;if(!Film)return '';const harness=art.HARNESS[pet.harness]?pet.harness:'red';
+    const P=Film.paints(art.COATS[pet.coat]||art.COATS.oat,art.HARNESS[harness],harness,handHere()),t=P.tones;
+    const own=t?{coat:t[0][2],shade:t[0][1],mane:t[1][2],maneshade:t[1][1],harness:t[3][2]}
+     :{coat:P.coat,shade:P.shade,mane:P.mane,maneshade:P.maneshade,harness:P.tack};
+    return Object.entries({...own,muzzle:P.muzzle,ink:P.pen}).map(([key,value])=>'--pet-'+key+':'+value).join(';');
    }
-   function askForm(value=''){const label='Ask '+companionName();return `<form class="biscuit-ask" data-pet-ask><label class="rd-field"><span style="display:flex;align-items:center;gap:8px"><span class="biscuit-ask-art" data-companion-art aria-hidden="true">${companionDrawing()}</span><span data-companion-ask>${E(label)}</span></span><input type="text" maxlength="240" data-pet-question aria-label="${E(label)}" value="${E(value)}" autocomplete="off" aria-controls="biscuit-preview"></label></form>`;}
+   function companionDrawing(){
+    let markup=art.drawing(personal||pet,custom);const colours=markup.startsWith('<svg style=')&&stillColours();
+    if(colours)markup=markup.replace(/style="[^"]*"/,`style="${colours}"`).replace('viewBox="0 0 72 64"','viewBox="2 -11 76 74"');
+    return markup.startsWith('<svg ')?`<img class="pet-svg" src="${E('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup.replace(/class="[^"]*"/g,'').replace(/^<svg (?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg" ')))}" alt="" draggable="false">`:markup;
+   }
+   function askForm(value=''){const label='Ask '+companionName();return `<form class="biscuit-ask" data-pet-ask><label class="rd-field"><span style="display:flex;align-items:center;gap:8px"><span class="biscuit-ask-art" data-companion-art aria-hidden="true">${companionDrawing()}</span><span data-companion-ask>${E(label)}</span></span><input type="text" maxlength="240" data-pet-question aria-label="${E(label)}" value="${E(value)}" autocomplete="off" spellcheck="false" aria-controls="biscuit-preview"></label></form>`;}
    function updatePreview(){
      const line=bubble?.querySelector('[data-pet-preview]'),choice=askChoices[askSelected];
      if(line){
@@ -1432,6 +1460,9 @@
      void runAsk(result);
    }
    function afterSlip(message,{undo=false,reload=false,suggestions=[],choices=[],intent='',ok=true}={}){
+    message=root.ReserveBiscuitReplies?.plainText?.(message)||message;
+    // (where Make it yours opens as the studio, the way there is said as the studio has it)
+    if(snapshot?.studio===true)message=root.ReserveBiscuitReplies?.studioWords?.(message)||message;
     const A=Answer(),V=View(),done=A&&V&&!choices.length&&!suggestions.length?A.result(intent,{},{ok,message},{...snapshot,now:now()},ok?actedOn:null):null;
     actedOn=null;
     if(done){answer=done;answerState={...freshAnswerState(),historyOpen:false};}
@@ -1452,10 +1483,10 @@
    }
    function rememberLocalAction(intent,fields,result){if(!dead)rememberAction(engineSession,intent,fields,result);}
     async function useCandidate(choice){
-    if(commandBusy)return;
+    if(commandBusy||answer?.stay===true&&choice.fields&&choice.fields===engineCard?.next?.fields)return;
     const fields=choice.fields||{};
     if(['find','open'].includes(choice.intent)&&!fields.itemId&&!fields.entryId&&!fields.courseId&&!fields.url&&answer&&list(answer.rows).length)return;
-    if(!actedOn)actedOn=answer;
+    actedOn=answer;
     if(['none','chat'].includes(choice.intent)){if(choice.engine)engineCard=choice.engine;afterSlip(choice.preview,{choices:engineRows(choice.engine)});return;}
     if(choice.engine){
       engineSession.items=choice.engine.items;
@@ -1467,6 +1498,7 @@
     if(choice.intent==='help'||
       choice.intent==='navigate'&&['today','tdy','help'].includes(fields.tab)&&Object.keys(fields).every(key=>key==='tab')||
       choice.intent==='module'&&fields.key==='today'&&fields.action==='show'&&Object.keys(fields).every(key=>['key','action'].includes(key))){
+      if(engine&&Answer()&&View()){followLine('what can you do');return;}
       afterSlip('Things to try:',{suggestions:['Dark mode','Plan tonight','25 minute focus','Go to the planner','Note: bring goggles']});
       return;
     }
@@ -1513,7 +1545,7 @@
       ok=!!action&&result!==false&&result?.ok!==false;
      }
      if(ok){
-      undo=result?.undo||(before&&actions.changed?.(before));
+      undo=actedOn?.kind==='grades'||['find','due'].includes(choice.intent)?null:result?.undo||(before&&actions.changed?.(before));
       if(!undo&&(choice.intent==='pet'||choice.intent==='routine')){
         const current=clean(getPet()),keys=Object.keys(previous).filter(key=>JSON.stringify(previous[key])!==JSON.stringify(current[key]));
         if(keys.length)
@@ -1525,19 +1557,25 @@
     }catch{ok=false;}finally{commandBusy=false;}
     if(!dead)learn([[kind,ok?'used':'ignored']]);
     if(dead||version!==bubbleVersion&&menuOpen)return;
+    const again=ok&&Answer()?.again?.(actedOn,choice.intent,fields);
+    if(again){actedOn=null;followLine(again);if(answer){answer={...answer,applied:true};redraw(false);}return;}
     if(choice.intent==='focus-status'&&ok&&typeof result==='string'){say(result);return;}
+    // (the flag's row opened the work: the page shows it, and a slip saying so would lie over it; "undo" still takes it back)
+    if(ok&&choice.quiet&&!result?.message)return;
     if(ok&&undo)afterSlip(result?.message||choice.preview,{undo:true,reload:result?.reload,intent:choice.intent});
     else if(result?.message)afterSlip(result.message,{reload:result.reload,suggestions:result.suggestions,intent:choice.intent,ok});
     else if(!ok&&choice.intent!=='ai')
       afterSlip(
-        ['setting','preset','navigate','bookmark','study','installed'].includes(choice.intent)?'I couldn\u2019t do that here. If it is switched off, turn it on in Make it yours, under '+(root.ReserveBiscuitReplies?.studioOpens?.()===true?'Features':'Settings')+'.':choice.intent==='break'?'No break started: a break comes after a focus session ends.':'Unavailable',
+        ['setting','preset','navigate','bookmark','study','installed'].includes(choice.intent)?
+          'I couldn\u2019t do that here. If it is switched off, turn it on in Make it yours, under '+(root.ReserveBiscuitReplies?.studioOpens?.()===true?'Features':'Settings')+'.':
+          choice.intent==='break'?'No break started: a break comes after a focus session ends.':'Unavailable',
         {intent:choice.intent,ok:false});
    }
    async function runPet(fields){
      if(fields.action==='home'){const ok=await save({...pet,roam:'home'},current=>({...current,roam:'home'}));if(ok!==false)plan(300);return ok!==false;}
      if(fields.action==='hide'){snooze(fields.minutes);return true;}
      if(fields.action==='quiet'){return (await save({...pet,nudges:'quiet'},current=>({...current,nudges:'quiet'})))!==false;}
-     if(fields.action==='off'){afterSlip('To turn me off, click the Canvas Harness button at the top of your browser, then Companion.');return false;}
+     if(fields.action==='off'){afterSlip('To turn me off, click the Canvas Harness button at the top of your browser, then Pony.');return false;}
      if(fields.action==='settings'){if(!actions.settings)return false;return (await actions.settings())!==false;}
      return false;
    }
@@ -1572,11 +1610,36 @@
      }
      if(!later&&offer.action!=='remind')void runAsk(offer);
    }
+  // The little flag means something: pressed, the pony says what, before any other offer and whatever its own limits on
+  // speaking up are (three a day, half an hour apart, none at night), because this time it was asked. One row: the work, which
+  // opens; or a day with three things due and more, listed as the words "due thursday" would list it. Closing the bubble
+  // again is no wave-away (it was asked for), so these rows leave the count of ignored offers alone.
+  function flagRow(){
+   const why=thought.why;if(!why||pet.nudges==='off')return null;
+   const at=(value,how,timeZone=snapshot.timeZone||undefined)=>new Intl.DateTimeFormat('en-US',{...how,timeZone}).format(value);
+   try{
+    if(why.kind==='day'){
+      const day=at(Date.parse(why.day+'T12:00:00Z'),{weekday:'long'},'UTC'),key=new Intl.DateTimeFormat('en-CA',{timeZone:snapshot.timeZone||undefined}).format(now()+864e5);
+      return {id:'flag-day-'+why.day,kind:'crunch',asked:true,label:`${why.count} things due ${why.day===key?'tomorrow':day}`,action:'plan',data:{},line:'due '+day.toLowerCase()};
+    }
+    const row=(snapshot.assignments||[]).find(a=>String(a.id)===String(why.id)),title=String(row?.title||row?.name||'').replace(/\s+/g,' ').trim();if(!title)return null;
+    return {
+      id:'flag-due-'+why.id,
+      kind:'next',
+      asked:true,
+      label:`${title.length>70?title.slice(0,67)+'...':title} is due at ${at(why.dueAt,{hour:'numeric',minute:'2-digit'})}`,
+      action:'open',
+      data:{itemId:String(why.id),...(row.courseId?{courseId:String(row.courseId)}:{})}
+    };
+   }catch{return null;}
+  }
   function openMenu(){
    knowledgeWanted=true;
    void loadKnowledge();
    refreshBrain();
-   const offer=engine?.offer({...snapshot,now:now()},{},{brain:pet.brain}),list=engine?(offer&&offer.kind!=='reminder'?[offer]:[]):thought.suggestions.slice(0,2);
+   const offer=engine?.offer({...snapshot,now:now()},{},{brain:pet.brain}),
+     flag=engine?flagRow():null,
+     list=flag?[flag]:engine?(offer&&offer.kind!=='reminder'?[offer]:[]):thought.suggestions.slice(0,2);
     show(`${askForm()}<button type="button" id="biscuit-preview" class="biscuit-preview" data-pet-preview data-pet-action="ask-choice" data-pet-choice="0" style="display:none" hidden></button><span class="rd-sr-only" role="status" data-pet-said></span><div class="biscuit-answer" data-biscuit-answer hidden></div>${engine?'<div class="biscuit-rows" data-biscuit-rows hidden></div>':''}<div class="pet-items biscuit-suggestions" data-pet-suggestions>${suggestionItems(list)}</div>`,{menu:true});expose(list);
    (bubble.querySelector('[data-pet-question]')||bubble.querySelector('.pet-item:not([disabled])'))?.focus({preventScroll:true});
    void loadCatalogue(true);
@@ -1589,6 +1652,7 @@
     rest='stand';
     ch.down=0;
     setPose('cheer');
+    poseAt=now();
     run();
     plan(ms+600);
     clearTimeout(node._cheer);
@@ -1687,7 +1751,7 @@
       return;
     }
     actedOn=answer;
-    await useCandidate({intent:it,fields:act.fields,preview:act.label,engine:engineCard,line:askText});
+    await useCandidate({intent:it,fields:act.fields,preview:Answer()?.doneWords?.(answer,act)||act.label,engine:engineCard,line:askText});
    }
    async function runStep(row){
     row.state='running';redraw(false);const {ok,result}=await runIntent(row.intent,row.fields,row.name);
@@ -1721,7 +1785,7 @@
     hit.scrollIntoView?.({block:'center',behavior:answerStill()?'auto':'smooth'});hit.setAttribute('data-biscuit-point','');setTimeout(()=>hit.removeAttribute?.('data-biscuit-point'),2600);return true;
    }
    function answerClick(event){
-    const t=event.target?.closest?.('[data-ba-row],[data-ba-act],[data-ba-follow],[data-ba-filter],[data-ba-more],[data-ba-left],[data-ba-step],[data-ba-pick-start],[data-ba-pick-cancel],[data-ba-plan],[data-ba-choice],[data-ba-undo],[data-ba-run],[data-ba-size]');
+    const t=event.target?.closest?.('[data-ba-row],[data-ba-act],[data-ba-follow],[data-ba-filter],[data-ba-more],[data-ba-left],[data-ba-step],[data-ba-pick-start],[data-ba-pick-cancel],[data-ba-plan],[data-ba-choice],[data-ba-undo],[data-ba-run],button[data-ba-size]');   // (the answer itself carries its size too: a press on its words is no press on the switch)
     if(!t||!answer||!bubble?.contains?.(t))return false;const d=t.dataset;
     if(d.baRow!==undefined){
       const opening=!answerState.open[d.baRow];
@@ -1737,7 +1801,7 @@
       }
       return true;
     }
-    if(d.baSize!==undefined){answerSize=answerSize==='l'?'s':'l';redraw(false);measureBubble();placeBubble();focusIn('[data-ba-size]');return true;}
+    if(d.baSize!==undefined){answerSize=answerSize==='l'?'s':'l';redraw(false);measureBubble();placeBubble();focusIn('button[data-ba-size]');return true;}
     if(d.baFilter!==undefined){answerState.filter=d.baFilter;answerState.all=false;redraw();focusIn('[data-ba-filter="'+cssKey(d.baFilter)+'"]');return true;}
     if(d.baMore!==undefined){answerState.all=true;redraw();return true;}
     if(d.baLeft!==undefined){answerState.left=!answerState.left;redraw();return true;}
@@ -1846,6 +1910,16 @@
      if(!s)return;
      // (an offered "Ask me where anything is" opens the things to try, as the typed word "help" does)
      if(s.action==='help'){void useCandidate({intent:'help',fields:{},preview:s.label});return;}
+     if(s.line&&engine){
+       const input=bubble?.querySelector('[data-pet-question]');
+       if(!input)return;
+       exposed=[];
+       input.value=s.line;
+       previewAsk({target:input,flush:true});
+       input.focus({preventScroll:true});
+       return;
+     }
+     if(s.asked&&engine){void useCandidate({intent:s.action,fields:s.data,preview:s.label,quiet:true});return;}
      exposed=exposed.filter(e=>e!==s);
      closeBubble();
      const action=s.action==='pet'?runPet:actions[s.action];
@@ -1881,7 +1955,7 @@
   function syncNow(){
    if(dead)return;const before=pet.knowledge,roam=pet.roam;pet=clean(getPet());personal=getData();hydrateCustom();void loadKnowledge();
    if(!visible()){unmount();scheduleReturn();return;}
-    if(!layer)mount();else{dress();if(!container.contains(layer)){container.append(layer);rig=null;resetReels();}if(!moveForRoam(roam))invalidate();}
+    if(!layer)mount();else{dress();if(!container.contains(layer)){container.append(layer);resetReels();}if(!moveForRoam(roam))invalidate();}
    thinkLater(before!==pet.knowledge);
   }
   // HIS THINKING WAITS FOR THE PAGE: what he knows (refreshBrain: the whole page's data, compared as one text)
@@ -1914,7 +1988,7 @@
    if(!visible()||!layer)return null;
    if(kind==='focus'){closeBubble();pendingBreak=true;focusing=false;setFocus(false);settle('stand',2000);refreshBrain();offerBreak();return null;}
    closeBubble();cheer(1300);
-   say(own||(left===0?'That was the last one for today.':left>0?`Done. ${left} left today.`:'Done. Nicely.'),4200);
+   say(own||(left===0?'That was the last one for today.':left>0?`Done. ${left} left today.`:'Done. Nice work.'),4200);
    return null;
   }
   function setFocus(running,details){
@@ -1927,8 +2001,10 @@
     }
     if(was!==focusing&&layer&&!grab){if(focusing){goal=null;speed=0;if(!menuOpen){closeBubble();settle('read',20000);}}else if(!menuOpen)plan(400);}
   }
+  const sharingOff=root.ReserveDemoMode?.changed?.(sharingSwitched);
   function destroy(){
     dead=true;
+    sharingOff?.();
     clearTimeout(syncWait);
     if(thinkWait)win.cancelIdleCallback?.(thinkWait);
     thinkWait=0;
@@ -1940,7 +2016,9 @@
     unmount();
   }
   hydrateCustom();if(visible())mount();else scheduleReturn();
-  return {sync,celebrate,setFocus,say,ask,destroy,get pet(){return pet;}};
+  // who is on the page now, or null: out of sight, switched off or gone for an hour it has nobody to ask
+  const here=()=>!dead&&node?{name:companionName()}:null;
+  return {sync,celebrate,setFocus,say,ask,here,destroy,get pet(){return pet;}};
  }
  function rememberAction(session,intent,fields={},result={},depth=0){
    if(!session||typeof session!=='object'||result?.ok!==true||depth>1)return false;

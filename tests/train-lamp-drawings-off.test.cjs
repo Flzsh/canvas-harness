@@ -31,7 +31,7 @@ test('nothing else gives a course card without its own picture a ::before while 
  assert.equal(before.length,LANDS.length*3,'the side list, the top bar and the short window, in every land');
  for(const [selector] of before)assert.ok(selector.includes(OFF),selector.slice(0,120));
  // what takes over: the theme's base rule, which no lamp rule out-ranks once its selector no longer matches
- assert.match(css,/\.rd\[data-theme-kit\] :is\(\.rd-rail-all,\.rd-rail-course\)::before,[^{}]*\{display:none!important\}/);
+ assert.match(css,/\.rd\[data-theme-kit\] \.rd-rail-all::before, ?\.rd\[data-theme-kit\] \.rd-rail-course::before,[^{}]*\{display:none!important\}/);
 });
 
 test('the reason still holds: with the drawings off the name moves into the icon column',()=>{

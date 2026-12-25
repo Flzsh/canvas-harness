@@ -38,6 +38,9 @@
   for(const ch of String(line)){const b=octets(ch);if(n+b>75&&cur){out.push(cur);cur=' '+ch;n=1+b;}else{cur+=ch;n+=b;}}
   out.push(cur);return out.join('\r\n');
  }
+ // An assignment's words for the file: each line, paragraph and list item on its own line (without them the words ran together).
+ const lines=html=>String(html??'').replace(/\s+/g,' ')
+  .replace(/<\/?(?:br|hr|p|div|li|ul|ol|table|tbody|thead|tr|h[1-6]|pre|blockquote)\b[^>]*>/gi,'\n').replace(/(?: ?\n ?)+/g,'\n').trim();
  const utc=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
  const compact=day=>day.replace(/-/g,'');
  const validZone=zone=>{try{new Intl.DateTimeFormat('en-US',{timeZone:zone});return zone;}catch{return ZONE;}};
@@ -238,7 +241,7 @@
    +`<button type="button" class="rd-button ch-cal-b" data-rd-action="preferences-feed-outlook" aria-label="Outlook Calendar"${off}>${svg('outlook')}<span>Outlook</span></button>`
    +`</div>${said}</section>`;
  }
- const api={planEvents,planLines,withPlans,escape,fold,clean,inPage,feedLink,feedPress,copyText,openPage,pane,ICON,PAGES,forget(){
+ const api={planEvents,planLines,withPlans,lines,escape,fold,clean,inPage,feedLink,feedPress,copyText,openPage,pane,ICON,PAGES,forget(){
   found='';
   finding=null;
   warmed=false;

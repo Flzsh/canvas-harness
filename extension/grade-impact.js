@@ -1,13 +1,16 @@
 /*! @preserve Canvas Harness original creator: Flzsh. Project: org.flzsh.canvas-harness. Third-party components retain their respective attribution. */
 // Adapted from Gary Wu's pull request #46 to Canvas Harness.
 // The model is Gary's arithmetic: every estimate must reproduce Canvas's own current score first, and anything Canvas
-// does that this cannot copy (periods, drop rules, overrides, hidden final grades) refuses instead of guessing. One
+// does that this cannot copy (overrides, hidden final grades, rules it does not know) refuses instead of guessing; drop
+// rules, any weights and grading periods are copied since 4.6 (grade-rules.js). One
 // thing changed since: a mark is now counted exactly as Canvas's own total counts it (lib/grade_calculator.rb), so a
 // course with a letter or complete/incomplete mark, a resubmission, extra credit or an unposted mark is weighed too. What is new is the weighing room (a course opened on the
 // Grades page) and its Home module; their drawings and motion live in grade-impact-art.js.
 (function(root){
  'use strict';
  const ORIGIN=(globalThis.ReserveSite?.origin?.()||'https://school.instructure.com'),DAYS=21,MAX_ROWS=6;
+ // Canvas's drop rules, weights and grading periods (grade-rules.js, loaded just before this file)
+ const Rules=root.ReserveGradeRules||(typeof module==='object'&&module.exports&&typeof require==='function'?require('./grade-rules.js'):null);
  const REASONS={
    hidden:'Hidden by Canvas',
    period:'Grading periods unsupported',
@@ -42,10 +45,10 @@
      (Array.isArray(course.enrollments)?course.enrollments:[]).some(row=>
        row?.current_grading_period_id!=null||row?.grading_period_id!=null||row?.multiple_grading_periods_enabled===true);
  }
+ // (a course with grading periods is weighed too since 4.6: its current period's grade, or the total Canvas shows; see model)
  function snapshotReason(course){
    if(course.hideFinalGrades===true||course.hide_final_grades===true||course.scoreScope==='hidden'||course.restrict_quantitative_data===true)return 'hidden';
-   if(period(course))return 'period';
-   if(course.scoreScope!=='overall')return 'metadata';
+   if(course.scoreScope!=='overall'&&course.scoreScope!=='current-period')return 'metadata';
    const score=number(course.score);
    return score===null||score<0?'baseline':score>100?'over':null;
  }
@@ -54,89 +57,185 @@
    const baseline=number(score);
    return m?.supported===true&&Number.isFinite(m.current)&&baseline!==null&&baseline>=0&&baseline<=100&&Math.abs(m.current-baseline)<=.0100001;
  }
+ // (and a model read for a grading period is only held against that period's grade, a whole-course model only against
+ // the course's: the dashboard's course says which one Canvas shows)
+ function fits(m,course){
+   const mine=m?.scope==='period';
+   return trusted(m,course?.score)&&
+     (mine?course.scoreScope==='current-period'&&course.gradingPeriodId!=null&&String(course.gradingPeriodId)===m.periodId:course?.scoreScope==='overall'&&course.gradingPeriodId==null);
+ }
  function model(data,{showGrades=false}={}){
   if(showGrades!==true)return empty('hidden');
   const course=data?.course,accountId=id(data?.accountId),courseId=id(data?.courseId);
   if(!record(course)||data.origin!==ORIGIN||!accountId||!courseId||id(course.id)!==courseId)return empty('metadata');
   if(course.hide_final_grades===true||course.hideFinalGrades===true||course.scoreScope==='hidden'||course.restrict_quantitative_data===true)return empty('hidden');
   if(!Array.isArray(course.enrollments))return empty('metadata');
-  if(period(course))return empty('period');
-  if(course.hide_final_grades!==false||course.multiple_grading_periods_enabled!==false||typeof course.apply_assignment_group_weights!=='boolean')return empty('metadata');
+  // Grading periods (4.3): the reader (grade-rules.js loadPeriods) hands either the current period's own work (period:
+  // {id, title}; it is weighed against that period's grade, the grade Canvas shows) or, with no period current, the whole
+  // course's work and each weighted period's work (periods: {weighted, list}; weighed against the course total, and only
+  // where Canvas shows the student that total). A course that has periods and came without either is still refused.
+  const hasPeriods=period(course),scope=record(data.period)?data.period:null,whole=record(data.periods)?data.periods:null;
+  if(!Rules||hasPeriods!==!!(scope||whole)||scope&&whole)return empty('period');
+  if(course.hide_final_grades!==false||typeof course.multiple_grading_periods_enabled!=='boolean'||typeof course.apply_assignment_group_weights!=='boolean')return empty('metadata');
   const enrollments=course.enrollments.filter(row=>record(row)&&['StudentEnrollment','student'].includes(row.type)&&(row.user_id==null||id(row.user_id)===accountId));
   if(enrollments.length!==1)return empty('baseline');
-  const enrollment=enrollments[0],baseline=number(enrollment.computed_current_score);
+  const enrollment=enrollments[0];
+  if(whole&&(whole.hidden===true||enrollment.totals_for_all_grading_periods_option!==true))return empty('hidden');
+  if(scope&&(!id(scope.id)||id(enrollment.current_grading_period_id)!==id(scope.id)))return empty('period');
+  const baseline=number(scope?enrollment.current_period_computed_current_score:enrollment.computed_current_score);
   if(baseline===null||baseline<0)return empty('baseline');
   if(baseline>100)return empty('over');
-  if(enrollment.override_score!=null||enrollment.override_grade!=null)return empty('metadata');
+  if(enrollment.override_score!=null||
+    enrollment.override_grade!=null||
+    scope&&(enrollment.current_period_override_score!=null||enrollment.current_period_override_grade!=null))
+    return empty('metadata');
   if(!Array.isArray(data.groups)||!Array.isArray(data.assignments))return empty('data');
-  const weighted=course.apply_assignment_group_weights,groups=[],byGroup=new Map(),seen=new Set(),upcoming=[];
+  const weighted=course.apply_assignment_group_weights,groups=[],byGroup=new Map();
   for(const raw of data.groups){
    const groupId=id(raw?.id),weight=number(raw?.group_weight);
-   if(!groupId||byGroup.has(groupId)||!record(raw.rules))return empty('data');
-   for(const [key,value]of Object.entries(raw.rules))
-     if(!['drop_lowest','drop_highest','never_drop'].includes(key)||(key==='never_drop'?(!Array.isArray(value)||value.length>0):number(value)!==0))return empty('rules');
-   if(weighted&&(weight===null||weight<0||weight>100))return empty('metadata');
+   if(!groupId||byGroup.has(groupId))return empty('data');
+   // drop lowest, drop highest and never drop are copied (grade-rules.js); any other rule is still refused
+   const rules=Rules.readRules(raw.rules);if(!rules.ok)return empty('rules');
+   // (weights need not total 100: Canvas scales them up when they total less and never down when they total more)
+   if(weighted&&(weight===null||weight<0))return empty('metadata');
    // (the id and name are only carried for pretend assignments, which are filed under a category; the maths never reads them)
-   const group={id:groupId,name:typeof raw.name==='string'?raw.name.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,60):'',weight:weighted?weight:0,earned:0,possible:0};
+   const group={
+     id:groupId,
+     name:typeof raw.name==='string'?raw.name.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,60):'',
+     weight:weighted?weight:0,
+     rules:rules.rules,
+     drops:rules.active
+   };
    byGroup.set(groupId,groups.length);
    groups.push(group);
   }
-  if(weighted&&Math.abs(groups.reduce((sum,group)=>sum+group.weight,0)-100)>.000001)return empty('metadata');
-  for(const a of data.assignments){
-   if(!record(a))return empty('data');
-   const assignmentId=id(a.id),groupId=id(a.assignment_group_id),index=byGroup.get(groupId);
-   if(!assignmentId||seen.has(assignmentId)||a.course_id!=null&&id(a.course_id)!==courseId||index===undefined)return empty('data');
-   seen.add(assignmentId);
-   if(a.published===false||a.workflow_state==='deleted'||a.omit_from_final_grade===true||a.grading_type==='not_graded')continue;
-   if(a.grading_period_id!=null||a.in_closed_grading_period===true)return empty('period');
-   const group=groups[index];if(weighted&&group.weight===0)continue;
-   // (Canvas reads an assignment with no points set as worth 0)
-   const s=a.submission,points=a.points_possible==null?0:number(a.points_possible);
-   if(!record(s)||points===null||points<0||s.user_id!=null&&id(s.user_id)!==accountId||s.assignment_id!=null&&id(s.assignment_id)!==assignmentId)return empty('data');
-   if(s.excused===true)continue;
-   // A mark counts as Canvas's own total counts it: whatever the grading type (a letter or a complete/incomplete mark
-   // is kept as points), also after a resubmission and above full marks. Canvas leaves out a mark that is not posted
-   // and a quiz still waiting for review, so they are left out here. The sum is then held against Canvas's own
-   // current score (trusted, below): if the two differ, the course is refused.
-   if(s.score!=null){
-    const score=number(s.score);
-    if(score===null||score<0)return empty('submission');
-    if(s.posted_at===null||s.hidden===true||s.workflow_state==='pending_review')continue;
-    group.earned+=score;group.possible+=points;continue;
-   }
-   if(points===0||s.submitted_at||s.workflow_state!=='unsubmitted')continue;
-   const due=own(s,'cached_due_date')?s.cached_due_date:a.due_at;
-   upcoming.push({
-     id:assignmentId,
-     name:typeof a.name==='string'?a.name.slice(0,300):'Assignment',
-     due:typeof due==='string'?due:'',
-     points,
-     group:index,
-     url:`${ORIGIN}/courses/${courseId}/assignments/${assignmentId}`
-   });
-  }
-  // One or more hypothetical scores at once (what-ifs stack); each override adds that item's points to its group.
-  // (a points course adds every category's marks, also one worth no points; a weighted course leaves such a category out)
-  function grade(overs){
-    const list=Array.isArray(overs)?overs:overs?[overs]:[];
-    let num=0,den=0;
-    for(let i=0;i<groups.length;i++){
-      const group=groups[i];
-      let earned=group.earned,possible=group.possible;
-      for(const o of list)if(o.group===i){earned+=o.earned;possible+=o.possible;}
-      if(weighted){if(possible<=0||group.weight<=0)continue;num+=group.weight*earned/possible;den+=group.weight;}else{num+=earned;den+=possible;}
+  // One reading of the work: each counted mark summed into its group, in one bucket (the course, or its current period)
+  // or in its weighted period's (buckets); the coming work with its group and bucket. A group with drop rules keeps its
+  // marks as well, to be dropped again with every what-if (a what-if at 0 can be the mark that is dropped).
+  function read(buckets){
+   const sums=(buckets||[0]).map(()=>groups.map(()=>({earned:0,possible:0,marks:[]}))),upcoming=[],seen=new Set();
+   for(const a of data.assignments){
+    if(!record(a))return 'data';
+    const assignmentId=id(a.id),groupId=id(a.assignment_group_id),index=byGroup.get(groupId);
+    if(!assignmentId||seen.has(assignmentId)||a.course_id!=null&&id(a.course_id)!==courseId||index===undefined)return 'data';
+    seen.add(assignmentId);
+    if(a.published===false||a.workflow_state==='deleted'||a.omit_from_final_grade===true||a.grading_type==='not_graded')continue;
+    if(!hasPeriods&&(a.grading_period_id!=null||a.in_closed_grading_period===true))return 'period';
+    const group=groups[index];if(weighted&&group.weight===0)continue;
+    // (Canvas reads an assignment with no points set as worth 0)
+    const s=a.submission,points=a.points_possible==null?0:number(a.points_possible);
+    if(!record(s)||points===null||points<0||s.user_id!=null&&id(s.user_id)!==accountId||s.assignment_id!=null&&id(s.assignment_id)!==assignmentId)return 'data';
+    if(s.excused===true)continue;
+    const b=buckets?buckets.findIndex(x=>x.ids.has(assignmentId)):0;
+    // A mark counts as Canvas's own total counts it: whatever the grading type (a letter or a complete/incomplete mark
+    // is kept as points), also after a resubmission and above full marks. Canvas leaves out a mark that is not posted
+    // and a quiz still waiting for review, so they are left out here. The sum is then held against Canvas's own
+    // current score (trusted, below): if the two differ, the course is refused.
+    if(s.score!=null){
+     const score=number(s.score);
+     if(score===null||score<0)return 'submission';
+     if(s.posted_at===null||s.hidden===true||s.workflow_state==='pending_review')continue;
+     // (work in no weighted period does not count toward a total over weighted periods)
+     if(b<0)continue;
+     const sum=sums[b][index];
+     sum.earned+=score;
+     sum.possible+=points;
+     if(group.drops)sum.marks.push({id:assignmentId,score,total:points,key:Number(assignmentId)});
+     continue;
     }
-    return den>0&&Number.isFinite(num)&&Number.isFinite(den)?100*num/den:null;
+    if(points===0||s.submitted_at||s.workflow_state!=='unsubmitted')continue;
+    // (work in a closed period can no longer be marked; work in no weighted period cannot move the total)
+    if(b<0||a.in_closed_grading_period===true)continue;
+    const due=own(s,'cached_due_date')?s.cached_due_date:a.due_at;
+    upcoming.push({
+      id:assignmentId,
+      name:typeof a.name==='string'?a.name.slice(0,300):'Assignment',
+      due:typeof due==='string'?due:'',
+      points,
+      group:index,
+      ...(b?{bucket:b}:{}),
+      ...(group.drops?{drops:true}:{}),
+      url:`${ORIGIN}/courses/${courseId}/assignments/${assignmentId}`
+    });
+   }
+   return {sums,upcoming,buckets};
   }
+  // One or more hypothetical scores at once (what-ifs stack); each override adds that item's points to its group (and,
+  // under drop rules, is one more mark the group may drop). Weighted: the groups with points counted, by weight, scaled
+  // up to 100 when their weights total less, never down (a points course adds every category's marks, also one worth no
+  // points; a weighted course leaves a category with nothing counted out). Weighted periods: grade-rules.js.
+  function grade(r,overs){
+   const list=Array.isArray(overs)?overs:overs?[overs]:[];
+   const bucketGrade=(sums,bi)=>{
+     let num=0,den=0;
+     for(let i=0;i<groups.length;i++){const group=groups[i],mine=list.filter(o=>o.group===i&&(o.bucket||0)===bi);let earned=sums[i].earned,possible=sums[i].possible;
+     if(group.drops&&mine.length){
+       const t=Rules.groupTotals(
+         [...sums[i].marks,...mine.map(o=>({id:o.id||'',score:o.earned,total:o.possible,key:Number.isFinite(o.key)?o.key:Number.MAX_SAFE_INTEGER}))],
+         group.rules);
+       earned=t.score;
+       possible=t.possible;
+     }
+     else if(group.drops){const t=Rules.groupTotals(sums[i].marks,group.rules);earned=t.score;possible=t.possible;}
+     else for(const o of mine){earned+=o.earned;possible+=o.possible;}
+     if(weighted){if(possible<=0||group.weight<=0)continue;num+=group.weight*earned/possible;den+=group.weight;}else{num+=earned;den+=possible;}}
+    return den>0&&Number.isFinite(num)&&Number.isFinite(den)?weighted&&den>100?num:100*num/den:null;};
+   if(!r.buckets)return bucketGrade(r.sums[0],0);
+   const total=Rules.combinePeriods(r.sums.map((sums,bi)=>({grade:bucketGrade(sums,bi),weight:r.buckets[bi].weight})));
+   return Number.isFinite(total)?total:null;
+  }
+  const plain=read(null);if(typeof plain==='string')return empty(plain);
+  let chosen=plain;
+  // With no period current and weighted periods, the total is the periods' grades by weight. Canvas says so
+  // (has_weighted_grading_periods, on the course): that reading alone is used. Without that word, both readings are held
+  // against the total and the one that gives it is used; should both give it, they must also agree on every coming
+  // assignment at 0 and at full marks, or the course is refused.
+  if(whole?.weighted===true){
+   const buckets=(Array.isArray(whole.list)?whole.list:[]).map(p=>
+     ({id:id(p?.id),weight:number(p?.weight)??0,ids:new Set((Array.isArray(p?.ids)?p.ids:[]).map(String))})).filter(p=>
+     p.id);
+   if(!buckets.length)return empty('period');
+   const byPeriod=read(buckets);if(typeof byPeriod==='string')return empty(byPeriod);
+   const fits=r=>{
+     const v=grade(r);
+     return Number.isFinite(v)&&Math.abs(v-baseline)<=.0100001;
+   },said=course.has_weighted_grading_periods,a=said!==true&&fits(plain),b=said!==false&&fits(byPeriod);
+   if(said===true)chosen=byPeriod;
+   else if(b&&!a)chosen=byPeriod;
+   else if(a&&b){
+     const ends=r=>r.upcoming.map(u=>[u.id,...[0,1].map(f=>grade(r,{group:u.group,bucket:u.bucket,id:u.id,key:Number(u.id),earned:u.points*f,possible:u.points}))]);
+    const one=ends(plain),two=new Map(ends(byPeriod).map(([k,...v])=>[k,v]));
+    if(one.length!==two.size||one.some(([k,...v])=>!two.has(k)||v.some((x,i)=>!(Math.abs(x-two.get(k)[i])<=.01))))return empty('period');
+   }
+  }
+  const upcoming=chosen.upcoming,pretendOk=!chosen.buckets;
   // The categories a pretend assignment can go in: every group of a points course, the weighted groups that count of a
-  // weighted one (a group of weight 0 never moves the grade, so nothing pretend is filed there).
+  // weighted one (a group of weight 0 never moves the grade, so nothing pretend is filed there). A total over weighted
+  // periods takes none: a pretend assignment has no period to go in.
   const categories=groups.map((g,index)=>({id:g.id,name:g.name||`Group ${index+1}`,weight:g.weight,index})).filter(g=>!weighted||g.weight>0);
-  const current=grade(),m={supported:true,reason:null,accountId,courseId,current,upcoming,impact,project,weighted,groups:categories};
+  const current=grade(chosen),
+    m={
+      supported:true,
+      reason:null,
+      accountId,
+      courseId,
+      current,
+      upcoming,
+      impact,
+      project,
+      weighted,
+      groups:categories,
+      pretendOk,
+      dropsIn:i=>groups[i]?.drops===true,
+      scope:scope?'period':'course',
+      ...(scope?{periodId:id(scope.id),period:typeof scope.title==='string'?scope.title.slice(0,80):''}:{})
+    };
   if(current===null)return empty('baseline');
   if(!trusted(m,baseline))return empty('mismatch');
+  const over=(u,f)=>({group:u.group,bucket:u.bucket,id:u.id,key:Number(u.id),earned:u.points*f,possible:u.points});
   function impact(u){
    if(!upcoming.includes(u))return null;
-   const at=f=>typeof f==='number'&&Number.isFinite(f)&&f>=0&&f<=1?grade({group:u.group,earned:u.points*f,possible:u.points}):null;
+   const at=f=>typeof f==='number'&&Number.isFinite(f)&&f>=0&&f<=1?grade(chosen,over(u,f)):null;
    const lo=at(0),hi=at(1);return lo===null||hi===null||!Number.isFinite(hi-lo)?null:{swing:hi-lo,at};
   }
   // entries: [assignmentId, fraction 0..1] pairs for coming work only; anything else refuses the whole projection.
@@ -147,10 +246,10 @@
    for(const [key,f]of entries||[]){
      const u=upcoming.find(row=>row.id===String(key));
      if(!u||typeof f!=='number'||!Number.isFinite(f)||f<0||f>1)return null;
-     overs.push({group:u.group,earned:u.points*f,possible:u.points});
+     overs.push(over(u,f));
    }
-   for(const x of extra||[]){
-     if(!record(x)||
+   let n=0;for(const x of extra||[]){
+     if(!pretendOk||!record(x)||
        !Number.isInteger(x.group)||
        !categories.some(g=>g.index===x.group)||
        typeof x.points!=='number'||
@@ -162,9 +261,9 @@
        x.f<0||
        x.f>1)
        return null;
-     overs.push({group:x.group,earned:x.points*x.f,possible:x.points});
+     overs.push({group:x.group,key:Number.MAX_SAFE_INTEGER-(++n),earned:x.points*x.f,possible:x.points});
    }
-   return grade(overs);
+   return grade(chosen,overs);
   }
   return m;
  }
@@ -215,7 +314,7 @@
  // One course's projection with its pretend assignments: P(state) takes a Map of id → fraction for Canvas's coming work
  // and the pretend ones alike. Pretend assignments whose category is gone (or does not count) are left out.
  function scene(m,pretend){
-  const pm=new Map();for(const p of pretend||[]){const g=m.groups.find(g=>g.id===p.group);if(g)pm.set(p.id,{...p,gi:g.index,category:g});}
+  const pm=new Map();for(const p of m.pretendOk===false?[]:pretend||[]){const g=m.groups.find(g=>g.id===p.group);if(g)pm.set(p.id,{...p,gi:g.index,category:g});}
   const P=state=>{
     const real=[],extra=[];
     for(const [k,f]of state||[]){const p=pm.get(k);if(p)extra.push({group:p.gi,points:p.points,f});else real.push([k,f]);}
@@ -224,6 +323,28 @@
   return {pm,P};
  }
  const article=letter=>/^[AEF]/.test(letter)?'an':'a';
+
+ // ---------------------------------------------------------------- Screen sharing
+ // While Screen sharing is on (demo-mode.js) the page is drawn from a made-up grade, the one every other page shows for
+ // the student's own then. Whatever the grade could come to moves with it, so the pointer, the bands, the answer and
+ // what a score would do agree with each other, and none of them tells the student's own.
+ function sharing(){
+   try{
+     const D=root.ReserveDemoMode,s=D?.state?.();
+     return s?.on===true&&D.fakePct&&D.letterFor?{grade:p=>D.fakePct(p,s.seed),letter:D.letterFor}:null;
+   }catch{return null;}
+ }
+ function veiled(m){
+  const S=m?.supported===true&&Number.isFinite(m.current)?sharing():null;if(!S)return m;
+  const c=m.current,f=S.grade(c),move=v=>!Number.isFinite(v)?v:v<=c?c>0?v*f/c:f:c<100?f+(v-c)*(100-f)/(100-c):f+v-c,own=new Map();
+  // (drops: what a score must be is then found on the slider's own steps, as the moved grade bends at the student's own)
+  const upcoming=m.upcoming.map(u=>{const row={...u,drops:true};own.set(row,u);return row;});
+  return {...m,current:f,upcoming,dropsIn:()=>true,
+   impact(u){const i=m.impact(own.get(u)||u);if(!i)return null;const at=x=>{const v=i.at(x);return v===null?null:move(v);};return {swing:at(1)-at(0),at};},
+   project(entries,extra){const v=m.project(entries,extra);return v===null?null:move(v);}};
+ }
+ // (demo-mode.js then swaps only the names in here)
+ const madeUp=()=>sharing()?' data-rd-demo-own=""':'';
 
  // Where the feature shows: the Grades workspace (a course there is the room), and Home when the module is placed.
  const quiz=()=>/^\/courses\/\d+\/quizzes(?:\/|$)/.test(root.location?.pathname||'');
@@ -436,10 +557,12 @@
   function peek(value,c=context){
    if(dead||!owner||authError||c?.s?.showGrades!==true||id(c?.user?.id)!==owner||!featureOn(c))return null;
    const course=visible(c).find(course=>String(course.id)===String(value)),entry=cache.get(String(value));
-   return course&&entry?.state==='ready'&&entry.stamp===stamp(c,course)&&!snapshotReason(course)&&trusted(entry.model,course.score)?entry.model:null;
+   return course&&entry?.state==='ready'&&entry.stamp===stamp(c,course)&&!snapshotReason(course)&&fits(entry.model,course)?veiled(entry.model):null;
   }
+  // (a scene cut true has these things drawn by a ruled hand: painted-rooms.js, grade-impact-art.js hand)
+  let ruled=false;const ruledNow=()=>root.ReservePaintedRooms?.ruled?.(container?.dataset?.themeKit||'')===true;
   const pointsIn=(courseId,m,k)=>m.upcoming.find(u=>u.id===k)?.points??pretendOf(courseId).find(p=>p.id===k)?.points??0;
-  function liveModel(courseId){const entry=cache.get(String(courseId));return context&&active(context)&&entry?.state==='ready'?entry.model:null;}
+  function liveModel(courseId){const entry=cache.get(String(courseId));return context&&active(context)&&entry?.state==='ready'?veiled(entry.model):null;}
   const control={
    preview(courseId,aid,f){
      const m=liveModel(courseId);
@@ -485,7 +608,7 @@
     if(scored){setPretend(key,rows.map(p=>({...p,score:null})));write(key);changed=true;}
     if(changed){ui.focus=focus||'';refresh();}},
    // Add assignment: the inline row opens with the first category chosen, 100 points and no name.
-   addOpen(courseId){const m=liveModel(courseId),key=String(courseId);if(!m||!m.groups.length||pretendOf(key).length>=PRETEND_MAX)return false;
+   addOpen(courseId){const m=liveModel(courseId),key=String(courseId);if(!m||!m.groups.length||m.pretendOk===false||pretendOf(key).length>=PRETEND_MAX)return false;
     ui.adding=key;ui.draft={group:m.groups[0].id,points:'100',name:''};ui.focus=`${scope()}[data-gi-add-form="${key}"] [data-gi-draft="points"]`;refresh();return true;},
    addCancel(){if(!ui.adding)return;const key=ui.adding;ui.adding='';ui.focus=`${scope()}[data-gi-action="add"][data-gi-course="${key}"]`;refresh();},
    // a typed draft is only kept (no redraw under the caret); a category press redraws its tags
@@ -524,6 +647,7 @@
    },
    setDrag(courseId,aid,f){ui.drag=courseId==null?null:{course:String(courseId),id:String(aid),f};},
    touch(){notify();},
+   scene(){if(ruledNow()!==ruled)refresh();},
    page(step){
      const list=context?visible(context):[];
      if(list.length<2)return;
@@ -586,6 +710,8 @@
    if(now.nodeType!==1){if(now.nodeValue!==next.nodeValue)now.nodeValue=next.nodeValue;return;}
    for(const a of [...now.attributes])if(!next.hasAttribute(a.name)&&a.name!=='data-motion'&&a.name!=='style'&&a.name!=='data-gi-paused')now.removeAttribute(a.name);
    for(const a of [...next.attributes])if(now.getAttribute(a.name)!==a.value)now.setAttribute(a.name,a.value);
+   // (a drawn or painted place keeps what was hung there, as in the dashboard's own render)
+   if(now.hasAttribute('data-rd-own')&&now.getAttribute('data-rd-own')===next.getAttribute('data-rd-own'))return;
    const keyed=new Map([...now.childNodes].filter(keyOf).map(n=>[keyOf(n),n]));let cursor=now.firstChild;
    for(const want of [...next.childNodes]){const have=keyOf(want)?keyed.get(keyOf(want)):cursor;
     if(have&&have.nodeType===want.nodeType&&have.nodeName===want.nodeName&&keyOf(have)===keyOf(want)){
@@ -629,7 +755,7 @@
    takeQuietSave(){const q=quiet;quiet=false;return q;},
    dragFor:courseId=>ui.drag&&ui.drag.course===String(courseId)?{...ui.drag}:null,
    moduleCourse:c=>moduleCourse(c||context,ui),size:(kind,sz)=>kind==='room'?{...ui.room}:{w:ui.moduleBySize[sz]||ui.module.w},
-   redraw(){refresh();},
+   redraw(){refresh();},ruled:()=>ruled=ruledNow(),
    // the room's size known before it is drawn (a room built ahead of time, out of sight): the same steps as measure(),
    // without a redraw
    plain:key=>plains().has(String(key)),
@@ -682,6 +808,14 @@
   if(a0>=low)return {low,item:heavy,reach:true,any:true,f:0};
   // (the least score that does it, rounded up to the slider's step: 31/50 rather than 30.6/50)
   const raw=(low-a0)/(a1-a0),pts=heavy.points>0?heavy.points:0,u=unitOf(pts);
+  // Under drop rules the grade does not follow the score in a straight line (a low mark is dropped and counts for
+  // nothing): the least score that does it is found on the slider's own steps, each step projected as Canvas would.
+  if(heavy.drops===true){
+    const n=pts?Math.ceil(pts/u-1e-9):100,f=i=>Math.min(1,fine(pts?i*u/pts:i/100)),v=i=>P(new Map([...others,[k,f(i)]]));
+    let lo=0,hi=n;
+    while(hi-lo>1){const mid=(lo+hi)>>1,x=v(mid);if(x!==null&&x>=low)hi=mid;else lo=mid;}
+    return {low,item:heavy,reach:true,f:f(hi)};
+  }
   return {low,item:heavy,reach:true,f:pts?Math.min(1,fine(Math.ceil(raw*pts/u-1e-9)*u/pts)):Math.min(1,Math.ceil(raw*100)/100)};
  }
  function needFor(m,list,whatIfs,low){return m?needWith(state=>m.project([...state]),list[0],whatIfs,low):null;}
@@ -705,6 +839,7 @@
  const ROWS={s:2,m:4,l:6};
  function weekday(h,c,value){try{return h.formatDate(value,c.s?.timeZone,{weekday:'short'});}catch{return '';}}
  function view(c,h,loader,course,kind,size='m'){
+  art()?.hand?.(loader?.ruled?.()===true);
   const {E}=h,now=nowOf(c),shown=c.s?.showGrades===true,name=short(course),key=String(course.id);
   const vm={
     kind,
@@ -769,12 +904,13 @@
    if(!entry||['queued','loading'].includes(entry.state)){message='Loading grade impact…';vm.state='loading';}
    else if(entry.state==='error')message=entry.error||'Canvas could not load grade impact.';
    else if(entry.state!=='ready')message=REASONS[entry.reason]||'Grade impact unavailable';
-   else if(entry.model?.accountId!==id(c.user?.id)||entry.model?.courseId!==key||!trusted(entry.model,course.score))message=REASONS.mismatch;
+   else if(entry.model?.accountId!==id(c.user?.id)||entry.model?.courseId!==key||!fits(entry.model,course))message=REASONS.mismatch;
   }
   if(message){vm.status=E(message);return vm;}
   // Canvas's coming work and the student's pretend assignments, one list, most impact first. (The Grades list's strips
   // stay with Canvas's own work.)
-  const m=entry.model,stored=kind==='strip'?[]:loader.pretend?.(key)||[],{pm,P}=scene(m,stored);
+  const m=veiled(entry.model),stored=kind==='strip'?[]:loader.pretend?.(key)||[],{pm,P}=scene(m,stored);
+  if(m!==entry.model)course={...course,score:m.current,grade:course.grade?sharing().letter(m.current):course.grade};
   const pretend=[...pm.values()].map(p=>{
     const at=f=>P(new Map([[p.id,f]]));
     const lo=at(0),hi=at(1);
@@ -786,6 +922,7 @@
       category:p.category,
       score:p.score,
       pretend:true,
+      ...(m.dropsIn?.(p.gi)?{drops:true}:{}),
       due:'',
       url:'',
       imp:{swing:hi-lo,at}
@@ -804,7 +941,7 @@
   const plain=ownScale(course,m.current);
   vm.bands=BANDS.filter(b=>b.hi>vm.lo).map(b=>plain?{...b,name:b.lo?`${b.lo}+`:''}:b);
   vm.state='ready';vm.current=m.current;vm.currentText=fmt(m.current);vm.letter=course.grade?E(cut(course.grade,3)):'';
-  vm.grade=E(`${course.grade?course.grade+' · ':''}${fmt(m.current)}%`);
+  vm.grade=E(`${course.grade?course.grade+' · ':''}${fmt(m.current)}%`);if(m.period)vm.period=E(cut(m.period,24));
   // The module shows its size's rows, most impact first; every pretend assignment is among them while there is room.
   let shownList=list.slice(0,MAX_ROWS);
   if(kind==='module'){
@@ -875,7 +1012,7 @@
    }:E(`best ${fmt(need.best)}`),
     say:E(need.reach?`For ${need.low} and up you need ${need.any?'any score':scoreOf(need.f,need.item.points)} on ${need.item.name}`:`${need.low} and up is out of reach. The best possible is ${fmt(need.best)}`)};}
   // Add assignment: offered where the course can be weighed and has a category, up to the cap of pretend assignments.
-  vm.canAdd=kind!=='strip'&&m.groups.length>0&&stored.length<PRETEND_MAX;
+  vm.canAdd=kind!=='strip'&&m.groups.length>0&&m.pretendOk!==false&&stored.length<PRETEND_MAX;
   const draft=vm.canAdd?loader.adding?.(key):null;
   if(draft){const g=m.groups.find(x=>x.id===draft.group)||m.groups[0];
    vm.add={
@@ -922,12 +1059,12 @@
   // Add assignment stands with the room's other paper controls, on the wall beside Fold; opened, its row is a slip pinned
   // under them (the drawing under it is left as it is).
   const tools=`${vm.hidden?`<button type="button" class="gi-show" data-rd-action="grades-visibility">${chip(2)}Show grades</button>`:''}${vm.state==='ready'?addButton(vm,' gi-add-room'):''}<button type="button" class="gi-fold" data-rd-key="gi-fold" data-gi-action="fold" data-rd-action="course" data-id="all">${chip(3)}Fold<span aria-hidden="true"> ↙</span></button>`;
-  const head=`<header class="gi-head" data-rd-key="gi-head"><button type="button" class="gi-back" data-rd-action="course" data-id="all"><span aria-hidden="true">‹ </span>All courses</button><h1 id="gi-room-title" tabindex="-1">Grades</h1><p class="gi-grade">${vm.hidden?'Grades are hidden':vm.grade}</p><div class="gi-head-tools">${tools}</div>${vm.add?`<div class="gi-room-add" data-rd-key="gi-room-add">${chip(14)}${addRow(vm,'room')}</div>`:''}</header>`;
+  const head=`<header class="gi-head" data-rd-key="gi-head"><button type="button" class="gi-back" data-rd-action="course" data-id="all"><span aria-hidden="true">‹ </span>All courses</button><h1 id="gi-room-title" tabindex="-1">Grades</h1><p class="gi-grade">${vm.hidden?'Grades are hidden':vm.period?`<span class="gi-term">${vm.period}</span> · ${vm.grade}`:vm.grade}</p><div class="gi-head-tools">${tools}</div>${vm.add?`<div class="gi-room-add" data-rd-key="gi-room-add">${chip(14)}${addRow(vm,'room')}</div>`:''}</header>`;
   const status=vm.status||(!vm.hidden&&vm.state==='ready'&&!vm.rows.length?vm.empty:'');
   const drawing=A?.room?A.room(vm).svg:'';
   // the head comes before the drawing so Tab runs as the eye does: All courses, the title, Fold, then the bands, each
   // weight and its tag (the head is drawn over the wall by position, so the order changes nothing on screen)
-  return `<section class="gi gi-room" data-rd-key="gi-room" data-gi-room="${vm.course.id}" data-gi-hidden="${vm.hidden?1:0}" data-gi-revision="${E(String(c.gradeImpactRevision??''))}" aria-labelledby="gi-room-title">${head}${drawing}${status?`<p class="gi-status ch-impact-status" role="status">${chip(4)}${status}</p>`:''}<p class="rd-sr-only" role="status" data-rd-key="gi-say">${vm.need?.say||''}</p></section>`;
+  return `<section class="gi gi-room"${madeUp()} data-rd-key="gi-room" data-gi-room="${vm.course.id}" data-gi-hidden="${vm.hidden?1:0}" data-gi-revision="${E(String(c.gradeImpactRevision??''))}" aria-labelledby="gi-room-title"><div class="gi-painted" data-rd-key="gi-painted" data-rd-own="gi-painted" aria-hidden="true"></div>${head}${drawing}${status?`<p class="gi-status ch-impact-status" role="status">${chip(4)}${status}</p>`:''}<p class="rd-sr-only" role="status" data-rd-key="gi-say">${vm.need?.say||''}</p></section>`;
  }
  function compact(c,h,loader){
   const {E}=h,A=art(),strips=[],statuses=[],W=620;
@@ -937,7 +1074,7 @@
    if(!vm.rows.length)continue;
    vm.W=W;vm.size='l';
    // Controls carry a name of their own; the course they are for is read out as a description (the course rail's way).
-   strips.push(`<article class="gi gi-strip" data-rd-key="gi-strip-${vm.course.id}"><header class="gi-strip-head"><button type="button" class="gi-strip-open" data-gi-action="open" data-gi-open="${vm.course.id}" data-rd-action="course" data-id="${vm.course.id}" aria-label="Open grade impact" aria-describedby="gi-strip-name-${vm.course.id}"><span id="gi-strip-name-${vm.course.id}" aria-hidden="true">${vm.title}</span>${EXPAND}</button><span class="gi-strip-grade">${vm.grade}</span>${vm.whatIf?`<button type="button" class="gi-pill" data-gi-action="clear" data-gi-course="${vm.course.id}" aria-label="Clear what-ifs">${chip(5)}<span aria-hidden="true">${vm.whatIf.count} what-if${vm.whatIf.count===1?'':'s'} </span><span aria-hidden="true">×</span></button>`:''}</header>${A?.strip?A.strip(vm):''}</article>`);
+   strips.push(`<article class="gi gi-strip"${madeUp()} data-rd-key="gi-strip-${vm.course.id}"><header class="gi-strip-head"><button type="button" class="gi-strip-open" data-gi-action="open" data-gi-open="${vm.course.id}" data-rd-action="course" data-id="${vm.course.id}" aria-label="Open grade impact" aria-describedby="gi-strip-name-${vm.course.id}"><span id="gi-strip-name-${vm.course.id}" aria-hidden="true">${vm.title}</span>${EXPAND}</button><span class="gi-strip-grade">${vm.grade}</span>${vm.whatIf?`<button type="button" class="gi-pill" data-gi-action="clear" data-gi-course="${vm.course.id}" aria-label="Clear what-ifs">${chip(5)}<span aria-hidden="true">${vm.whatIf.count} what-if${vm.whatIf.count===1?'':'s'} </span><span aria-hidden="true">×</span></button>`:''}</header>${A?.strip?A.strip(vm):''}</article>`);
   }
   return `<section class="rd-grade-sheet ch-impact" aria-labelledby="ch-grade-impact"><div class="rd-sheet-heading"><h2 id="ch-grade-impact">Coming up</h2><span>next ${DAYS} days</span></div><div class="gi-strips ch-impact-list">${strips.join('')}</div>${statuses.join('')}${!strips.length&&!statuses.length?'<p class="rd-grade-note ch-impact-status">No upcoming graded work</p>':''}</section>`;
  }
@@ -958,7 +1095,7 @@
   const drawing=vm.state==='ready'||vm.hidden?art()?.module?.(vm)||'':'';
   const acts=vm.state==='ready'?`${addButton(vm)}${vm.clear?`<button type="button" class="gi-act gi-clear" data-rd-key="gi-clear-btn" data-gi-action="clear" data-gi-course="${vm.course.id}">${icon('eraser')}<span>Clear</span></button>`:''}`:'';
   const foot=`${acts}${vm.hidden?`<button type="button" class="gi-show" data-rd-action="grades-visibility">${chip(2)}Show grades</button>`:''}${vm.status?`<p class="gi-mod-status ch-impact-status" role="status">${chip(4)}${vm.status}</p>`:''}`;
-  return `<div class="gi gi-mod" data-rd-key="gi-mod" data-gi-size="${size}" data-gi-course="${vm.course.id}">${top}${answer}${drawing}${vm.add?addRow(vm,'mod'):''}${foot?`<div class="gi-mod-foot">${foot}</div>`:''}<p class="rd-sr-only" role="status" data-rd-key="gi-say">${vm.answer?.say||''}</p></div>`;
+  return `<div class="gi gi-mod"${madeUp()} data-rd-key="gi-mod" data-gi-size="${size}" data-gi-course="${vm.course.id}">${top}${answer}${drawing}${vm.add?addRow(vm,'mod'):''}${foot?`<div class="gi-mod-foot">${foot}</div>`:''}<p class="rd-sr-only" role="status" data-rd-key="gi-say">${vm.answer?.say||''}</p></div>`;
  }
  // The module's corner control: it grows the module into the room for its course.
  function moduleOpener(c,h,loader){

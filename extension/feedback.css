@@ -1,0 +1,188 @@
+/* Feedback (feedback-view.js): the Grades page's two drawn tags, the Feedback view's returned work, and Home's module.
+   Hand-drawn frames (an SVG pen line as a mask) with the card's wash set a little off the line; flat washes only, no
+   gradients, glows, blurs or ruled lines. Clay is only the chosen tag's line. Every colour is a variable here, so light,
+   Dark and the scene themes repaint the same drawing. Creator: Flzsh. */
+
+/* 1. Palette and pens */
+.rd .fb,.rd .fb-switch{
+ --fb-art-ink:#2B2A27;--fb-line:color-mix(in srgb,var(--rd-ink) 80%,transparent);--fb-soft:color-mix(in srgb,var(--rd-ink) 40%,transparent);
+ --fb-wash:color-mix(in srgb,var(--rd-course,#9A8F7A) 8%,var(--rd-surface));--fb-tag:color-mix(in srgb,#EBDBBC 62%,var(--rd-surface));--fb-tag-hover:color-mix(in srgb,#F6DE9A 60%,var(--rd-surface));
+ --fb-quote:color-mix(in srgb,var(--rd-course,#9A8F7A) 70%,var(--rd-ink));--fb-hid:color-mix(in srgb,var(--rd-ink) 62%,transparent);
+ --fb-sky:#B9CCDB;--fb-gold:#F2DC8E;--fb-paper:#FFFDF6;--fb-sage:#B7CBA5;--fb-manila:#EBDBBC;--fb-green:#7E9A6A;--fb-pen-red:#C96442;
+ --fb-pen:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Cpath fill=%27none%27 stroke=%27%23000%27 stroke-width=%273.1%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 d=%27M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8%27/%3E%3C/svg%3E");
+ --fb-fill:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Cpath fill=%27%23000%27 d=%27M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 24 6.2Z%27/%3E%3C/svg%3E");
+ --fb-pen-small:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2740%27 viewBox=%270 0 40 40%27%3E%3Cpath fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 d=%27M10 3.6C16 3.1 24 3.5 30 3.2C34.6 3.1 36.8 5.8 36.6 10C36.9 16 36.4 24 36.8 30C36.9 34.6 34.4 36.8 30 36.6C24 36.9 16 36.4 10 36.8C5.6 36.9 3.2 34.4 3.4 30C3.1 24 3.6 16 3.2 10C3.1 5.6 5.4 3.3 9.6 3.5C11 3.4 12.6 3.1 14 2.8%27/%3E%3C/svg%3E");
+ --fb-fill-small:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2740%27 viewBox=%270 0 40 40%27%3E%3Cpath fill=%27%23000%27 d=%27M10 3.6C16 3.1 24 3.5 30 3.2C34.6 3.1 36.8 5.8 36.6 10C36.9 16 36.4 24 36.8 30C36.9 34.6 34.4 36.8 30 36.6C24 36.9 16 36.4 10 36.8C5.6 36.9 3.2 34.4 3.4 30C3.1 24 3.6 16 3.2 10C3.1 5.6 5.4 3.3 10 3.6Z%27/%3E%3C/svg%3E");
+ --fb-wave:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%2010'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M2%206.2C20%204.4%2038%207.4%2055%205.6S84%204.2%2098%205.4'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.6'%20stroke-linecap%3D'round'%2F%3E%3Cpath%20d%3D'M8%208.4C30%207.1%2060%208.8%2092%207.4'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%20opacity%3D'.55'%2F%3E%3C%2Fsvg%3E");
+ --fb-fold:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2010%2010'%3E%3Cpath%20d%3D'M3%201.6C5%203%206.6%204.2%208%205.1C6.4%206.1%204.8%207.3%203.2%208.5C2.9%206.2%202.8%203.9%203%201.6Z'%20fill%3D'%23000'%2F%3E%3C%2Fsvg%3E");
+ --fb-scribble:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2040%2014'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M2%2010.6L7%203.2M5.6%2011.4L11.4%202.8M10.2%2011.6L16%202.6M14.8%2011.6L20.6%202.6M19.4%2011.6L25.2%202.6M24%2011.6L29.8%202.6M28.6%2011.4L34.4%202.8M33.2%2011L38%203.6M2.4%207.2C14%206%2026%208%2037.6%206.4'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E");
+ color:var(--rd-ink);
+}
+.rd[data-theme=dark] .fb,.rd[data-theme=dark] .fb-switch{
+ --fb-art-ink:#D2C8B2;--fb-line:color-mix(in srgb,#D2C8B2 72%,transparent);--fb-soft:color-mix(in srgb,#D2C8B2 36%,transparent);
+ --fb-wash:color-mix(in srgb,var(--rd-course,#9A8F7A) 11%,var(--rd-surface));--fb-tag:color-mix(in srgb,#D4A27F 22%,var(--rd-surface));--fb-tag-hover:color-mix(in srgb,#F6DE9A 18%,var(--rd-surface));
+ --fb-quote:color-mix(in srgb,var(--rd-course,#9A8F7A) 60%,#D2C8B2);--fb-hid:color-mix(in srgb,#D2C8B2 55%,transparent);
+ --fb-sky:#3E4D59;--fb-gold:#5C4E2A;--fb-paper:#3A3832;--fb-sage:#3E4B37;--fb-manila:#4A4031;--fb-green:#9CBF86;--fb-pen-red:#E0876A;
+}
+/* small words on a card's wash or on a paper tag take the muted ink a step darker, so they keep 4.5:1 there as well (on
+   the plain muted ink Dark's closed note fell to 4.0 and train's card wash to 4.35). The page's own
+   muted ink is kept first, then mixed; train's !important rule for small words reads the same variable. */
+.rd .fb{--fb-muted-base:var(--rd-muted)}
+.rd .fb-card, .rd .fb-closed{--rd-muted:color-mix(in srgb,var(--fb-muted-base) 72%,var(--rd-ink))}
+.rd[data-theme-kit] .fb,.rd[data-theme-kit] .fb-switch{--fb-wash:color-mix(in srgb,var(--rd-accent) 7%,var(--rd-surface));--fb-tag:color-mix(in srgb,var(--rd-accent) 16%,var(--rd-surface));--fb-tag-hover:color-mix(in srgb,var(--rd-accent) 26%,var(--rd-surface))}
+
+/* the drawings' strokes and washes */
+.rd :is(.fb,.fb-switch) .fb-k, .rd :is(.fb,.fb-switch) .fb-d, .rd :is(.fb,.fb-switch) .fb-g, .rd :is(.fb,.fb-switch) .fb-r, .rd :is(.fb,.fb-switch) .fb-h, .rd :is(.fb,.fb-switch) .fb-dot-k{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.rd :is(.fb,.fb-switch) .fb-k{stroke:var(--fb-art-ink);stroke-width:1.35}
+.rd :is(.fb,.fb-switch) .fb-d{stroke:var(--fb-art-ink);stroke-width:.8;opacity:.85}
+.rd :is(.fb,.fb-switch) .fb-g{stroke:var(--fb-green);stroke-width:1.35}
+.rd :is(.fb,.fb-switch) .fb-r{stroke:var(--fb-pen-red);stroke-width:1.2}
+.rd :is(.fb,.fb-switch) .fb-h{stroke:var(--fb-art-ink);stroke-width:.8;opacity:.45}
+.rd :is(.fb,.fb-switch) .fb-s{fill:var(--fb-art-ink);opacity:.09}
+.rd :is(.fb,.fb-switch) .fb-faint{opacity:.32}
+.rd :is(.fb,.fb-switch) .fb-w{stroke:none}
+.rd :is(.fb,.fb-switch) .fb-w-sky{fill:var(--fb-sky)}
+.rd :is(.fb,.fb-switch) .fb-w-gold{fill:var(--fb-gold)}
+.rd :is(.fb,.fb-switch) .fb-w-paper{fill:var(--fb-paper)}
+.rd :is(.fb,.fb-switch) .fb-w-sage{fill:var(--fb-sage)}
+.rd :is(.fb,.fb-switch) .fb-w-manila{fill:var(--fb-manila)}
+.rd .fb .fb-dot{width:14px;height:14px;overflow:visible}
+.rd .fb .fb-dot-w{fill:var(--rd-course,#69758b);transform:translate(.9px,1.1px)}
+.rd .fb .fb-dot-k{stroke:var(--fb-art-ink);stroke-width:1.2}
+
+/* 2. The two tags under the Grades heading */
+.rd .fb-switch{display:flex;flex-wrap:wrap;gap:4px;margin:-10px 0 24px}
+.rd .rd-grade-layout>.fb-switch, .rd .rd-grade-layout>.fb{grid-column:1/-1;min-width:0}
+@media (min-width:801px){.rd .rd-grade-layout>.fb-switch{margin:-10px 0 -18px}}
+@media (min-width:1401px){.rd .rd-grade-layout>.fb-switch+.rd-grade-sheet{position:sticky;top:8px}}
+/* on a painted scene the two tabs stand on the same plate as the page's heading (refresh.css) */
+.rd[data-theme-kit]:not([data-theme-kit=train]) .fb-switch{width:fit-content;max-width:100%;margin-left:-3px;border-radius:4px;background:var(--rd-pane);box-shadow:0 0 0 4px var(--rd-pane)}
+.rd .fb-tag{position:relative;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 9px;border:0;border-radius:6px 9px 5px 8px;background:none;box-shadow:none;color:var(--rd-muted);font:500 14px/1 var(--rd-ui-font);cursor:pointer;transition:color 150ms ease,background-color 150ms ease}
+.rd .fb-tag .fb-art{flex:none;width:22px;height:22px;transition:transform 220ms cubic-bezier(.3,.7,.4,1)}
+.rd .fb-tag[aria-pressed=true]{color:var(--rd-ink);font-weight:650}
+.rd .fb-tag[aria-pressed=true]::after{content:"";position:absolute;left:10px;right:12px;bottom:1px;height:8px;background:var(--rd-accent);-webkit-mask:var(--fb-wave) center / 100% 100% no-repeat;mask:var(--fb-wave) center / 100% 100% no-repeat}
+.rd .fb-tag:focus-visible{outline:2px solid var(--rd-accent);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){
+ .rd .fb-tag:not([aria-pressed=true]):hover{background:color-mix(in srgb,#F6DE9A 38%,transparent);color:var(--rd-ink)}
+ .rd[data-theme=dark] .fb-tag:not([aria-pressed=true]):hover{background:color-mix(in srgb,#F6DE9A 14%,transparent)}
+ .rd:is([data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .fb-tag:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--rd-accent) 12%,transparent)}
+ .rd .fb-tag:hover .fb-art{transform:rotate(-6deg) translateY(-1px)}
+}
+
+/* 3. The Feedback view */
+.rd .fb:not(.fb-mod):not(.fb-mod-wait):not(.fb-mod-empty){display:grid;gap:22px;max-width:920px;padding-bottom:12px}
+.rd .fb-group{display:grid;gap:10px;min-width:0}
+.rd .fb-when{margin:0;font:var(--rd-title-w,650) 18px/1.3 var(--rd-display);letter-spacing:-.01em;color:var(--rd-ink)}
+.rd .fb-cards{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+/* a card: the course's soft wash set a little off a hand-drawn line */
+.rd .fb-card{position:relative;isolation:isolate;display:grid;gap:10px;min-width:0;margin:0;padding:15px 20px 16px 16px;list-style:none;container-type:inline-size}
+.rd .fb-card::before, .rd .fb-card::after, .rd .fb-mark::before, .rd .fb-score::before, .rd .fb-closed::before, .rd .fb-mark::after, .rd .fb-score::after, .rd .fb-closed::after{content:"";position:absolute;inset:0;box-sizing:border-box;pointer-events:none}
+.rd .fb-card::before{z-index:-1;translate:2.4px 2.8px;border:14px solid transparent;background:var(--fb-wash);-webkit-mask-box-image:var(--fb-fill) 30 30 30 30 stretch;-webkit-mask-box-image-width:14px;mask-border:var(--fb-fill) 30 / 14px stretch}
+.rd .fb-card::after{z-index:1;border:14px solid transparent;background:var(--fb-line);-webkit-mask-box-image:var(--fb-pen) 30 30 30 30 stretch;-webkit-mask-box-image-width:14px;mask-border:var(--fb-pen) 30 / 14px stretch}
+.rd .fb-head{display:grid;grid-template-columns:24px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:2px;align-items:center;min-width:0}
+.rd .fb-head>.rd-mini, .rd .fb-head>.fb-dot, .rd .fb-head>.ch-custom-icon{grid-area:1/1/3/2;justify-self:center;align-self:center}
+.rd .fb-head>.rd-mini{width:24px;height:24px}
+.rd .fb-title{grid-area:1/2;min-width:0;overflow-wrap:anywhere;color:var(--rd-ink);font:650 15px/1.35 var(--rd-ui-font);text-decoration:none}
+.rd .fb-title:hover{color:var(--rd-accent-deep,var(--rd-accent));text-decoration:underline;text-decoration-style:wavy;text-decoration-thickness:1px;text-underline-offset:3px}
+.rd .fb-meta{grid-area:2/2;display:flex;flex-wrap:wrap;min-width:0;color:var(--rd-muted);font:450 12.5px/1.4 var(--rd-ui-font)}
+.rd .fb-meta>span+span::before{content:"·" / "";margin:0 6px;color:var(--rd-faint)}
+/* a shown score: a small tilted paper tag */
+.rd .fb-score{position:relative;isolation:isolate;grid-area:1/3/3/4;align-self:center;padding:3px 11px 4px;rotate:-1.3deg;color:var(--rd-ink);font:700 14px/1.2 var(--rd-display);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.rd .fb-score::before,.rd .fb-mark::before,.rd .fb-closed::before{z-index:-1;translate:1.6px 1.9px;border:8px solid transparent;background:var(--fb-tag);-webkit-mask-box-image:var(--fb-fill-small) 13 13 13 13 stretch;-webkit-mask-box-image-width:8px;mask-border:var(--fb-fill-small) 13 / 8px stretch}
+.rd .fb-score::after,.rd .fb-mark::after,.rd .fb-closed::after{border:8px solid transparent;background:var(--fb-line);-webkit-mask-box-image:var(--fb-pen-small) 13 13 13 13 stretch;-webkit-mask-box-image-width:8px;mask-border:var(--fb-pen-small) 13 / 8px stretch}
+.rd .fb-score-small{grid-area:auto;font-size:12.5px;padding:2px 9px 3px}
+/* the teacher's words: a drawn opening quote, the words as written */
+.rd .fb-notes{display:grid;gap:12px;padding-left:34px}
+.rd .fb-note{position:relative;margin:0;min-width:0}
+.rd .fb-note blockquote{position:relative;margin:0;padding:0 0 0 2px;color:var(--rd-ink);font:400 14.5px/1.6 var(--rd-ui-font);white-space:pre-line;overflow-wrap:anywhere}
+.rd .fb-note blockquote::before{content:"\201C";position:absolute;left:-22px;top:-5px;color:var(--fb-quote);font:700 30px/1 var(--rd-display)}
+.rd .fb-note figcaption{margin-top:3px;color:var(--rd-muted);font:450 12px/1.4 var(--rd-ui-font)}
+.rd .fb-note[data-who=peer] blockquote{color:var(--rd-ink-2,var(--rd-ink))}
+/* a hidden score inside the words: a short pencilled-over strip */
+.rd .fb-hid{display:inline-block;width:2.2em;height:.82em;margin:0 .14em;vertical-align:-.06em;background:var(--fb-hid);-webkit-mask:var(--fb-scribble) center / 100% 100% no-repeat;mask:var(--fb-scribble) center / 100% 100% no-repeat}
+/* rubric comments */
+.rd .fb-rubric{display:grid;gap:6px;margin-left:34px;padding-top:2px}
+.rd .fb-rubric-head{display:flex;align-items:center;gap:6px;margin:0;color:var(--rd-muted);font:650 12px/1.4 var(--rd-ui-font);letter-spacing:.04em}
+.rd .fb-rubric-art{width:18px;height:18px;flex:none}
+.rd .fb-rubric dl{display:grid;grid-template-columns:fit-content(210px) minmax(0,1fr);column-gap:22px;row-gap:6px;margin:0}
+.rd .fb-rubric dl>div{display:contents}
+.rd .fb-rubric dt{color:var(--rd-ink);font:650 13px/1.5 var(--rd-ui-font);overflow-wrap:anywhere}
+.rd .fb-rubric dd{margin:0;color:var(--rd-ink);font:400 13.5px/1.55 var(--rd-ui-font);white-space:pre-line;overflow-wrap:anywhere}
+@container (max-width:520px){.rd .fb-rubric dl{grid-template-columns:minmax(0,1fr);row-gap:2px}.rd .fb-rubric dd{margin-bottom:6px}.rd .fb-notes,.rd .fb-rubric{padding-left:24px;margin-left:0}.rd .fb-rubric{padding-left:24px}.rd .fb-note blockquote::before{left:-18px}}
+/* the marks: paper tags that open the place in Canvas */
+.rd .fb-marks{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.rd .fb-marks-own{margin-left:34px}
+.rd .fb-mark{position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 12px 3px 7px;rotate:-.8deg;color:var(--rd-ink);font:600 12.5px/1.2 var(--rd-ui-font);text-decoration:none;white-space:nowrap;transition:rotate 160ms ease}
+.rd .fb-mark .fb-mark-art{width:18px;height:18px;flex:none}
+.rd .fb-mark:hover{rotate:0deg}
+.rd .fb-mark:hover::before{background:var(--fb-tag-hover)}
+.rd .fb-mark:focus-visible,.rd .fb-title:focus-visible,.rd .fb-quiet-row>a:focus-visible{outline:2px solid var(--rd-accent);outline-offset:2px;border-radius:4px}
+.rd .fb-mark-small{min-height:24px;padding:1px 10px 2px 6px;font-size:12px}
+/* still being read; Canvas did not answer */
+.rd .fb-reading{display:flex;align-items:center;gap:10px;margin:0 0 0 34px;color:var(--rd-muted);font:450 12.5px/1.4 var(--rd-ui-font)}
+.rd .fb-wait-art{width:160px;height:16px;flex:none;opacity:.5}
+.rd .fb-trouble{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 0 34px;color:var(--rd-muted);font:450 13px/1.5 var(--rd-ui-font)}
+.rd .fb>.fb-trouble{margin-left:0}
+/* the work that came back without anything written: one quiet fold */
+.rd .fb-quiet{margin:2px 0 0;min-width:0}
+.rd .fb-quiet>summary{position:relative;display:inline-block;border-radius:4px;padding:2px 1px 4px;list-style:none;color:var(--rd-muted);font:600 12.5px/1.4 var(--rd-ui-font);cursor:pointer;transition:color 140ms ease}
+.rd .fb-quiet>summary::-webkit-details-marker{display:none}
+.rd .fb-quiet>summary::marker{content:""}
+.rd .fb-quiet>summary::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--fb-fold) center / 100% 100% no-repeat;mask:var(--fb-fold) center / 100% 100% no-repeat;transition:rotate 160ms ease}
+.rd .fb-quiet[open]>summary::before{rotate:90deg}
+.rd .fb-quiet>summary:hover,.rd .fb-quiet[open]>summary{color:var(--rd-ink)}
+.rd .fb-quiet>summary:focus-visible{outline:2px solid var(--rd-accent);outline-offset:2px;border-radius:3px}
+.rd .fb-quiet>ul{display:grid;gap:2px;margin:6px 0 0;padding:0;list-style:none}
+.rd .fb-quiet-row{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:7px 6px}
+.rd .fb-quiet-row>.rd-mini, .rd .fb-quiet-row>.fb-dot, .rd .fb-quiet-row>.ch-custom-icon{grid-area:1/1/3/2;justify-self:center}
+.rd .fb-quiet-row>.rd-mini{width:20px;height:20px}
+.rd .fb-quiet-row>a:not(.fb-mark){grid-area:1/2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--rd-ink);font:600 13.5px/1.35 var(--rd-ui-font);text-decoration:none}
+.rd .fb-quiet-row>a:not(.fb-mark):hover{text-decoration:underline wavy;text-decoration-thickness:1px;text-underline-offset:3px}
+.rd .fb-quiet-row>small{grid-area:2/2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--rd-muted);font:450 12px/1.4 var(--rd-ui-font)}
+.rd .fb-quiet-row>.fb-mark{grid-row:1/3;grid-column:3}
+.rd .fb-quiet-row>.fb-score{grid-row:1/3;grid-column:4}
+/* a course whose comments Canvas keeps closed */
+.rd .fb-closed-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.rd .fb-closed{position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 10px;max-width:560px}
+.rd .fb-closed-art{width:40px;height:32px;flex:none}
+.rd .fb-closed>span{display:grid;min-width:0;flex:1}
+.rd .fb-closed strong{color:var(--rd-ink);font:650 14px/1.35 var(--rd-ui-font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rd .fb-closed small{color:var(--rd-muted);font:450 12.5px/1.4 var(--rd-ui-font)}
+.rd .fb-closed .fb-out{flex:none}
+/* nothing yet */
+.rd .fb-state{display:grid;justify-items:center;gap:6px;padding:28px 0 18px;text-align:center}
+.rd .fb-state p{margin:0;color:var(--rd-ink);font:var(--rd-title-w,650) 18px/1.3 var(--rd-display)}
+.rd .fb-state .fb-empty-art{width:168px;height:96px}
+.rd .fb-state .fb-closed-art{width:60px;height:48px}
+.rd .fb-more-row{display:flex;justify-content:center;padding-top:4px}
+
+/* 4. Home's module */
+.rd .fb-mod{display:grid;gap:2px;margin:0 -2px;padding:0;list-style:none}
+.rd .fb-mod>li{position:relative}
+.rd .fb-mod-row{display:grid;grid-template-columns:22px minmax(0,1fr);grid-template-rows:auto auto;column-gap:9px;row-gap:2px;align-items:start;width:100%;margin:0;padding:8px;border:0;border-radius:9px 12px 8px 11px;background:none;box-shadow:none;color:var(--rd-ink);font:inherit;text-align:left;cursor:pointer;transition:background-color 160ms ease}
+.rd .fb-mod-row>.rd-mini, .rd .fb-mod-row>.fb-dot, .rd .fb-mod-row>.ch-custom-icon{grid-area:1/1/3/2;justify-self:center;margin-top:2px}
+.rd .fb-mod-row>.rd-mini{width:22px;height:22px}
+.rd .fb-mod-row>strong{grid-area:1/2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 13.5px/1.35 var(--rd-ui-font)}
+.rd .fb-mod-row>span{grid-area:2/2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;color:var(--rd-muted);font:400 12.5px/1.45 var(--rd-ui-font)}
+.rd .fb-mod-row:focus-visible{outline:2px solid var(--rd-accent);outline-offset:-2px}
+@media (hover:hover) and (pointer:fine){.rd .fb-mod-row:hover{background:var(--rd-row-hover,var(--rd-tint))}}
+.rd .fb-mod-wait{display:flex;align-items:center;gap:10px;margin:4px 0;color:var(--rd-muted);font:450 12.5px/1.4 var(--rd-ui-font)}
+.rd .fb-mod-wait .fb-wait-art{width:110px}
+.rd .fb-mod-empty{display:grid;justify-items:center;gap:4px;padding:6px 0 4px}
+.rd .fb-mod-empty .fb-empty-art{width:112px;height:64px}
+.rd .fb-mod-empty p{margin:0;color:var(--rd-muted);font:600 13px/1.4 var(--rd-ui-font)}
+
+/* 6. A scene theme's room stands behind the page: the page lies on the Grades page's own sheet, so nothing is read straight
+   off the scenery. The course marks do what the scene does with every small drawing: its picture takes the mark's cell, and
+   in a scene that shows none (train) the mark's column folds away. */
+.rd .fb-head,.rd .fb-mod-row{position:relative}
+.rd :is(.fb-head,.fb-mod-row,.fb-quiet-row)>.tk-icon{grid-area:1/1/3/2;justify-self:center;align-self:center}
+.rd[data-theme-kit=train] :is(.fb-head,.fb-mod-row,.fb-quiet-row)>svg.rd-mini{display:none}
+.rd[data-theme-kit=train] .fb-head:has(>svg.rd-mini), .rd[data-theme-kit=train] .fb-mod-row:has(>svg.rd-mini), .rd[data-theme-kit=train] .fb-quiet-row:has(>svg.rd-mini){column-gap:0}
+.rd[data-theme-kit=train] .fb-head:has(>svg.rd-mini){grid-template-columns:0 minmax(0,1fr) auto}
+.rd[data-theme-kit=train] .fb-mod-row:has(>svg.rd-mini){grid-template-columns:0 minmax(0,1fr)}
+.rd[data-theme-kit=train] .fb-quiet-row:has(>svg.rd-mini){grid-template-columns:0 minmax(0,1fr) auto auto}
+.rd[data-theme-kit=train] :is(.fb-head,.fb-quiet-row):has(>svg.rd-mini)>.fb-score, .rd[data-theme-kit=train] :is(.fb-head,.fb-quiet-row):has(>svg.rd-mini)>.fb-mark{margin-left:10px}
+
+@media (prefers-reduced-motion:reduce){.rd :is(.fb-tag .fb-art,.fb-mark){transition:none}}
+.rd[data-motion=off] :is(.fb-tag .fb-art,.fb-mark){transition:none}

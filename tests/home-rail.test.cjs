@@ -319,8 +319,56 @@ test('with the courses across the top, closing the reader gives the shell back i
   r.container.dataset.courseNavigation='topbar';r.shell.scrollTop=600;
   r.open();r.shell.scrollTop=0;// (beside the reader the shell does not scroll: responsive-layout.css)
   r.close();assert.equal(r.shell.scrollTop,600);
-  assert.match(fs.readFileSync(path.join(__dirname,'../extension/responsive-layout.css'),'utf8'),/\.rd\[data-pdf-rail=column\]\[data-course-navigation=topbar\] \.rd-shell \{height:auto!important;overflow-y:visible!important\}/);
+  assert.match(fs.readFileSync(path.join(__dirname,'../extension/responsive-layout.css'),'utf8'),/\.rd\[data-pdf-rail=column\]\[data-course-navigation=topbar\] \.rd-shell \{height:auto!important;overflow-y:visible!important;margin-bottom:0;padding-bottom:20px\}/,'and the last card\'s frame is not cut at the page\'s end');
  }finally{r.rail.destroy();}
+});
+
+// The layer with the tray, the presses and the scroll edges hangs beside .rd, where no scene's colours reach it: it is given them.
+test('in a scene the cards\' tray, presses and scroll edges wear that scene; on the plain page they are the house paper again',()=>{
+ const r=railRig({foot:462}),vars={'--rd-surface':'#1a150d','--rd-ink':'#f6eedb','--rd-line-strong':'rgba(214,172,98,.42)','--rd-accent':'#e9b246','--rd-pen-line':'url("data:,wire")','--rd-nav-shape':' square','--rd-bar-slip':'#c08f3c'};
+ try{
+  const plain=r.win.getComputedStyle;let kit={};r.win.getComputedStyle=el=>({...plain(el),getPropertyValue:name=>el===r.container?kit[name]||'':''});
+  const style=layer=>{if(layer.style.setProperty)return;Object.defineProperties(layer.style,{setProperty:{value(k,v){this[k]=v;}},removeProperty:{value(k){delete this[k];}}});};
+  r.open();const layer=r.layer(),edge=()=>layer.querySelectorAll('.rd-rail-edge').map(e=>e.html).join('');style(layer);
+  assert.equal(layer.dataset.scene,undefined);assert.match(edge(),/stroke="#C9C5BA"/);assert.equal(layer.style['--rail-paper'],undefined);
+  // a scene is put on: its sheet is not there yet, then it is (the attribute the scene sets when its sheet has come)
+  r.container.dataset.themeKit='newyear';r.sized(r.desk);r.flush();assert.equal(layer.dataset.scene,undefined,'nothing to wear yet: the house paper');
+  kit=vars;r.container.dataset.themeKitReady='';r.sized(r.desk);r.flush();
+  assert.equal(layer.dataset.scene,'square');assert.equal(layer.style['--rail-paper'],'#1a150d');assert.equal(layer.style['--rail-ink'],'#f6eedb');assert.equal(layer.style['--rail-pen'],'url("data:,wire")');assert.equal(layer.style['--rail-wire'],undefined);
+  assert.match(edge(),/stroke="#C9C5BA"/,'a scene without a scroll bar colour of its own keeps the page\'s');
+  kit={...vars,'--rd-nav-shape':'','--rd-bar-line':'#887744'};r.container.dataset.themeKit='sea';r.sized(r.desk);r.flush();
+  assert.equal(layer.dataset.scene,'pen');assert.match(edge(),/stroke="#887744"/);
+  delete r.container.dataset.themeKit;delete r.container.dataset.themeKitReady;r.sized(r.desk);r.flush();
+  assert.equal(layer.dataset.scene,undefined);assert.equal(layer.style['--rail-paper'],undefined);assert.match(edge(),/stroke="#C9C5BA"/);
+  // a downloaded theme has its own paper too
+  kit={'--rd-surface':'#222','--rd-ink':'#eee'};r.container.dataset.rdDataTheme='t1';r.sized(r.desk);r.flush();assert.equal(layer.dataset.scene,'pen');assert.equal(layer.style['--rail-paper'],'#222');
+ }finally{r.rail.destroy();}
+ const css=fs.readFileSync(path.join(__dirname,'../extension/responsive-layout.css'),'utf8').replace(/\r/g,'');
+ for(const part of ['.rd-rail-tray {background:var(--rail-paper)','.rd-rail-tuck {color:var(--rail-ink)}','.rd-rail-press {color:var(--rail-ink);border-color:var(--rail-ink);border-image-source:var(--rail-pen);background-color:var(--rail-paper)'])assert.ok(css.includes('.rd-rail-layer[data-scene] '+part),part);
+ assert.ok(css.indexOf('.rd-rail-layer[data-scene] .rd-rail-press {')>css.indexOf('.rd-rail-layer[data-theme=dark] .rd-rail-press {'),'after the dark page\'s own');
+});
+
+test('an open card that shows no more than its heading has no scroll grip hanging under its foot; with the dock the last card keeps its own foot',()=>{
+ const r=railRig();
+ try{
+  r.open();const edge=()=>r.layer().querySelectorAll('.rd-rail-edge').find(e=>e.dataset.key==='work');assert.equal(edge().hidden,false,'a long list that shows 200px of itself');
+  r.bodies.work.clientHeight=6;r.sized(r.desk);r.flush();assert.equal(edge().hidden,true);
+  r.bodies.work.clientHeight=200;r.sized(r.desk);r.flush();assert.equal(edge().hidden,false);
+ }finally{r.rail.destroy();}
+ // (the dock's page is cut 16px above the window's foot; beside the reader the page is as tall as its cards)
+ assert.match(fs.readFileSync(path.join(__dirname,'../extension/responsive-layout.css'),'utf8'),/\.rd\[data-pdf-rail=column\]\[data-course-navigation=dock\] \.rd-shell > \.rd-workspace \{clip-path:none!important\}/);
+});
+
+test('a short window beside the reader gives its height to the list: the greeting, Edit Home and the second reminder button step aside; the narrowest toolbar closes up',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../extension/responsive-layout.css'),'utf8').replace(/\r/g,'');
+ for(const [height,dock] of [[700,''],[780,'[data-course-navigation=dock]']]){
+  const at=css.indexOf('@media (max-height:'+height+'px) {\n .rd[data-pdf-rail=column]'+dock);assert.ok(at>0,String(height));const block=css.slice(at,css.indexOf('\n}',at));
+  for(const part of ['.rd-course-heading:not([data-titled])','.rd-course-heading[data-titled] > p','.rd-phone-composer','.rd-desk-toolbar > .rd-arrange-guide'])assert.ok(block.includes('.rd[data-pdf-rail=column]'+dock+'[data-workspace=work] ')&&block.includes(part),height+' '+part);
+  assert.ok(!/capture|rd-work-heading\b/.test(block),'the reminder button in the card\'s heading stays');
+ }
+ // (both reminder buttons do the same)
+ const view=fs.readFileSync(path.join(__dirname,'../extension/dashboard-view.js'),'utf8');assert.match(view,/action\('capture',icon\('plus'\)\+'Add reminder'/);assert.match(view,/action\('capture',`\$\{icon\('plus'\)\}<span>Add a reminder…<\/span>`,'aria-label="Add a reminder"','rd-phone-composer/);
+ assert.match(css,/@container commands \(max-width:330px\) \{\n \.rd\[data-pdf-rail=column\] \.rd-toolbar > \.rd-tools \{gap:0!important;padding-inline:0!important\}/);
 });
 
 // Home as the narrow column beside the PDF reader has the drawer in a wide window: a pick or Escape closes it there too.

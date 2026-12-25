@@ -9,11 +9,11 @@ const STAGE=__dirname,ROOT=path.resolve(STAGE,'..'),ACTUAL=path.join(ROOT,'exten
 assert.ok(['before','proposed','actual'].includes(variant),'Unknown Engine variant');
 const engineFile=path.join(variant==='actual'?ACTUAL:path.join(STAGE,variant,'extension'),'biscuit-engine.js'),realRequire=createRequire(path.join(ACTUAL,'biscuit-engine.js'));
 const Selection=realRequire('./biscuit-selection.js'),Details=realRequire('./biscuit-details.js'),Registry=realRequire('./biscuit-registry.js');
-const boundary='return {register:Registry.register,prepare,search,evaluate,offer,normalizeInput:everyday};';
+const boundary='return {register:Registry.register,prepare,search,evaluate,offer,normalizeInput:everyday,place};';
 const code=fs.readFileSync(engineFile,'utf8');
 assert.equal(code.split(boundary).length,2,'Legacy capture boundary must occur exactly once');
 const context={module:{exports:{}},require:realRequire,console};
-vm.runInNewContext(code.replace(boundary,'return {register:Registry.register,prepare,search,evaluate,offer,normalizeInput:everyday,__contracts:{understand,evaluateRules,reference}};'),context,{filename:engineFile});
+vm.runInNewContext(code.replace(boundary,'return {register:Registry.register,prepare,search,evaluate,offer,normalizeInput:everyday,place,__contracts:{understand,evaluateRules,reference}};'),context,{filename:engineFile});
 const Engine=context.module.exports,plain=value=>JSON.parse(JSON.stringify(value)),fields=result=>result?.next?.fields;
 const NOW=Date.parse('2031-04-18T12:00:00Z');
 const A={id:'synthetic-estuary',title:'Estuary Observations',courseId:'synthetic-earth',text:'Compare the salinity samples.',dueAt:NOW+86400000};

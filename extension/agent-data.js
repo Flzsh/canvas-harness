@@ -1231,7 +1231,7 @@
         text=headTail(plain(meta.item.description,600000),TEXT_BODY_LIMIT);
       else if(what==='page'){
         if(typeof client?.readCoursePage!=='function')throw Error('unavailable');
-        value=await client.readCoursePage(meta.courseId,meta.slug||meta.canvasId,options);
+        value=await client.readCoursePage(meta.courseId,meta.slug||meta.canvasId,{...options,whole:true});
         if(blocked(value))throw Error('forbidden');
         google=googleLinks(typeof value==='string'?value:value?.body);
         text=headTail(plain(typeof value==='string'?value:value?.body,600000),TEXT_BODY_LIMIT);
@@ -1319,7 +1319,7 @@
           'Read cancelled.':
           /^(403|401|forbidden)$/.test(code)?
             'This source is locked or unavailable.':
-            /^(auth|account)$/.test(code)?'Your Canvas account changed. Reopen Canvas Harness.':code==='oversize'?'This file exceeds the 2 MiB limit.':code==='format'?'Only text PDFs and plain-text files can be read.':code==='pages'||error?.code==='options'?'These PDF pages could not be read.':code==='empty'?'No readable text is available.':/^Choose /.test(code)?'Choose 1-20 valid PDF pages.':'This source could not be read.';
+            /^(auth|account)$/.test(code)?'Your Canvas account changed. Reopen Canvas Harness.':code==='oversize'?'This file exceeds the 2 MiB limit.':code==='format'?'Only text PDFs and plain-text files can be read.':code==='pages'||error?.code==='options'?'These PDF pages could not be read.':code==='empty'?'No readable text is available.':/^Choose /.test(code)?'Choose 1-20 valid PDF pages.':code==='view'?error.message:'This source could not be read.';
       if(/^(auth|account|aborted|cancelled)$/.test(code)||signal?.aborted)cache.clear();
       return {...fail(what,id,message),...(/^(auth|account|401)$/.test(code)?{code:code==='401'?'auth':code,fatal:true}:{})};
     }

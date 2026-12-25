@@ -332,3 +332,18 @@ html.chn-nav #header .rd-frame[data-kind=home] > .rd-frame-orn[data-o="4"] { lef
 html.chn-nav #header .rd-frame[data-kind=home] > .rd-frame-wash { border-top-left-radius:3.67% 12%; border-top-right-radius:3.67% 12%; border-bottom-right-radius:3.67% 12%; border-bottom-left-radius:3.67% 12%; }
 html.chn-nav #header .rd-dock[data-look=cards] .rd-dock-it.on .rd-dock-card > .rd-frame::before { background: color-mix(in srgb, var(--rd-course, #9A8F7A) 24%, var(--rd-dock-paper)); }
 /* ---- end of copied frame rules ---- */
+
+/* ---- square: a scene drawn with straight lines (--rd-nav-shape: square in its sheet; canvas-nav.js applyPalette()) has
+   the menu in the same hand: square corners, two ruled lines for the pen line, and a plain bar at the page you are on ---- */
+html.chn-nav[data-chn-shape=square] #header { --chn-rd: 0px; }
+html.chn-nav[data-chn-shape=square] #header::before, html.chn-nav[data-chn-shape=square] .chn-edge::before,
+html.chn-nav[data-chn-shape=square] #header :is(.ic-app-header__logomark, .menu-item__badge, .chn-more-menu, .chn-more-badge) { border-radius: 0 !important; }
+html.chn-nav[data-chn-shape=square] #header::after {
+ inset: var(--chn-top, 12px) 0 var(--chn-bottom, 12px) -8px; border: 0; background: none; -webkit-mask-box-image: none;
+ box-shadow: inset 0 0 0 1.5px var(--chn-accent-c), inset 0 0 0 4px var(--chn-sidebar-c), inset 0 0 0 5px color-mix(in srgb, var(--chn-accent-c) 55%, var(--chn-sidebar-c));
+}
+html.chn-nav[data-chn-shape=square][data-chn-layout=top] #header::after { inset: 0; }
+html.chn-nav[data-chn-shape=square] #header .chn-more-menu { border: 1.5px solid var(--chn-accent-c); box-shadow: none; }
+html.chn-nav[data-chn-shape=square] #header .menu-item__badge { transform: none; box-shadow: none; }
+html.chn-nav[data-chn-shape=square] #header :is(.ic-app-header__menu-list-item--active > .ic-app-header__menu-list-link, .chn-more[data-chn-current] > .chn-more-link)::after { width: 3px; -webkit-mask-image: none; mask-image: none; }
+html.chn-nav[data-chn-shape=square][data-chn-layout=top] #header :is(.ic-app-header__menu-list-item--active > .ic-app-header__menu-list-link, .chn-more[data-chn-current] > .chn-more-link)::after { width: auto; height: 3px; }

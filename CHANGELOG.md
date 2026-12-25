@@ -1,5 +1,83 @@
 # Changelog
 
+## 4.6.0 - 2026-12-25
+
+Find a word in your courses, see what your teachers wrote, and get told before something is due.
+
+- **Course search**: type a word in Quick open and see the pages, assignments, announcements and discussions that hold it, with the line it stands in, and files by name, in the courses you have opened.
+- **Feedback**, beside Grades: the comments and rubric notes your teachers have posted on your graded work, in one place.
+- **What’s new**: new work, graded work, comments, announcements, files and moved due dates, course by course. It takes the place of Deadline changes. **Dismiss** and **Clear all** can be undone.
+- **Deadline alerts** in the popup: a notification from your computer before work is due, at the times you choose, with quiet hours and a switch for each course. They come while your browser is open. Off until you turn them on.
+- **Progress** on Home: a ring for each course that fills as the week’s work gets done.
+- **Save files** in Materials: a course’s files in a ZIP, in the course’s own folders. A very big course comes in several.
+- **My other computers**: the same plans, checklists and review cards on each computer where you turn it on, through your own browser account. Off until you turn it on.
+- **Dark hours**: dark by the clock, or with your computer’s own setting.
+- **Screen sharing**: a made-up name and grades in place of yours while you share your screen, on Canvas’s own pages too, and made-up course names if you choose.
+- **Biscuit** is drawn anew: the same pony in the page’s own ink and flat colors, with a trot, a nap and a cheer of his own, in every coat and scene.
+- Under **Starry Night**, **New Year** and **Soul Passage** the Review deck, Grade impact and the Focus room are painted in the scene’s own art, and so are their cards on Home. On the train they follow the hour of the cabin, with the day’s land passing outside the window. Under New Year the Review deck and Grade impact look out on the clock tower.
+- In the **Focus room** Biscuit sleeps while you work and wakes when the time is up. In a narrow window Biscuit is no longer cut off at the edge.
+- **Grade impact** leaves out the lowest and highest scores your course drops.
+- **Undo** after more things: Reset appearance, Reset layout and the layout tiles, a course’s artwork put back to its default, a picture you framed, the picture an earlier version saved for a course, a kit you removed, a routine taken from Biscuit, what Biscuit learned, a step taken out of a task, **Skip this one** in the Planner, and the grade calculator’s Reset.
+- **Undo move** gives back what that move changed, and leaves what you set since.
+- **Biscuit** knows more short lines, and answers in plainer words. “bio hw” is that course’s list, “bio grade” is that grade, and “chem done” offers to mark that work. Ask what he can do and he shows the next things to press.
+- **Biscuit** reads what you mean for the work you name. “I need to finish the essay tonight” plans it, and “push the essay to Friday” moves it. “Robotics every Monday at 4” goes on your list with its repeat, a reminder without a time asks when, and “due today, I mean Friday” is read as Friday.
+- **Biscuit** understands a day, a title or a page however you say it: “hw for fri”, “open hamlet act 2”, “my classes”. He does small sums, and “postpone the essay” asks which day.
+- **Biscuit** reads past a slip of the pen (“opne planner”), finds a class’s papers (“chem study guide”), puts on a scene by its name, and offers the setting that helps when the page is slow. A plan can have a length: “plan bio 30 min”.
+- After you set a reminder, **Biscuit** says when it comes (“Tomorrow, 4:00 PM”) instead of showing a long number, and what he says after a press is short and plain.
+- **Biscuit** runs the timer by words: “pause it”, “5 more minutes”, “how much time is left”. With **Dark** on, the course drawings stay clear under every scene, and Canvas’s menu is dark beside a dark Home.
+- **Review**: a pasted list is read as one list, so a question keeps its own signs, and cards you have already are left out. A session goes on past midnight.
+- The **timer** keeps the length you chose: Start and Reset use it, also after a break.
+- **Split** asks first when a press would take away a page you have typed in.
+- With AI help on, a reply on ChatGPT is read only from the chat it was asked in; your list of chats is never looked at. A temporary chat that was closed says so, with **Try again**.
+- Adding a task reads “1/2 hour” and “3/4 hour” as lengths, and no longer takes “3/4 of essay” for a day.
+- When your list of tasks is full it says so, and what you typed stays.
+- What you typed in a note or in the Planner is kept when you close the tab at once, and a note on a task is saved while you type it. A text box or a note you are still typing on a PDF is kept when the page is loaded again.
+- A task keeps the small word its title begins with: “Of Mice and Men ch 3” no longer loses its “Of”.
+- When something could not be saved, the strip that says so can be read over every scene.
+- Your computer’s own time zone is always in the list of time zones.
+- In **Make it yours** the wheel scrolls the page also over a picture. It zooms the picture once you have pressed it, or with Ctrl held. The panel and the studio keep your place when you work by keyboard, and long names stay inside their drawings.
+- A **preset** says what it changes in the words of Make it yours. Added twice, it gives its cards and routines once.
+- Removing a preset or a pack takes away everything it brought, such as its routines and cards. A backup keeps the kits and themes you have from the Market.
+- A Home card keeps its painted frame while you move it.
+- What **Export calendar** says stands under Export calendar, and **Done** stays in sight when Adjust takes you to your banner.
+- Work that is handed in through another site, such as Gradescope, says so, and has its own **Mark done**.
+- In a new side of **Split** a button of the top bar no longer slides under your pointer as you press it: the bar fits itself again when Make it yours joins it.
+- A long course name stays in one piece in the course list, instead of breaking inside a word, and in a narrow list of assignments it takes a second line instead of losing its last letters.
+- On the course bar a long name breaks where the word breaks (“Mathe-matics”), so no letter is cut at the card’s edge.
+- With grades shown in the course list, a grade no longer stands on the frame’s corner drawing, and a long text fades at its foot without a light patch.
+- No red spelling line under the short words you type to Biscuit and in **Add a task**.
+- With **Tools** open in a smaller window there is no empty strip under the page.
+- Under **Starry Night** the gold tags (Overdue, Due today, Tomorrow) keep their whole foot, and the letters g, y and p are no longer cut in the Planner’s headings.
+- The red count on Messages, the counts on the course dock, the work of past days in the Planner’s calendar, and the course and due time on the Focus room’s tag are easier to read.
+- The outline that shows where you are when you press Tab can be seen on dark scenes too, on the corner button and on the tabs of Home’s cards beside a PDF.
+- Beside a PDF, the names of the cards at the foot of Home are no longer cut under the letters g and p.
+- The day tags on Home and finished work in the Planner’s calendar are easier to read, also in the dark look.
+- After Canvas’s menu has slid out from the left edge, the page waits until you have pressed what you were on your way to before it slides back, so a press on Planner no longer opens Course hub.
+- **New Year**, a new scene in the Holiday pack: the last minutes of the year in black and gold. Fireworks open over a city of lit windows, and the tower’s clock strikes twelve. The bar, the cards, the Planner, Split, Canvas’s menu and the Focus room wear its square gold frames. Ask Biscuit for New Year and it is on.
+- On dark scenes the marked words in Help cards and in Biscuit’s answers, the course dock’s menu and its drawings, and the names chosen in Make it yours can be read, by day and in the dark look.
+- Under a pointer, the page’s tabs and **Edit Home** light in the scene’s own color.
+- **Canvas dashboard**, pressed under a dark scene, no longer leaves Canvas’s own page black.
+- In Split, the side Home stands in keeps its size when the page is loaded again, and a running timer no longer pushes buttons off a narrow side.
+- In Split, a pressed **Keep** and the name of the columns you have on can be read on dark scenes.
+- **Edit Home** stands in line with the week beside it.
+- The page reaches the foot of the window in half-screen windows too, and the greeting and the course list no longer lie over each other there.
+- With courses across the top, their frames are whole at both ends.
+- Beside a PDF, Home’s cards wear the scene, the last one shows its whole foot, and a small laptop shows its assignments.
+- The outline that shows where you are is a clean ring on the Planner’s ticks and on the Help box.
+- A **discussion with two due dates** stays on your list until both halves are handed in, with the date of the half that is still open.
+- When Canvas could not send some of your work, the page says so instead of “Nothing due”, with **Refresh** beside it. A course that does not load once keeps the work it had.
+- What Canvas Harness reads for you ticks nothing off in the modules you can see: a page or a file that a module asks you to view waits until you have opened it yourself.
+- In Canvas’s Access Report, which your teachers can open, the pages and discussions that Course search reads for you do not count as opened by you. A look at a course’s list of files still does.
+- Home starts sooner after a reload. With very many courses it no longer begins again before Canvas has answered, and it opens by itself when you come back before the network is up.
+- **Undo last restore** brings your own work back also when the same backup was restored twice or an earlier Undo was cut short, and leaves no second copies of your pictures.
+- In an exported calendar the lines of an assignment stand on lines of their own.
+- Art for one course from the Market finds a course that you renamed.
+- On a slow connection the Market no longer says that adding needs Canvas Harness while the pack is still coming, and a second one you press meanwhile waits for its turn.
+- On Canvas’s new dashboard, the one made of widgets, Home opens as it does on the old one. The page stayed empty there.
+- The buttons of the top bar keep their places while the page loads.
+- A backup you pick is read also when another window covered the page meanwhile, and its review counts the pictures and the add-ons it holds. Kits it brings back are listed at once, and a restore you confirmed is finished even if you close the panel.
+- A name you are typing for Biscuit stays when the page refreshes.
+
 ## 4.5.0 - 2026-12-21
 
 Split: a second and a third Canvas Harness beside the page. And your plan in your calendar, Canvas’s pages in the dark, a PDF reader you can place, and a top bar that fits itself.

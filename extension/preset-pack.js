@@ -110,6 +110,33 @@
      throw Error('Choose the target week as a valid YYYY-MM-DD date');
    return planner().mondayOf(value);
  }
+ // The account's own card or routine for each one a preset would make, in the preset's order ('' where there is none), so the same
+ // preset added twice does not give its week or its routines twice. Each counts once: two alike in one preset are both made. A card
+ // the student moved, finished or gave another length is still that card (it carries the preset's own place in its id).
+ function held(data,pack,{week,timeZone}={}){
+  const taken=new Set(),take=(list,test)=>{const found=list.find(v=>v&&!taken.has(v.id)&&test(v));if(found)taken.add(found.id);return found?.id||'';};
+  if(pack.kind==='planner'){
+   const m=planner(),
+     start=validWeek(week),
+     cards=data.customTasks||[],
+     rows=days.flatMap((key,i)=>(pack.data.days[key]||[]).map((block,index)=>({block,day:m.addDays(start,i),index}))),
+     same=({block,day,index})=>{
+     const own='local-preset-'+day+'-'+index;
+     return [t=>t.name===block.title&&(t.id===own||t.id.startsWith(own+'-')),t=>{
+       const r=data.tasks?.[t.id]||{};
+       return t.name===block.title&&r.plannedDate===day&&(r.estimate||0)===block.minutes&&(r.plannedTime||'')===(block.at||'');
+     }];
+   };
+   return rows.map(row=>{const [own,alike]=same(row);return take(cards,own)||take(cards,alike);});
+  }
+  if(pack.kind!=='routines')return [];
+  const sig=r=>JSON.stringify([r.name,r.action,r.days,r.minute,r.data]),c=C.context(),zone=timeZone||data.settings?.timeZone||'America/New_York',out=pack.data.lines.map((line,i)=>{
+    const r=routine(line,'$.data.lines['+i+']',c,{now:1,timeZone:zone});
+    return r?take(data.pet?.routines||[],v=>sig(v)===sig(r)):'';
+  });
+  c.finish();
+  return out;
+ }
  function apply(data,source,{week,modules,now=Date.now,timeZone}={}){
   const pack=checked(source);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Provide the account data document');const out=structuredClone(data);out.settings=out.settings||{};
   const ids=new Set([...(out.customTasks||[]).map(v=>v.id),...Object.keys(out.tasks||{}),...(out.pet?.routines||[]).map(v=>v.id)]),fresh=base=>{
@@ -130,8 +157,9 @@
    out.settings.deskOrder=out.settings.workspaceMode==='stacked'?'stacked':out.settings.workspaceOrder[0]==='work'?'work-first':'context-first';
    out.settings.dashboardLayout=out.settings.workspaceMode==='stacked'?'list':'split';
   }else if(pack.kind==='planner'){
-   const m=planner(),start=validWeek(week);out.customTasks=out.customTasks||[];out.tasks=out.tasks||{};
+   const m=planner(),start=validWeek(week),have=held(data,pack,{week});let at=0;out.customTasks=out.customTasks||[];out.tasks=out.tasks||{};
    for(let i=0;i<days.length;i++)for(const [index,block]of (pack.data.days[days[i]]||[]).entries()){
+    if(have[at++])continue;
     const day=m.addDays(start,i),id=fresh('local-preset-'+day+'-'+index);
     m.addTask({name:block.title,day,estimate:block.minutes,...(block.at?{at:block.at}:{})},{id,nowISO:start+'T00:00:00.000Z'})(out);
     if(block.at)out.tasks[id].notes='At '+block.at;
@@ -140,7 +168,8 @@
    const c=C.context(),m=ask(),stamp=typeof now==='function'?now():now,zone=timeZone||out.settings.timeZone||root.ReserveSite?.timeZone()||'UTC';
    if(!Number.isFinite(stamp)||stamp<=0||stamp>8640000000000000)throw Error('Provide a valid current timestamp for new routines');
    const existing=out.pet?.routines||[],
-     incoming=pack.data.lines.map((line,i)=>({...routine(line,'$.data.lines['+i+']',c,{now:stamp,timeZone:zone}),id:fresh('preset-routine-'+i),createdAt:stamp,last:''}));
+     have=held(data,pack,{timeZone:zone}),
+     incoming=pack.data.lines.flatMap((line,i)=>have[i]?[]:[{...routine(line,'$.data.lines['+i+']',c,{now:stamp,timeZone:zone}),id:fresh('preset-routine-'+i),createdAt:stamp,last:''}]);
    c.finish();
    const all=existing.concat(incoming),accepted=m.cleanRoutines(all);
    if(accepted.length!==all.length)throw Error('Biscuit can store '+accepted.length+' routines in this account; remove routines or apply a smaller preset');out.pet={...(out.pet||{}),routines:all};
@@ -152,6 +181,73 @@
    if(pet)out.pet={...(out.pet||{}),...pet};
   }return out;
  }
+ // A setting said in the words of the settings panel (customize-ui.js: the row's or group's name, the name under the drawing), so
+ // what a preset changes reads like the place where it is changed back. make-your-own-packs.test.cjs holds the two together.
+ const ON={on:'On',off:'Off'},
+   WORDS={
+     theme:['Light or dark',{light:'Light',dark:'Dark',system:'System'}],
+     accent:['Accent color',{clay:'Clay',forest:'Forest',indigo:'Iris',rose:'Rose',ocean:'Ocean',amber:'Amber'}],
+     nightArt:['Artwork at night'],
+     motion:['Motion',{gentle:'Gentle',still:'Fades only',off:'Off'}],
+     livingArt:['Living drawings',ON],
+     readingFont:['Reading text',{book:'Book serif',interface:'Same as letters',easy:'Easy read'}],
+     greeting:['Greeting',ON],
+     quickOpen:['Open at once',ON],
+     density:['Spacing',{comfortable:'Roomy',compact:'Compact'}],
+     font:['Interface type',{system:'Modern',humanist:'Humanist',serif:'Bookish'}],
+     textSize:['Text size',{standard:'Standard',large:'Larger'}],
+  sceneTheme:[
+    'Scene',
+    {
+      '':'None',
+      starry:'Starry Night',
+      sea:'Under the Sea',
+      stars:'Starfield',
+      blueprint:'Blueprint',
+      maple:'Maple Wind',
+      thanksgiving:'Thanksgiving',
+      train:'Soul Passage',
+      christmas:'Christmas',
+      winter:'Maple Frost',
+      newyear:'New Year'
+    }
+  ],
+  pageTint:['Page color',{paper:'Paper',accent:'Accent',sky:'Sky',sage:'Sage',lilac:'Lilac',blush:'Blush',sand:'Sand',snow:'Snow'}],
+  surfaceStyle:['Page style',{paper:'Warm paper',clean:'Clean',contrast:'High contrast'}],
+  courseCardStyle:['Course frames',{sketch:'Hand-drawn',rounded:'Rounded',minimal:'Minimal'}],
+  bannerSize:['Banner size',{compact:'Small',standard:'Medium',large:'Tall'}],
+  panelFrame:['Module outline',{pen:'Pen line',stitch:'Stitched',card:'Card',line:'Thin rule',none:'None'}],
+  courseNavigation:['Course navigation',{sidebar:'Down the side',topbar:'Across the top',dock:'At the bottom'}],
+  dockSize:['Course size',{small:'Small',medium:'Medium',large:'Large'}],
+  dockShelf:['Course dock, shelf',{kraft:'Kraft',paper:'Paper',none:'None'}],
+  dockStyle:['Course dock, look',{tiles:'Icons',cards:'Cards'}],
+  dockNamesAlways:['Course dock, names always'],
+  dockCounts:['Course dock, counts'],
+  dockLively:['Course dock, lively'],
+  dockHide:['Course dock, hide until near'],
+  deskOrder:['Panel order',{'context-first':'Course first','work-first':'Work first',stacked:'One column'}],
+  showCourseStrip:['Course list'],
+  showCourseIcons:['Course drawings'],
+  showDeadlinePreview:['Next deadlines on courses'],
+  showBookmarks:['Bookmarks shelf'],
+  showCourseInformation:['Course information'],
+  showRecentGrades:['Recent scored work'],
+  showGrades:['Show grades'],
+  showHelp:['Help'],
+  biscuitOffers:['Biscuit offers'],
+  coat:['Coat'],
+  harness:['Harness']
+ };
+ function words(key,value){
+  const row=C.own(WORDS,key)?WORDS[key]:[key.replace(/([A-Z])/g,' $1').replace(/^./,v=>v.toUpperCase())],own=row[1];let name;
+  if(value===undefined||value===null)name='Default';else if(typeof value==='boolean')name=value?'On':'Off';else if(key==='nightArt')name=(value<50?'Chalk':'Paper')+', '+value+'%';
+  else if(own&&C.own(own,value))
+    name=own[value];
+  else if(key==='coat')
+    name=root.ReservePetArt?.COATS?.[value]?.label||String(value);
+  else if(key==='harness')name=String(value).replace(/^./,v=>v.toUpperCase());else name=String(value);
+  return {name:row[0],value:name};
+ }
  function describe(source){
   const pack=checked(source);
   if(pack.kind==='layout'){
@@ -160,7 +256,8 @@
   }
   if(pack.kind==='planner')return days.flatMap(day=>(pack.data.days[day]||[]).map(block=>day+': '+block.title+' ('+block.minutes+' min'+(block.at?', '+block.at:'')+')'));
   if(pack.kind==='routines')return pack.data.lines.map(line=>'Routine: '+line);
-  return Object.entries(pack.data).flatMap(([key,value])=>key==='pet'?Object.entries(value).map(([key,v])=>'Pet '+key+': '+v):[key+': '+String(value)]);
+  const say=(key,value)=>{const w=words(key,value);return w.name+': '+w.value;};
+  return Object.entries(pack.data).flatMap(([key,value])=>key==='pet'?Object.entries(value).map(([key,v])=>say(key,v)):[say(key,value)]);
  }
  const api=Object.freeze({
    limits:C.limits,
@@ -170,7 +267,9 @@
    problems:(source,deps={})=>C.problems(validate,source,deps),
    portable:C.portable,
    apply,
-   describe
+   held,
+   describe,
+   words
  });
  root.ReservePresetPack=api;
  if(typeof module==='object'&&module.exports)module.exports=api;

@@ -30,7 +30,7 @@ test('the Due list and Add a task card: Home\'s drawn sheet (pen edge, the wash 
  // the card styles a student picks keep their own edge: their border shorthand resets the pen, later and more specific
  for(const style of ['rounded','minimal']){const at=WIDGETS.indexOf(`.rd[data-course-card-style=${style}] .rd-plan-sheet, .rd[data-course-card-style=${style}] .rd-plan-pop, .rd[data-course-card-style=${style}] .rd-plan-picker, .rd[data-course-card-style=${style}] .rd-plan-addpop {border:`);assert.ok(at>WIDGETS.indexOf('.rd .rd-plan-picker,.rd .rd-plan-addpop {'),style+' comes later and sets border');}
  // the class names the scenes and focus-room.js use are the same (train's rule still names them)
- assert.match(read('themes/train/theme.css'),/:is\(\.rd-plan-sheet,\.rd-plan-pop,\.rd-plan-picker,\.rd-plan-addpop\)\{background:var\(--tk-paper,var\(--rd-surface\)\)!important;border-image:none!important\}/);
+ assert.match(read('themes/train/theme.css'),/ \.rd-plan-sheet, [^{}]* \.rd-plan-pop, [^{}]* \.rd-plan-picker, [^{}]* \.rd-plan-addpop\{background:var\(--tk-paper,var\(--rd-surface\)\)!important;border-image:none!important\}/);
  assert.match(read('focus-room.js'),/pop\.className='rd-plan-addpop rd-worklist'/);
 });
 

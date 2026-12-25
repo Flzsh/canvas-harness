@@ -10,7 +10,8 @@
    thanksgiving:['turkey','horn','pie','lantern','corn','squash'],
    christmas:['tree','gift','stocking','cane','flake','mug'],
    train:['cat','kettle','lamp','mug','plant','bear'],
-   winter:['maple','acorn','pumpkin','pinecone','oak','apple']
+   winter:['maple','acorn','pumpkin','pinecone','oak','apple'],
+   newyear:['clock','firework','glass','tower','horn','bell']
  };
  const names=Object.freeze({
    starry:'Starry Night',
@@ -21,7 +22,8 @@
    thanksgiving:'Thanksgiving',
    christmas:'Christmas',
    train:'Soul Passage',
-   winter:'Maple Frost'
+   winter:'Maple Frost',
+   newyear:'New Year'
  });
  /* A scene's sky may be a band in the band's own words (band-kit.js) instead of a video: pictures
     laid over each other that follow the student's clock (the clock the band reads for "time"). Soul Passage: the land
@@ -162,7 +164,10 @@
    noon:{lean:.22,reach:300,shift:30,col:[255,247,230],a:.55,over:.06,dim:[120,62,44,.075],shade:.3},
    sunset:{lean:-.85,reach:660,shift:-80,col:[255,170,92],a:.58,over:.17,dim:[112,52,60,.10],shade:.34},
    dusk:{lean:-.85,reach:600,shift:-80,col:[214,98,182],a:.5,over:.09,top:[246,176,236],dim:[40,20,80,.11],shade:.2},
-   night:{lean:-.85,reach:560,shift:-80,col:[46,128,196],a:.5,over:.08,top:[176,208,255],dim:[8,14,50,.12],shade:.2}},sway:.6})});
+   night:{lean:-.85,reach:560,shift:-80,col:[46,128,196],a:.5,over:.08,top:[176,208,255],dim:[8,14,50,.12],shade:.2}},sway:.6,
+  // (the part of each land that a painted room's window looks at: the middle of its still ground along the picture, the first and the
+  // last row as shares of its height. Our bridge, the third layer, lies under the floor and is not seen from there)
+  glass:Object.freeze({sea:[3030,.02,.66],peaks:[2048,.07,.66],clouds:[2300,.16,.80],metro:[2900,.04,.70],citadel:[2520,.05,.74],mesa:[2048,.09,.66],grove:[2048,.13,.80]})})});
  const lum=hex=>{const n=parseInt(String(hex).slice(1),16);return Number.isFinite(n)?((n>>16&255)*.2126+(n>>8&255)*.7152+(n&255)*.0722)/255:.5;},clamp01=n=>Math.max(0,Math.min(1,n));
  // the words on a band: text "auto" turns the greeting light or dark when the picture under it calls for the other tone
  // than the theme's own ink (as a pack's band does, data-theme.js bandWords)
@@ -2015,13 +2020,37 @@ const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.st
     for(let n=el;n&&n!==rd;n=n.parentElement||n.parentNode){if(pressable(n))return false;if(n.classList?.contains('rd-workspace-heading')||n.classList?.contains('rd-course-heading'))return true;}
     return false;
   };
+  // (the card a course's name is written on hides the laptop and takes no press of its own, so nothing on the page says it is
+  //  there: known by where it is drawn. A press on it moved the speed of a control nobody could see)
+  const carded=(x,y)=>{
+    try{
+      for(const el of rd?.querySelectorAll?.('.rd-course-heading>.rd-title-art')||[]){
+        const r=el.getBoundingClientRect?.();
+        if(r&&r.width>0&&r.height>0&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return true;
+      }
+    }catch{}
+    return false;
+  };
+  const listed=el=>{for(let n=el;n&&n!==rd;n=n.parentElement||n.parentNode)if(n.classList?.contains('rd-course-rail')||n.classList?.contains('rd-dock'))return true;return false;};
   function reach(event){
    const target=event.target;if(target===node||(target&&node.contains?.(target)))return true;
    const r=node.hidden?null:node.getBoundingClientRect?.();
-   if(!r||!(r.width>0)||!(event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom))return false;
+   if(!r||!(r.width>0)||!(event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom)||carded(event.clientX,event.clientY))
+     return false;
    if(typeof root?.elementsFromPoint!=='function')return false;
    try{for(const el of root.elementsFromPoint(event.clientX,event.clientY)){if(el===node||node.contains(el))return true;if(!bare(el)&&!words(el))return false;}}catch{}
    return false;
+  }
+  // (the course list stands still while the page scrolls, so where it reaches down into the corner the docked copy hid a
+  //  course for good: there it stands just right of the list, over what scrolls)
+  function corner(){
+   try{const v=doc.documentElement,H=v?.clientHeight||0,top=H-14-spec.h*k-8,right=14+spec.w*k+8;let past=0;
+    for(const row of rd?.querySelectorAll?.('.rd-course-rail .rd-rail-course,.rd-course-rail .rd-rail-all')||[]){
+      const r=row.getBoundingClientRect?.();
+      if(r&&r.width>0&&r.height>0&&r.left<right&&r.bottom>top&&r.top<H-6)past=Math.max(past,r.right);
+    }
+    return past>0&&past+14+spec.w*k<(v?.clientWidth||0)?px(past+14):'14px';
+   }catch{return '14px';}
   }
   const grown=()=>{if(dock)node.style.transform=over||held?'scale('+spec.grow+')':'';};
   const hover=now=>{
@@ -2059,23 +2088,26 @@ const use=live=>{if(railFor!==name)return;const next=live?.ride||RAIL;if(JSON.st
   listen(node,'blur',()=>node.removeAttribute('data-keys'));
   return {node,set,get at(){return at;},
    place(g,stage){
-     const c=Math.max(0,STAGES.indexOf(stage)),left=dock?'14px':px(g.x+spec.x*g.k),top=dock?'':px(g.y+spec.y*g.k);
+     const c=Math.max(0,STAGES.indexOf(stage)),left=dock?(away?corner():node.style.left||'14px'):px(g.x+spec.x*g.k),top=dock?'':px(g.y+spec.y*g.k);
      if(node.style.left!==left)node.style.left=left;
      if(node.style.top!==top)node.style.top=top;
      if(g.k!==k||c!==col){k=g.k;col=c;node.style.width=px(spec.w*k);node.style.height=px(spec.h*k);draw();}
      if(node.hidden)node.hidden=false;
      if(dock)node.style.display=away?'block':'none';
    },
-   // (free: a press on its middle reaches it: nothing of the page that takes presses, no panel and no course, lies over it there)
+   // (free: neither the courses nor a course's name card lies over its middle. A page or a room that covers the whole cabin is no
+   //  reason for the copy: the train is not seen there at all)
    free(){
      const r=node.hidden?null:node.getBoundingClientRect?.();
      if(!r||!(r.width>0)||typeof root?.elementsFromPoint!=='function')return true;
      const clientX=r.left+r.width/2,clientY=r.top+r.height/2,v=doc.documentElement;
      if(clientX<0||clientY<0||clientX>=(v?.clientWidth||0)||clientY>=(v?.clientHeight||0))return true;
-     return reach({target:null,clientX,clientY});
+     if(carded(clientX,clientY))return false;
+     try{for(const el of root.elementsFromPoint(clientX,clientY)){if(el===node||node.contains(el))return true;if(listed(el))return false;}}catch{}
+     return true;
    },
    // (the docked copy is there only while the cabin's own control is out of sight, or lies under the page's things)
-   away(on){away=!!on;if(dock)node.style.display=away&&!node.hidden?'block':'none';},
+   away(on){away=!!on;if(!dock)return;if(away&&!node.hidden)node.style.left=corner();node.style.display=away&&!node.hidden?'block':'none';},
    hide(){
      if(!node.hidden)node.hidden=true;
      if(dock)node.style.display='none';
@@ -2439,7 +2471,7 @@ function frame(t, advance = true) {
   Object.assign(canvas.style,{position:'fixed',left:'0',top:'0',width:'100vw',height:'100vh',pointerEvents:'none',zIndex:'2'});
   const g=canvas.getContext?.('2d'),rings=new WeakMap(),observed=new Set();if(!g)return null;
   // the course sidebar has no ring of its own: its course cards carry the stars
-  const KIND=[['.rd-rail-all .rd-frame, .rd-rail-course .rd-frame','card'],['.rd-course-information, .rd-work-column, .rd-information','panel']];
+  const KIND=[['.rd-rail-all .rd-frame, .rd-rail-course .rd-frame','card'],['.rd-course-information, .rd-work-column, .rd-information, .rd-widget, .ch-band-host','panel']];
   // card: the ring 7px inside the card; panel: 8px outside the panel; rail: just outside the rail
   const SHAPE={
     card:{grow:-2,radius:5,spread:3,density:.72,clump:13,size:.43},
@@ -2596,7 +2628,14 @@ function frame(t, advance = true) {
    const list=[];
    for(const [selector,kind] of KIND)for(const el of rd.querySelectorAll(selector)){
     const b=el.getBoundingClientRect();if(b.width<8||b.height<8)continue;
-    const S=SHAPE[kind],x=b.left-S.grow,y=b.top-S.grow,w=b.width+2*S.grow,h=b.height+2*S.grow;if(w<8||h<8)continue;
+    // (a Home module shorter than its row: its glass goes down to the row's foot, and the stars go round the glass)
+    const S=SHAPE[kind],
+      down=kind==='panel'?Math.max(0,parseFloat(el.style?.getPropertyValue?.('--rd-panel-grow'))||0):0,
+      x=b.left-S.grow,
+      y=b.top-S.grow,
+      w=b.width+2*S.grow,
+      h=b.height+down+2*S.grow;
+    if(w<8||h<8)continue;
     let clip=null;if(kind==='card'){const rail=el.closest('.rd-course-rail');if(rail){const c=rail.getBoundingClientRect();clip=[c.left,c.top,c.width,c.height];}}
     list.push({el,kind,x,y,w,h,clip});
    }
@@ -2746,6 +2785,7 @@ function frame(t, advance = true) {
     leverOut=false,
     leverUnder=false,
     leverKey='',
+    leverAsks=[],
     dock=null,
     dockWatch=null,
     travel=[1,0,0,0];
@@ -2796,7 +2836,10 @@ function frame(t, advance = true) {
   function syncStyle(){if(!style)return;const css=bandWords(id,tone);if(style.textContent!==css)style.textContent=css;}
   const modeOf=()=>['light','dark'].includes(options.theme)?options.theme:rd.getAttribute('data-theme')==='dark'?'dark':'light';
   // the words that head the page: the heading, or the course menu where that stands for it (a side of Split, a narrow window)
-  function headline(){const h=rd.querySelector('.rd-workspace-heading h1')||rd.querySelector('.rd-course-heading h1'),r=h?.getBoundingClientRect?.();return r&&r.width<2&&rd.querySelector('.rd-course-heading>.rd-course-select select')||h;}
+  function headline(){
+    const h=rd.querySelector('.rd-workspace-heading h1')||rd.querySelector('.rd-course-heading h1'),r=h?.getBoundingClientRect?.();
+    return r&&r.width<2&&rd.querySelector('.rd-course-heading>.rd-course-select select')||h;
+  }
   // the greeting's box on the band, in the dashboard's own pixels (the sky starts at its top left)
   function greeting(){
    try{
@@ -2869,7 +2912,7 @@ function frame(t, advance = true) {
   function syncBand(){
    if(!banded||dead||broken)return;
    if(!band){
-     const on={tone:turn,fail:fallback,ready:schedule,other:event=>page?.hear?.(event),stage:name=>{
+     const on={tone:turn,fail:fallback,ready:schedule,other:event=>{page?.hear?.(event);for(const pane of panes)pane.hear?.(event);},stage:name=>{
        if(dead)return;
        if(name){if(rd.getAttribute('data-band-stage')!==name)rd.setAttribute('data-band-stage',name);}else rd.removeAttribute('data-band-stage');
      }};
@@ -2879,7 +2922,13 @@ function frame(t, advance = true) {
      if(!band){fallback();return;}
    }
    if(band.node.parentNode!==sky)sky.append(band.node);
-   if(hidden()||!bandWide){band.rest?.();light?.still();page?.rest?.();return;}
+   if(hidden()||!bandWide){
+     band.rest?.();
+     light?.still();
+     page?.rest?.();
+     if(passing){passing=[passing[0],{...passing[1],moving:false}];for(const pane of panes)pane.lay();}
+     return;
+   }
    const now=new global.Date(),mode=modeOf(),view={w:bandWide,h:(bandPx||330)+28};
    let nth=0;for(const icon of icons.values())band.rider?.(icon,['plant','lamp'].includes(icon.dataset.motif)?'sway':'hop',nth++);
    // (Dark, chosen by the student, is the night carriage at every hour: a band that travels is asked for its night)
@@ -2895,7 +2944,69 @@ function frame(t, advance = true) {
      awake&&skyInView?(rd.getAttribute('data-graphics')==='medium'?1:2):0,
      rooms[id]?.lever?travel:null,
      !!page?.painting&&!swap);
-   syncLight(env,view,swap,awake&&!swap&&lightInView);
+   syncLight(env,view,swap,awake&&!swap&&lightInView);pass(env,view,swap,awake&&!swap);
+  }
+  // Another window of the same carriage: a painted room (painted-rooms.js) gives an empty box, and the land of the day passes in it
+  // as it does under the band: the same journey, hours and ride (roomPage, or a land's page in a frame of its own where the pictures
+  // came down from the Market: framePage). It rests when the band rests. lay() after the box is given another size (its own observer sees to that).
+  // (paneFell: a land's page that failed once is not tried again: the room keeps the still picture)
+  const panes=new Set();let passing=null,paneFell=false;
+  function pass(env,view,swap,moving){
+   if(!panes.size)return;let seen=null;
+   try{seen=env&&band?band.moment?.(env,view,swap):null;}catch{}
+   if(!seen?.land||!seen.hours?.length){try{hourly||=hourWords(bands[id]);seen={land:landNow(),hours:[[hourly.stageAt(envOf(3))||'noon',1]]};}catch{return;}}
+   const since=band?.since||0;
+   passing=[seen,{moving:!!moving,route:travel,offset:since,since,most:Math.max(1,...(rooms[id]?.lever?.paces||[1])),timed:!!band?.timed,
+    still:!animated(),level:rd.getAttribute('data-graphics')==='medium'?1:2}];
+   for(const pane of panes)pane.lay();
+  }
+  function glass(box){
+   const room=rooms[id];if(dead||!room?.glass||!box)return null;
+   const framed=!packaged(id),hold=doc.createElement('div');if(framed&&(!band?.framed||!landPages[id]||pageFell||paneFell))return null;
+   const land=framed?framePage(doc,base,origin,landPages[id],{fail:()=>{
+     paneFell=true;
+     pane.destroy();
+   }}):roomPage(doc,base,(node,spec)=>band?.rider?.(node,spec?'rail':'',spec));
+   let on=true,inView=true,laid=false;
+   // (a frame begins where its picture does, so it hangs in a holder that is moved up to the part the window looks at)
+   if(framed){hold.style.cssText='position:absolute;left:0;right:0';hold.append(land.node);box.append(hold);}else box.append(land.node);
+   const pane={get live(){return on;},hear:event=>land.hear?.(event),
+    lay(){
+     if(!on||!passing)return;
+     const [seen,travelling]=passing,
+       info=Object.hasOwn(room.pages,seen.land)?room.pages[seen.land]:null,
+       cut=info&&room.glass[seen.land],
+       w=box.clientWidth,
+       h=box.clientHeight;
+     if(!cut||!(w>0)||!(h>0))return;
+     const k=h/(1738*(cut[2]-cut[1])),top=-Math.round(1738*cut[1]*k);
+     const deep=Math.ceil(1738*k);if(framed){hold.style.top=top+'px';hold.style.height=deep+'px';}
+     land.show(
+       {x:Math.round(w/2-cut[0]*k),k,top:framed?0:top,deep:framed?deep:top+deep},
+       seen.land,
+       seen.hours,
+       {...info,move:(info.move||[]).filter(([n])=>n<3)},
+       inView?travelling:{...travelling,moving:false});
+     if(!laid){laid=true;box.setAttribute('data-on','');}
+    },
+    destroy(){
+      if(!on)return;
+      on=false;
+      panes.delete(pane);
+      sizes?.disconnect();
+      views?.disconnect();
+      if(framed)land.destroy();else land.clear();
+      land.node.remove();
+      hold.remove();
+      box.removeAttribute?.('data-on');
+    }};
+   const sizes=typeof global.ResizeObserver==='function'?new global.ResizeObserver(()=>pane.lay()):null;sizes?.observe(box);
+   const views=typeof global.IntersectionObserver==='function'?new global.IntersectionObserver(list=>{
+     const now=!!list[list.length-1]?.isIntersecting;
+     if(now!==inView){inView=now;pane.lay();}
+   }):null;
+   views?.observe(box);
+   panes.add(pane);if(passing)pane.lay();syncBand();return pane;
   }
   // the room under the band (rooms): the page's floor starts at the row the cabin's does (--tk-floor-y on the dashboard,
   // written only when the band's place changes), and the windows' light lies on it as the band is laid at this moment.
@@ -2994,9 +3105,22 @@ function frame(t, advance = true) {
       }}
      dock.place({x:0,y:0,k:1.2},rd.getAttribute('data-theme')==='dark'?'night':rd.getAttribute('data-band-stage')||'noon');
      // (in a narrow window the courses lie over the laptop, and no press could reach it: the small copy is there then
-     //  too. Asked again only when the laptop, the window or the page's tab is another)
-     const at2=[lever.node.style.left,lever.node.style.top,Math.round(at.width),Math.round(at.top),rd.getAttribute('data-workspace'),rd.getAttribute('data-course-navigation')].join(' ');
-     if(at2!==leverKey){leverKey=at2;leverUnder=!lever.free();dock.away(leverOut||leverUnder);}
+     //  too. Asked again only when the laptop, the window, the page's tab or its heading is another, and once the page has settled:
+     //  asked at once, it answered for what was leaving, or for the cover of a page still opening)
+     const at2=[
+       lever.node.style.left,
+       lever.node.style.top,
+       Math.round(at.width),
+       Math.round(at.top),
+       rd.getAttribute('data-workspace'),
+       rd.getAttribute('data-course-navigation'),
+       rd.querySelector?.('.rd-workspace-heading')?.getAttribute?.('data-rd-key')||''
+     ].join(' ');
+     if(at2!==leverKey){
+       leverKey=at2;
+       for(const t of leverAsks.splice(0))global.clearTimeout?.(t);
+       for(const ms of [500,2500])leverAsks.push(global.setTimeout?.(()=>{if(dead||!lever||!dock)return;leverUnder=!lever.free();dock.away(leverOut||leverUnder);},ms));
+     }
     }
     const paged=m&&room.pages&&Object.hasOwn(room.pages,m.land)?room.pages[m.land]:null;
     if(paged&&box&&box.height>0&&m.fit.w>0){
@@ -3120,7 +3244,8 @@ function frame(t, advance = true) {
    // put back only when it is gone: moving a frame reloads it (and its whole sky)
    if(sky.parentNode!==rd){rd.prepend(sky);skyAnimator?.resize();}
    measureBand();
-   if(frames){if(frames.canvas.parentNode!==rd)rd.append(frames.canvas);frames.dirty();}
+   // (in the page's own layer, over its panels: laid over the whole dashboard they shone through the dock and its menu)
+   if(frames){const layer=rd.querySelector(':scope > .rd-shell')||rd;if(frames.canvas.parentNode!==layer)layer.append(frames.canvas);frames.dirty();}
    // One course, one picture: by the course's place among all the person's courses (dashboard.js writes them on the root),
    // so the rail, the rows and every side of Split deal the same one, today and tomorrow, wherever its card is moved.
    // What is being carried is a copy, and keeps the picture it was copied with.
@@ -3212,7 +3337,7 @@ function frame(t, advance = true) {
   }):null;
   visibility?.observe(rd);visibility?.observe(sky);
   const skySize=id==='stars'&&typeof global.ResizeObserver==='function'?new global.ResizeObserver(()=>skyAnimator?.resize()):null;skySize?.observe(sky);
-  active={root,rd,id,gateArgs:{root,rd,opts},update(next){options=next;sync();},destroy(){
+  active={root,rd,id,glass,gateArgs:{root,rd,opts},update(next){options=next;sync();},destroy(){
    dead=true;
    observer?.disconnect();
    layout?.disconnect();
@@ -3222,7 +3347,11 @@ function frame(t, advance = true) {
    if(minute)global.clearTimeout(minute);
    minute=0;
    if(raf)global.cancelAnimationFrame(raf);
-   for(const dispose of disposers)dispose();clearLens();frames?.destroy();
+   for(const dispose of disposers)dispose();
+   for(const t of leverAsks.splice(0))global.clearTimeout?.(t);
+   clearLens();
+   frames?.destroy();
+   for(const pane of [...panes])pane.destroy();
    if(banded){
     band?.destroy();band=null;light?.clear();light=null;
     if(page?.framed)page.destroy();else page?.clear();
@@ -3253,6 +3382,8 @@ function frame(t, advance = true) {
  const livedOf=id=>new Set(Object.entries(rooms[id]?.pages||{}).flatMap(([land,info])=>[...(info?.live?[land]:[]),...(info?.sun?['sun:'+land]:[])]));
  const bandHere=(doc,base,id,on)=>Object.hasOwn(bands,id)?skyBand(doc,base,bands[id],on||{},rides[id],livedOf(id)):null;
  const api={apply,remove,names,createStarSky:starSky};api.band=band;api.bandHere=bandHere;api.pageHere=pageHere;
+ api.glass=(rd,box)=>active&&active.rd===rd?active.glass(box):null;
+ api.stageAt=(id,land,stage)=>{const pages=rooms[id]?.pages;return pages&&Object.hasOwn(pages,land)&&pages[land].stages?.[stage]||stage;};
  // the train's speed (engine 2), for the land's painter, the tests and the checker: a travel from its numbers, where it is at a moment,
  // a new choice from a moment, the ride's loop rate at a speed, the bounds
  api.travel=Object.freeze({of:travelOf,at:travelAt,to:travelTo,rate:rideRate,bounds:TRAVEL,blur:blurOf});

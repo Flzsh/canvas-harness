@@ -21,7 +21,7 @@
     const controls = new Map(), actions = new Map(), details = new Map(), openDetails = new Map(), edits = new Map();
     let prefs = G.defaults(), context = {}, panel, statusNode, bodyNode, draftNode, unsubscribe;
     let dead = false, busy = false, reveal = 'inherit', message = '', hasError = false, prefsError = '', owner = null;
-    let ruleDraft = null, ruleDirty = false, pendingFocus = null;
+    let ruleDraft = null, ruleDirty = false, pendingFocus = null, undo = null;
 
     function node(tag, className, value) {
       const element = doc.createElement(tag);
@@ -100,7 +100,7 @@
       catch (error) { context = {}; status(errorText(error), true); }
       const nextOwner = identity();
       if (owner !== null && owner !== nextOwner) {
-        reveal = 'inherit'; prefs = G.defaults(); ruleDraft = null; ruleDirty = false;
+        reveal = 'inherit'; prefs = G.defaults(); ruleDraft = null; ruleDirty = false; undo = null;
         edits.clear(); openDetails.clear(); pendingFocus = null; message = ''; hasError = false; prefsError = '';
       }
       owner = nextOwner;
@@ -274,13 +274,16 @@
         for (const row of result.rows) list.append(courseCard(row));
         bodyNode.append(list, rulesView());
         const reset = node('div', 'ch-gpa__reset'); reset.append(button('reset', 'Reset calculator preferences'));
+        if (undo) reset.append(button('undo-reset', 'Undo'));
         bodyNode.append(reset);
       }
       statusNode = node('p', 'ch-gpa__status', visible() ? message || prefsError : prefsError);
       statusNode.setAttribute('role', hasError || prefsError ? 'alert' : 'status'); statusNode.setAttribute('aria-live', 'polite');
       panel.append(statusNode); container.replaceChildren(panel); bodyNode.scrollTop = scroll;
       syncBusy();
-      const replacement = focus?.key ? controls.get(focus.key) : focus?.action ? actions.get(focus.action) : focus?.detail ? details.get(focus.detail)?.children[0] : null;
+      const replacement = focus?.key ?
+        controls.get(focus.key) :
+        focus?.action ? actions.get(focus.action === 'undo-reset' && !undo ? 'reset' : focus.action) : focus?.detail ? details.get(focus.detail)?.children[0] : null;
       if (replacement && !replacement.disabled) {
         replacement.focus({preventScroll: true});
         if (typeof focus.start === 'number' && typeof replacement.setSelectionRange === 'function') {
@@ -295,7 +298,14 @@
       catch (error) { status(errorText(error), true); }
     }
 
-    async function save(candidate, success, {editedKey, resetRules = false, resetAll = false} = {}) {
+    // What Reset took, until the calculator is closed: Undo gives it back, and what was set since the reset stays.
+    function restored() {
+      const start = G.defaults(), next = copy(prefs), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      for (const [key, value] of Object.entries(undo.prefs)) if (key !== 'courses' && same(next[key], start[key])) next[key] = copy(value);
+      next.courses = {...copy(undo.prefs.courses), ...next.courses};
+      return next;
+    }
+    async function save(candidate, success, {editedKey, resetRules = false, resetAll = false, undone = false} = {}) {
       if (dead || busy) return;
       let clean;
       try { clean = G.cleanPreferences(candidate); }
@@ -303,9 +313,12 @@
         if (editedKey) controls.get(editedKey)?.setAttribute('aria-invalid', 'true');
         status(errorText(error) + ' Your saved preferences are unchanged.', true); return;
       }
-      const expectedOwner = owner;
+      const expectedOwner = owner, before = prefs;
       pendingFocus = captureFocus() || pendingFocus;
-      busy = true; status('Saving calculator preferences…'); syncBusy();
+      // (the fields are put to rest a moment later: a Tab that ended this edit is still on its way to the next field, and a
+      // field at rest would turn it away)
+      busy = true; status('Saving calculator preferences…');
+      root.setTimeout(() => { if (dead || !busy) return; pendingFocus = captureFocus() || pendingFocus; syncBusy(); }, 0);
       try {
         await store.update(data => {
           if (dead || identity() !== expectedOwner) throw Error('The Canvas account changed or the calculator closed before saving.');
@@ -315,8 +328,12 @@
         if (identity() !== expectedOwner) throw Error('The Canvas account changed. Reopen the calculator for that account.');
         prefs = clean;
         if (editedKey) edits.delete(editedKey);
-        if (resetAll) { edits.clear(); openDetails.clear(); }
+        if (resetAll) {
+          if (ruleDirty || JSON.stringify(before) !== JSON.stringify(clean)) undo = {prefs: before, draft: ruleDirty ? ruleDraft : null};
+          edits.clear(); openDetails.clear();
+        }
         if (resetRules || resetAll) { ruleDirty = false; syncRuleDraft(); }
+        if (undone) { if (undo.draft && !ruleDirty) { ruleDraft = undo.draft; ruleDirty = true; } undo = null; }
         status(success);
       } catch (error) { if (!dead) status(errorText(error), true); }
       finally { busy = false; if (!dead) update(); }
@@ -352,7 +369,14 @@
         const end = key.lastIndexOf(':'), id = key.slice(7, end), fieldName = key.slice(end + 1);
         const item = own(next.courses, id) ? next.courses[id] : {credits: 1, level: 'regular', bonus: 0, override: null};
         item[fieldName] = fieldName === 'included' ? element.checked : fieldName === 'override' ? element.value || null : element.value;
-        if (fieldName === 'override' && item.override) item.included = true;
+        // A what-if grade counts its course; taken back, the course counts as it did before, unless it was ticked or
+        // unticked by hand in the meantime.
+        if (fieldName === 'included') delete item.includedBefore;
+        if (fieldName === 'override' && item.override && item.included !== true) { item.includedBefore = item.included === false ? false : null; item.included = true; }
+        else if (fieldName === 'override' && !item.override && own(item, 'includedBefore')) {
+          if (item.includedBefore === null) delete item.included; else item.included = false;
+          delete item.includedBefore;
+        }
         if (element.type === 'number') edits.set(key, element.value);
         next.courses[id] = item;
       } else return;
@@ -376,6 +400,7 @@
       if (!visible() || busy) return;
       if (action === 'refresh') { void refresh(); return; }
       if (action === 'reset') { void save(G.defaults(), 'Calculator preferences reset.', {resetAll: true}); return; }
+      if (action === 'undo-reset') { if (undo) void save(restored(), 'Calculator preferences put back.', {undone: true}); return; }
       if (action === 'cancel-rules') { ruleDirty = false; syncRuleDraft(); status('Unsaved rule edits discarded.'); render(); return; }
       if (action === 'apply-rules') {
         const next = {...prefs, rules: copy(ruleDraft.rules), presets: {...ruleDraft.presets}, bonusOnFail: ruleDraft.bonusOnFail,
@@ -390,7 +415,7 @@
       if (typeof unsubscribe === 'function') unsubscribe();
       container.removeEventListener('click', click); container.removeEventListener('input', input); container.removeEventListener('change', change);
       container.replaceChildren(); controls.clear(); actions.clear(); details.clear(); openDetails.clear(); edits.clear();
-      ruleDraft = null; prefs = null; context = {}; pendingFocus = null; panel = statusNode = bodyNode = draftNode = null;
+      ruleDraft = null; prefs = null; undo = null; context = {}; pendingFocus = null; panel = statusNode = bodyNode = draftNode = null;
     }
     container.addEventListener('click', click); container.addEventListener('input', input); container.addEventListener('change', change);
     if (typeof store.subscribe === 'function') unsubscribe = store.subscribe(update);

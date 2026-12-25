@@ -155,8 +155,9 @@ test('hidden grades: names, days and categories only; no answer, no number, no A
  assert.doesNotMatch(html,/class="gi-ans"|data-gi-action="add"|gi-row-p|role="slider"|data-gi-band|gi-ghost|gi-poise/);
  const words=html.replace(/<(?:path|circle|rect)\b[^>]*>/g,'').replace(/<([a-z][a-z0-9]*)\b([^>]*)>/gi,(m,tag,attrs)=>' '+[...attrs.matchAll(/(aria-label|aria-valuetext|title)="([^"]*)"/g)].map(a=>a[2]).join(' ')+' ').replace(/<\/[a-z][a-z0-9]*>/gi,' ');
  assert.doesNotMatch(words,/\d/,words.match(/.{0,30}\d.{0,30}/)?.[0]);
- // and a course Canvas's numbers cannot be weighed for (drop rules here) offers no Add either
- const refused=await live(envelope([group('1',100,[graded('1',8,10),coming('2',10,day(3))],{drop_lowest:1})],true,80),{context:{course:{score:80}}});
+ // and a course Canvas's numbers cannot be weighed for (a rule this does not know here; drop rules are weighed since 4.3)
+ // offers no Add either
+ const refused=await live(envelope([group('1',100,[graded('1',8,10),coming('2',10,day(3))],{future_rule:true})],true,80),{context:{course:{score:80}}});
  const r=mod(refused,home(true,{course:{score:80}}));assert.match(r,/Assignment group rules unsupported/);assert.doesNotMatch(r,/data-gi-action="add"|class="gi-ans"/);assert.equal(refused.control.addOpen('5'),false);refused.destroy();
  loader.destroy();
 }));

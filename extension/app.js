@@ -447,7 +447,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
          flushNotes();
          await store.update(()=>{});
          if(destroyed||pendingImport!==draft)break;
-         await store.saveRecovery();
+         await store.saveRecovery(draft.backup);
          if(destroyed||pendingImport!==draft)break;
          if(typeof store.importBackup==='function')await store.importBackup(draft.backup);else await store.replace(draft.clean);
          if(!destroyed&&pendingImport===draft){clearImport();state.modal=null;render();toast('Workspace restored. Undo last restore is available in Settings.');}

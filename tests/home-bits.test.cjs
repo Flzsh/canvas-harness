@@ -150,11 +150,11 @@ test('the heading chips are the chip component, and the greeting names its varia
  const {html}=home();
  const chips=[...html.matchAll(/<button type="button" class="rd-glance-chip rd-bit-chip" data-rd-action="glance" data-mode="(\w+)" data-tone="(\w+)" aria-pressed="false" data-chip="(\w+)"><span>([^<]+)<\/span><b>(\d+)<\/b><\/button>/g)].map(m=>m.slice(1).join(' '));
  assert.deepEqual(chips,['new success new New 4','overdue danger overdue Overdue 1','today warn today Due today 2','tomorrow info tomorrow Tomorrow 3']);
- assert.match(html,/<h1 data-greet="weekend">(?:Happy Saturday|Enjoy your weekend|A slower day), Learner<span class="rd-sr-only"> — your work<\/span><\/h1>/);
+ assert.match(html,/<h1 data-greet="weekend" style="--rd-chars:\d+">(?:Happy Saturday|Enjoy your weekend|A slower day), Learner<span class="rd-sr-only"> — your work<\/span><\/h1>/);
  assert.match(html,/<span class="rd-heading-art" aria-hidden="true"><svg class="rd-art" data-art="home"/,'an empty greet-weekend slot: the All courses scene');
  assert.match(home({greeting:'off'}).html,/<h1>Your work<\/h1>/);
- assert.match(home({glance:{slipped:1}}).html,/<h1 data-greet="overdue">/);
- assert.match(home({glance:{testTomorrow:1}}).html,/<h1 data-greet="test">/);
+ assert.match(home({glance:{slipped:1}}).html,/<h1 data-greet="overdue" style="--rd-chars:\d+">/);
+ assert.match(home({glance:{testTomorrow:1}}).html,/<h1 data-greet="test" style="--rd-chars:\d+">/);
 });
 
 test('a drawing dropped into a slot shows with no code change: greeting scene, control drawings, chip labels, bookmark slip',()=>{
@@ -169,7 +169,7 @@ test('a drawing dropped into a slot shows with no code change: greeting scene, c
  assert.match(html,/<section class="rd-bookmarks" data-rd-key="bookmarks" aria-labelledby="rd-bookmarks-title" data-slip-art="true" style="--bit-slip:url\('data:image\/svg\+xml,/);
  // a banner the student chose for All courses still wins over a greeting drawing
  const own=home({slots,overviewArt:{bannerArt:{svg:'<svg viewBox="0 0 10 10"><path d="M0 0H10"/></svg>'}}}).html;
- assert.doesNotMatch(own,/data-art="greet-weekend"/);assert.match(own,/<h1 data-greet="weekend">/);
+ assert.doesNotMatch(own,/data-art="greet-weekend"/);assert.match(own,/<h1 data-greet="weekend" style="--rd-chars:\d+">/);
 });
 
 test('the counts the greeting reads: open work gone overdue today or yesterday, and an open test due tomorrow (dashboard.js)',()=>{

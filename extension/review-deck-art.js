@@ -7,10 +7,20 @@
  'use strict';
  let sv=1;
  const seed=v=>{sv=Math.abs(Math.floor(v))%2147483646+1;},rnd=()=>(sv=sv*16807%2147483647)/2147483647;
- const J=a=>(rnd()*2-1)*a,R=(a,b)=>a+rnd()*(b-a),I=(a,b)=>Math.floor(a+rnd()*(b-a+1)),f=v=>Math.round(v*10)/10;
+ // Two hands draw these things. The loose one is the house's: its lines bow a little and its washes lie a little off them. A
+ // scene whose own art is cut true (New Year's brass wire) asks for the ruled one: the same things with their corners on their
+ // points and their lines closed, and nothing hatched, torn or worn.
+ let ruled=false;
+ function hand(on){
+   on=!!on;
+   if(on!==ruled){ruled=on;boxCache.clear();for(const kept of [cardCache,frameCache])for(const key of Object.keys(kept))delete kept[key];}
+   return ruled;
+ }
+ const J=a=>(rnd()*2-1)*(ruled?0:a),R=(a,b)=>a+rnd()*(b-a),I=(a,b)=>Math.floor(a+rnd()*(b-a+1)),f=v=>Math.round(v*10)/10;
  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
  // A hand line: each run bows a little between its points.
  function hl(p,j=.6){
+   if(ruled)return 'M'+p.map(q=>f(q[0])+' '+f(q[1])).join('L');
    let d='M'+f(p[0][0]+J(j))+' '+f(p[0][1]+J(j));
    for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];d+='Q'+f((a[0]+b[0])/2+J(j*1.5))+' '+f((a[1]+b[1])/2+J(j*1.5))+' '+f(b[0]+J(j))+' '+f(b[1]+J(j));}
    return d;
@@ -33,20 +43,47 @@
    return out;
  }
  const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+ // a plate with stepped corners, as the ruled hand cuts its panels and cards
+ const stepped=(x,y,w,h,a)=>{
+   const l=x+w,b=y+h;
+   return [
+     [x+2*a,y],
+     [l-2*a,y],
+     [l-2*a,y+a],
+     [l-a,y+a],
+     [l-a,y+2*a],
+     [l,y+2*a],
+     [l,b-2*a],
+     [l-a,b-2*a],
+     [l-a,b-a],
+     [l-2*a,b-a],
+     [l-2*a,b],
+     [x+2*a,b],
+     [x+2*a,b-a],
+     [x+a,b-a],
+     [x+a,b-2*a],
+     [x,b-2*a],
+     [x,y+2*a],
+     [x+a,y+2*a],
+     [x+a,y+a],
+     [x+2*a,y+a]
+   ];
+ };
  const off=(p,dx,dy)=>p.map(([x,y])=>[x+dx,y+dy]);
  const over=p=>{const L=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1])||1;return [...p,p[0],lerp(p[0],p[1],Math.min(.5,5/L))];};
  const oval=(cx,cy,rx,ry,n=12,j=0,a0=0)=>Array.from({length:n},(_,i)=>{const a=a0+i/n*Math.PI*2;return [cx+Math.cos(a)*rx+J(j),cy+Math.sin(a)*ry+J(j)];});
  const rot=(p,cx,cy,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return p.map(([x,y])=>[cx+(x-cx)*c-(y-cy)*s,cy+(x-cx)*s+(y-cy)*c]);};
  // A drawn shape: the wash set off the line, then the line, open, running a few units past its start.
  function S(cls,p,o={}){
-  const {j=.6,k='k',dx=1.2,dy=1.4,step=80,smooth=false}=o,q=smooth?p:split(p,step,true);
+  const {j=.6,k='k',dx=1.2,dy=1.4,step=80,smooth=false}=o,q=smooth||ruled?p:split(p,step,true);
+  if(ruled){const d=smooth?cv(p,true):hl(p)+'Z';return (cls?`<path class="${cls}" d="${d}"/>`:'')+(k?`<path class="${k}" d="${d}"/>`:'');}
   const fill=cls?`<path class="${cls}" d="${smooth?cv(off(q,dx,dy),true,j*.3):hl([...off(q,dx,dy),[q[0][0]+dx,q[0][1]+dy]],j*.5)+'Z'}"/>`:'';
   return fill+(k?`<path class="${k}" d="${smooth?cv(over(q),false,j*.5):hl(over(q),j)}"/>`:'');
  }
  const L=(p,k='k',j=.6)=>`<path class="${k}" d="${hl(p,j)}"/>`;
  const C=(p,k='k',j=0)=>`<path class="${k}" d="${cv(p,false,j)}"/>`;
  const F=(cls,p,j=.4)=>`<path class="${cls}" d="${hl([...p,p[0]],j)}Z"/>`;
- const hatch=(x,y,s=7,n=3,k='kf')=>{let g='';for(let i=0;i<n;i++)g+=L([[x+i*s*.6,y+s],[x+i*s*.6+s*.75,y]],k,.25);return g;};
+ const hatch=(x,y,s=7,n=3,k='kf')=>{if(ruled)return '';let g='';for(let i=0;i<n;i++)g+=L([[x+i*s*.6,y+s],[x+i*s*.6+s*.75,y]],k,.25);return g;};
  const G=(cls,body)=>`<g class="${cls}">${body}</g>`;
  const leaf=(x,y,deg,len,wid,cls='lf',k='k')=>{
    const p=rot([[x,y],[x+len*.35,y-wid/2],[x+len*.8,y-wid*.3],[x+len,y],[x+len*.8,y+wid*.3],[x+len*.35,y+wid/2]],x,y,deg);
@@ -692,7 +729,7 @@
     sw=(x1-x0)/8,
     shown=counts.map(n=>n?Math.min(5,1+Math.floor(Math.log2(n))):0),
     total=shown.reduce((a,b)=>a+b,0),
-    ear=total?I(0,total-1):-1;
+    ear=total&&!ruled?I(0,total-1):-1;
   let ci=0;
   // each day tab stands on its own divider (19 of the section's 22 units) and the stagger is in height: staggered
   // sideways, every third tab ran across the next one (4d into 8d, 32d into 64d)
@@ -718,11 +755,13 @@
   }
   o+=S('bx-kr',[[6,78],[214,78],[212,128],[8,128]],{step:0,k:'K',j:.6});
   o+=F('bx-bev',[[7,79],[213,79],[212.6,84],[7.4,84]],.2)+L([[10,80.3],[210,80.1]],'kh2',.15)+L([[8,84.5],[212,84.3]],'Kf',.3);
-  o+=L([[24,92],[204,91]],'bx-gr',.4)+
-    L([[14,106],[90,105],[150,107],[206,105]],'bx-gr',.6)+
-    L([[14,120],[208,119]],'bx-gr',.4)+
-    C(oval(186,99,5,1.6,8,.2).concat([[191,99]]),'bx-gr')+
-    C(oval(186,99,1.8,.6,6,.1).concat([[187.8,99]]),'bx-gr');
+  if(ruled)for(const [ex,dir] of [[7,1],[213,-1]])for(let k=0;k<4;k++)o+=L([[ex+dir*(6+k*6),88+k*5],[ex+dir*(6+k*6),124]],'bx-wire');
+  else{
+    o+=L([[24,92],[204,91]],'bx-gr',.4)+
+      L([[14,106],[90,105],[150,107],[206,105]],'bx-gr',.6)+
+      L([[14,120],[208,119]],'bx-gr',.4)+
+      C(oval(186,99,5,1.6,8,.2).concat([[191,99]]),'bx-gr')+
+      C(oval(186,99,1.8,.6,6,.1).concat([[187.8,99]]),'bx-gr');
   for(const [ex,dir] of [[6.5,1],[213.5,-1]])
     for(let k=0;k<5;k++){
       const y=86+k*8.2;
@@ -732,7 +771,7 @@
     F('bx-wear',[[211,116],[198,120],[196,128],[211,128]],.5)+
     L([[30,125],[38,124.4]],'Kf',.2)+
     L([[170,126],[182,125.4]],'Kf',.2)+
-    L([[96,127],[102,126.6]],'Kf',.2);
+    L([[96,127],[102,126.6]],'Kf',.2);}
   o+=S('bx-br',rect(42,86,136,32),{step:0,k:'K',j:.4})+L([[45,88.4],[175,88.4]],'kh2',.15)+S('bx-pp',rect(50,90,120,24),{step:0,k:'Kf',j:.3})+F('bx-br2',[[50,90],[170,90],[169.4,92.4],[50.6,92.4]],.1);
   for(const sx of [46,174]){
     o+=S('bx-br2',oval(sx,102,2.4,2.4,8,.1),{smooth:true,k:'K',dx:.4,dy:.5});
@@ -754,6 +793,12 @@
  function cardFace(kind='front',v=0){
   const key=kind+v;if(cardCache[key])return cardCache[key];seed(950+v*7+(kind==='front'?0:3));
   const front=kind==='front',corner=v%3;
+  if(ruled){
+   let o=S('cd-paper',stepped(4,4,492,292,6),{k:'K'})+S('',stepped(13,12.5,474,275,5),{k:'cd-wire'}),lines=L([[24,65],[476,65]],'cd-rule')+L([[24,68.5],[476,68.5]],'cd-rule');
+   for(let y=92;y<272;y+=24)lines+=L([[24,y],[476,y]],'cd-blue');
+   o+=front?lines:G('cd-show',lines);
+   return cardCache[key]=`<svg class="rv-paper" viewBox="0 0 500 300" preserveAspectRatio="none" focusable="false" aria-hidden="true">${o}</svg>`;
+  }
   const shape=corner===0?[[5,5],[454,5],[493,42],[493,293],[5,293]]:corner===1?[[5,5],[493,5],[493,258],[466,293],[5,293]]:[[5,5],[493,5],[493,293],[20,293],[5,279]];
   let o=S('cd-paper',shape,{step:90,k:'K',j:1,dx:4,dy:5});
   o+=L(corner===1?[[14,297.4],[460,297.4]]:corner===2?[[24,297.4],[490,297.4]]:[[12,297.4],[490,297.4]],'Kf',.4)+
@@ -779,6 +824,11 @@
  // shadow sits right under the bottom card. No cards yet: a pencilled place where they will go.
  function pile(n,{salt=0}={}){
   seed(980+salt+n*3);const shown=Math.min(9,n);let o='';
+  // (the ruled hand marks the place as it marks a big card: by its four corners, on the edges the first card will have)
+  if(!shown&&ruled){
+    for(const [x,y,h,v] of [[10,42,1,1],[130,42,-1,1],[130,90,-1,-1],[10,90,1,-1]])o+=L([[x+h*20,y],[x,y],[x,y+v*14]],'cd-lead');
+    return `<svg class="rv-pileart" viewBox="0 0 140 112" focusable="false" aria-hidden="true">${o}</svg>`;
+  }
   if(!shown){
     for(const [a,b] of [[[12,42],[52,41]],[[70,41],[128,42]],[[129,48],[130,86]],[[128,88],[88,89]],[[64,89],[12,88]],[[11,80],[11,50]]])o+=L([a,b],'cd-lead',.4);
     return `<svg class="rv-pileart" viewBox="0 0 140 112" focusable="false" aria-hidden="true">${o}</svg>`;
@@ -801,14 +851,19 @@
  // Drawn frames for controls: kinds clay, paper, again, good, easy, tag, slip. Stretched; the pen stays one width.
  const frameCache={};
  // vw: the frame's width in drawing units when it is sized to what it carries (a label tag), so its hole and its end
- // keep their shape and the paper ends just past the words
- function frame(kind='paper',salt=0,vw=120){
-  vw=Math.max(60,Math.min(480,Math.round(+vw)||120));const key=kind+salt+'/'+vw;if(frameCache[key])return frameCache[key];seed(1100+salt*13+kind.length);
-  let o;if(kind==='tag'&&vw!==120)o=S('fr-fill',[[10,4],[vw-4,3],[vw-2,37],[10,38],[2,21]],{step:0,k:'K',j:.5,dx:1.6,dy:2})+C(oval(12,21,3,3,8,.2).concat([[15,21]]),'K');
+ // keep their shape and the paper ends just past the words; vh: its height, for a box of several lines (its rule stays at the edge)
+ function frame(kind='paper',salt=0,vw=120,vh=40){
+  vw=Math.max(60,Math.min(480,Math.round(+vw)||120));
+  vh=Math.max(40,Math.min(400,Math.round(+vh)||40));
+  const key=kind+salt+'/'+vw+'x'+vh;
+  if(frameCache[key])return frameCache[key];
+  seed(1100+salt*13+kind.length);
+  let o;if(ruled)o=S('fr-fill',kind==='tag'?[[11,3],[vw===120?100:vw-3,3],[vw===120?100:vw-3,37],[11,37],[2,20]]:rect(2.5,3,vw-5,vh-6),{k:'K'});
+  else if(kind==='tag'&&vw!==120)o=S('fr-fill',[[10,4],[vw-4,3],[vw-2,37],[10,38],[2,21]],{step:0,k:'K',j:.5,dx:1.6,dy:2})+C(oval(12,21,3,3,8,.2).concat([[15,21]]),'K');
   else if(kind==='tag')o=S('fr-fill',[[10,4],[96,3],[98,37],[10,38],[2,21]],{step:0,k:'K',j:.5,dx:1.6,dy:2})+C(oval(12,21,3,3,8,.2).concat([[15,21]]),'K');
-  else o=S('fr-fill',[[4,4],[vw/2,3],[vw-4,4],[vw-3,36],[vw/2,37],[3,36]],{step:0,k:'K',j:.7,dx:2,dy:2.6});
+  else o=S('fr-fill',[[4,4],[vw/2,3],[vw-4,4],[vw-3,vh-4],[vw/2,vh-3],[3,vh-4]],{step:0,k:'K',j:.7,dx:2,dy:2.6});
   if(kind==='clay')o+=hatch(98,28,5,3,'fr-h');
-  return frameCache[key]=`<svg class="rv-frame rv-frame-${kind}" viewBox="0 0 ${vw} 40" preserveAspectRatio="none" focusable="false" aria-hidden="true">${o}</svg>`;
+  return frameCache[key]=`<svg class="rv-frame rv-frame-${kind}" viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none" focusable="false" aria-hidden="true">${o}</svg>`;
  }
  function key(salt=0){seed(1200+salt);return `<svg class="rv-keyart" viewBox="0 0 22 20" preserveAspectRatio="none" focusable="false" aria-hidden="true">${S('ky',[[2,2],[20,2],[20,17],[2,18]],{step:0,k:'K',j:.35,dx:.8,dy:1})+L([[4,15],[18,15]],'Kf',.2)}</svg>`;}
  function pencil(){seed(1220);return `<svg class="rv-pencilart" viewBox="0 0 70 22" focusable="false" aria-hidden="true">${S('yl',[[8,6],[52,4],[53,15],[9,17]],{step:0,k:'K',j:.3})+S('pp',[[52,4],[66,9],[53,15]],{step:0,k:'K',j:.2})+S('ink',[[61,7.2],[66,9],[61.4,11]],{step:0,k:''})+S('rd2',[[2,7],[9,6],[9,17],[2,16]],{step:0,k:'K',j:.2})+S('br',[[8,6],[13,5.6],[13.4,16.6],[9,17]],{step:0,k:'Kf',j:.2})+L([[14,10.6],[50,9.6]],'Kf',.2)}</svg>`;}
@@ -832,14 +887,15 @@
  function drawer(){
   seed(1360);let o=S('bx-kr2',rect(10,10,580,382),{step:80,k:'K',j:1,dx:4,dy:5})+F('bx-bev',[[12,11],[588,11],[588,15],[12,15]],.3);
   o+=F('bx-in',[[18,16],[582,16],[570,30],[30,30]],.4)+F('bx-in',[[18,16],[30,30],[30,346],[18,346]],.4)+F('bx-in',[[582,16],[570,30],[570,346],[582,346]],.4);
-  for(let y=40;y<330;y+=24)o+=L([[20,y+10],[28,y]],'bx-hat',.3)+L([[572,y+10],[580,y]],'bx-hat',.3);
+  if(!ruled)for(let y=40;y<330;y+=24)o+=L([[20,y+10],[28,y]],'bx-hat',.3)+L([[572,y+10],[580,y]],'bx-hat',.3);
   for(let k=0;k<5;k++){const y=18+k*2.8,xa=36+J(4),xb=564+J(4);o+=S('bx-card',[[xa,y],[xb,y],[xb,y+5],[xa,y+5]],{step:120,k:'Kf',j:.4,dx:.4,dy:.5});}
   o+=S('bx-tab',[[180,24],[182,14],[226,14],[228,24]],{step:0,k:'K',j:.3,dx:.6,dy:.6})+S('bx-tab',[[420,28],[421,20],[458,20],[460,28]],{step:0,k:'K',j:.3,dx:.6,dy:.6});
   o+=S('bx-pp',rect(30,34,540,310),{step:90,k:'Kf',j:.8})+hatch(540,320,8,3,'Kf');
   o+=S('bx-kr',[[4,340],[596,340],[592,396],[8,396]],{step:90,k:'K',j:.8})+F('bx-bev',[[5,341],[595,341],[594.6,347],[5.4,347]],.3)+L([[10,342.4],[590,342]],'kh2',.3)+L([[6,347.6],[594,347.2]],'Kf',.4);
-  o+=L([[14,360],[586,359]],'bx-gr',.6)+L([[14,376],[200,375],[400,377],[586,375]],'bx-gr',.6)+L([[20,388],[586,387]],'bx-gr',.5);
-  for(const [ex,dir] of [[4.5,1],[595.5,-1]])for(let k=0;k<6;k++){const y=349+k*7.8;if(k%2===0)o+=S('bx-kr2',[[ex,y],[ex+dir*9,y],[ex+dir*9,y+7.8],[ex,y+7.8]],{step:0,k:'Kf',j:.15,dx:.3,dy:.3});}
-  o+=F('bx-wear',[[8,384],[28,388],[30,396],[8,396]],.5)+F('bx-wear',[[592,384],[572,388],[570,396],[592,396]],.5)+hatch(540,384,7,3,'Kf');
+  if(!ruled)o+=L([[14,360],[586,359]],'bx-gr',.6)+L([[14,376],[200,375],[400,377],[586,375]],'bx-gr',.6)+L([[20,388],[586,387]],'bx-gr',.5);
+  if(!ruled)
+    for(const [ex,dir] of [[4.5,1],[595.5,-1]])for(let k=0;k<6;k++){const y=349+k*7.8;if(k%2===0)o+=S('bx-kr2',[[ex,y],[ex+dir*9,y],[ex+dir*9,y+7.8],[ex,y+7.8]],{step:0,k:'Kf',j:.15,dx:.3,dy:.3});}
+  if(!ruled)o+=F('bx-wear',[[8,384],[28,388],[30,396],[8,396]],.5)+F('bx-wear',[[592,384],[572,388],[570,396],[592,396]],.5)+hatch(540,384,7,3,'Kf');
   return `<svg class="rv-drawerart" viewBox="0 0 600 400" preserveAspectRatio="none" focusable="false" aria-hidden="true">${o}</svg>`;
  }
  // The drawer's front fittings: a brass label holder on two screws (the page writes "Cards" in it) and a pull ring
@@ -866,7 +922,7 @@
  // The new-card slot: a squared stack of blank ruled cards, a pencilled plus on the top one, a pencil lying across.
  function newCard(){
   seed(1400);let o=F('bx-sd',[[22,116],[188,113],[184,124],[26,126]],.6);
-  for(let k=0;k<5;k++){const y=104-k*3.4,a=-2+J(1.1),ddx=J(1.6),T=p=>rot(p,98+ddx,y-37,a),top=k===4;
+  for(let k=0;k<5;k++){const y=104-k*3.4,a=ruled?0:-2+J(1.1),ddx=J(1.6),T=p=>rot(p,98+ddx,y-37,a),top=k===4;
    o+=S('cd-paper',T(rect(20+ddx,y-74,156,74)),{step:0,k:top?'K':'Kf',j:.5,dx:1.2,dy:1.4})+L(T([[22+ddx,y+2],[174+ddx,y+1.8]]),'Kf',.2);
    if(top){
      o+=L(T([[26+ddx,y-60],[170+ddx,y-60.4]]),'cd-rule',.3);
@@ -892,7 +948,7 @@
   seed(1460+n);const W=Math.round(Math.max(1,n)*175.4+(Math.max(1,n)-1)*22+32);let o=F('sd',[[6,36],[W-2,36],[W-8,44],[2,44]],.4);
   o+=S('wd',[[2,0],[W-2,0],[W-6,8],[6,8]],{step:120,j:.4,dx:.8,dy:.8})+L([[8,2.6],[W-8,2.6]],'kh',.3);
   o+=S('wd3',rect(6,8,W-12,26),{step:120,j:.4,dx:.8,dy:1})+L([[10,11],[W-10,11]],'kh',.3)+L([[10,30],[W-10,30]],'kf',.3);
-  for(let i=0;i<3;i++){let x=12;while(x<W-30){const len=R(40,140),y=15+i*5;o+=L([[x,y+J(.8)],[Math.min(W-12,x+len),y+J(.8)]],'kg',.4);x+=len+R(10,40);}}
+  if(!ruled)for(let i=0;i<3;i++){let x=12;while(x<W-30){const len=R(40,140),y=15+i*5;o+=L([[x,y+J(.8)],[Math.min(W-12,x+len),y+J(.8)]],'kg',.4);x+=len+R(10,40);}}
   for(const fx of [24,W-24])o+=S('wd2',oval(fx,37,10,4,10,.2),{smooth:true});
   o+=hatch(W-44,20,6,3,'kf');
   return `<svg class="rv-riserart" viewBox="0 0 ${W} 44" preserveAspectRatio="none" focusable="false" aria-hidden="true">${o}</svg>`;
@@ -908,6 +964,7 @@
  }
  const api={
    GEO,
+   hand,
    room,
    newCard,
    shadow,

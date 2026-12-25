@@ -226,6 +226,54 @@ test('every listener the desk puts on the window for a drag is kept, and the end
  assert.match(home,/L\.listen\(r,'click',/);assert.doesNotMatch(home,/r\.addEventListener\('click'/);
 });
 
+// the desk's own functions, with stand-ins for the page around them: one side that shows a framed Canvas page
+function side({typed=true,back=[],url='/courses/5/discussion_topics/9'}={}){
+ const Bus=require('../extension/multitask-bus.js'),Path=require('../extension/pane-path.js'),Model=require('../extension/desk-model.js'),O='https://school.instructure.com';
+ const names=['toContent','goBack','closePane','isBusy','setBusy','wireBus','askTurn','confirmTray','destroyBody'],lines=['const docOf=','const pageBusy='];
+ const cut=name=>{const at=SRC.indexOf('\n function '+name+'(');return SRC.slice(at,SRC.indexOf('\n }\n',at)+3);},line=start=>{const at=SRC.indexOf('\n '+start);return SRC.slice(at,SRC.indexOf('\n',at+1));};
+ const seen={asked:null,hears:{},framed:1},page=path=>({location:{href:O+path,replace(u){seen.sent=u;}},stop(){}});
+ const frame={contentDocument:{},contentWindow:page(url),setAttribute(){},removeAttribute(){},remove(){seen.framed=0;}},el={dataset:{},innerHTML:''};
+ const P={id:'b',frame,token:'t',bodyKind:'frame',state:'loaded',hello:true,busy:false,busyDoc:null,kBusy:false,handing:false,handle:null,tag:{querySelector:s=>({pressed:s})}};
+ const L={dead:false,extra:{a:{tab:true},b:{back},c:{}},panes:new Map([['b',P]]),clips:[],framing:'ok',tokens:new Map(),looks:new Map(),bus:{on:(t,f)=>{seen.hears[t]=f;},remove(){}},
+  s:{panes:[{id:'a',kind:'home',url:'/'},{id:'b',kind:'page',url,title:'Week 3 discussion'},{id:'c',kind:'home',url:'/?reserve=open'}],focus:'b',recent:['b','a','c']}};
+ const nothing=['showCover','untimer','schedulePaint','paint','resolveFile','focusPane','refuse','dropRec','hideStill','hideCover','welcome','pump','arrived','uncover','setTitle','paneKey','holdSent','scheduleSave','splitCard','openStudio','setFace','paintLooks','routeReq'];
+ const env={M:()=>Model,Bus:()=>Bus,Lay:()=>({replace:(s,id,c)=>({...s,panes:s.panes.map(p=>p.id===id?{...p,...c}:p)}),focus:s=>s}),ORIGIN:()=>O,abs:p=>O+p,safe:()=>true,
+  pathOf:h=>h.slice(O.length),placed:p=>Path.classify(new URL(p,O).pathname,new URL(p,O).search),paneOf:(L,id)=>L.s.panes.find(p=>p.id===id)||null,engineContent:c=>({kind:c.kind,url:c.url||'',title:c.title||''}),
+  framed:p=>p.kind==='page'&&!Model.stillOf(p),liveKey:()=>'',secondHome:()=>false,tabTyping:()=>false,tabId:()=>'a',timer:()=>0,frameReadable:()=>true,draw:()=>'',E:String,titleOf:(L,p)=>p.title,
+  openTray:(L,type,anchor,html,o)=>{seen.asked={anchor,html};L.tray={el};},...Object.fromEntries(nothing.map(n=>[n,()=>{}]))};
+ const F=new Function(...Object.keys(env),lines.map(line).join('\n')+names.map(cut).join('\n')+'\nreturn {'+names.join(',')+'};')(...Object.values(env));
+ F.wireBus(L);if(typed)seen.hears['chd-pane-typing']({on:true},{pane:'b'});
+ return {L,P,F,seen,frame,shows:()=>L.s.panes[1],hear:(type,body)=>seen.hears[type](body,{pane:'b'}),press:yes=>{const fn=L.tray.yes;L.tray=null;seen.asked=null;if(yes)fn();},words:()=>seen.asked?.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()};
+}
+
+test('a press that would take away the page something is typed in asks first; with nothing typed it goes on at once',()=>{
+ const ways={'an assignment link':[f=>f.hear('chd-pane-handin',{path:'/courses/5/assignments/77',title:'Lab 2',how:'click'}),'/courses/5/assignments/77'],
+  'a quiz link':[f=>f.hear('chd-pane-full',{path:'/courses/5/quizzes/4',title:'Quiz 4'}),'/courses/5/quizzes/4'],
+  'Back to a reading view':[f=>f.F.goBack(f.L,'b'),'/courses/5/assignments/70',[{kind:'reading',url:'/courses/5/assignments/70',title:'Essay'}]],
+  'Back to a Canvas page':[f=>f.F.goBack(f.L,'b'),'/courses/5/pages/a',[{kind:'page',url:'/courses/5/pages/a',title:'Notes'}]]};
+ for(const [name,[press,to,back=[]]] of Object.entries(ways)){
+  const f=side({back:structuredClone(back)});press(f);
+  assert.equal(f.words(),'Week 3 discussion Leave page Stay',name);assert.equal(f.seen.framed,1,name+': the page is still there');assert.equal(f.seen.sent,undefined);
+  assert.equal(f.shows().url,'/courses/5/discussion_topics/9');assert.deepEqual(f.L.extra.b.back,back,name+': its way back is as it was');
+  f.press(false);assert.equal(f.F.isBusy(f.L,'b'),true);assert.equal(f.seen.framed,1);
+  press(f);f.press(true);assert.equal(f.shows().url,to,name);assert.equal(f.seen.framed,0,'the page goes for good: Canvas asks nothing on top');assert.equal(f.seen.sent,undefined);
+  assert.equal(f.F.isBusy(f.L,'b'),false);
+  assert.equal(f.L.extra.b.back.length,name.startsWith('Back')?0:1,name+': one step on the way back');
+  const plain=side({typed:false,back:structuredClone(back)});press(plain);assert.equal(plain.seen.asked,null,name+', nothing typed');assert.equal(plain.shows().url,to);
+ }
+ // Canvas's own routing is at the page already: what was typed is gone, and the page may not stay
+ const landed=side();landed.frame.contentWindow.location.href='https://school.instructure.com/courses/5/quizzes/4';landed.hear('chd-pane-full',{path:'/courses/5/quizzes/4'});
+ assert.equal(landed.seen.asked,null);assert.equal(landed.shows().url,'/courses/5/quizzes/4');
+});
+
+test('the typing mark goes with the page that was typed in, and typing in the next page marks it again',()=>{
+ const f=side();assert.equal(f.F.isBusy(f.L,'b'),true);
+ f.F.closePane(f.L,'b');assert.equal(f.words(),'Week 3 discussion Close Keep');f.press(false);
+ f.frame.contentDocument={};assert.equal(f.F.isBusy(f.L,'b'),false,'another document is in the side');
+ f.hear('chd-pane-typing',{on:true});assert.equal(f.F.isBusy(f.L,'b'),true);f.hear('chd-pane-typing',{on:false});assert.equal(f.F.isBusy(f.L,'b'),false);
+ f.hear('chd-pane-typing',{on:true});f.F.destroyBody(f.L,f.P);assert.equal(f.P.busy,false,'its body gone, the mark is gone');
+});
+
 test('a live hand-in that sent its form is held as busy until its next document arrives, and what would reload the tab asks about live panes',()=>{
  // the hold is a mark of its own, set only for a live pane with a frame; typing's "off" (setBusy) does not touch it
  assert.match(SRC,/sub\('chd-pane-submit',\(body,id,P\)=>\{setBusy\(L,id,false,'frame'\);if\(P\?\.frame&&L\.extra\[id\]\?\.live===true\)holdSent\(L,P\);\}\);/);
@@ -381,9 +429,12 @@ test('Split revamp: one strap a side (name tag, Back, Keep, Wide, Close), the la
 
 test('Split revamp: a side wears its own look; the desk paints it only when it changes; Make it yours from a side opens the tab\'s studio',()=>{
  const client=fs.readFileSync(path.join(__dirname,'../extension/pane-client.js'),'utf8');
- assert.match(client,/const key=look\.paper\+look\.ink\+look\.dark;if\(key===lookSent\)return;lookSent=key;send\('chd-pane-look',look\);/,'said only when it changes');
+ assert.match(client,/const key=look\.paper\+look\.ink\+look\.dark\+\(look\.mark\|\|''\);if\(key===lookSent\)return;lookSent=key;send\('chd-pane-look',look\);/,'said only when it changes');
  assert.match(client,/if\(studio&&tabHome\)\{event\.preventDefault\(\);event\.stopImmediatePropagation\(\);send\('chd-pane-studio',\{\}\);\}/);
- assert.match(FLAT,/sub\('chd-pane-look',\(body,id\)=>\{const was=L\.looks\.get\(id\),now=\{paper:body\.paper,ink:body\.ink,dark:body\.dark,card:body\.card,cardInk:body\.cardInk\};if\(was&&JSON\.stringify\(was\)===JSON\.stringify\(now\)\)return;/);
+ assert.match(FLAT,/sub\('chd-pane-look',\(body,id\)=>\{const was=L\.looks\.get\(id\),now=\{paper:body\.paper,ink:body\.ink,dark:body\.dark,card:body\.card,cardInk:body\.cardInk,\.\.\.\(body\.mark\?\{mark:body\.mark\}:\{\}\)\};if\(was&&JSON\.stringify\(was\)===JSON\.stringify\(now\)\)return;/);
+ // (a scene that draws everything square, New Year: one side's Home saying so gives the whole desk the shape)
+ assert.match(SRC,/mark=look\.mark\|\|\[\.\.\.L\.looks\.values\(\)\]\.find\(l=>l\.mark\)\?\.mark\|\|''/);assert.match(SRC,/L\.layer\.toggleAttribute\('data-square',!!mark\)/);
+ for(const part of ['.title','.tray','.btn','.divider .strap','.grip','.rail b'])assert.ok(SRC.includes(".layer[data-square]")&&new RegExp('\\.layer\\[data-square\\][^{]*'+part.replace(/[.]/g,'\\.')).test(SRC),part+' has its square form');
  // (the side's stand-in desk draws Split pressed, the desk's own button while Split is up)
  assert.match(client,/toolbarHTML\(\)\{const name=Art\(\)\?\.name\?\.\('split'\)\|\|'Split',art=Art\(\)\?\.svg\?\.\('split',\{chosen:true\}\)\|\|'';/);
  assert.match(client,/aria-pressed="true"/);

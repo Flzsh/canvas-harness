@@ -127,6 +127,19 @@ async function readingOf(url,{raw,desk}){
  }finally{for(const [k,v] of Object.entries(keep))if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
 }
 
+test('the notes beside a page are sent off as the page goes, and one event earlier for Firefox',()=>{
+ // (with every test in one process another file's account would be opened here, and kept for the tests after this one)
+ const keep={};for(const k of ['addEventListener','removeEventListener','ReserveAPI','ReserveStorage'])keep[k]=globalThis[k];
+ delete globalThis.ReserveAPI;delete globalThis.ReserveStorage;
+ const heard=new Map();globalThis.addEventListener=(type,fn)=>heard.set(type,fn);globalThis.removeEventListener=type=>heard.delete(type);
+ const b={dataset:{},innerHTML:'',addEventListener(){},removeEventListener(){},remove(){},querySelector:()=>null,querySelectorAll:()=>[]};
+ try{
+  const h=K.render('tools',{ownerDocument:{createElement:()=>b},getRootNode:()=>null,appendChild(){}},{pane:{},desk:{}});
+  assert.equal(typeof heard.get('pagehide'),'function');assert.equal(heard.get('beforeunload'),heard.get('pagehide'));
+  h.destroy();assert.equal(heard.has('pagehide'),false);assert.equal(heard.has('beforeunload'),false);
+ }finally{for(const [k,v] of Object.entries(keep))if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
+});
+
 test('Open live only after the assignment was read and allowed it: a failed read, an upper-case address or a record that is no object stays Open in tab',async()=>{
  require('../extension/pane-path.js');require('../extension/multitask-bus.js');
  for(const [url,raw] of [['/courses/1/assignments/2',Object.assign(Error('no'),{code:'500'})],['/courses/1/ASSIGNMENTS/3',{submission_types:['online_upload']}],['/courses/1/assignments/4',null]]){

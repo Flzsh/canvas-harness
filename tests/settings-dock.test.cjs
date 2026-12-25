@@ -6,6 +6,7 @@ const path=require('node:path');
 
 const View=require('../extension/dashboard-view.js');
 const SettingsDock=require('../extension/settings-dock.js');
+const {createDOM}=require('./addons-fixture.cjs');
 const source=file=>fs.readFileSync(path.join(__dirname,'..','extension',file),'utf8');
 // scripts/readable-lines.cjs spreads dense code over several lines (whitespace only); match the code without them.
 const compact=text=>text.replace(/\n[ \t]*/g,'');
@@ -147,4 +148,60 @@ test('dock CSS reserves desktop space, adapts to phone and respects reduced moti
  assert.match(css,/data-input=['"]?keyboard['"]?[^\n]*ch-settings-dock/);
  assert.match(css,/\.rd-utility-dialog:not\(\[data-leaving="true"\]\)/,'a departing tool stays visible during handoff');
  assert.doesNotMatch(css,/\.rd\[data-settings=['"]?open['"]?\]\s*\{[^}]*pointer-events:\s*none/);
+});
+test('a control the keys come to is not left under the head and the tabs that stay put over the panel',()=>{
+ const css=source('settings-dock.css').replace(/\/\*[\s\S]*?\*\//g,''),room=text=>Number(/\.ch-settings-dock > \.t-acc-panel\s*\{[^}]*scroll-padding-top:(\d+)px/.exec(text)?.[1]);
+ const head=Number(/\.ch-settings-dock \.rd-section-heading\s*\{[^}]*position:sticky;[^}]*height:(\d+)px/.exec(css)[1]),tabs=Number(/\.ch-settings-dock \.cz-tabs\{position:sticky;top:(\d+)px/.exec(css)[1]);
+ assert.equal(tabs,head);assert.ok(room(css)>=head+40,'the head and one row of tabs');assert.ok(room(css.slice(css.lastIndexOf('@media (max-height:599.98px)')))>=40,'a low window: the tabs alone stay');
+});
+
+// Focus after a control that leaves with its own press (Use default, a routine's Remove, an Undo). The page is the panel's
+// markup; `draw` stands for a render: like patchUI it keeps the nodes in place and turns them into what comes next.
+function panelPage(html){
+ const document=createDOM('<html><body><main><input id="typing"><div class="t-acc-panel-inner">'+html+'</div></main></body></html>'),main=Object.assign(document.querySelector('main'),{ownerDocument:document}),keep=SettingsDock.createPanelFocus(main),inner=()=>document.querySelector('.t-acc-panel-inner');
+ const at=()=>{const a=document.activeElement;return a===document.body?'':[a.dataset.rdAction||a.id||a.tagName.toLowerCase(),a.dataset.id,a.dataset.kind].filter(Boolean).join(' ');};
+ const press=selector=>{const el=document.querySelector(selector);el.focus();keep.press(el);return el;};
+ // reuse: the node that had focus has become this one, and keeps the focus, as an unkeyed patch does
+ const draw=(html,{reuse}={})=>{keep.hold();inner().innerHTML=html;if(reuse)document.querySelector(reuse).focus();keep.settle();};
+ return {document,at,press,draw,keep};
+}
+const group=(name,body)=>`<section class="cz-group" data-art="${name}"><h3>${name}</h3>${body}</section>`,act=(action,id='',kind='',more='')=>`<button data-rd-action="${action}"${id?` data-id="${id}"`:''}${kind?` data-kind="${kind}"`:''}${more}>x</button>`;
+test('a control that leaves with its press hands focus to the Undo that comes for it',()=>{
+ const slots=(banner,undo)=>`<section class="ch-art-controls"><div class="ch-art-slot" data-kind="banner">${act('art-clipboard','10','banner')}${banner?act('art-remove','10','banner'):''}${act('art-template','','banner')}</div><div class="ch-art-slot" data-kind="card">${act('art-clipboard','10','card')}${act('art-remove','10','card')}</div>${act('course-reset','10')}${undo?act('art-undo','10'):''}</section>`;
+ let p=panelPage(slots(true,false));p.press('[data-rd-action="art-remove"][data-kind="banner"]');
+ // the first render has the button gone and no Undo yet; its node has become "Get template": focus goes on within the row, and to the Undo once it stands
+ p.draw(slots(false,false),{reuse:'[data-rd-action="art-template"]'});assert.equal(p.at(),'art-template banner');p.draw(slots(false,true));assert.equal(p.at(),'art-undo 10');
+ // the second of two: the Undo was there already and now stands for this one
+ p=panelPage(slots(true,true));p.press('[data-rd-action="art-remove"][data-kind="banner"]');p.draw(slots(false,true),{reuse:'[data-rd-action="art-template"]'});assert.equal(p.at(),'art-undo 10');
+ // a routine's Remove
+ const routines=(ids,undo)=>group('Routines',ids.map(id=>`<div class="cz-row"><span>${id}</span>${act('pet-routine-remove',id)}</div>`).join('')+(undo?act('pet-undo','routine'):''));
+ p=panelPage(routines(['a','b'],false));p.press('[data-id="a"]');p.draw(routines(['b'],true),{reuse:'[data-id="b"]'});assert.equal(p.at(),'pet-undo routine');
+ // that Undo, pressed in its turn, leaves: the next control of the list is the one before it
+ p.press('[data-rd-action="pet-undo"]');p.draw(routines(['a','b'],false));assert.equal(p.at(),'pet-routine-remove b');
+ // the only routine: nothing of the list as it was is left, so the first control that is there now
+ p=panelPage(routines([],true));p.press('[data-rd-action="pet-undo"]');p.draw(routines(['a'],false));assert.equal(p.at(),'pet-routine-remove a');
+ // nothing to press at all: the heading of that part
+ p=panelPage(group('Scene',act('make-remove','pack:x')+act('make-reset','pack:x')));p.press('[data-rd-action="make-remove"]');p.draw(group('Scene',''));assert.equal(p.at(),'h3');
+});
+test('a control that stays keeps its focus, an Undo in a row goes back to its reset, and typing is never disturbed',()=>{
+ const over=(undo,busy='')=>group('Start over',`<div class="cz-row">${act('preferences-reset-appearance','','',busy)}${undo?act('preferences-undo-appearance','','',busy):''}</div><div class="cz-row">${act('layout-reset')}</div>`);
+ let p=panelPage(over(false));p.press('[data-rd-action="preferences-reset-appearance"]');p.draw(over(false,' disabled'));assert.equal(p.at(),'','nothing can have it while the save is under way');p.draw(over(true));assert.equal(p.at(),'preferences-reset-appearance','a reset that stays keeps it');
+ p.press('[data-rd-action="preferences-undo-appearance"]');p.draw(over(true,' disabled'));p.draw(over(false));assert.equal(p.at(),'preferences-reset-appearance');
+ // an Undo with more behind it stays where it is
+ p=panelPage(over(true));p.press('[data-rd-action="preferences-undo-appearance"]');p.draw(over(true));assert.equal(p.at(),'preferences-undo-appearance');
+ // the student went on: into a field, or to another control
+ const row=on=>group('Banner',(on?act('art-remove','theme','banner'):act('art-undo','theme'))+act('make-get-more'));
+ p=panelPage(row(true));p.press('[data-rd-action="art-remove"]');p.document.querySelector('#typing').focus();p.draw(row(false));assert.equal(p.at(),'typing');
+ // a press that never had focus (the studio presses for its own slab) moves nothing
+ p=panelPage(row(true));p.document.querySelector('#typing').focus();p.keep.press(p.document.querySelector('[data-rd-action="art-remove"]'));p.document.activeElement=p.document.body;p.draw(row(false));assert.equal(p.at(),'');
+ // a render's own search for "the same action" may find another course's or slot's button: that is not the student's choice
+ p=panelPage(row(true));p.press('[data-rd-action="art-remove"]');p.keep.hold();p.document.querySelector('.t-acc-panel-inner').innerHTML=group('Banner',act('art-remove','theme','card')+act('art-undo','theme'));p.document.querySelector('[data-kind="card"]').focus();p.keep.settle();assert.equal(p.at(),'art-undo theme');
+});
+
+// Look's Adjust centres the banner's place. With a picture chosen, a colour's unseen name hangs below the panel's frame, and a frame that
+// only hides what is over can still be scrolled by a script: the head with Done went out of the top.
+test('the panel itself cannot be scrolled, only what is in it',()=>{
+ const css=source('settings-dock.css').replace(/\/\*[\s\S]*?\*\//g,''),frame=/\.rd \.rd-appearance\.ch-settings-dock\s*\{([^}]*)\}/.exec(css)[1];
+ assert.deepEqual([...frame.matchAll(/overflow\s*:\s*([\w-]+)/g)].map(m=>m[1]),['hidden','clip']);
+ assert.match(/\.rd \.ch-settings-dock > \.t-acc-panel\s*\{([^}]*)\}/.exec(css)[1],/overflow\s*:\s*auto/);
 });

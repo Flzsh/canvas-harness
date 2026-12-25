@@ -631,13 +631,15 @@ test('Split revamp: a side\'s look is two #rrggbb colours and a flag; its Split 
  const look={paper:'#fbf7ee',ink:'#141413',dark:false,card:'#fffdf8',cardInk:'#2b2a27'};
  send('chd-pane-look',look);send('chd-pane-split',{x:0,y:0,w:80,h:32});send('chd-pane-studio',{});
  assert.equal(seen.length,3);assert.equal(d.host.stats().dropped,0);
- const bad=[['chd-pane-look',{...look,paper:'red'}],['chd-pane-look',{...look,paper:'url(https://evil.com/x)'}],
+ // (a scene that draws everything square says the colour of its wire too, and only a colour)
+ send('chd-pane-look',{...look,mark:'#e9b246'});assert.equal(seen.length,4);assert.equal(d.host.stats().dropped,0);
+ const bad=[['chd-pane-look',{...look,mark:'gold'}],['chd-pane-look',{...look,mark:''}],['chd-pane-look',{...look,mark:'url(x)'}],['chd-pane-look',{...look,paper:'red'}],['chd-pane-look',{...look,paper:'url(https://evil.com/x)'}],
   ['chd-pane-look',{...look,paper:'#FBF7EE'}],['chd-pane-look',{...look,ink:'var(--x)'}],['chd-pane-look',{paper:'#fbf7ee',ink:'#141413',dark:false}],
   ['chd-pane-look',{...look,dark:'yes'}],['chd-pane-look',{...look,paper:'#fbf7ee;x'}],['chd-pane-look',{...look,card:'#fff'}],['chd-pane-look',{...look,cardInk:'currentColor'}],['chd-pane-look',{...look,more:1}],
   ['chd-pane-split',{x:-1,y:0,w:80,h:32}],['chd-pane-split',{x:0,y:0,w:80}],['chd-pane-split',{x:'0',y:0,w:80,h:32}],['chd-pane-studio',{open:true}],
   ['chd-shell-tab',{home:true}]];
  for(const [type,body] of bad)send(type,body);
- assert.equal(seen.length,3,'a pane cannot send the desk\'s chd-shell-tab either');
+ assert.equal(seen.length,4,'a pane cannot send the desk\'s chd-shell-tab either');
  assert.equal(d.host.stats().dropped,bad.length);
  // and a pane hears the desk's word on what the tab shows, nothing else in it
  const atA=got(d.pa,'chd-shell-tab');assert.ok(d.host.send('p1','chd-shell-tab',{home:false}));assert.equal(atA.length,1);

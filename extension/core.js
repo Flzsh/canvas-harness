@@ -330,6 +330,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     var topic=raw.discussion_topic&&typeof raw.discussion_topic==='object'?raw.discussion_topic:raw;
     var replyCount=raw.reply_to_entry_required_count??topic.reply_to_entry_required_count;
     var count=function(value){return Number.isInteger(value)&&value>=0?value:null;};
+    // A discussion with two due dates (the first post, then the replies). Canvas sums both into one state and calls the whole
+    // handed in after the first post, so each half's own state is asked for (submission.sub_assignment_submissions).
+    var halves=submission&&Array.isArray(submission.sub_assignment_submissions)?submission.sub_assignment_submissions:[];
+    var halfOf=function(tag){return tag?halves.find(function(h){return h&&h.sub_assignment_tag===tag;}):null;};
+    var halfDone=function(h){return !!h&&(h.excused===true||!!validDate(h.submitted_at)||h.missing!==true&&finiteNumber(h.score)!==null);};
     var checkpoints=(Array.isArray(raw.sub_assignments)?
       raw.sub_assignments:
       Array.isArray(raw.checkpoints)?raw.checkpoints:Array.isArray(topic.checkpoints)?topic.checkpoints:[]).map(function(c){
@@ -342,13 +347,16 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         unlockAt:normalizedDateString(c.unlock_at),
         lockAt:normalizedDateString(c.lock_at),
         points:finiteNumber(c.points_possible),
-        done:!!(c.submission&&/^(submitted|graded)$/.test(c.submission.workflow_state))
+        done:!!(c.submission&&/^(submitted|graded)$/.test(c.submission.workflow_state))||halfDone(halfOf(stringValue(c.sub_assignment_tag||c.tag)))
       };
     });
-    // A discussion with checkpoints has no due date of its own: its next open checkpoint dates it (as ai-canvas.js does).
-    var dueAt=normalizedDateString(raw.due_at!==undefined?raw.due_at:quiz&&quiz.due_at)||checkpoints.filter(function(c){return c.dueAt&&!c.done;}).map(function(c){
-      return c.dueAt;
-    }).sort()[0]||null;
+    var known=checkpoints.length>1&&checkpoints.every(function(c){return !!halfOf(c.tag);});
+    var open=checkpoints.filter(function(c){return !c.done;}).sort(function(a,b){return (a.dueAt||'9')<(b.dueAt||'9')?-1:1;});
+    var openHalf=known&&open.length?open[0].tag:'';
+    // A discussion with checkpoints has no due date of its own: its next open checkpoint dates it (as ai-canvas.js does),
+    // and the last one once all are done.
+    var dates=function(list){return list.map(function(c){return c.dueAt;}).filter(Boolean).sort();};
+    var dueAt=normalizedDateString(raw.due_at!==undefined?raw.due_at:quiz&&quiz.due_at)||dates(open)[0]||dates(checkpoints).pop()||null;
 
     return {
       id: id,
@@ -365,8 +373,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       grade: submission && !(Object.prototype.hasOwnProperty.call(submission,'posted_at') && !submission.posted_at) ? nullableString(submission.grade) : null,
       gradedAt: normalizedDateString(submission && submission.graded_at),
       gradeMatchesCurrentSubmission: submission && typeof submission.grade_matches_current_submission === 'boolean' ? submission.grade_matches_current_submission : null,
-      state: submissionState(submission, submissionTypes),
-      missing: submission ? submission.missing === true : false,
+      state: openHalf ? 'unsubmitted' : submissionState(submission, submissionTypes),
+      missing: submission ? submission.missing === true || !!openHalf && halfOf(openHalf).missing === true : false,
       late: submission ? submission.late === true : false,
       pointsDeducted: submission ? finiteNumber(submission.points_deducted) : null,
       secondsLate: submission ? finiteNumber(submission.seconds_late) : null,
@@ -395,6 +403,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       requireInitialPost:typeof raw.require_initial_post==='boolean'?raw.require_initial_post:typeof topic.require_initial_post==='boolean'?topic.require_initial_post:null,
       userCanSeePosts:typeof raw.user_can_see_posts==='boolean'?raw.user_can_see_posts:typeof topic.user_can_see_posts==='boolean'?topic.user_can_see_posts:null,
       checkpoints:checkpoints,
+      openHalf:openHalf,
       quizId:nullableString(raw.quiz_id||quiz&&quiz.id),
       quiz: quiz ?
         {
@@ -428,6 +437,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       annotatableAttachmentId: raw.annotatable_attachment_id != null && /^\d+$/.test(String(raw.annotatable_attachment_id)) ? String(raw.annotatable_attachment_id) : null,
       lockExplanation: typeof raw.lock_explanation === 'string' ? raw.lock_explanation.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) : '',
       optional: raw.omit_from_final_grade === true,
+      // (from a saved copy that leaves the instructions out, storage.js: they are not here, which is not "there are none")
+      ...(raw.slim === true ? { slim: true } : {}),
     };
   }
   function toolHost(value) {
@@ -702,7 +713,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   function escapeICSText(value) {
     return stringValue(value)
       .replace(/\\/g, '\\\\')
-      .replace(/\r\n|\r|\n/g, '\\n')
+      // (words pasted from Word carry their line breaks as \u000b; no control character may stand in a calendar file)
+      .replace(/\r\n|[\r\n\u000b\u000c]/g, '\\n')
+      .replace(/[\u0000-\u0008\u000e-\u001f\u007f]/g, '')
       .replace(/;/g, '\\;')
       .replace(/,/g, '\\,');
   }
@@ -842,8 +855,32 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     };
   }
 
-  function resetFocus(focus, minutes, now) {
-    var at = typeof now === 'number' ? now : Date.now();
+  // The length the student chose, by a chip or in words ("focus 40 minutes"): focus.chosen is its minutes, or 'open' for the
+  // Focus room's Open. Start and Reset use it. A break, -5 and +5 and Stop change only `minutes`, the length of what runs.
+  // A timer saved before it was kept goes by what it has: its rounds, its last focus, otherwise 25.
+  var OPEN_MINUTES = 180;
+  function isLength(value) { return Number.isFinite(value) && value > 0; }
+  // Open counts up. (A timer saved before `open` was kept: three hours was Open)
+  function focusOpen(focus) {
+    var f = focus || {};
+    return f.phase !== 'break' && (f.open === true || f.open === undefined && f.chosen === undefined && f.minutes === OPEN_MINUTES);
+  }
+  function focusLength(focus) {
+    var f = focus || {}, open = f.chosen === 'open' || f.chosen === undefined && focusOpen(f);
+    return {open:open,minutes:open ? OPEN_MINUTES : isLength(f.chosen) ? f.chosen : isLength(f.focusMinutes) ? f.focusMinutes : f.phase !== 'break' && isLength(f.minutes) ? f.minutes : 25};
+  }
+  function chooseFocus(focus, value, now) {
+    var open = value === 'open', next = resetFocus(focus, open ? OPEN_MINUTES : value, now, open);
+    if (next) next.chosen = value;
+    return next;
+  }
+  function chosenFocus(focus, now) {
+    var length = focusLength(focus);
+    return resetFocus(focus, length.minutes, now, length.open);
+  }
+
+  function resetFocus(focus, minutes, now, open) {
+    var at = typeof now === 'number' ? now : Date.now(), length = focusLength(focus);
     if (!Number.isFinite(minutes) || minutes <= 0 || !Number.isFinite(at + minutes * 60000) || at + minutes * 60000 > 8640000000000000) return null;
     var next = Object.assign({}, focus, {
       minutes:minutes,
@@ -854,9 +891,11 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       endsAt:at+minutes*60000,
       completedAt:0,
       completedMinutes:0,
-      breakUntil:0
+      breakUntil:0,
+      open:open===true,
+      chosen:length.open?'open':length.minutes
     });
-    ['phase','focusMinutes','breakMinutes','cycles','cycle'].forEach(function (key) { delete next[key]; });
+    ['phase','focusMinutes','breakMinutes','cycles','cycle','restedAt'].forEach(function (key) { delete next[key]; });
     return next;
   }
 
@@ -883,6 +922,12 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       focus.elapsed = focusState(focus, ended).elapsed;
       focus.endsAt = null;
       focus.remaining = 0;
+      // Open has no end of its own: one that came to its three hours with no page there to see it (a lid shut on it) is
+      // not a finished session. The clock just stands ready again.
+      if (focusOpen(focus) && at-ended>=60000) {
+        Object.assign(focus,{remaining:focus.minutes*60,elapsed:0,pausedAt:0,stoppedAt:ended,completedAt:0,completedMinutes:0});
+        return false;
+      }
       if (!rest) {
         focus.completedAt = ended;
         focus.completedMinutes = focus.elapsed / 60;
@@ -891,13 +936,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       } else {
         focus.breakUntil = 0;
         focus.completedAt = 0;
+        focus.restedAt = ended;
       }
       if (!sequence) break;
       var phase = !rest && focus.breakMinutes>0 ? 'break' : focus.cycle<focus.cycles ? 'focus' : null;
       if (!phase) break;
       var minutes = phase==='break' ? focus.breakMinutes : focus.focusMinutes, until = ended+minutes*60000;
       if (!Number.isFinite(until) || until>8640000000000000 || until<=ended) break;
-      if (phase==='focus') focus.cycle+=1;
+      if (phase==='focus') { focus.cycle+=1; delete focus.restedAt; }
       Object.assign(focus,{phase:phase,minutes:minutes,remaining:minutes*60,elapsed:0,pausedAt:0,completedAt:0,endsAt:until,breakUntil:phase==='break'?until:0});
     }
     // Views use this result to reward focus. A break transition still persists, but earns no reward.
@@ -980,6 +1026,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     focusClock: focusClock,
     focusState: focusState,
     resetFocus: resetFocus,
+    chooseFocus: chooseFocus,
+    chosenFocus: chosenFocus,
+    focusLength: focusLength,
+    focusOpen: focusOpen,
     dayKey: dayKey,
     dueBucket: dueBucket,
     isComplete: isComplete,

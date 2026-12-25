@@ -1,6 +1,6 @@
 # Get started with Canvas Harness
 
-Canvas Harness 4.5.0: use Features in the popup for Full, Lite or Custom. The optional Market asks for its own site access on first use; Make it yours → Settings → Add from a file imports artwork, kits, themes, pets and presets. Modules progress and To hand in are included; Focus room, Review deck and Grade impact are on in Full. AI help is in the package but off, and nothing of it shows, until you add it from the Market and agree to its notice; see [Study with AI](../AI.md). Your school's own Canvas address is still added through the popup.
+Canvas Harness 4.6.0: use Features in the popup for Full, Lite or Custom. The optional Market asks for its own site access on first use; **Add from a file…** in Make it yours brings in artwork, kits, themes, pets and presets. To hand in is included; Focus room, Review deck and Grade impact are on in Full. AI help is in the package but off, and nothing of it shows, until you add it from the Market and agree to its notice; see [Study with AI](../AI.md). Your school's own Canvas address is still added through the popup.
 
 Use this guide after [installing in Chrome or Edge](../INSTALL.md). Canvas Harness uses your signed-in school Canvas account, so there is no separate Canvas Harness login or Canvas API token to enter.
 
@@ -13,7 +13,7 @@ Use this guide after [installing in Chrome or Edge](../INSTALL.md). Canvas Harne
 
 Canvas remains the source of truth for deadlines, submissions, and official grades. A local cache can show older information while a refresh is pending or has failed.
 
-To return to Canvas's own interface, choose **Canvas dashboard** in the window's bottom right corner (on a phone it is in the menu, under the list of pages; with the courses at the bottom it stays in the corner as a small button), or open the extension popup and choose **Open original Canvas**. You can also disable **Enable Canvas Harness on Canvas** in the popup and reload the page.
+To return to Canvas's own interface, choose **Canvas dashboard** in the window's bottom right corner (on a phone it is in the menu, under the list of pages; with the courses at the bottom it stays in the corner as a small button), or switch **On Canvas** off in the popup.
 
 ## Find the work and the teacher's information
 
@@ -25,7 +25,7 @@ Use **Show grades** when you want grades visible. It starts off. Hiding grades c
 
 ## Notice deadline changes
 
-Choose **Changes** in the dashboard toolbar to see due dates that moved, were added or were removed since a previous successful refresh. The first refresh establishes the baseline. Failed course loads do not count as deadline edits. Enable or disable the feature in the popup’s Features page. [Details](deadline-changes.md).
+**What’s new** stands on the top bar once something has changed: new work, graded work, comments, announcements, files, and due dates that moved, were added or were removed. The first refresh establishes the baseline. Failed course loads do not count as deadline edits. Enable or disable the feature in the popup’s Features page. [Details](deadline-changes.md).
 
 ## Select, complete, or bookmark
 
@@ -64,19 +64,19 @@ On a slower computer, choose a lower **Graphics** level in **Make it yours → L
 
 Press **Split** on Home's bar. A second Canvas Harness opens beside the page, in a pane with its own tabs and courses: plan in one and read in the other. What you press in a pane opens in that pane (an assignment opens its own Canvas page there), and **Back** on its tag returns. With Split off, every click does what it always did.
 
-- **Add page** puts a Canvas page, an assignment or a PDF in another pane.
+- **Add a side** puts a Canvas page, an assignment or a PDF in another pane.
 - **Layout** sets the panes side by side, stacked or in a grid. Drag the divider to change their sizes.
-- **Leave** ends the desk on the page of the pane you leave from.
+- **Leave Split** ends it on the page of the pane you leave from.
 
 In a narrow window the panes stand as tabs, one at a time. A pane shows only pages of the school whose Canvas is open in that tab.
 
 ## Your plan in your calendar
 
-Open **Make it yours → Settings**. **Export calendar** saves a calendar file with your deadlines and your Planner's planned days and sessions; the file is made on your computer. **Calendar feed** beside it works with the calendar link Canvas already gives you: **Copy link** copies it, and **Google** or **Outlook** copies it and opens that calendar's own page for adding it. The link is read from your own Canvas when the group is shown and is never saved.
+Open **Make it yours → Home → Deadlines** (in a small window: **Make it yours → Settings**). **Export calendar** saves a calendar file with your deadlines and your Planner's planned days and sessions; the file is made on your computer. **Calendar feed** beside it works with the calendar link Canvas already gives you: **Copy link** copies it, and **Google** or **Outlook** copies it and opens that calendar's own page for adding it. The link is read from your own Canvas when the group is shown and is never saved.
 
 ## Canvas's pages in the dark
 
-In the popup, **Theme** has a third choice, **Dark**; Make it yours → Look has the same switch as **Canvas's pages**. Assignments and their submissions, discussions, announcements, content pages, the syllabus and a course's front page turn dark. Quizzes, editors and pages that run another tool stay as Canvas draws them. It is a choice of this device and is off until you pick it.
+In the popup, **Canvas pages** has a **Theme** with a third choice, **Dark**; Make it yours → Look has the same switch as **Canvas's pages**. Assignments and their submissions, discussions, announcements, content pages, the syllabus and a course's front page turn dark. Quizzes, editors and pages that run another tool stay as Canvas draws them. It is a choice of this device and is off until you pick it.
 
 ## Focus room, Review deck and Grade impact
 
@@ -122,13 +122,13 @@ This needs AI help, which stays off and out of sight until you add it from the M
 4. Choose **Send**, or press **Enter** in the question box. **Shift + Enter** adds a line. If the browser asks for optional scripting and access to the chosen provider's site, allow them only if you want website insertion. If a separate permission page opens, return to Canvas Harness and choose Send again after granting access.
 5. Look for the insertion notice, then check that the provider's draft contains your question and the intended material. Review and submit it there.
 
-**Send automatically after inserting** is off by default. When enabled, it also tries to submit the newly inserted message; confirm the message in the provider's conversation. An insertion notice alone does not prove chat submission. If the result is uncertain, check the provider page before retrying.
+**Send automatically** is off by default. When enabled, it also tries to submit the newly inserted message; confirm the message in the provider's conversation. An insertion notice alone does not prove chat submission. If the result is uncertain, check the provider page before retrying.
 
-Clicking Send transfers the text to the provider website even if its chat message has not been submitted yet. Read selected materials for names or private details first. Grades, GPA inputs, private planner notes, and submission records are excluded from the instructional context builder.
+Clicking Send transfers the text to the provider website even if its chat message has not been submitted yet. Read selected materials for names or private details first. GPA inputs and what you handed in are never included. Scores are taken out unless **Show grades** is on.
 
 If insertion fails, or you prefer not to grant site access, use **Copy** and paste the prepared text yourself. If clipboard access fails, select the prepared text in the fallback box and copy it manually.
 
-Small PDF text is extracted locally. **+ PDF** accepts a PDF from your device; attached assignment PDFs may also be included. Each file is limited to 2 MiB, 20 pages, and 60,000 extracted characters; combined context is limited to 100,000 characters. The handoff uses extracted text, not the original PDF file. Scanned pages may have no readable text, and protected or oversized files can fail.
+Small PDF text is extracted locally. **Add a PDF** accepts a PDF from your device; attached assignment PDFs may also be included. Each file is limited to 2 MiB, 20 pages, and 60,000 extracted characters; combined context is limited to 100,000 characters. The handoff uses extracted text, not the original PDF file. Scanned pages may have no readable text, and protected or oversized files can fail.
 
 Provider editors, school access policies, and browsers can change what works. See [Study with AI](../AI.md) for the complete limits and [Privacy](../PRIVACY.md) for what reaches third-party sites.
 
@@ -152,7 +152,7 @@ Export a backup before a substantial artwork change or extension update. When up
 | An artwork pack cannot be applied | Resolve or uncheck unmatched course targets, read the validation and storage notices, then review the pack again. Title SVGs go through the individual uploader. |
 | AI text was not inserted or a send is uncertain | Finish provider sign-in, check permissions and the provider's draft/conversation, then use **Copy** if insertion is blocked. Do not assume a failed notice means no text reached the site. |
 | A PDF yields no context | Check its size and page limits and whether it is scanned or protected. Review the warning; provide readable text manually if appropriate. |
-| The workspace is not usable | Choose **Canvas dashboard**, or use the popup's **Open original Canvas**. Disable the extension for Canvas and reload if necessary. |
+| The workspace is not usable | Choose **Canvas dashboard**, or switch **On Canvas** off in the popup. |
 
 For a public bug report, include your browser and extension versions, the failing action, and a screenshot with private information removed. Do not attach personal backups, real grades, coursework, or private SVGs. [Report an issue](https://github.com/Flzsh/canvas-harness/issues).
 

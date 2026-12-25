@@ -135,6 +135,13 @@ test('Toolbox filters disabled or absent tools and exposes disabled motion',()=>
  env.ReserveFeatures.apply(custom('dashboard'));assert.equal(env.ReserveToolbox.create({}),null);
 });
 
+test('Toolbox: Tomorrow is the next date, also on the night the clocks change',()=>{
+ const text=source('toolbox.js'),lines=text.slice(text.indexOf('const whenFormats='),text.indexOf('function renderResults('));
+ const say=(now,due)=>{class Clock extends Date{static now(){return Date.parse(now);}}return new Function('root','Date','getContext',lines+';return when;')({ReserveCore:require('../extension/core.js')},Clock,()=>({s:{timeZone:'America/New_York'}}))(due)[0];};
+ assert.equal(say('2027-03-14T04:30:00Z','2027-03-14T16:00:00Z'),'Tomorrow · 12:00 PM','a short night');assert.equal(say('2027-03-14T04:30:00Z','2027-03-15T16:00:00Z'),'Mon, Mar 15');
+ assert.equal(say('2027-11-07T04:15:00Z','2027-11-08T17:00:00Z'),'Tomorrow · 12:00 PM','a long day');assert.equal(say('2027-11-07T04:15:00Z','2027-11-07T17:00:00Z'),'Today · 12:00 PM');
+});
+
 test('legacy app rejects disabled navigation and preserves a stopped Planner session',async t=>{
  const f=fixture({setup:args=>{
   setupDashboard(custom('dashboard','tools'))(args);

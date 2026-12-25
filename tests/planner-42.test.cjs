@@ -52,6 +52,25 @@ test('a repeating task shows its next days as echoes, moves on when ticked, keep
  P.setRepeat('local-p',null)(data);assert.equal(data.customTasks[0].repeat,undefined);
 });
 
+test('Put back gives a repeating task back whole: the day it was left on, and the deadline it had',()=>{
+ const task=(id,extra={},rec={})=>({customTasks:[{id,name:'Lab notebook',courseId:'personal',dueAt:null,createdAt:'2026-11-01T00:00:00.000Z',repeat:{every:'day',interval:1},...extra}],tasks:{[id]:{plannedDate:'2026-11-20',checkedOff:false,progress:'not-started',checklist:[],...rec}}});
+ // missed on Friday, ticked on Sunday's row, put back: it waits on Friday again
+ const missed=task('local-m');P.complete('local-m',TODAY,{day:TODAY})(missed);
+ assert.deepEqual(missed.tasks['local-m'].repeatLog,[{day:TODAY,plan:'2026-11-20'}]);assert.equal(missed.tasks['local-m'].plannedDate,'2026-11-23');
+ P.uncomplete('local-m')(missed);assert.equal(missed.tasks['local-m'].plannedDate,'2026-11-20');assert.deepEqual(missed.tasks['local-m'].repeatLog,[]);
+ // a deadline from before it repeated belongs to the occurrence just done: it does not stand on the next one, and Put back gives it back
+ const due='2026-11-23T04:59:00.000Z',weekly=()=>task('local-w',{dueAt:due,repeat:{every:'week',interval:1,days:[0]}},{plannedDate:TODAY});
+ const w=weekly();P.complete('local-w',TODAY)(w);assert.equal(w.customTasks[0].dueAt,null);assert.equal(w.tasks['local-w'].plannedDate,'2026-11-29');
+ const saved=validateBackup({format:'reserve-backup',version:1,data:JSON.parse(JSON.stringify({settings:{},...w}))});assert.deepEqual(saved.tasks['local-w'].repeatLog,[{day:TODAY,due}],'the saved record keeps it');
+ P.migrate(saved);P.uncomplete('local-w')(saved);assert.equal(saved.customTasks[0].dueAt,due);assert.equal(saved.tasks['local-w'].plannedDate,TODAY);
+ // one the student gave it meanwhile stays
+ const later=weekly();P.complete('local-w',TODAY)(later);later.customTasks[0].dueAt='2026-12-01T04:59:00.000Z';P.uncomplete('local-w')(later);assert.equal(later.customTasks[0].dueAt,'2026-12-01T04:59:00.000Z');
+ // a line from an earlier build, and a broken one: the day alone, as before
+ const old=task('local-o',{},{plannedDate:'2026-11-23',repeatLog:[{day:'2026-11-21',plan:'2026-13-40',due:'soon'}]});
+ assert.deepEqual(validateBackup({format:'reserve-backup',version:1,data:{settings:{},...JSON.parse(JSON.stringify(old))}}).tasks['local-o'].repeatLog,[{day:'2026-11-21'}]);
+ P.migrate(old);assert.deepEqual(old.tasks['local-o'].repeatLog,[{day:'2026-11-21'}]);P.uncomplete('local-o')(old);assert.equal(old.tasks['local-o'].plannedDate,'2026-11-21');assert.equal(old.customTasks[0].dueAt,null);
+});
+
 test('a quick add is saved with its deadline time in the student\'s zone, its repeat, its importance and its time',()=>{
  const data={customTasks:[],tasks:{}};
  const essay=P.parseQuick('essay due fri 5pm 45m !',TODAY);P.addTask(essay,{id:'local-e',nowISO:'2026-11-22T12:00:00.000Z',zone:'America/New_York'})(data);

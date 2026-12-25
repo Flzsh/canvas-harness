@@ -3,7 +3,11 @@
 (function(root){
  'use strict';
  const STORAGE_KEY='reserve:packs',RECEIPTS='reserve:packs:receipts',ORIGIN='https://flzsh.github.io',PATH='/canvas-harness-packs/',MAX=40000000,MARKET_KINDS=['kit','course-art','feature','theme','pet','preset'],UPDATE='Update Canvas Harness to add this';
- const own=(v,k)=>v!=null&&Object.hasOwn(v,k),clone=v=>structuredClone(v),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),fail=message=>{throw Error(message);};
+ const own=(v,k)=>v!=null&&Object.hasOwn(v,k),clone=v=>structuredClone(v),fail=message=>{throw Error(message);};
+ // (the browser's storage hands an object back with its keys in the order of the alphabet, so the order of keys says nothing: a kit
+ //  of one's own was "another account's" by it, and could not be removed)
+ const inOrder=(key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v;
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)||JSON.stringify(a,inOrder)===JSON.stringify(b,inOrder);
  let busy=false;
  const local=()=>root.chrome.storage.local,record=v=>v&&typeof v==='object'&&!Array.isArray(v),worker=()=>typeof root.importScripts==='function';
  function printable(v,max){return typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=max&&!/[\p{C}\u2028\u2029]/u.test(v);}
@@ -200,7 +204,13 @@
     paths=[['overviewArt']];
    else if(part.target.type==='every-course')
     paths=list.map(c=>['coursePrefs',c.id]);
-   else{const match=root.CanvasHarnessPack.matchCourse(part.target,labels);if(match.status!=='matched')fail('Course target is unresolved.');paths=[['coursePrefs',match.course.id]];}
+   else{
+    // (by the name the student gave it, else by its own)
+    let match=root.CanvasHarnessPack.matchCourse(part.target,labels);
+    if(match.status==='none')match=root.CanvasHarnessPack.matchCourse(part.target,list);
+    if(match.status!=='matched')fail((match.status==='none'?'None':'More than one')+' of your courses matches this art.');
+    paths=[['coursePrefs',match.course.id]];
+   }
    if(!paths.length)fail('No matching courses.');
    const values={
     [root.CanvasHarnessPack.SLOT_KEYS[part.slot]]:part.asset,
@@ -540,6 +550,7 @@
    return Object.keys(pack.data).flatMap(k=>k==='pet'?Object.keys(pack.data.pet).map(k=>['pet',k]):[['settings',k]]).concat(own(pack.data,'deskOrder')?
     ['workspaceLayout','workspaceOrder','workspaceMode','workspaceUndo'].map(k=>['settings',k]):
     []);
+  if(pack.kind==='planner'||pack.kind==='routines')return (options.held||[]).flatMap(id=>pack.kind==='routines'?[['pet','routines',id]]:[['customTasks',id],['tasks',id]]);
   return [];
  }
  function checkedData(data){
@@ -565,7 +576,13 @@
   if(doc.kind==='theme'){makeState(data).theme=rowOf(doc);data.settings.sceneTheme='';data.settings.nightArt=0;}
   else if(doc.kind==='pet')
    makeState(data).pet=rowOf(doc);
-  else{const next=validator('preset').apply(data,pack,{week:options.week,modules:options.modules});if(!record(next))fail('Preset could not be applied.');data=next;}
+  else{
+   const preset=validator('preset');/* a card or routine that was there already is this preset's too: it stays until the last one that gave it is removed */
+   if(preset.held)options={...options,held:preset.held(data,pack,{week:options.week}).filter(Boolean)};
+   const next=preset.apply(data,pack,{week:options.week,modules:options.modules});
+   if(!record(next))fail('Preset could not be applied.');
+   data=next;
+  }
   return recordApplication(before,data,doc,writtenPaths(doc,pack,options),docs);
  }
  const matchesChange=(current,change,side)=>!!current?.has===change[side+'Own']&&(!change[side+'Own']||same(current.value,change[side]));

@@ -47,6 +47,8 @@ function page(options={}){
  const respond=(status,text,type)=>({status,ok:status>=200&&status<300,redirected:false,type:'basic',headers:{get:name=>({'content-type':type,link:''})[String(name).toLowerCase()]??null},json:async()=>JSON.parse(text),text:async()=>text});
  function fetch(url,init){
   const p=new URL(url).pathname,kind=p==='/api/v1/users/self/profile'?'profile':p==='/api/v1/courses'?'courses':'other';requests.push(kind);
+  // (a slow Canvas: every course's reads answer, each after readMs)
+  if(kind==='other'&&options.readMs)return new Promise(done=>context.setTimeout(()=>done(respond(200,'[]','application/json; charset=utf-8')),options.readMs));
   const answer=script[kind]?.length?script[kind].shift():kind==='profile'?{id:'7',name:'Sample Student'}:[];
   if(answer&&typeof answer==='object'&&'delay' in answer)return new Promise(done=>context.setTimeout(done,answer.delay)).then(()=>{script[kind].unshift(answer.then);requests.pop();return fetch(url,init);});
   if(answer==='hang')return new Promise((_,reject)=>init.signal.addEventListener('abort',()=>reject(Object.assign(Error('aborted'),{name:'AbortError'}))));
@@ -228,8 +230,55 @@ test('a start cut short by the back-forward cache opens when the page comes back
  assert.equal(f.shown,true);assert.equal(f.reloads,0);
 });
 
+// Coming back to the tab (a laptop's lid opened in the morning) before the network is up: an earlier build showed Canvas's
+// page for good, though the first start and a lost sign-in both try again by themselves.
+for(const [label,answer] of [['the network is still waking','reset'],['Canvas has a server error',503]])
+ test(`coming back to the tab while ${label} keeps the place under the cover and the dashboard comes back by itself`,async()=>{
+  const f=page().start();await f.wait(3000);assert.equal(f.shown,true);
+  f.hide();await f.wait(9*3600e3);f.canvasAnswers('profile',[answer,answer]);f.show();await f.settle();
+  assert.equal(f.cover,true,'the place is kept under "Checking your Canvas session"');assert.equal(f.canvas,false,'Canvas\'s cards never show');
+  await f.wait(6500);assert.equal(f.shown,true);assert.equal(f.reloads,0);assert.equal(f.profiles,4,'the start, the failed check, and two tries');
+ });
+test('back in a tab with no network for long: Canvas\'s page after the tries, and back online the dashboard opens again',async()=>{
+ // (past the first twenty seconds, when the start's own watch would also help)
+ const f=page({offline:true}).start();await f.wait(30000);assert.equal(f.shown,true);
+ f.hide();await f.settle();f.canvasAnswers('profile',Array(4).fill('reset'));f.show();await f.wait(20000);
+ assert.equal(f.canvas,true);assert.equal(f.reloads,0);
+ f.online();await f.wait(3000);assert.equal(f.shown,true);assert.equal(f.reloads,0);
+});
+test('a check that Canvas never answers on the way back shows Canvas\'s page after its 15 s, and the next return checks again',async()=>{
+ const f=page().start();await f.wait(30000);f.hide();await f.settle();f.canvasAnswers('profile',['hang']);f.show();
+ await f.wait(16000);assert.equal(f.canvas,true,'no longer wait than before');assert.equal(f.cover,false);
+ f.hide();await f.settle();f.show();await f.wait(3000);assert.equal(f.shown,true);assert.equal(f.reloads,0);
+});
+test('Canvas\'s dashboard chosen on the cover while a try waits stays: no try brings Canvas Harness back over it',async()=>{
+ const f=page().start();await f.wait(30000);f.hide();await f.settle();f.canvasAnswers('profile',['reset']);f.show();await f.settle();assert.equal(f.cover,true);
+ f.click(f.host.shadowRoot.querySelector('[data-native]'));await f.wait(20000);
+ assert.equal(f.canvas,true);assert.equal(f.shown,false);assert.equal(f.profiles,2,'no further check');
+});
+
 // Cause 5: the tab was hidden for a moment before its start began (the cover not up yet): an earlier build read the cover's
 // release as final and the page stayed on Canvas when shown again.
+// A load longer than the start watch's twenty seconds (60 courses, or much work on a slow day) was thrown away while Canvas was
+// answering it, begun again, thrown away by the page reload, and begun twice more: Home after 90 s instead of 30, with three
+// times the reads. Each answer now says the start is alive.
+const SIXTY=Array.from({length:60},(_,i)=>({id:String(100+i),name:'Course '+i}));
+test('a first load that takes long while Canvas answers it is left to finish: no second start, no reload',async()=>{
+ const f=page({courses:[SIXTY],readMs:350}).start();await f.wait(24000);
+ assert.equal(f.shown,false,'still loading');assert.equal(f.requests.filter(r=>r==='courses').length,1,'not begun again at twenty seconds');
+ await f.wait(10000);assert.equal(f.shown,true);assert.equal(f.reloads,0);assert.equal(f.lastMount.snapshot.courses.length,60);
+ assert.equal(f.requests.filter(r=>r==='other').length,242,'every read once: four for each course, the nicknames and the groups');
+});
+test('a start that Canvas does not answer at all still gets one fresh start, then one page reload',async()=>{
+ const never={delay:1e9,then:[]},f=page({courses:[never]}).start();await f.wait(23000);assert.equal(f.shown,true,'the fresh start opened it');assert.equal(f.reloads,0);
+ const g=page({courses:[never,never]}).start();await g.wait(19000);assert.equal(g.reloads,0);await g.wait(24000);assert.equal(g.reloads,1);
+});
+test('the Canvas Harness button on Canvas\'s page: no reload while Canvas answers the load, one when it hears nothing for 15 s',async()=>{
+ const press=async answer=>{const f=page({courses:[[],answer],readMs:350}).start();await f.wait(3000);assert.equal(f.shown,true);f.lastMount.onNative();await f.wait(500);assert.equal(f.canvas,true);f.click(f.dock().shadowRoot.querySelector('button'));return f;};
+ const slow=await press(SIXTY);await slow.wait(20000);assert.equal(slow.reloads,0);await slow.wait(15000);assert.equal(slow.shown,true);assert.equal(slow.reloads,0);
+ const stuck=await press({delay:1e9,then:[]});await stuck.wait(14000);assert.equal(stuck.reloads,0);await stuck.wait(2000);assert.equal(stuck.reloads,1);
+});
+
 test('a tab hidden before its start began opens when it is shown',async()=>{
  const f=page();f.start();f.hide();await f.settle();
  assert.equal(f.shown,false);f.show();await f.wait(3000);

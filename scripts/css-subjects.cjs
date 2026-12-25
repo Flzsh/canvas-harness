@@ -15,7 +15,9 @@
 // selector it would rewrite (npm run check).
 const fs = require('node:fs'), path = require('node:path');
 const ext = path.join(__dirname, '..', 'extension');
-const FILES = ['app.css', 'dashboard.css', 'workspace.css', 'refresh.css', 'customize.css', 'settings-dock.css', 'gpa.css', 'selection.css', 'responsive-layout.css', 'widgets.css', 'pet.css', 'subject-art.css', 'study-band.css', 'review-deck.css', 'focus-room.css', 'grade-impact.css', 'scene-themes.css', 'agent.css', 'addons-panel.css', 'course-links.css', 'media-frame.css', 'frame-editor.css'];
+const FILES = ['app.css', 'dashboard.css', 'workspace.css', 'refresh.css', 'customize.css', 'settings-dock.css', 'gpa.css', 'selection.css', 'responsive-layout.css', 'widgets.css', 'pet.css', 'subject-art.css', 'study-band.css', 'review-deck.css', 'focus-room.css', 'grade-impact.css', 'scene-themes.css', 'agent.css', 'addons-panel.css', 'course-links.css', 'media-frame.css', 'frame-editor.css', 'feedback.css',
+  // the scenes' own sheets: while a scene is on, its rules are tried on every element like the others
+  ...fs.readdirSync(path.join(ext, 'themes')).sort().map(id => `themes/${id}/theme.css`).filter(file => fs.existsSync(path.join(ext, file)))];
 
 // Split on a separator at depth 0 (outside (), [] and strings).
 function splitTop(text, sep) {

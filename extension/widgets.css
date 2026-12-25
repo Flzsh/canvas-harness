@@ -90,7 +90,7 @@
 .rd .rd-wk-day:focus-visible {box-shadow:0 0 0 2px var(--rd-accent);}
 .rd .rd-wk-day[data-today=true] {background:color-mix(in srgb,var(--rd-accent) 11%,transparent);}
 .rd .rd-wk-day[data-today=true] strong {color:var(--rd-accent);}
-.rd .rd-wk-day[data-past=true] {opacity:.62;}
+.rd .rd-wk-day[data-past=true] {opacity:.7;}
 .rd .rd-wk-dots {display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:9px;margin:3px 0 2px;max-width:42px;}
 .rd .rd-wk-dots i {width:7px;height:7px;border-radius:50%;background:var(--rd-course,var(--rd-muted));}
 .rd .rd-wk-dots i[data-done=true] {background:none;box-shadow:inset 0 0 0 1.4px var(--rd-control,#8A8880);}
@@ -198,6 +198,8 @@
 .rd .rd-frame-choice i[data-frame=pen] {border:1.7px solid var(--rd-ink-2);border-radius:7px 5px 8px 4px/5px 8px 4px 7px;}
 .rd .rd-frame-choice i[data-frame=stitch] {border:1.7px dashed #B07A54;}
 .rd .rd-frame-choice i[data-frame=card] {background:var(--rd-surface);box-shadow:1px 2px 0 #30281938;}
+/* (on a dark look a card is a lighter piece of the page: its shadow says nothing there) */
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .rd-frame-choice i[data-frame=card] {background:color-mix(in srgb,var(--rd-ink) 18%,var(--rd-surface));box-shadow:1px 2px 0 color-mix(in srgb,var(--rd-ink) 34%,transparent);}
 .rd .rd-frame-choice i[data-frame=line] {border:1px solid var(--rd-line-strong);}
 .rd .rd-frame-choice i[data-frame=none] {background:repeating-linear-gradient(135deg,transparent 0 4px,var(--rd-line) 4px 5px);}
 .rd .rd-frame-choice:is(:hover,:focus-visible) {border-color:var(--rd-accent);outline:none;}
@@ -253,7 +255,7 @@
 .rd .rd-plan-page,.rd .rd-plan-cal {display:flex;flex-direction:column;min-width:0;min-height:0;}
 /* ---- the day's page: no frame. Its heading: back, the day, "Today", forward. */
 .rd .rd-plan-page-head,.rd .rd-plan-cal-head {display:flex;align-items:center;gap:10px;flex:none;min-height:52px;margin:0 0 8px;min-width:0;}
-.rd.rd .rd-plan-page-head h2 {min-width:0;margin:0;font:600 28px/1.15 var(--rd-display,Georgia,serif);letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;}
+.rd.rd .rd-plan-page-head h2 {min-width:0;margin:0 0 -3px;padding-bottom:3px;font:600 28px/1.15 var(--rd-display,Georgia,serif);letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;}
 .rd .rd-plan-page-head > .rd-plan-arrow:last-child {margin-left:auto;}
 .rd .rd-plan-today {flex:none;padding:2px 8px 3px;border-radius:5px 6px 5px 7px;background:var(--rd-accent);color:var(--rd-on-accent,var(--rd-surface));font:700 12px/1.3 var(--rd-ui-font);font-style:normal;}
 .rd .rd-plan-arrow {display:grid;place-items:center;flex:none;width:34px;height:34px;min-height:34px;padding:0;color:var(--rd-ink);}
@@ -297,7 +299,9 @@
 .rd .rd-plan-tick-art .o {fill:none;stroke:color-mix(in srgb,var(--rd-ink) 62%,transparent);stroke-width:1.5;stroke-linecap:round;}
 .rd .rd-plan-tick-art .t {fill:none;stroke:var(--rd-ink);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .26s var(--rd-pen,cubic-bezier(.45,.05,.25,1)),stroke .2s;}
 .rd :is(button.rd-plan-tick,button.rd-plan-etick):is(:hover,:focus-visible) .t {stroke:var(--rd-muted);stroke-dashoffset:.35;}
-.rd button.rd-plan-tick:focus-visible, .rd button.rd-plan-etick:focus-visible {outline:2px solid var(--rd-accent);outline-offset:-4px;border-radius:50%;}
+/* (the keyboard's ring goes round the tick's own drawing, not round the taller place that takes the press) */
+.rd button.rd-plan-tick:focus-visible, .rd button.rd-plan-etick:focus-visible {outline:none;}
+.rd button.rd-plan-tick:focus-visible .rd-plan-tick-art, .rd button.rd-plan-etick:focus-visible .rd-plan-tick-art {outline:2px solid var(--rd-accent);outline-offset:3px;border-radius:50%;}
 .rd :is(.rd-plan-tick,.rd-plan-etick)[data-done=true] .w,.rd :is(.rd-plan-item,.rd-plan-entry)[data-done=true] :is(.rd-plan-tick,.rd-plan-etick) .w {fill:color-mix(in srgb,var(--rd-accent) 88%,transparent);}
 .rd :is(.rd-plan-tick,.rd-plan-etick)[data-done=true] .t,.rd :is(.rd-plan-item,.rd-plan-entry)[data-done=true] :is(.rd-plan-tick,.rd-plan-etick) .t {stroke:var(--rd-surface);stroke-dashoffset:0;}
 .rd .rd-plan-tick[data-still=true]:not([data-done=true]) .o {stroke-dasharray:2.2 2.6;}
@@ -374,7 +378,7 @@
 /* The list the Focus room's tag opens (focus-room.js dueMarkup): the Add a task card's shell above, Up next's
    rows inside (their type, course line and due colours, refresh.css 17xx, which only reach the Home tab), unfolded in place. */
 .rd .rd-plan-addpop.rd-worklist {width:min(400px,calc(100vw - 16px - var(--desk-l,0px) - var(--desk-r,0px)));padding:5px;overflow:auto;overscroll-behavior:contain;pointer-events:auto;text-align:left;}
-.rd .rd-worklist-rows {display:grid;margin:0;padding:0;list-style:none;}
+.rd .rd-worklist-rows {display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none;}
 /* the rows parted by a pencil hairline, not a ruled one: the Hand-in list's own row line (.ch-handin-row below, the same
    drawing), in this list's hair colour, over the 1px the old rule took; as there and on Up next, no line touches the row
    under the pointer or the open row */
@@ -512,7 +516,7 @@
 .rd .rd-plan-cell[data-chosen=true] {background:color-mix(in srgb,var(--rd-accent) 7%,var(--rd-surface));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rd-accent) 78%,transparent);}
 .rd .rd-plan-cell[data-past=true]:not([data-chosen=true]) {background:color-mix(in srgb,var(--rd-ink) 2.5%,transparent);}
 .rd .rd-plan-cell[data-past=true] > .rd-plan-num {color:var(--rd-faint);}
-.rd .rd-plan-cell[data-past=true] .rd-plan-chips {opacity:.62;}
+.rd .rd-plan-cell[data-past=true] .rd-plan-chips {opacity:.7;}
 .rd .rd-plan-cell[data-heavy=true] > .rd-plan-num {position:relative;}
 .rd .rd-plan-cell-add {position:absolute;top:4px;right:4px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;opacity:0;cursor:pointer;}
 .rd .rd-plan-cell-add .rd-plan-plus-art {width:21px;height:21px;margin:0;}
@@ -524,14 +528,14 @@
 .rd .rd-plan-chips {display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0;}
 .rd .rd-plan-entry {position:relative;display:flex;align-items:center;gap:2px;flex:none;min-width:0;height:22px;box-sizing:border-box;padding:0 6px 0 2px;border-radius:5px;background:color-mix(in srgb,var(--rd-course,var(--rd-accent)) 18%,var(--rd-surface));color:var(--rd-ink);font:500 12.5px/1.2 var(--rd-ui-font);cursor:grab;touch-action:pan-y;user-select:none;}
 .rd .rd-plan-eopen {display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:inherit;}
-.rd .rd-plan-etitle {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rd .rd-plan-etitle {min-width:0;padding-block:2px;margin-block:-2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .rd .rd-plan-etick {flex:none;width:18px;height:20px;}
 .rd .rd-plan-etick .rd-plan-tick-art {width:14px;height:14px;}
 .rd span.rd-plan-etick[data-still=true]:not(:has(svg)) {width:6px;}
 .rd .rd-plan-entry[data-kind=due] {background:color-mix(in srgb,var(--rd-course,var(--rd-accent)) 8%,var(--rd-surface));outline:1px dashed color-mix(in srgb,var(--rd-course,var(--rd-accent)) 70%,var(--rd-ink));outline-offset:-1px;}
 .rd .rd-plan-entry[data-done=true] .rd-plan-etitle {color:var(--rd-muted);text-decoration:line-through;}
-.rd .rd-plan-entry[data-done=true] {opacity:.7;}
-.rd .rd-plan-entry[data-kind=echo] {background:none;outline:1px solid color-mix(in srgb,var(--rd-course,var(--rd-accent)) 30%,transparent);outline-offset:-1px;opacity:.6;cursor:pointer;}
+.rd .rd-plan-entry[data-done=true] {background:color-mix(in srgb,var(--rd-course,var(--rd-accent)) 8%,var(--rd-surface));}
+.rd .rd-plan-entry[data-kind=echo] {background:none;outline:1px solid color-mix(in srgb,var(--rd-course,var(--rd-accent)) 30%,transparent);outline-offset:-1px;opacity:.74;cursor:pointer;}
 .rd .rd-plan-entry.rd-plan-mark {gap:4px;padding:0 6px;border:0;background:none;outline:1px dashed var(--rd-plan-hair-2);outline-offset:-1px;color:var(--rd-ink-2,var(--rd-ink));font:500 12px/1.2 var(--rd-ui-font);text-align:left;cursor:pointer;}
 .rd .rd-plan-due-word {flex:none;color:var(--rd-muted);}
 .rd .rd-plan-entry[data-sheet=true] {box-shadow:inset 0 0 0 1.5px var(--rd-accent);}
@@ -703,7 +707,7 @@
 .rd .cz-choice-art {display:grid;place-items:center;width:100%;min-height:52px;margin-bottom:5px;border-radius:9px;background:var(--rd-surface-2);color:var(--rd-muted);}
 .rd .cz-choice-art:empty {display:none;}
 .rd .cz-choice-art svg {max-width:100%;height:auto;}
-.rd .cz-companion-art svg {width:auto;height:64px;max-width:100%;}
+.rd .cz-companion-art svg {width:auto;height:54px;margin-top:10px;max-width:100%;}
 .rd .cz-choice-art .cz-fill {fill:color-mix(in srgb,var(--rd-accent) 30%,var(--rd-surface));stroke:var(--rd-accent);}
 .rd .cz-choice-art .cz-soft {fill:var(--rd-surface-3,#F0EEE6);}
 .rd .cz-choice-art .cz-accent {stroke:var(--rd-accent);stroke-width:2.6;}
@@ -790,6 +794,9 @@
 
 /* ---- the course panel: names set in the display serif; the grade is a number over a drawn line ---- */
 .rd .rd-course-rail :is(.rd-rail-name,.rd-rail-all > .rd-rail-art + span) {font-family:var(--rd-display,Georgia,serif);font-size:calc(var(--rd-rail-fs,13px) + 1.5px);font-weight:600;letter-spacing:0;line-height:1.28;}
+/* a long word (Environmental, Microeconomics) stays whole: its name gets letters just small enough for the box it has */
+.rd:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course[data-wide-word] .rd-rail-text {container-type:inline-size;}
+.rd:not([data-course-navigation=topbar]) .rd-course-rail .rd-rail-course[data-wide-word] .rd-rail-text > .rd-rail-name {font-size:max(11.5px,min(calc(var(--rd-rail-fs,13px) + 1.5px),calc(97cqi / var(--rd-long))));}
 .rd .rd-course-rail .rd-rail-heading > span:first-child {font-family:var(--rd-display,Georgia,serif);font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:none;}
 .rd .rd-rail-course {--rd-rail-grade-w:52px;}
 .rd .rd-rail-course > .rd-grade {display:grid;justify-items:end;gap:1px;text-decoration:none;}
@@ -810,6 +817,52 @@
 .rd[data-workspace=work]:not([data-panel-frame=none]) .rd-main.rd-desk > [data-arrange-key]::after {bottom:calc(-1 * var(--rd-panel-grow,0px));}
 /* The grade stands at the foot of the course card, just above the frame's corner drawing, not beside the middle line. */
 .rd .rd-course-rail .rd-rail-course > .rd-grade {top:auto;bottom:calc(var(--rd-rail-pad,10px) + 5px);}
+/* The grade stands in the corner where many subjects' frames have a drawing (English's books and bubble, Calculus's graph): that
+   drawing, with its spot of colour, makes room, so no figure is written over it. The rest of the frame stays. */
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=algebra1] > .rd-frame-orn[data-o="8"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=ap-biology] > .rd-frame-orn[data-o="7"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=ap-biology] > .rd-frame-orn[data-o="8"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=ap-chemistry] > .rd-frame-orn[data-o="8"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=ap-chemistry] > .rd-frame-orn[data-o="9"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=ap-physics] > .rd-frame-orn[data-o="4"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=ap-physics] > .rd-frame-orn[data-o="5"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=biology] > .rd-frame-orn[data-o="4"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=biology] > .rd-frame-orn[data-o="7"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=calculus-ab] > .rd-frame-orn[data-o="4"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=calculus-ab] > .rd-frame-orn[data-o="5"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=calculus-ab] > .rd-frame-orn[data-o="8"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=calculus-ab] > .rd-frame-orn[data-o="13"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=calculus-bc] > .rd-frame-orn[data-o="5"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=calculus-bc] > .rd-frame-orn[data-o="6"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=calculus-bc] > .rd-frame-orn[data-o="10"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=chemistry] > .rd-frame-orn[data-o="6"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=english] > .rd-frame-orn[data-o="7"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=english] > .rd-frame-orn[data-o="9"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=french] > .rd-frame-orn[data-o="4"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=french] > .rd-frame-orn[data-o="6"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=geometry] > .rd-frame-orn[data-o="6"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=geometry] > .rd-frame-orn[data-o="7"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=latin] > .rd-frame-orn[data-o="4"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=latin] > .rd-frame-orn[data-o="5"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=latin] > .rd-frame-orn[data-o="10"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=physics] > .rd-frame-orn[data-o="6"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=precalculus] > .rd-frame-orn[data-o="5"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=precalculus] > .rd-frame-orn[data-o="6"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=reading] > .rd-frame-orn[data-o="6"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=spanish] > .rd-frame-orn[data-o="3"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=spanish] > .rd-frame-orn[data-o="7"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=writing] > .rd-frame-orn[data-o="6"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=writing] > .rd-frame-orn[data-o="7"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=writing] > .rd-frame-orn[data-o="8"],
+.rd[data-show-grades=true] .rd-course-rail .rd-frame[data-kind=writing] > .rd-frame-orn[data-o="14"] {display:none;}
+/* Six of these frames leave their line open where the drawing stood: a corner of the same line closes them. (A scene has frames
+   of its own and hides this one: no corner there.) */
+.rd[data-show-grades=true]:not([data-theme-kit]) .rd-course-rail .rd-frame[data-kind=english]::after,
+.rd[data-show-grades=true]:not([data-theme-kit]) .rd-course-rail .rd-frame[data-kind=french]::after,
+.rd[data-show-grades=true]:not([data-theme-kit]) .rd-course-rail .rd-frame[data-kind=latin]::after,
+.rd[data-show-grades=true]:not([data-theme-kit]) .rd-course-rail .rd-frame[data-kind=reading]::after,
+.rd[data-show-grades=true]:not([data-theme-kit]) .rd-course-rail .rd-frame[data-kind=spanish]::after,
+.rd[data-show-grades=true]:not([data-theme-kit]) .rd-course-rail .rd-frame[data-kind=writing]::after {content:"";position:absolute;right:calc(3px - var(--f-w)/2);bottom:calc(3px - var(--f-w)/2);width:18px;height:17px;box-sizing:border-box;border:solid currentColor;border-width:0 var(--f-w) var(--f-w) 0;border-radius:0 0 7px 0;}
 /* Only the card's last line can meet the grade now, so the lines above it use the full width. */
 .rd .rd-course-rail .rd-rail-course:has(> .rd-grade) .rd-rail-text > small:not(:last-child) {padding-right:0;}
 /* Below 1000 px tall the "then" line is hidden (refresh.css), so the "next" line is the last one the grade can meet. */
@@ -1043,6 +1096,69 @@
    first and shows whole words only (no "3 of 54 done · 17 h 25 min plann..."). */
 .rd.rd .rd-plan-months {flex:0 0 auto;overflow:visible;text-overflow:clip;}
 .rd .rd-plan-sub {flex:1 1 0;min-width:0;height:1.3em;white-space:normal;overflow:hidden;text-overflow:clip;}
+/* <progress> Progress (week-rings.js): one ring for each course with work this week. Two pen circles, a flat course-colour
+   wash laid a little off them, hatching in its lower right, done/due in the middle (a green tick when all of it is done).
+   A pressed ring opens that course's unfinished rows under them, and only it is marked in clay. */
+.rd .wr{--wr-ring:52px;--wr-pad:6px;--wr-gap:9px;--wr-track:color-mix(in srgb,#E3DACC 60%,var(--rd-surface));--wr-mix:78%;--wr-strip:color-mix(in srgb,#EBDBBC 62%,var(--rd-surface));--wr-today:color-mix(in srgb,#C9D6DF 85%,var(--rd-surface));--wr-line:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%204'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M1%202.2C20%201.2%2038%202.9%2056%202S86%201.4%2099%202.3'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.1'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E");--wr-under:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%2010'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M2%206.2C20%204.4%2038%207.4%2055%205.6S84%204.2%2098%205.4'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E");display:grid;margin:0 -2px;font:400 13px/1.4 var(--rd-ui-font,system-ui);color:var(--rd-ink)}
+.rd[data-theme=dark]:not([data-theme-kit]) .wr{--wr-track:color-mix(in srgb,#CFC2AC 16%,var(--rd-surface));--wr-mix:66%;--wr-strip:color-mix(in srgb,#EBDBBC 14%,var(--rd-surface));--wr-today:color-mix(in srgb,#C9D6DF 30%,var(--rd-surface))}
+.rd[data-theme-kit] .wr{--wr-track:color-mix(in srgb,var(--rd-accent) 14%,var(--rd-surface));--wr-strip:color-mix(in srgb,var(--rd-accent) 16%,var(--rd-surface));--wr-today:color-mix(in srgb,#C9D6DF 55%,var(--rd-surface))}
+.rd .wr-label{display:flex;align-items:baseline;gap:6px;margin:0 0 3px;padding:0 8px;font:650 11px/1.5 var(--rd-ui-font,system-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--rd-ink-2)}
+.rd .wr-label b{font-weight:650;letter-spacing:.01em;text-transform:none;color:var(--rd-muted);font-variant-numeric:lining-nums tabular-nums}
+.rd .wr-label+.wr-open-work{margin-top:9px}
+.rd .wr-rings{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:2px;margin:0 0 10px;padding:0 2px;list-style:none}
+.rd .wr-cell{min-width:0;margin:0;padding:0}
+.rd .wr .wr-ring{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;box-sizing:border-box;width:100%;height:auto;min-height:0;margin:0;padding:5px 3px 7px;border:0;border-radius:10px 13px 9px 12px;background:none;box-shadow:none;color:var(--rd-ink);font:inherit;text-align:center;text-decoration:none;transition:background-color 140ms ease,opacity 140ms ease}
+.rd .wr .wr-ring{cursor:pointer}
+.rd .wr-ring-art{display:block;flex:none;width:var(--wr-ring);height:var(--wr-ring);overflow:visible;transition:scale 90ms ease}
+.rd .wr-ring-art .tr{fill:var(--wr-track)}
+.rd .wr-ring-art .w{fill:color-mix(in srgb,var(--rd-course,#69758b) var(--wr-mix),var(--rd-surface))}
+.rd .wr-ring-art .k{fill:none;stroke:var(--rd-ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rd .wr-ring-art .h{fill:none;stroke:var(--rd-ink);stroke-width:1;stroke-linecap:round;opacity:.45}
+.rd .wr-ring-art .t{fill:none;stroke:var(--rd-success,#3E8E5A);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.rd .wr-count{position:absolute;top:5px;left:calc(50% - var(--wr-ring)/2);width:var(--wr-ring);display:flex;align-items:center;justify-content:center;height:var(--wr-ring);font:600 14.5px/1 var(--rd-heading-font,Literata,Georgia,serif);color:var(--rd-ink);font-variant-numeric:lining-nums tabular-nums;pointer-events:none}
+.rd .wr-count i{font-style:normal;font-weight:500;font-size:11.5px;color:var(--rd-muted)}
+.rd .wr-count[data-fit=small] b{font-size:12px}
+.rd .wr-count[data-fit=small] i{font-size:9.5px}
+.rd .wr-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%;overflow:hidden;font-size:11.5px;font-weight:600;line-height:15px;padding-bottom:1px;color:var(--rd-ink-2);hyphens:auto;overflow-wrap:break-word}
+.rd .wr[data-picked] .wr-ring[aria-expanded=false]{opacity:.6}
+.rd .wr .wr-ring[aria-expanded=true] .wr-name{color:var(--rd-accent)}
+.rd .wr .wr-ring[aria-expanded=true]::after{content:"";position:absolute;left:24%;right:24%;bottom:1px;height:4px;background:var(--rd-accent);-webkit-mask:var(--wr-under) center/100% 100% no-repeat;mask:var(--wr-under) center/100% 100% no-repeat;animation:wr-draw 280ms cubic-bezier(.3,0,.2,1) both;pointer-events:none}
+@keyframes wr-draw{0%{clip-path:inset(0 100% 0 0)}78%{clip-path:inset(0 -3px 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@media (hover:hover) and (pointer:fine){.rd .wr .wr-ring:hover{background:var(--rd-row-hover,var(--rd-tint));opacity:1}.rd .wr-row:hover>.wr-open{background:var(--rd-row-hover,var(--rd-tint))}.rd .wr-row:hover::before,.rd .wr-row:hover+.wr-row::before{opacity:0}.rd .wr .wr-more>summary:hover{color:var(--rd-ink)}.rd .wr .wr-more>summary:hover::after{opacity:1}}
+.rd .wr .wr-ring:active .wr-ring-art{scale:.96}
+.rd .wr .wr-ring:focus-visible,.rd .wr .wr-open:focus-visible{outline:2px solid var(--rd-accent);outline-offset:-2px}
+.rd .wr summary:focus-visible{outline:2px solid var(--rd-accent);outline-offset:2px}
+.rd .wr-list{display:grid;margin:0;padding:0;list-style:none}
+.rd .wr-row{position:relative;margin:0;padding:0;border-radius:9px 12px 8px 11px}
+.rd .wr-row+.wr-row::before{content:"";position:absolute;left:8px;right:8px;top:-1.5px;height:3px;background:var(--rd-line-strong);-webkit-mask:var(--wr-line) center/100% 100% no-repeat;mask:var(--wr-line) center/100% 100% no-repeat;pointer-events:none}
+.rd .wr .wr-open{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:18px 16px;column-gap:var(--wr-gap);row-gap:1px;align-items:center;box-sizing:border-box;width:100%;height:auto;min-height:0;margin:0;padding:var(--wr-pad) 8px;border:0;border-radius:9px 12px 8px 11px;background:none;box-shadow:none;color:var(--rd-ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:background-color 140ms ease}
+.rd .wr-open>strong{grid-area:1/1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px;font-weight:600;line-height:18px;letter-spacing:-.005em;color:var(--rd-ink)}
+.rd .wr-open:not(:has(>.wr-chip))>strong{grid-column:1/3}
+.rd .wr-open>small{grid-area:2/1/3/3;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:12px;font-weight:450;line-height:16px;color:var(--rd-muted)}
+.rd .wr-chip{grid-area:1/2;justify-self:end;display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;background:var(--tone-soft);color:var(--tone);font-size:11px;font-weight:600;line-height:1;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.rd .wr summary{list-style:none;cursor:pointer}
+.rd .wr summary::-webkit-details-marker{display:none}
+.rd .wr summary::marker{content:""}
+.rd .wr .wr-more>summary::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:4px;background:currentColor;opacity:.45;-webkit-mask:var(--wr-under) center/100% 100% no-repeat;mask:var(--wr-under) center/100% 100% no-repeat;pointer-events:none;transition:opacity 140ms ease}
+.rd .wr-more{margin:0}
+.rd .wr-more>summary{position:relative;display:inline-block;margin:4px 8px 2px;padding:0 1px;border-radius:3px;color:var(--rd-muted);font-size:11.5px;font-weight:600;line-height:16px;transition:color 140ms ease}
+.rd .wr-more[open]>summary{color:var(--rd-ink-2)}
+.rd .wr-art{display:grid;place-items:center;padding:2px 0 6px}
+.rd .wr-art svg{display:block;width:150px;height:56px;overflow:visible}
+.rd .wr-art .k{fill:none;stroke:var(--rd-ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rd .wr-art .k.f{stroke-width:.95}
+.rd .wr-art .w{fill:var(--wr-strip)}
+.rd .wr-art .d{fill:var(--wr-today)}
+.rd .wr-art .s{fill:var(--rd-ink);opacity:.1}
+.rd[data-theme=dark]:not([data-theme-kit]) .wr-art .s{fill:#000;opacity:.32}
+.rd .wr-art .l{font:650 7.5px var(--rd-ui-font,system-ui);fill:var(--rd-muted);text-anchor:middle}
+.rd .wr-art .l.on{fill:var(--rd-ink)}
+.rd .wr-art .pb{fill:#E2B865}.rd .wr-art .pf{fill:#C9D6DF}.rd .wr-art .pe{fill:#F7D6CF}.rd .wr-art .pt{fill:#D4A27F}.rd .wr-art .pg{fill:var(--rd-ink)}
+@container (max-width:299px){.rd .wr{--wr-ring:44px;--wr-pad:5px;--wr-gap:7px}.rd .wr-rings{grid-template-columns:repeat(3,minmax(0,1fr))}.rd .wr-count{font-size:13px}.rd .wr-count[data-fit=small] b{font-size:13px}.rd .wr-count[data-fit=small] i{display:none}.rd .wr .wr-open{padding-inline:6px}.rd .wr-open>strong{font-size:13px}}
+@container (min-width:620px){.rd .wr-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}.rd .wr-row:nth-child(2)::before{content:none}}
+.rd[data-motion-style=off] .wr *,.rd[data-motion-style=still] .wr *,.rd[data-feature-motion=off] .wr *,.rd[data-motion-style=off] .wr *::before,.rd[data-motion-style=still] .wr *::before,.rd[data-feature-motion=off] .wr *::before,.rd[data-motion-style=off] .wr *::after,.rd[data-motion-style=still] .wr *::after,.rd[data-feature-motion=off] .wr *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.rd .wr *,.rd .wr *::before,.rd .wr *::after{animation:none!important;transition:none!important}}
+/* </progress> */
 /* Other window sizes (checked from 480 x 800 to 3440 x 1305): what a smaller or shorter
    window could not read or reach.
    - the calendar's heading is never cut: under 1420 px the two months are short ("Nov – Dec"), under 1240 the two tools

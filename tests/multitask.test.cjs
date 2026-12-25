@@ -88,6 +88,10 @@ test('the timer here is the Home focus timer: the same record and the same chang
  assert.equal(M.focusChange(data,'stop',{now:now+130000,Core}),true);assert.equal(data.focus.stoppedAt,now+130000);assert.equal(Core.focusState(data.focus,now+130000).active,false);
  assert.equal(M.focusChange(data,'stop',{now:now+140000,Core}),false);
  assert.equal(M.focusChange(data,'reset',{now,Core}),true);assert.equal(data.focus.endsAt,null);assert.equal(data.focus.stoppedAt,0);
+ // the length that was chosen: Start and Reset use it, whatever was added, taken off or stopped; a paused session keeps its own
+ assert.equal(data.focus.minutes,45);M.focusChange(data,'start',{now,Core});M.focusChange(data,'adjust',{now:now+60000,minutes:5,Core});M.focusChange(data,'pause',{now:now+60000,Core});
+ assert.equal(M.focusChange(data,'minutes',{now:now+60000,minutes:15,Core}),false,'not while paused');assert.equal(Math.round(data.focus.remaining),49*60);
+ M.focusChange(data,'stop',{now:now+60000,Core});M.focusChange(data,'start',{now:now+60000,Core});assert.equal(data.focus.endsAt,now+60000+45*60000);
  // a finished session is settled first (one session counted), as on Home
  const done={focus:{minutes:25,remaining:1500,endsAt:now-1000}};assert.equal(M.focusChange(done,'pause',{now,Core}),false);assert.equal(done.focus.sessions,1);
 });
@@ -273,6 +277,10 @@ test('Tools: the Home timer and notes, closed until pressed; a typed note saves 
  r.fire('input',{composedPath:()=>[{dataset:{mt:'notes'},value:'formula: PV=nRT'}]});
  assert.equal(p.data().toolbox.scratchpad,'old note','saved after a pause, not on every key');
  await p.runTimers(700);assert.equal(p.data().toolbox.scratchpad,'formula: PV=nRT');
+ // the page going: sent off then, and one event earlier for Firefox (content.js, lastSaves)
+ for(const [type,value] of [['pagehide','formula: PV=nRT, P'],['beforeunload','formula: PV=nRT, P in kPa']]){
+  r.fire('input',{composedPath:()=>[{dataset:{mt:'notes'},value}]});for(const [t,fn] of [...p.win.listeners])if(t===type)fn({});await tick();assert.equal(p.data().toolbox.scratchpad,value,type);
+ }
  r.fire('input',{composedPath:()=>[{dataset:{mt:'notes'},value:'formula: PV=nRT, R=8.314'}]});
  await p.switchOff(true);await tick();
  assert.equal(p.data().toolbox.scratchpad,'formula: PV=nRT, R=8.314','switched off mid-sentence: the note is kept');

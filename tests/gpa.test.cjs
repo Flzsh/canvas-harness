@@ -247,6 +247,13 @@ test('UI preserves a focused, uncommitted input across parent updates',()=>{
  assert.ok(f.doc.activeElement===f.control('course:1:credits'),'focus remains on the edited credits control');assert.equal(f.control('course:1:credits').value,'2.75');
  assert.equal(f.writes,0);assert.equal(f.data.gpa.courses['1'],undefined);f.ui.destroy();
 });
+test('Tab goes on to the next field while an edit is saved, and stays there',async()=>{
+ const f=uiFixture({ctx:{s:{showGrades:true}}}),credits=f.control('course:1:credits'),next=f.control('course:1:override');let release;const update=f.store.update;f.store.update=async fn=>{await new Promise(done=>{release=done;});return update.call(f.store,fn);};
+ // (as the browser does it: the edit ends with "change", then the next field takes the keys if it can)
+ credits.focus();credits.value='2.5';credits.dispatch('change');assert.equal(next.disabled,false,'the next field can be reached');next.focus();
+ await new Promise(done=>setTimeout(done,5));assert.equal(f.control('course:1:override').disabled,true,'at rest while it saves');f.doc.activeElement=null;
+ release();await settle();assert.equal(f.data.gpa.courses['1'].credits,2.5);assert.ok(f.doc.activeElement===f.control('course:1:override'),'the keys are on the next field');assert.equal(f.control('course:1:override').disabled,false);f.ui.destroy();
+});
 test('UI restores input focus after an asynchronous save and store notification',async()=>{
  const f=uiFixture({ctx:{s:{showGrades:true}}});f.control('course:1:credits').focus();
  await f.change('course:1:credits','2.5');assert.ok(f.doc.activeElement===f.control('course:1:credits'),'save restores the live credits control');assert.equal(f.doc.activeElement.value,'2.5');f.ui.destroy();
@@ -275,6 +282,29 @@ test('UI reset changes only calculator preferences and local reveal is not persi
  const f=uiFixture({data:{gpa:{weighted:true,courses:{'1':{override:'B',credits:2}}}}});
  await f.click('reveal');await f.click('reset');assert.deepEqual(f.data.gpa,model().defaults());
  assert.deepEqual(f.data.customTasks,[{id:'keep'}]);assert.equal(f.data.settings.showGrades,false);assert.ok(f.control('scope'));f.ui.destroy();
+});
+test('a what-if grade taken back leaves the course counted as it was before, unless it was ticked in the meantime',async()=>{
+ const f=uiFixture({ctx:{s:{showGrades:true},courses:[course(1,'B'),course(9,'A',{name:'Homeroom',academic:false})]}});
+ const counted=()=>model().calculate(f.ctx.courses.map(c=>({...c,selected:true})),f.data.gpa).rows.filter(r=>r.include).map(r=>r.id);
+ assert.deepEqual(counted(),['1']);await f.change('course:9:override','C');assert.deepEqual(counted(),['1','9']);await f.change('course:9:override','D');await f.change('course:9:override','');
+ assert.deepEqual(counted(),['1']);assert.deepEqual(f.data.gpa.courses['9'],{credits:1,level:'regular',bonus:0,override:null});
+ // left out by hand, then a what-if: left out again
+ await f.change('course:1:included',false);await f.change('course:1:override','A');assert.deepEqual(counted(),['1']);f.ui.destroy();f.ui=f.create();await f.change('course:1:override','');assert.deepEqual(counted(),[]);assert.equal(f.data.gpa.courses['1'].included,false);
+ // ticked by hand while the what-if stood: that stays
+ await f.change('course:9:override','C');await f.change('course:9:included',false);await f.change('course:9:included',true);await f.change('course:9:override','');assert.deepEqual(counted(),['9']);
+ // a course that counts anyway: nothing is written about it once the what-if is gone; an odd saved note is let go
+ assert.equal('includedBefore' in model().cleanPreferences({courses:{'1':{includedBefore:'yes'}}}).courses['1'],false);f.ui.destroy();
+});
+test('UI reset can be undone until the calculator is closed; what was set since stays',async()=>{
+ const f=uiFixture({ctx:{s:{showGrades:true},courses:[course(1,'A'),course(2,'B')]},data:{gpa:{weighted:true,scope:'overall',courses:{'1':{override:'B',credits:2,level:'ap'},'2':{credits:0.5}},presets:{regular:0,honors:.5,ap:2}}}});
+ const mine=model().cleanPreferences(f.data.gpa);assert.equal(f.action('undo-reset'),undefined);
+ await f.click('reset');assert.deepEqual(f.data.gpa,model().defaults());await f.click('reset');
+ f.action('undo-reset').focus();await f.click('undo-reset');assert.deepEqual(f.data.gpa,mine,'a second reset took nothing more away');assert.equal(f.action('undo-reset'),undefined);assert.equal(f.doc.activeElement,f.action('reset'));
+ await f.click('reset');await f.change('course:2:credits','3');await f.change('scope','current-period');await f.click('undo-reset');
+ assert.deepEqual(f.data.gpa.courses['1'],mine.courses['1']);assert.equal(f.data.gpa.courses['2'].credits,3);assert.equal(f.data.gpa.scope,'current-period');assert.equal(f.data.gpa.weighted,true);assert.equal(f.data.gpa.presets.ap,2);
+ // rule edits not saved yet come back as edits; closing the calculator ends the Undo
+ f.control('preset:ap').value='3';f.control('preset:ap').dispatch('input');await f.click('reset');await f.click('undo-reset');assert.equal(f.control('preset:ap').value,'3');assert.equal(f.data.gpa.presets.ap,2);
+ await f.click('reset');f.ui.destroy();f.ui=f.create();assert.equal(f.action('undo-reset'),undefined);f.ui.destroy();
 });
 test('UI refresh exposes busy state, observes refreshed context, and handles callback errors',async()=>{
  let finish;const f=uiFixture({ctx:{s:{showGrades:true}},onRefresh:async fx=>{await new Promise(resolve=>finish=resolve);fx.ctx.courses=[course(2,'B',{name:'Refreshed course'})];}});

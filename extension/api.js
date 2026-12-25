@@ -18,13 +18,38 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if (signal?.aborted) finish();
     });
   }
+  // Canvas counts a read of one page, or of one assignment, as the student having viewed it (wiki_pages_api#show and
+  // assignments#show in its public source): the teacher sees it in the course's access report, and it ticks a module's "View"
+  // off and may open the next module. So only what the student opens is read that way (`opened`). For the rest an assignment
+  // comes from the list, and a page's words from its newest revision: neither is counted. A page that a module still asks the
+  // student to view is left to them all the same. A course file is viewed when it is downloaded (files#show): the same holds.
+  const itemsOf = (modules, type) => (Array.isArray(modules) ? modules : []).flatMap(m => Array.isArray(m?.items) ? m.items : [])
+    .filter(it => it?.type === type);
+  const toView = it => it.completion_requirement?.type === 'must_view' && it.completion_requirement.completed !== true;
+  const pagesToView = modules => new Set(itemsOf(modules, 'Page').filter(toView).map(it => String(it.page_url || '')).filter(Boolean));
+  // pages, files: the ones left to the student. shown: each page of the modules by its name of today, with its title and what
+  // they say of it: locked true or false, or null (they do not say). now: the name of today that Canvas gave for another one.
+  const viewsOf = modules => {
+    const shown = new Map();
+    for (const it of itemsOf(modules, 'Page')) {
+      const url = String(it.page_url || ''), said = [it.content_details?.locked_for_user ?? null, ...(shown.has(url) ? [shown.get(url).locked] : [])];
+      shown.set(url, {title: it.title, locked: said.includes(true) ? true : said.includes(null) ? null : false});
+    }
+    return {
+      pages: pagesToView(modules),
+      files: new Set(itemsOf(modules, 'File').filter(toView).map(it => String(it.content_id || ''))),
+      shown,
+      now: new Map()
+    };
+  };
   function createClient({
     origin = (globalThis.ReserveSite.origin()),
     fetchImpl = root.fetch.bind(root),
     timeout = 15000,
     retryDelays = throttleRetries,
     wait = waitForRetry,
-    requestLimit = 1200
+    requestLimit = 1200,
+    onAnswer = () => {}
   } = {}) {
     if (!globalThis.ReserveSite.supported(origin)) throw new CanvasError('Use your school’s HTTPS Canvas site.', 'origin');
     const base = new URL(origin),requestCeiling=Math.min(1200,Number.isSafeInteger(requestLimit)&&requestLimit>0?requestLimit:1200);let requestCount=0,requestEpoch=Date.now();
@@ -41,18 +66,22 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       /^\/api\/v1\/courses\/\d+\/?$/,
       /^\/api\/v1\/courses\/\d+\/assignments(?:\/\d+)?\/?$/,
       /^\/api\/v1\/courses\/\d+\/assignment_groups\/?$/,
+      /^\/api\/v1\/courses\/\d+\/grading_periods\/?$/,
       /^\/api\/v1\/courses\/\d+\/peer_reviews\/?$/,
       /^\/api\/v1\/courses\/\d+\/quizzes\/?$/,
       /^\/api\/v1\/courses\/\d+\/late_policy\/?$/,
       /^\/api\/v1\/courses\/\d+\/folders\/?$/,
       /^\/api\/v1\/courses\/\d+\/assignments\/\d+\/submissions\/self\/?$/,
+      /^\/api\/v1\/courses\/\d+\/students\/submissions\/?$/,
       /^\/api\/v1\/courses\/\d+\/modules(?:\/\d+)?\/?$/,
       /^\/api\/v1\/courses\/\d+\/modules\/\d+\/items\/?$/,
+      /^\/api\/v1\/courses\/\d+\/module_item_sequence\/?$/,
       /^\/api\/v1\/courses\/\d+\/pages\/?$/,
-      /^\/api\/v1\/courses\/\d+\/pages\/[^/]+\/?$/,
+      /^\/api\/v1\/courses\/\d+\/pages\/[^/]+(?:\/revisions\/latest)?\/?$/,
       /^\/api\/v1\/courses\/\d+\/front_page\/?$/,
       /^\/api\/v1\/courses\/\d+\/files(?:\/\d+)?\/?$/,
       /^\/api\/v1\/courses\/\d+\/tabs\/?$/,
+      /^\/api\/v1\/courses\/\d+\/discussion_topics(?:\/\d+(?:\/view)?)?\/?$/,
       /^\/api\/v1\/announcements\/?$/,
       /^\/api\/v1\/calendar_events\/?$/,
       /^\/api\/v1\/conversations\/?$/,
@@ -157,6 +186,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         // (parsed here: in Firefox response.json() answers the page's objects, and a field of ours cannot be put into one)
         try { data = JSON.parse(await response.text()); } catch (error) { if(controller.signal.aborted) throw error; throw new CanvasError('Canvas returned unreadable data. Try refreshing.', 'data'); }
         if (signal?.aborted) throw new CanvasError('Refresh cancelled.', 'cancelled');
+        onAnswer();
         return {data, link:response.headers.get('link') || ''};
       } catch (error) {
         if (signal?.aborted) throw new CanvasError('Refresh cancelled.', 'cancelled');
@@ -240,10 +270,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       scopes.set(signal,op);
       return op;
     }
+    // One course asked for by its own address counts as its home page viewed (courses#show); in the list of courses it does not.
+    // So what is read by itself comes from there, the syllabus of every course at once and kept five minutes.
+    const activeCourses='/api/v1/courses?enrollment_state=active',syllabi=activeCourses+'&include[]=syllabus_body&per_page=100';
+    const courseIn=(rows,id)=>rows.find(course=>String(course?.id)===id);
     // Account-scoped instructional lists are shared by refresh and Help, never one GET per assignment.
     // A refusal (403, 404: a late policy students may not read) is kept as an empty answer; a failure that may pass (Canvas
-    // busy, a timeout) answers empty this time only, so the next refresh asks again.
-    async function instructions(path,user,signal,single=false){
+    // busy, a timeout) answers empty this time only, so the next refresh asks again; `missed` is told.
+    async function instructions(path,user,signal,single=false,missed){
       return cachedRead(
         instructionCache,
         instructionPending,
@@ -254,6 +288,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         return single?null:[];
       })).catch(error=>{
         if(fatalSourceError(error))throw error;
+        missed?.();
         return single?null:[];
       });
     }
@@ -315,15 +350,21 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           !a.locked&&
           (!(a.due_at??a.dueAt)||Date.parse(a.due_at??a.dueAt)<Date.now()+43*86400000)).map(a=>
         String(a.description||'')),
-        key=prefix+JSON.stringify(assignmentHTML);
+        // (opened: the student opened Materials, which shows the home page. whole: Home's card and AI help, which cannot do
+        // without the home page and the syllabus. A fuller read stands for the lesser ones too, not they for it.)
+        full=prefix+JSON.stringify(assignmentHTML),
+        kinds=[full,full+'|whole',full+'|quiet'],
+        rank=options.opened?0:options.whole?1:2,
+        key=kinds[rank];
       // Refresh must detach old pending reads too, so they cannot restore stale instructional data.
       if(options.force){
         sourceCache.clear();
         for(const cache of [resourceCache,resourcePending])for(const k of cache.keys())if(k.startsWith(prefix))cache.delete(k);
-        for(const cache of [instructionCache,instructionPending])for(const k of cache.keys())if(k.startsWith(account+'|/api/v1/courses/'+id+'/'))cache.delete(k);
+        for(const cache of [instructionCache,instructionPending])for(const k of cache.keys())
+          if(k.startsWith(account+'|/api/v1/courses/'+id+'/')||k===account+'|'+syllabi)cache.delete(k);
       }
-      const old=resourceCache.get(key);
-      if(old&&Date.now()-old.at<300000){await verifyExpectedUser(account,options.signal);const result=old.value;await verifyExpectedUser(account,options.signal);return result;}
+      const old=kinds.slice(0,rank+1).map(k=>resourceCache.get(k)).find(e=>e&&Date.now()-e.at<300000);
+      if(old){await verifyExpectedUser(account,options.signal);const result=old.value;await verifyExpectedUser(account,options.signal);return result;}
       return cachedRead(
         resourceCache,
         resourcePending,
@@ -331,7 +372,75 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         options.signal,
         ()=>courseResources(id,{...options,assignmentHTML,needsPeerReviews:rows.some(a=>a.peer_reviews===true||a.peerReviews===true)}));
     }
-    async function courseResources(value,{user,signal,assignmentHTML=[],needsPeerReviews=false}={}) {
+    // The course's modules with all their items. A module whose items could not be read is told (`missed`) and kept.
+    async function courseModules(id,signal,missed){
+      const rows=await list(`/api/v1/courses/${id}/modules?include[]=items&include[]=content_details&per_page=100`,{signal});
+      const modules=rows.map(module=>({...module,items:Array.isArray(module?.items)?module.items.slice():module?.items}));
+      for(let index=0;index<modules.length;index++){
+        const module=modules[index];
+        const inline=Array.isArray(module?.items)?module.items:[];
+        const count=Number(module?.items_count);
+        const incomplete=!Array.isArray(module?.items)||(Number.isFinite(count)&&count>inline.length);
+        if(!incomplete)continue;
+        const moduleId=String(module?.id??'');
+        if(!/^\d+$/.test(moduleId)){missed(new CanvasError('Canvas returned an invalid module identifier.','data'));continue;}
+        try{
+          const moduleItems=await list(`/api/v1/courses/${id}/modules/${moduleId}/items?include[]=content_details&per_page=100`,{signal});
+          modules[index]={...module,items:moduleItems};
+        }catch(error){
+          if(fatalSourceError(error))throw error;
+          missed(error);
+          modules[index]={...module,items:inline};
+        }
+      }
+      return modules;
+    }
+    // What a module still asks the student to view. Kept five minutes: a round of reads asks for the modules once.
+    // No answer means not knowing, and then the page or file is not read either.
+    const viewsKey=(id,accountId)=>accountId+'|/api/v1/courses/'+id+'/modules?views';
+    const viewsLeft=(id,accountId,signal)=>
+      cachedRead(instructionCache,instructionPending,viewsKey(id,accountId),signal,async()=>{
+        try{return viewsOf(await courseModules(id,signal,error=>{throw error;}));}
+        catch(error){if(['403','404'].includes(String(error?.code)))return viewsOf([]);throw error;}
+      });
+    // Whether it is left to the student: waits(left) says so. The student is told to open it, so an answer from before they may
+    // have done that is not repeated: the modules are asked again when it is more than five seconds old.
+    async function leftToStudent(id,accountId,signal,waits){
+      const key=viewsKey(id,accountId),at=instructionCache.get(key)?.at;
+      if(!await waits(await viewsLeft(id,accountId,signal)))return false;
+      if(!at||Date.now()-at<5000)return true;
+      instructionCache.delete(key);
+      return waits(await viewsLeft(id,accountId,signal));
+    }
+    // The words of a page read for the student: its newest revision, which Canvas writes nowhere (wiki_pages_api#show_revision). It
+    // does not look whether the page is locked either, so it is asked only for a page that a list just read shows open.
+    const wordsPath=(id,url)=>`/api/v1/courses/${id}/pages/${encodeURIComponent(url)}/revisions/latest`;
+    // That page as the lists show it, or null: the course's Pages list, or its modules where a course hides that list.
+    function listedPage(id,slug,rows,left){
+      const row=rows.find(p=>String(p?.url)===slug)||rows.find(p=>p?.page_id!=null&&String(p.page_id)===slug.replace(/^page_id:/,'')),
+        url=row?String(row.url):slug,
+        shown=left.shown.get(url);
+      if(row)return {...row,url,open:row.published===true&&row.locked_for_user===false&&shown?.locked!==true};
+      if(!shown)return null;
+      const html_url=`${base.origin}/courses/${id}/pages/${encodeURIComponent(url)}`;
+      return {url,title:shown.title,html_url,published:true,locked_for_user:shown.locked,open:shown.locked===false};
+    }
+    // Canvas finds a page by its earlier names and by other spellings too (Wiki#find_page), and the lists give only its name of
+    // today. A name they do not know is looked up once, by the read that Canvas's own Previous and Next use: it finds the pages
+    // of the modules the same way and writes nothing. Without an answer nothing is known of the page.
+    async function findPage(id,slug,rows,left,signal){
+      const known=listedPage(id,slug,rows,left);
+      if(known)return known;
+      if(!left.now.has(slug)){
+        try{
+          const {data}=await request(`/api/v1/courses/${id}/module_item_sequence?asset_type=Page&asset_id=${encodeURIComponent(slug)}`,{signal});
+          left.now.set(slug,data.items.map(i=>String(i.current.page_url||'')).find(Boolean)||'');
+        }catch(error){if(fatalSourceError(error))throw error;}
+      }
+      const now=left.now.get(slug);
+      return now?listedPage(id,now,rows,left):null;
+    }
+    async function courseResources(value,{user,signal,assignmentHTML=[],needsPeerReviews=false,opened=false,whole=false}={}) {
       const id=courseId(value), accountId=expectedUser(user);
       const initialUser=await verifyExpectedUser(accountId,signal);
       const errors=[];
@@ -347,39 +456,42 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           record(sourceName,error);
         }
       }
+      // Pages are read here for the student, not by them: one a module still asks them to view waits until they open it. The
+      // front page comes after both lists, which say whether it is such a page. Who opens Materials sees it, so it is read as
+      // opened then; otherwise as the other pages are. (Where a course hides its list of pages nothing tells which page it is:
+      // only the read that counts gives it then, and that one is made for those who cannot do without it.)
+      let listed=0;
+      const unsure=()=>errors.some(e=>e.source==='modules'&&!e.hidden);
+      const front=async()=>{
+        if(++listed<2||unsure())return;
+        const left=viewsOf(modules),own=pages.find(p=>p?.front_page===true),url=String(own?.url||'');
+        if(left.pages.size&&(!own||left.pages.has(url)))return;
+        await source('frontPage',async()=>{
+          if(!opened){
+            if(own){frontPage=listedPage(id,url,pages,left).open?{...own,body:(await request(wordsPath(id,url),{signal})).data?.body}:own;return;}
+            if(!errors.some(e=>e.source==='pages'))return;
+            if(!whole)throw new CanvasError('The home page is read when you open the course here.','view');
+          }
+          const result=await request(`/api/v1/courses/${id}/front_page`,{signal});
+          frontPage=result.data&&typeof result.data==='object'?result.data:null;
+        },{ignore404:true});
+      };
       const tasks=[
         async()=>{if(needsPeerReviews)peerReviews=await instructions(`/api/v1/courses/${id}/peer_reviews?per_page=100`,user,signal);},
         async()=>{folders=await instructions(`/api/v1/courses/${id}/folders?per_page=100`,user,signal);},
         async()=>{assignmentGroups=await instructions(`/api/v1/courses/${id}/assignment_groups?per_page=100`,user,signal);},
         async()=>{const raw=await instructions(`/api/v1/courses/${id}/late_policy`,user,signal,true);latePolicy=raw&&Object.hasOwn(raw,'late_policy')?raw.late_policy:raw;},
         async()=>{quizzes=await instructions(`/api/v1/courses/${id}/quizzes?per_page=100`,user,signal);},
-        ()=>source('modules',async()=>{
-          const rows=await list(`/api/v1/courses/${id}/modules?include[]=items&include[]=content_details&per_page=100`,{signal});
-          modules=rows.map(module=>({...module,items:Array.isArray(module?.items)?module.items.slice():module?.items}));
-          for(let index=0;index<modules.length;index++){
-            const module=modules[index];
-            const inline=Array.isArray(module?.items)?module.items:[];
-            const count=Number(module?.items_count);
-            const incomplete=!Array.isArray(module?.items)||(Number.isFinite(count)&&count>inline.length);
-            if(!incomplete)continue;
-            const moduleId=String(module?.id??'');
-            if(!/^\d+$/.test(moduleId)){record('modules',new CanvasError('Canvas returned an invalid module identifier.','data'));continue;}
-            try{
-              const moduleItems=await list(`/api/v1/courses/${id}/modules/${moduleId}/items?include[]=content_details&per_page=100`,{signal});
-              modules[index]={...module,items:moduleItems};
-            }catch(error){
-              if(fatalSourceError(error))throw error;
-              record('modules',error);
-              modules[index]={...module,items:inline};
-            }
-          }
-        }),
-        ()=>source('pages',async()=>{pages=await list(`/api/v1/courses/${id}/pages?per_page=100`,{signal});}),
+        ()=>source('modules',async()=>{modules=await courseModules(id,signal,error=>record('modules',error));}).then(front),
+        ()=>source('pages',async()=>{pages=await list(`/api/v1/courses/${id}/pages?per_page=100`,{signal});}).then(front),
         ()=>source('files',async()=>{files=await list(`/api/v1/courses/${id}/files?per_page=100`,{signal});}),
-        ()=>source('frontPage',async()=>{const result=await request(`/api/v1/courses/${id}/front_page`,{signal});frontPage=result.data&&typeof result.data==='object'?result.data:null;},{ignore404:true}),
         ()=>source('syllabus',async()=>{
-          const result=await request(`/api/v1/courses/${id}?include[]=syllabus_body`,{signal});
-          syllabusBody=typeof result.data?.syllabus_body==='string'?result.data.syllabus_body:'';
+          let course=opened?null:courseIn(await cachedRead(instructionCache,instructionPending,accountId+'|'+syllabi,signal,()=>list(syllabi,{signal})),id);
+          if(!course){
+            if(!opened&&!whole)throw new CanvasError('The syllabus is read when you open the course here.','view');
+            course=(await request(`/api/v1/courses/${id}?include[]=syllabus_body`,{signal})).data;
+          }
+          syllabusBody=typeof course.syllabus_body==='string'?course.syllabus_body:'';
         }),
       ];
       await runLimited(tasks,3);
@@ -399,8 +511,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       };
       files=files.map(f=>({...f,folderPath:folderPath(f.folder_id)}));
       // Resolve only instructional page dependencies; a page list contains titles, not bodies.
+      const left=viewsOf(modules);
       let frontier=[syllabusBody,frontPage?.body,...assignmentHTML],seenPages=new Set();
-      for(let depth=0;depth<3;depth++){
+      for(let depth=0;depth<3&&!unsure();depth++){
         const next=[];
         for(const html of frontier)for(const match of String(html||'').matchAll(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)){
           let slug;
@@ -412,10 +525,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
             slug=pageSlug(decodeURIComponent(m[2]));
           }catch{continue;}
           if(seenPages.has(slug)||seenPages.size>=100)continue;seenPages.add(slug);
-          const prior=pages.find(p=>p.url===slug);if(prior?.locked_for_user||prior?.published===false)continue;
-          const p=await instructions(`/api/v1/courses/${id}/pages/${encodeURIComponent(slug)}`,user,signal,true);
-          if(!p||p.locked_for_user||p.locked||p.published===false||p.course_id!=null&&String(p.course_id)!==id)continue;
-          if(prior)Object.assign(prior,p);else pages.push(p);next.push(p.body);
+          const found=await findPage(id,slug,pages,left,signal);
+          if(!found?.open||left.pages.has(found.url))continue;
+          const body=(await instructions(wordsPath(id,found.url),user,signal,true))?.body;
+          if(typeof body!=='string')continue;
+          const {open,...page}=found,prior=pages.find(p=>String(p?.url)===page.url);
+          if(prior)prior.body=body;else pages.push({...page,body});
+          next.push(body);
         }
         frontier=next;
       }
@@ -439,19 +555,48 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         fetchedAt:new Date().toISOString()
       };
     }
-    async function readCoursePage(courseValue,slugValue,{user,signal,authScope}={}) {
+    // The course's Pages list, kept five minutes. A course that hides it (403, 404) has none; any other failure is told.
+    const pageRows=(id,accountId,signal)=>{
+      const path=`/api/v1/courses/${id}/pages?per_page=100`;
+      return cachedRead(instructionCache,instructionPending,accountId+'|'+path,signal,()=>
+        list(path,{signal}).catch(error=>{if(['403','404'].includes(String(error?.code)))return [];throw error;}));
+    };
+    // One page's words, read for the student. (unlisted: no list knows the page, so nothing says that it is open to them. whole:
+    // AI help cannot do without it. Where Canvas says that no module holds the page, a read as opened ticks nothing off, and
+    // Canvas looks at the lock itself: then it is left to that read, by null.)
+    async function readWords(id,slug,accountId,signal,whole){
+      const rows=await pageRows(id,accountId,signal);
+      let page=null,loose=false;
+      const waits=await leftToStudent(id,accountId,signal,async left=>{
+        page=await findPage(id,slug,rows,left,signal);loose=left.now.get(slug)==='';
+        return left.pages.has(page?.url);
+      });
+      if(waits)throw new CanvasError('Open this page once, then it can be read here.','view');
+      if(!page&&whole&&loose)return null;
+      if(!page)throw Object.assign(new CanvasError('Open this page in Canvas to read it.','view'),{unlisted:true});
+      if(!page.open)throw new CanvasError('This page is not available to your account.','403');
+      return request(wordsPath(id,page.url),{signal});
+    }
+    // opened: the student opened it. Otherwise it is read for them, and that must count nowhere (see pagesToView).
+    async function readCoursePage(courseValue,slugValue,{user,signal,authScope,opened=false,whole=false}={}) {
       const id=courseId(courseValue), slug=pageSlug(slugValue), accountId=expectedUser(user);
       const initialUser=await verifyExpectedUser(accountId,signal,undefined,authScope);
-      const {data}=await request(`/api/v1/courses/${id}/pages/${encodeURIComponent(slug)}`,{signal});
+      const words=opened?null:await readWords(id,slug,accountId,signal,whole),
+        {data}=words||await request(`/api/v1/courses/${id}/pages/${encodeURIComponent(slug)}`,{signal});
       if(!data||typeof data!=='object')throw new CanvasError('Canvas returned an unexpected page.','data');
       if(data.locked_for_user||data.published===false)throw new CanvasError('This page is not available to your account.','403');
       await verifyExpectedUser(accountId,signal,initialUser.id,authScope);
       return typeof data.body==='string'?data.body:'';
     }
-    async function readAssignment(courseValue,assignmentValue,{user,signal,authScope}={}) {
+    async function readAssignment(courseValue,assignmentValue,{user,signal,authScope,opened=false}={}) {
       const id=courseId(courseValue),assignmentId=courseId(assignmentValue),accountId=expectedUser(user);
       await verifyExpectedUser(accountId,signal,undefined,authScope);
-      const {data}=await request(`/api/v1/courses/${id}/assignments/${assignmentId}`,{signal});
+      const path=`/api/v1/courses/${id}/assignments`,
+        found=await request(opened?`${path}/${assignmentId}`:`${path}?assignment_ids[]=${assignmentId}&per_page=1`,{signal}).catch(error=>{
+          // (the list answers 400 for an assignment that is gone or not the student's)
+          throw error?.code==='400'?new CanvasError('This assignment is not available.','404'):error;
+        }),
+        data=Array.isArray(found.data)?found.data.find(a=>String(a?.id)===assignmentId):found.data;
       if(!data||String(data.id)!==assignmentId||data.course_id!=null&&String(data.course_id)!==id||data.locked_for_user||data.published===false)
         throw new CanvasError('This assignment is not available.','403');
       await verifyExpectedUser(accountId,signal,undefined,authScope);
@@ -490,7 +635,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     async function loadGradeImpact(value,{user,signal}={}) {
       const id=courseId(value),accountId=expectedUser(user);
       const initialUser=await verifyExpectedUser(accountId,signal);
-      const {data:course}=await request(`/api/v1/courses/${id}?include[]=total_scores&include[]=current_grading_period_scores`,{signal});
+      const scores=activeCourses+'&enrollment_type=student&include[]=total_scores&include[]=current_grading_period_scores&per_page=100',
+        course=courseIn(await list(scores,{signal}),id);
       if(!course||typeof course!=='object'||Array.isArray(course)||String(course.id)!==id||course.access_restricted_by_date||course.workflow_state==='deleted')
         throw new CanvasError('Canvas returned incomplete course grading information.','data');
       const enrollments=Array.isArray(course.enrollments)?course.enrollments:[];
@@ -502,16 +648,21 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         course.grading_periods_weighted===true||
         Array.isArray(course.grading_periods)&&course.grading_periods.length>0||
         enrollments.some(row=>row?.current_grading_period_id!=null||row?.grading_period_id!=null||row?.multiple_grading_periods_enabled===true);
-      let groups=[],assignments=[];
-      if(course.hide_final_grades===false&&!course.restrict_quantitative_data&&!periods&&typeof course.apply_assignment_group_weights==='boolean'){
+      let groups=[],assignments=[],scope={};
+      if(course.hide_final_grades===false&&!course.restrict_quantitative_data&&typeof course.apply_assignment_group_weights==='boolean'){
+        if(!periods){
         groups=await list(`/api/v1/courses/${id}/assignment_groups?per_page=100`,{signal});
         assignments=await list(`/api/v1/courses/${id}/assignments?include[]=submission&per_page=100`,{signal});
+        }
+        // grading periods: the current period's own work, or the total Canvas shows (grade-rules.js, loaded with Grade impact)
+        else if(typeof root.ReserveGradeRules?.loadPeriods==='function')({groups,assignments,...scope}=await root.ReserveGradeRules.loadPeriods({course,id,list,request,signal}));
       }
       await verifyExpectedUser(accountId,signal,initialUser.id);
-      return {origin:base.origin,accountId,courseId:id,course,groups,assignments,fetchedAt:new Date().toISOString()};
+      return {origin:base.origin,accountId,courseId:id,course,groups,assignments,...scope,fetchedAt:new Date().toISOString()};
     }
     // linked: the file is linked from an assignment the student can see, so "hidden in Files" does not block it.
-    async function readFile(courseValue,fileValue,{user,signal,authScope,linked=false}={}) {
+    // opened: as for a page. These details tick nothing by themselves, but who asks for them downloads the file next.
+    async function readFile(courseValue,fileValue,{user,signal,authScope,linked=false,opened=false}={}) {
       const id=courseId(courseValue),fileId=courseId(fileValue),accountId=expectedUser(user);
       await verifyExpectedUser(accountId,signal,undefined,authScope);
       const {data}=await request(`/api/v1/courses/${id}/files/${fileId}`,{signal});
@@ -523,8 +674,22 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         data.locked||
         data.published===false)
         throw new CanvasError('This file is not available.','403');
+      if(!opened&&await leftToStudent(id,accountId,signal,left=>left.files.has(fileId)))throw new CanvasError('Open this file once, then it can be read here.','view');
       await verifyExpectedUser(accountId,signal,undefined,authScope);
       return data;
+    }
+    // What's new (whatsnew.js): a course's newest files, ONE page only (never the whole list), as the student sees them.
+    async function readRecentFiles(courseValue,{signal,limit=10}={}){
+      const id=courseId(courseValue),n=Math.max(1,Math.min(30,Math.floor(Number(limit))||10));
+      const {data}=await request(`/api/v1/courses/${id}/files?sort=created_at&order=desc&per_page=${n}`,{signal});
+      if(!Array.isArray(data))throw new CanvasError('Canvas returned an unexpected file list.','data');
+      return data.slice(0,n).filter(f=>f&&(f.course_id==null||String(f.course_id)===id));
+    }
+    // What's new: the student's OWN submissions in one course with their comments (no student_ids: Canvas answers for the caller only). A GET: nothing is marked read.
+    async function readOwnSubmissions(courseValue,{signal}={}){
+      const id=courseId(courseValue);
+      const rows=await list(`/api/v1/courses/${id}/students/submissions?include[]=submission_comments&per_page=100`,{signal});
+      return rows.filter(s=>s&&typeof s==='object'&&!Array.isArray(s));
     }
     function readableAgentSource(data,id,sourceId){
       return !!data&&
@@ -569,12 +734,29 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       await verifyExpectedUser(accountId,signal,undefined,authScope);
       return {...data,items:items.filter(item=>item&&item.published!==false&&!item.locked_for_user&&!item.locked&&!item.hidden_for_user&&!item.hidden)};
     }
+    function readableTopic(data,id,discussionId){
+      if(!readableAgentSource(data?.require_initial_post===true?{...data,user_can_see_posts:true}:data,id,discussionId)||data.is_announcement===true)
+        throw new CanvasError('This discussion is not available.','403');
+      return data;
+    }
+    const discussionTopic=async(id,discussionId,signal)=>
+      readableTopic((await request(`/api/v1/courses/${id}/discussion_topics/${discussionId}`,{signal})).data,id,discussionId);
+    // Course search: the discussion's own words alone, from the course's list of discussions, kept five minutes: one read for them
+    // all, and Canvas counts none as viewed (a topic asked for by itself is). The thread, where classmates write, is never asked
+    // for. (A read of its own, so that what search has read is never handed to Help in place of the whole.)
+    async function readDiscussionPrompt(courseValue,discussionValue,{user,signal,authScope}={}){
+      const id=courseId(courseValue),discussionId=courseId(discussionValue),accountId=expectedUser(user);
+      await verifyExpectedUser(accountId,signal,undefined,authScope);
+      const path=`/api/v1/courses/${id}/discussion_topics?per_page=100`,
+        topics=await cachedRead(instructionCache,instructionPending,accountId+'|'+path,signal,()=>list(path,{signal})),
+        data=readableTopic(topics.find(topic=>String(topic?.id)===discussionId),id,discussionId);
+      await verifyExpectedUser(accountId,signal,undefined,authScope);
+      return data;
+    }
     async function readDiscussion(courseValue,discussionValue,{user,signal,authScope}={}){
       const id=courseId(courseValue),discussionId=courseId(discussionValue),accountId=expectedUser(user);
       await verifyExpectedUser(accountId,signal,undefined,authScope);
-      const {data}=await request(`/api/v1/courses/${id}/discussion_topics/${discussionId}`,{signal});
-      if(!readableAgentSource(data?.require_initial_post===true?{...data,user_can_see_posts:true}:data,id,discussionId)||data.is_announcement===true)
-        throw new CanvasError('This discussion is not available.','403');/* Post-first hides replies, not the teacher's prompt. Never request its thread. */
+      const data=await discussionTopic(id,discussionId,signal);/* Post-first hides replies, not the teacher's prompt. Never request its thread. */
       if(data.user_can_see_posts===false){await verifyExpectedUser(accountId,signal,undefined,authScope);return {...data,view:[],entries:[],replies:[]};}
       const {data:thread}=await request(`/api/v1/courses/${id}/discussion_topics/${discussionId}/view`,{signal});
       if(!thread||!Array.isArray(thread.view))throw new CanvasError('Canvas returned an unexpected discussion thread.','data');
@@ -648,9 +830,32 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       await verifyExpectedUser(accountId,signal,initialUser.id);
       return {origin:base.origin,accountId,conversation:data};
     }
+    // What Canvas did not answer for this time keeps the state it had at the last look (`last`, the snapshot before this
+    // one): the work of a course that did not load (busy, a server error, no answer), and the quizzes of one whose quiz list
+    // did not come. Missing work read as no work: Deadline alerts said nothing about it, and What's new called it new once
+    // it was back. A course Canvas refuses (403, 404) or no longer lists keeps nothing. Marked inside: `keptFrom` on the
+    // error is the time of the look its work stands at, and `kept` says that look was less than a day ago, so the page need
+    // not speak of it. The snapshot stays partial: the next visit asks again.
+    function keepUnread(next,last){
+      if(!last||last.origin!==next.origin||String(last.user?.id)!==String(next.user.id)||!Array.isArray(last.courses)||!Array.isArray(last.assignments))return next;
+      const listed=new Set(next.courses.map(c=>String(c.id))),known=new Set(last.courses.map(c=>String(c?.id))),failed=new Set(),
+        before=new Map((Array.isArray(last.errors)?last.errors:[]).map(e=>[String(e?.courseId),e]));
+      for(const e of next.errors){
+        const id=String(e.courseId),since=before.has(id)?before.get(id).keptFrom:known.has(id)?last.fetchedAt:'';
+        if(!e.code||/^(?:403|404)$/.test(e.code)||!listed.has(id)||!since)continue;
+        failed.add(id);e.keptFrom=since;if(Date.parse(next.fetchedAt)-Date.parse(since)<86400000)e.kept=true;
+      }
+      const quizzes=new Set(next.courses.filter(c=>c.quizzes_unread===true).map(c=>String(c.id)));
+      if(!failed.size&&!quizzes.size)return next;
+      const have=new Set(next.assignments.map(a=>a.course_id+':'+a.id));
+      return {...next,assignments:[...next.assignments,...last.assignments.filter(a=>{
+        const id=String(a?.course_id);
+        return (failed.has(id)||quizzes.has(id)&&/^quiz-/.test(String(a.id)))&&!have.has(id+':'+a.id);
+      })]};
+    }
     // `verifiedAt`: when the caller last had Canvas confirm this account (session.js). Within 5 seconds of that, the
     // load trusts it instead of asking again, at its start and at its end; a longer load checks again before it returns.
-    async function loadSnapshot({signal,onProgress = () => {},user:knownUser,verifiedAt = 0} = {}) {
+    async function loadSnapshot({signal,onProgress = () => {},user:knownUser,verifiedAt = 0,last = null} = {}) {
       const trusted = () => !!knownUser && /^\d+$/.test(String(knownUser.id ?? '')) && Date.now() - verifiedAt < 5000;
       const user = trusted() ? knownUser : await profile({signal});
       if (knownUser && String(knownUser.id) !== String(user.id)) throw new CanvasError('Your Canvas account changed. Reopen Canvas Harness to load the new account.', 'auth');
@@ -673,9 +878,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
           const course = courses[cursor++];
           if (!/^\d+$/.test(String(course.id))) { errors.push({courseId:String(course.id),courseName:course.name,message:'Canvas returned an invalid course identifier.'}); continue; }
           try {
-            const rows = await list(`/api/v1/courses/${course.id}/assignments?include[]=submission&include[]=checkpoints&per_page=100`, {signal});
+            const rows = await list(`/api/v1/courses/${course.id}/assignments?include[]=submission&include[]=checkpoints&include[]=sub_assignment_submissions&per_page=100`, {signal});
             assignmentBodies.set(String(user.id)+'|'+String(course.id),rows);
-            const quizzes=await instructions(`/api/v1/courses/${course.id}/quizzes?per_page=100`,user,signal);
+            // (a quiz list that did not come is marked: its quizzes are not gone)
+            const quizzes=await instructions(`/api/v1/courses/${course.id}/quizzes?per_page=100`,user,signal,false,()=>{course.quizzes_unread=true;});
             const groups=await instructions(`/api/v1/courses/${course.id}/assignment_groups?per_page=100`,user,signal),policy=await instructions(`/api/v1/courses/${course.id}/late_policy`,user,signal,true);
             course.late_policy=policy&&Object.hasOwn(policy,'late_policy')?policy.late_policy:policy;
             for (const row of withQuizzes(rows,quizzes,course.id).map(a=>({...a,assignment_group:groups.find(g=>String(g.id)===String(a.assignment_group_id))})))
@@ -697,13 +903,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         assignmentBodies.clear();
         throw new CanvasError('Your Canvas account changed during refresh. Reopen Canvas Harness.', 'auth');
       }
-      return {origin:base.origin,user,courses,assignments,errors,partial:errors.length>0,fetchedAt:new Date().toISOString()};
+      return keepUnread({origin:base.origin,user,courses,assignments,errors,partial:errors.length>0,fetchedAt:new Date().toISOString()},last);
     }
     // Completed source reads share their account scope across Help and agent tasks.
     const sourceCache=new Map();
     async function sourceRead(kind,cid,id,options,read){
       const account=expectedUser(options.user),
-        revision=kind==='assignment'?assignmentBodies.get(account+'|'+cid)?.find(a=>String(a.id)===String(id)):null,
+        revision=/^assignment/.test(kind)?assignmentBodies.get(account+'|'+cid)?.find(a=>String(a.id)===String(id)):null,
         key=JSON.stringify([account,kind,String(cid),String(id),revision?.updated_at||'',revision?.description||'']),
         old=sourceCache.get(key);
       if(old&&Date.now()-old.at<300000){await verifyExpectedUser(account,options.signal,undefined,options.authScope);return old.value;}
@@ -712,7 +918,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       if(sourceCache.size>512)sourceCache.delete(sourceCache.keys().next().value);
       return value;
     }
-    const shared=(kind,read)=>(cid,id,options={})=>sourceRead(kind,cid,id,options,()=>read(cid,id,options));
+    const shared=(kind,read)=>(cid,id,options={})=>sourceRead(options.opened?kind+' opened':kind,cid,id,options,()=>read(cid,id,options));
     return {
       origin:base.origin,
       reserveRead,
@@ -730,15 +936,18 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       readSubmissionFeedback,
       loadGradeImpact,
       readFile:shared('file',readFile),
+      readRecentFiles,
+      readOwnSubmissions,
       readModule:shared('module',readModule),
       readDiscussion:shared('discussion',readDiscussion),
+      readDiscussionPrompt:shared('prompt',readDiscussionPrompt),
       readAnnouncement:shared('announcement',readAnnouncement),
       loadCourseUpdates,
       listInbox,
       readConversation
     };
   }
-  const api = { CanvasError, createClient };
+  const api = { CanvasError, createClient, pagesToView };
   root.ReserveAPI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

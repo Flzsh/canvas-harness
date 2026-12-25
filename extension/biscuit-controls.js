@@ -26,7 +26,7 @@
    "panelFrame":["pen","stitch","card","line","none"],
    "quickOpen":["on","off"],
    "readingFont":["book","interface","easy"],
-   "sceneTheme":["","starry","sea","stars","blueprint","maple","thanksgiving","christmas","train","winter"],
+   "sceneTheme":["","starry","sea","stars","blueprint","maple","thanksgiving","christmas","train","winter","newyear"],
    "surfaceStyle":["paper","clean","contrast"],
    "textSize":["standard","large"],
    "theme":["light","dark"]
@@ -102,8 +102,8 @@
    "livingArt":{"yes":"on","no":"off"},
    "quickOpen":{"yes":"on","no":"off"}
  };
- const FEATURES={"arrange":"Arrange the workspace","canvas-nav":"Drawn Canvas navigation","course-art":"Course artwork","course-files":"My links & files","course-hub":"Course hub & inbox","course-nav":"Drawn course menu & modules","customization":"Appearance editor","dashboard":"Dashboard & assignments","deadline-changes":"Deadline changes","desk":"Split","developer":"Developer tools","focus-room":"Focus room","gpa":"GPA calculator","grade-impact":"Grade impact","grades":"Grades","materials":"Materials library","math":"Math tools","motion":"Living drawings & motion","native-appearance":"Native page appearance","pdf":"PDF reader","planner":"Planner & home widgets","play":"Play & submission celebrations","pony":"Pony companion","quick-pack":"Local artwork packs","review-deck":"Review deck","scene-themes":"Scene themes","tools":"Quick open & study tools"};
- const MODULES={"bookmarks":"Bookmarks","clock":"Clock","context":"Course information","grades":"Grades","handin":"To hand in","impact":"Grade impact","messages":"Messages","notes":"Notes","pet":"Paddock","reader":"Assignment details","review":"Review","timer":"Focus timer","week":"This week","work":"Up next"};
+ const FEATURES={"arrange":"Arrange the workspace","canvas-nav":"Drawn Canvas navigation","course-art":"Course artwork","course-files":"My links & files","course-hub":"Course hub & inbox","course-nav":"Drawn course menu & modules","course-search":"Course search","customization":"Appearance editor","dark-hours":"Dark hours","dashboard":"Dashboard & assignments","deadline-changes":"What’s new","demo-mode":"Screen sharing","desk":"Split","developer":"Developer tools","focus-room":"Focus room","gpa":"GPA calculator","grade-impact":"Grade impact","grades":"Grades","materials":"Materials library","math":"Math tools","motion":"Living drawings & motion","native-appearance":"Native page appearance","pdf":"PDF reader","planner":"Planner & home widgets","play":"Play & submission celebrations","pony":"Pony companion","quick-pack":"Local artwork packs","review-deck":"Review deck","scene-themes":"Scene themes","tools":"Quick open & study tools"};
+ const MODULES={"bookmarks":"Bookmarks","clock":"Clock","context":"Course information","feedback":"Feedback","grades":"Grades","handin":"To hand in","impact":"Grade impact","messages":"Messages","notes":"Notes","pet":"Paddock","reader":"Assignment details","review":"Review","rings":"Progress","timer":"Focus timer","week":"This week","work":"Up next"};
  const TABS={
    home:'home',
    dashboard:'home',
@@ -188,6 +188,16 @@
   ["panel-button","rename","Rename",["Workspace","Course hub","Rename"],null,"request"],
   ["panel-button","save-link","Add link",["Workspace","Course hub","Add link"],null,"request"],
   ["panel-button","save-name","Save",["Workspace","Course hub","Save"],null,"request"],
+  ["panel-button","button","Clear",["Tools","Quick open","Clear"],null,"request"],
+  ["panel-button","again","Start again",["Workspace","Materials","Start again"],null,"request"],
+  ["panel-button","again","Try again",["Workspace","Materials","Try again"],null,"request"],
+  ["panel-button","again","Resume",["Workspace","Materials","Resume"],null,"request"],
+  ["panel-button","button","Choose {name}",["Workspace","Materials","Choose {name}"],null,"request"],
+  ["panel-button","button","Save files",["Workspace","Materials","Save files"],null,"request"],
+  ["panel-button","button","Close",["Workspace","Materials","Close"],null,"request"],
+  ["panel-button","next","Save ZIP",["Workspace","Materials","Save ZIP"],null,"request"],
+  ["panel-button","save","Save ZIPs / Save ZIP",["Workspace","Materials","Save ZIPs / Save ZIP"],null,"request"],
+  ["panel-button","stop","Stop",["Workspace","Materials","Stop"],null,"request"],
   ["panel-button","accent","accent: {color}",["Make it yours","Look","accent: {color}"],null,"request"],
   ["panel-button","accent","accent: {name}",["Make it yours","Look","accent: {name}"],null,"request"],
   ["panel-button","art-clipboard","Paste",["Make it yours","Look","Paste"],null,"request"],
@@ -195,6 +205,7 @@
   ["panel-button","art-remove","Remove",["Make it yours","Look","Remove"],null,"request"],
   ["panel-button","art-remove","Use default",["Make it yours","Look","Use default"],null,"request"],
   ["panel-button","art-template","Get template",["Make it yours","Look","Get template"],null,"request"],
+  ["panel-button","art-undo","Undo",["Make it yours","Look","Undo"],null,"request"],
   ["panel-button","board-edit","Edit Home…",["Make it yours","Look","Edit Home…"],null,"request"],
   ["panel-button","board-frame","board frame: {name}",["Make it yours","Look","board frame: {name}"],null,"request"],
   ["panel-button","course-down","Move {name} later",["Make it yours","Look","Move {name} later"],null,"request"],
@@ -204,8 +215,10 @@
   ["panel-button","customize-tab","customize tab: {name}",["Make it yours","Look","customize tab: {name}"],null,"request"],
   ["panel-button","kit-export","Export {name}",["Make it yours","Look","Export {name}"],null,"request"],
   ["panel-button","kit-save","Save as kit",["Make it yours","Look","Save as kit"],null,"request"],
+  ["panel-button","kit-undo","Undo",["Make it yours","Look","Undo"],null,"request"],
   ["panel-button","kit-use","Use",["Make it yours","Look","Use"],null,"request"],
   ["panel-button","layout-preset","layout preset: {title}",["Make it yours","Look","layout preset: {title}"],null,"request"],
+  ["panel-button","layout-undo","Undo",["Make it yours","Look","Undo"],null,"request"],
   ["panel-button","legacy-image-remove","Remove image",["Make it yours","Look","Remove image"],null,"request"],
   ["panel-button","make-clear","Use default theme",["Make it yours","Look","Use default theme"],null,"request"],
   ["panel-button","make-clear","Default theme",["Make it yours","Look","Default theme"],null,"request"],
@@ -216,6 +229,7 @@
   ["panel-button","megapack-remove","Remove",["Make it yours","Look","Remove"],null,"request"],
   ["panel-button","pet-reset-learning","Reset what {name} learned",["Make it yours","Look","Reset what {name} learned"],null,"request"],
   ["panel-button","pet-routine-remove","Remove",["Make it yours","Look","Remove"],null,"request"],
+  ["panel-button","pet-undo","Undo",["Make it yours","Look","Undo"],null,"request"],
   ["panel-button","settings-close","Done",["Make it yours","Look","Done"],null,"request"],
   ["panel-button","add-step","Add checklist step",["Home","Add checklist step"],null,"request"],
   ["panel-button","arrange-restore","Restore course information",["Home","Restore course information"],null,"request"],
@@ -233,7 +247,7 @@
   ["panel-button","course","course: {course}",["Home","course: {course}"],null,"request"],
   ["panel-button","course","{name}, open, overdue",["Home","{name}, open, overdue"],null,"request"],
   ["panel-button","day","day: {date}",["Home","day: {date}"],null,"request"],
-  ["panel-button","deadline-changes","Changes",["Home","Changes"],null,"request"],
+  ["panel-button","deadline-changes","What’s new",["Home","What’s new"],null,"request"],
   ["panel-button","dockShelf","Paper",["Home","Paper"],null,"request"],
   ["panel-button","dockShelf","None",["Home","None"],null,"request"],
   ["panel-button","dockShelf","Kraft",["Home","Kraft"],null,"request"],
@@ -263,6 +277,7 @@
   ["panel-button","reader-tab","My plan {count} steps",["Home","My plan {count} steps"],null,"request"],
   ["panel-button","reader-tab","Instructions",["Home","Instructions"],null,"request"],
   ["panel-button","refresh","Refresh Canvas data",["Home","Refresh Canvas data"],null,"request"],
+  ["panel-button","refresh","Refresh",["Home","Refresh"],null,"request"],
   ["panel-button","remove-step","Remove step: {title}",["Home","Remove step: {title}"],null,"request"],
   ["panel-button","room-open","Focus room",["Home","Focus room"],null,"request"],
   ["panel-button","schedule","Tomorrow",["Home","Tomorrow"],null,"request"],
@@ -315,6 +330,13 @@
   ["panel-button","button","Course",["Home","Course"],null,"request"],
   ["panel-button","button","Assignment",["Home","Assignment"],null,"request"],
   ["panel-button","button","Copy report",["Home","Copy report"],null,"request"],
+  ["panel-button","button","Older feedback",["Workspace","Grades","Older feedback"],null,"request"],
+  ["panel-button","button","feedback row: {title}",["Workspace","Grades","feedback row: {title}"],null,"request"],
+  ["panel-button","button","Feedback",["Workspace","Grades","Feedback"],null,"request"],
+  ["panel-button","button","Grades",["Workspace","Grades","Grades"],null,"request"],
+  ["panel-button","button","Try again",["Workspace","Grades","Try again"],null,"request"],
+  ["panel-button","grades-visibility","Hide grades / Show grades",["Workspace","Grades","Hide grades / Show grades"],null,"request"],
+  ["panel-button","workspace","All feedback",["Workspace","Grades","All feedback"],null,"request"],
   ["panel-button","button","Work due",["Home","Work due"],null,"request"],
   ["panel-button","button","Winter",["Home","Winter"],null,"request"],
   ["panel-button","button","Fire",["Home","Fire"],null,"request"],
@@ -522,11 +544,13 @@
   ["panel-button","features-reload","Reload Canvas",["Make it yours","Settings","Reload Canvas"],null,"request"],
   ["panel-button","features-retry","Retry loading features",["Make it yours","Settings","Retry loading features"],null,"request"],
   ["panel-button","layout-reset","Reset layout",["Make it yours","Settings","Reset layout"],null,"request"],
+  ["panel-button","layout-undo","Undo",["Make it yours","Settings","Undo"],null,"request"],
   ["panel-button","preferences-${action}","Choose {label}",["Make it yours","Settings","Choose {label}"],null,"request"],
   ["panel-button","recover-backup","Undo last restore",["Make it yours","Settings","Undo last restore"],null,"request"],
   ["panel-button","reset-appearance","Reset appearance",["Make it yours","Settings","Reset appearance"],null,"request"],
   ["panel-button","settings-close","Done",["Make it yours","Settings","Done"],null,"request"],
   ["panel-button","settings","Make it yours",["Make it yours","Settings","Make it yours"],null,"request"],
+  ["panel-button","undo-appearance","Undo",["Make it yours","Settings","Undo"],null,"request"],
   ["panel-button","undo-scratchpad","Undo scratchpad clear",["Make it yours","Settings","Undo scratchpad clear"],null,"request"],
   ["panel-button","•","Choose an option",["Home","Choose an option"],null,"request"],
   ["panel-button","Ask","Ask",["Home","Ask"],null,"request"],
@@ -557,6 +581,11 @@
   ["panel-button","Test","Test",["Home","Test"],null,"request"],
   ["panel-button","Undo","Undo",["Home","Undo"],null,"request"],
   ["panel-button","Undo","Undo",["Home","Undo"],null,"request"],
+  ["panel-button","cancel","Not now",["Make it yours","Settings","Not now"],null,"request"],
+  ["panel-button","clear","Clear it everywhere…",["Make it yours","Settings","Clear it everywhere…"],null,"request"],
+  ["panel-button","on","Turn on",["Make it yours","Settings","Turn on"],null,"request"],
+  ["panel-button","preferences-sync-${action}","Choose {label}",["Make it yours","Settings","Choose {label}"],null,"request"],
+  ["panel-button","wipe","Clear",["Make it yours","Settings","Clear"],null,"request"],
   ["toolbox-action","button","Add to my plan",["Tools","Quick open","Add to my plan"],null,"request"],
   ["toolbox-action","calculator-mode","calculator mode: {label}",["Tools","Quick open","calculator mode: {label}"],null,"request"],
   ["toolbox-action","capture-more","Add a deadline",["Tools","Quick open","Add a deadline"],null,"request"],
@@ -610,6 +639,7 @@
   ["home-module","bookmarks","Bookmarks",["Home","Bookmarks","Size and place","Medium"],null,"reset-size"],
   ["home-module","clock","Clock",["Home","Clock","Size and place","Medium"],null,"reset-size"],
   ["home-module","context","Course information",["Home","Course information","Size and place","Medium"],null,"reset-size"],
+  ["home-module","feedback","Feedback",["Home","Feedback","Size and place","Medium"],null,"reset-size"],
   ["home-module","grades","Grades",["Home","Grades","Size and place","Medium"],null,"reset-size"],
   ["home-module","handin","To hand in",["Home","To hand in","Size and place","Medium"],null,"reset-size"],
   ["home-module","impact","Grade impact",["Home","Grade impact","Size and place","Medium"],null,"reset-size"],
@@ -622,6 +652,7 @@
   ["home-module","reader","Assignment details",["Home","Assignment details","Size and place"],null,"wide"],
   ["home-module","reader","Assignment details",["Home","Assignment details","Size and place","Medium"],null,"reset-size"],
   ["home-module","review","Review",["Home","Review","Size and place","Medium"],null,"reset-size"],
+  ["home-module","rings","Progress",["Home","Progress","Size and place","Medium"],null,"reset-size"],
   ["home-module","timer","Focus timer",["Home","Focus timer","Size and place","Medium"],null,"reset-size"],
   ["home-module","week","This week",["Home","This week","Size and place","Medium"],null,"reset-size"],
   ["home-module","work","Up next",["Home","Up next","Size and place"],null,"show"],
@@ -864,7 +895,7 @@
      choices=rows.length?
        rows.map(v=>({label:v.label,action:scene?'setting':'none',fields:scene&&ENUMS.sceneTheme.includes(v.value)?{key:'sceneTheme',value:v.value}:{}})):
        scene?
-         [['None',''],['Starry Night','starry'],['Under the Sea','sea'],['Starfield','stars'],['Blueprint','blueprint'],['Maple Wind','maple'],['Thanksgiving','thanksgiving'],['Christmas','christmas'],['Soul Passage','train'],['Maple Frost','winter']].map(([label,value])=>
+         [['None',''],['Starry Night','starry'],['Under the Sea','sea'],['Starfield','stars'],['Blueprint','blueprint'],['Maple Wind','maple'],['Thanksgiving','thanksgiving'],['Christmas','christmas'],['Soul Passage','train'],['Maple Frost','winter'],['New Year','newyear']].map(([label,value])=>
            ({label,action:'setting',fields:{key:'sceneTheme',value}})):
          [{label:'Default theme',action:'none',fields:{}}];
    return ui(['Make it yours','Look',scene?'Scene':'Theme'],'Which '+(scene?'scene':'theme')+' would you like? Choose None or another choice.',{clarify:true,choices});
@@ -896,14 +927,24 @@
     location=/^(?:where is|help me use|find .+ button)\b.*\bin(?: |$)/.test(query),
     art=/^(?:(?:set )?artwork|choose|replace|upload|remove this course|clear uploaded)\b/.test(query);
   if(!location&&!art)return null;
-  const matches=new Map(),put=(phrase,path)=>{if(terse(phrase)===query)matches.set(JSON.stringify(path),path);};
+  // a drawn control's place named by its start ("in Home", "in Home > Focus room" for Fire, which is under Home > Focus room > Place)
+  // finds the control too, with its whole path; the exact place wins, and two controls that fit ask which one
+  const matches=new Map(),leads=new Map(),put=(phrase,path,into=matches)=>{if(terse(phrase)===query)into.set(JSON.stringify(path),path);};
   for(const c of rows){
     if(!c.ui?.path||!c.label)continue;
     const n=c.n??norm(c.label),key=c.keyWords??words(c.key);
     if(location){
       const prefix=c.prefixNorm??norm(c.ui.path.slice(0,-1).join(' > '));
       const tail=terse(prefix);
-      if(!query.endsWith(' in'+(tail?' '+tail:'')))continue;
+      if(!query.endsWith(' in'+(tail?' '+tail:''))){
+        if(c.family!=='panel-button')continue;
+        const segs=c.ui.path.slice(0,-1).map(terse);
+        for(let k=segs.length-1;k>=1;k--){
+          const lead=segs.slice(0,k).join(' ');
+          if(lead&&query.endsWith(' in '+lead)){for(const phrase of ['where is '+n+' in '+lead,'help me use '+n+' in '+lead,'find the '+n+' button in '+lead])put(phrase,c.ui.path,leads);break;}
+        }
+        continue;
+      }
       for(const phrase of ['where is '+n+' in '+prefix,'help me use '+n+' in '+prefix,'find the '+n+' button in '+prefix])put(phrase,c.ui.path);
     }
     else if(c.family==='appearance-value'){
@@ -914,7 +955,74 @@
       for(const name of new Set([key,n]))
         for(const phrase of c.operation==='remove'?['remove this course '+name,'clear the uploaded '+name]:['replace the '+name+' for this course','upload a new '+name+' in artwork'])put(phrase,c.ui.path);
   }
-  if(!matches.size)return null;if(matches.size>1)return clarify('Which control and panel do you mean?');return ui(matches.values().next().value);
+  const found=matches.size?matches:leads;if(!found.size)return null;if(found.size>1)return clarify('Which control and panel do you mean?');return ui(found.values().next().value);
+ }
+ // The new features' own controls by their plain names: a break, finishing the focus session, the Review deck's Study
+ // all, Carry on and New card, and Grade impact's Clear what-ifs. They are matched before anything else (the learned
+ // model and the item search read "take a break" as focus work and "study all" as an item called "all"), so a break
+ // is never rewritten into a focus session and a control's name never opens an unrelated assignment.
+ // [line, feature, feature name, place]: the drawn controls of the Focus room, the Review deck and Grade impact by the
+ // names they show (norm() has turned "Open-ended" into "open ended")
+ const PLACE_NAME={lake:'Lake',stream:'Stream',rain:'Rain',fire:'Fire'};
+ const FEATURE_NAMES=[
+  [/^open ended(?: (?:session|timer|focus))?$/,'focus-room','Focus room',['Home','Focus timer','Open-ended']],
+  [/^(?:quiet|mute|(?:make (?:it |the room )?)?quiet (?:the )?(?:room|focus room|sound)|mute (?:the )?(?:room|focus room|sound))$/,'focus-room','Focus room',['Home','Focus room','Place','Quiet']],
+  [/^(?:(?:switch|change|go|move)(?: (?:the |my )?place)? to (?:the )?(lake|stream|rain|fire)|(lake|stream|rain|fire) place)$/,'focus-room','Focus room',m=>['Home','Focus room','Place',PLACE_NAME[m[1]||m[2]]]],
+  [/^(?:(?:set|turn|change) )?(?:the )?(?:focus room )?volume(?: (?:to |at )?\d{1,3}(?: ?%| percent)?| up| down)?$/,'focus-room','Focus room',['Home','Focus room','Place','Volume']],
+  [/^(?:show (?:the )?answer|(?:turn|flip) (?:over )?(?:the |this )?card(?: over)?)$/,'review-deck','Review deck',['Workspace','Review','Show answer']],
+  [/^export (?:my |the |all )?(?:(?:review |flash ?)?cards|deck)$/,'review-deck','Review deck',['Workspace','Review','Export cards']],
+  [/^(next|previous|prev|last) course$/,'grade-impact','Grade impact',m=>['Home','Grade impact',m[1]==='next'?'Next course':'Previous course']],
+  [/^fold(?: (?:the )?(?:grade impact|weighing room)(?: room)?)?$/,'grade-impact','Grade impact',['Workspace','Grades','Fold']]
+ ];
+ const FOCUS_KEYS=new Set(['focus-back','focus-break','focus-control','timer-minutes','timer-toggle']);
+ function featureControl(input,s={}){
+  let text=norm(input);if(!text||text.length>80)return null;
+  // (a line about one of the places biscuit-places.js reads is that place's)
+  try{if((root.ReserveBiscuitPlaces||(typeof module==='object'&&module.exports?require('./biscuit-places.js'):null))?.read(input,s))return null;}catch{}
+  text=text.replace(/^(?:hey biscuit |please |ok |okay )/,'').replace(/^(?:can|could|would|will) you (?:please )?/,'').replace(/^(?:i (?:want|need) to|let me|let's|lets) /,'').replace(/ (?:please|pls|now)$/,'');
+  const f=s.focus||{},
+    now=Number(s.now)||Date.now(),
+    onBreak=f.phase==='break'&&(f.endsAt>now||f.breakUntil>now||f.pausedAt>0&&f.remaining>0),
+    working=!onBreak&&(f.running===true||f.endsAt>now||f.pausedAt>0&&f.remaining>0&&!f.stoppedAt&&!f.completedAt);
+  const brk=/^(?:(?:take|start|have|begin|do|go on|time for|start on) )?(?:a |my |the )?(?:short |quick |little |small )?(?:(\d{1,2}) ?(?:min|mins|minute|minutes) )?break(?: (?:for )?(\d{1,2}) ?(?:min|mins|minute|minutes))?$/.exec(text);
+  if(brk||text==='take break'){
+   const minutes=Number(brk?.[1]||brk?.[2])||5;
+   if(minutes<1||minutes>60)return card('none',{},'Choose a break of 1 to 60 minutes.');
+   // (a break that is on, or a timer that runs: its own card, with what is left; a length that was said is offered in its place)
+   if(onBreak)return card('focus-status',{},'Time left on your break.');
+   return card('break',{minutes,...(working&&(brk?.[1]||brk?.[2])?{explicit:true}:{})},'Break · '+minutes+' min');
+  }
+  if(/^(?:finish|wrap up|complete) (?:the |my |this )?(?:focus(?: session)?|session|timer|focus timer)(?: early)?$/.test(text)||text==='finish'&&working)
+   return working?card('focus-control',{action:'finish'},'Finish the focus session.'):card('none',{},'No focus session is running.');
+  const feature=id=>{const row=list(s.features).find(r=>r&&r.id===id);return row?row.on===true:root.ReserveFeatures?.enabled?.(id)===true;};
+  const review=/^(study all(?: cards)?|carry on(?: reviewing)?|new card|add (?:a )?(?:new )?card|add (?:a )?(?:new )?flash ?card)$/.exec(text);
+  if(review){const label=/^study/.test(review[1])?'Study all':/^carry/.test(review[1])?'Carry on':'New card';
+   return feature('review-deck')?ui(['Workspace','Review',label]):ui(['Make it yours','Settings','Review deck'],'Review deck is off. Turn it on in Make it yours, under Settings.');}
+  if(/^(?:clear|reset|remove|undo) (?:the |my |all |all my |all the )?(?:what ifs?|what if (?:scores|grades|marks))$/.test(text))
+   return feature('grade-impact')?ui(['Workspace','Grades','Clear what-ifs']):ui(['Make it yours','Settings','Grade impact'],'Grade impact is off. Turn it on in Make it yours, under Settings.');
+  // "Back to it", the seal on a break: the break ends and the next focus session starts (the same card as "start focus")
+  if(/^(?:back to (?:it|work|focus|studying)|end (?:the |my |this )?break|skip (?:the |my |this )?break)$/.test(text)){
+   if(!onBreak)return card('none',{},'You are not on a break.');
+   const minutes=Number(f.focusMinutes)>=1&&Number(f.focusMinutes)<=180?Math.round(Number(f.focusMinutes)):25;
+   return card('focus',{minutes,cycles:1,breakMinutes:0},'Back to focus · '+minutes+' min');
+  }
+  // the other drawn controls by their names point to where they are, as Study all does
+  const off=(id,name)=>ui(['Make it yours','Settings',name],name+' is off. Turn it on in Make it yours, under Settings.');
+  for(const [re,id,name,path] of FEATURE_NAMES){const m=re.exec(text);if(m)return feature(id)?ui(typeof path==='function'?path(m):path):off(id,name);}
+  // "where is <name>" with no place: one control of these three features with that name gives its place
+  const where=/^(?:where is|where's|wheres|find|help me use) (?:the |my )?(.+?)(?: button| control)?$/.exec(text);
+  if(where&&!/\bin\b/.test(where[1])){const want=where[1];
+   for(const [re,id,name,path] of FEATURE_NAMES){const m=re.exec(want);if(m)return feature(id)?ui(typeof path==='function'?path(m):path):off(id,name);}
+   const hits=new Map();
+   for(const [family,key,label,path] of UI){
+     if(family!=='panel-button'||norm(label)!==want)continue;
+     const home=path[0]==='Home'&&FOCUS_KEYS.has(key);
+     if(!home&&!/^(?:Home > Focus room|Workspace > Review|Workspace > Grades)\b/.test(path.join(' > ')))continue;
+     const id=home||path[1]==='Focus room'?'focus-room':path[1]==='Review'?'review-deck':'grade-impact',full=home?['Home','Focus timer',...path.slice(1)]:path;
+     hits.set(full.join(' > '),[id,full]);
+   }
+   if(hits.size===1){const [id,full]=hits.values().next().value;return feature(id)?ui(full):off(id,{'focus-room':'Focus room','review-deck':'Review deck','grade-impact':'Grade impact'}[id]);}}
+  return null;
  }
  function propose(input,s={},session={},options={}){
   let text=norm(input);if(!text||text.length>4096)return null;
@@ -944,7 +1052,8 @@
   if(/^(?:show|unhide|bring back|hide|turn on|turn off) (?:my |the )?(?:pet|biscuit|companion)$/.test(text))return settingPetEnabled(!/^(?:hide|turn off)\b/.test(text));
   const view=/^(?:show|open|go to|take me to) (?:the |my )?(.+)$/.exec(text),
     viewName=view?.[1],
-    viewTab=TABS[viewName]||({'materials library':'materials','course files':'materials','my links and files':'materials'})[viewName];
+    viewTabs={...TABS,'materials library':'materials','course files':'materials','my links and files':'materials'},
+    viewTab=viewName&&Object.hasOwn(viewTabs,viewName)?viewTabs[viewName]:undefined;
   if(viewTab&&viewName!=='grades')return card('navigate',{tab:viewTab},'Open '+viewName+'.');
   const allFeatures=new Map(Object.entries(FEATURES));
   for(const row of list(s.features).concat(list(root.ReserveFeatures?.catalogue)))
@@ -970,7 +1079,7 @@
   for(const [id,name]of allFeatures){
     const aliases=[id,name,words(id),...(id==='desk'?['multitask']:[])],explicit=aliases.map(n=>norm(n)+' feature'),on=toggle(text,explicit.concat(id==='grades'?[]:aliases));
     if(on===undefined)continue;
-    if(['pony','dashboard','planner'].includes(id)&&!on)return ui(id==='pony'?['Canvas Harness extension popup','Companion']:['Make it yours','Settings',name],id==='pony'?'To turn me off, click the Canvas Harness button at the top of your browser, then Companion.':'Other parts of Canvas Harness need '+name+'. Turn it off in Make it yours, under Settings, where you can see them.');
+    if(['pony','dashboard','planner'].includes(id)&&!on)return ui(id==='pony'?['Canvas Harness extension popup','Pony']:['Make it yours','Settings',name],id==='pony'?'To turn me off, click the Canvas Harness button at the top of your browser, then Pony.':'Other parts of Canvas Harness need '+name+'. Turn it off in Make it yours, under Settings, where you can see them.');
     return card('feature',{id,on},(on?'Enable ':'Disable ')+name+'. Reload Canvas after saving.');
   }
   for(const [id,name]of Object.entries(SKILLS)){const on=toggle(text,[name+' skill',id+' skill']);if(on!==undefined)return card('skill',{skill:id,on},(on?'Enable ':'Disable ')+name+'.');}
@@ -996,7 +1105,7 @@
   const sourceUI=uiControlMore(text,{...options,raw:input});if(sourceUI)return sourceUI;
   const navigation=/^(?:open|go to|show me|take me to) (?:the |my )?(.+?)(?: workspace| tab)?$/.exec(text);
   if(navigation){
-    const tab=TABS[navigation[1]];
+    const tab=Object.hasOwn(TABS,navigation[1])?TABS[navigation[1]]:'';
     if(tab)return card('navigate',{tab},'Open '+navigation[1]+'.');
     if(navigation[1]==='review')return ui(['Workspace','Review']);
     if(/^(?:market|add ons)$/.test(navigation[1]))return ui(['Canvas Harness extension popup','Add-ons','Open the market']);
@@ -1182,5 +1291,7 @@
   result={...result,routing:{route:'local',reason:'control-match'},understanding:{step:'understanding',reason:'control-match'}};
   return {result,strong,full:best.full&&!asking,names:best.hit,ambiguous,controlId:c.family+':'+c.key};
  }
- const api={propose,evaluate:propose,names,match,ENUMS,DEFAULTS,MODULES};root.ReserveBiscuitControls=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={propose,evaluate:propose,featureControl,names,match,ENUMS,DEFAULTS,MODULES};
+ root.ReserveBiscuitControls=api;
+ if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

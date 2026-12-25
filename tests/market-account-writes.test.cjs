@@ -49,3 +49,26 @@ test('public worker validation rejects changed task structures and unsafe artwor
  assert.equal((await h.request({target:'ch-account-write',key:KEY,before,value})).ok,false);assert.deepEqual(h.data[KEY],before);
  await h.store.update(data=>{data.tasks['2']={notes:'Valid update'};});assert.equal(h.data[KEY].tasks['2'].notes,'Valid update');h.store.destroy();
 });
+
+// A page that goes: no answer of the browser reaches it any more, while what it has already sent is still carried out.
+function going(h){
+ let gone=false;const never=new Promise(()=>{}),wrap=fn=>(...args)=>Promise.resolve(fn(...args)).then(value=>gone?never:value),runtime=h.content.chrome.runtime;runtime.sendMessage=wrap(runtime.sendMessage);
+ h.content.chrome.storage={...h.content.chrome.storage,local:{get:wrap(k=>h.local.get(k)),set:wrap(v=>h.local.set(v))}};
+ const store=h.content.ReserveStorage.createStore({accountId:'7'});return {store,leave(){gone=true;return settle().then(settle);}};
+}
+test('a note typed just before the page goes is kept: sent off at once, on what this page read last',async()=>{
+ const h=fixture(),p=going(h);await p.store.load();await p.store.update(s=>{s.tasks['1']={notes:'old'};});
+ p.store.leaving(()=>{void p.store.update(s=>{s.tasks['1'].notes='typed last';});void p.store.update(s=>{s.toolbox={...s.toolbox,scratchpad:'and this'};});});await p.leave();
+ assert.equal(h.data[KEY].tasks['1'].notes,'typed last');assert.equal(h.data[KEY].toolbox.scratchpad,'and this','the second goes on from the first');
+ // (without leaving: the read that comes first is never answered, so nothing is written)
+ const i=fixture(),q=going(i);await q.store.load();await q.store.update(s=>{s.tasks['1']={notes:'old'};});void q.store.update(s=>{s.tasks['1'].notes='typed last';});await q.leave();assert.equal(i.data[KEY].tasks['1'].notes,'old');
+});
+test('leaving goes on from a save that was already on its way, works before the first save of an account, and never writes over another tab',async()=>{
+ let h=fixture(),p=going(h);await p.store.load();await p.store.update(s=>{s.tasks['1']={notes:'old'};});const entered=deferred(),gate=deferred(),send=h.content.chrome.runtime.sendMessage;h.content.chrome.runtime.sendMessage=message=>{entered.resolve();return send(message);};
+ void p.store.update(s=>{s.tasks['2']={notes:'on its way'};});await entered.promise;p.store.leaving(()=>void p.store.update(s=>{s.tasks['1'].notes='typed last';}));await p.leave();gate.resolve();
+ assert.equal(h.data[KEY].tasks['1'].notes,'typed last');assert.equal(h.data[KEY].tasks['2'].notes,'on its way');
+ h=fixture();p=going(h);await p.store.load();p.store.leaving(()=>void p.store.update(s=>{s.tasks['1']={notes:'first ever'};}));await p.leave();assert.equal(h.data[KEY].tasks['1'].notes,'first ever');
+ h=fixture();p=going(h);await p.store.load();await p.store.update(s=>{s.tasks['1']={notes:'old'};});h.data[KEY]={...structuredClone(h.data[KEY]),tasks:{'1':{notes:'from the other tab'}}};let refused;p.store.leaving(()=>{refused=p.store.update(s=>{s.tasks['1'].notes='typed last';});});await assert.rejects(refused,{code:'storage-conflict'});assert.equal(h.data[KEY].tasks['1'].notes,'from the other tab');
+ // nothing changed: nothing is sent
+ let sent=0;const quiet=h.content.chrome.runtime.sendMessage;h.content.chrome.runtime.sendMessage=message=>{sent++;return quiet(message);};await p.store.leaving(()=>p.store.update(()=>{}));assert.equal(sent,0);
+});

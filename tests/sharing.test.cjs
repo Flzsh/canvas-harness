@@ -25,7 +25,7 @@ test('fresh recipients start without grades, notes, bookmarks or cached courses'
 test('sharing build keeps the limited permissions and only read-only Canvas transport',()=>{
  const manifest=JSON.parse(read('manifest.json'));assert.equal(manifest.name,'Canvas Harness');
  assert.deepEqual(manifest.permissions,['storage','unlimitedStorage','offscreen','scripting','alarms']);assert.deepEqual(manifest.host_permissions,['https://*.instructure.com/*']);
- assert.equal(manifest.optional_permissions,undefined);
+ assert.deepEqual(manifest.optional_permissions,['notifications'],'asked for only when Deadline alerts are turned on');
  assert.equal(manifest.externally_connectable,undefined);
  assert.match(read('api.js'),/method:'GET'/);assert.ok(!/method:\s*['"](?:POST|PUT|PATCH|DELETE)/.test(read('api.js')));
 });

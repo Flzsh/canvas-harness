@@ -28,6 +28,26 @@
  },true);
  // (with the desk up, a pane with work in it holds the tab too: desk-shell.js busy)
  const holding=()=>handIn||typed||document.activeElement?.tagName==='IFRAME'||globalThis.ReserveMultitaskDesk?.busy?.()===true;
+ // While Screen sharing is on (demo-mode.js leaves a mark of it in this Canvas's own storage) a page stays unseen from its
+ // first frame until that file is here and has covered the name and the grades: else the real ones are painted until then.
+ // It takes this sheet over. Five seconds at most, and not at all once nothing is to come. Home's own cover stays in view.
+ const SHARING='reserve:demo-on';
+ let unseen=null;
+ function show(){
+  if(unseen?.hasAttribute('data-rd-demo-wait'))unseen.remove();
+  unseen=null;
+ }
+ function hold(){
+  try{
+   if(localStorage.getItem(SHARING)!=='1'||!document.documentElement)return;
+   unseen=document.createElement('style');
+   unseen.setAttribute('data-rd-demo-wait','');
+   unseen.textContent='html:not(.reserve-startup-active){visibility:hidden!important}';
+   document.documentElement.append(unseen);
+   globalThis.setTimeout(show,5000);
+  }catch{}
+ }
+ if(!handIn&&!pane)hold();
  // Keep the next document's prepaint selection current without changing this
  // document's snapshot. A pending worker reply must not restore an older hint.
  globalThis.chrome?.storage?.onChanged?.addListener((changes,area)=>{
@@ -80,11 +100,17 @@
   if(!reply?.ok)throw Error(reply?.error||'Canvas Harness could not load.');
   // Only the content world can write the Canvas origin's synchronous prepaint hint.
   if(revision===reading)hint(reply);
+  // (Screen sharing or all of Canvas Harness was switched off since: the page shows, and the mark goes)
+  if(unseen&&!reply.enabled?.includes('demo-mode')){
+   show();
+   try{localStorage.removeItem(SHARING);}catch{}
+  }
   document.dispatchEvent(new Event('reserve:features-ready'));
   if(!pane&&globalThis.ReserveMultitaskDesk&&globalThis.ReserveFeatures?.enabled?.('desk'))paneGate();
   return reply;
  }).catch(error=>{
   globalThis.ReserveStartup?.release();
+  show();
   console.warn('Canvas Harness:',error.message);
   return {ok:false,error:error.message};
  });

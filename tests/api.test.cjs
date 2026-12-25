@@ -86,12 +86,13 @@ test('AI assignment reads verify both the selected course and the current accoun
 });
 test('AI file reads use the course endpoint and never return locked or hidden files',async()=>{
  let record={id:5,locked_for_user:true};const calls=[];const client=createClient({origin:'https://school.instructure.com',fetchImpl:async(url)=>{
-  calls.push(url);return response(url.includes('/profile')?{id:9}:record);
+  calls.push(url);return response(url.includes('/profile')?{id:9}:url.includes('/modules')?[]:record);
  }});
  await assert.rejects(client.readFile('7','5',{user:{id:9}}),e=>e.code==='403');
  record={id:5,hidden_for_user:true};await assert.rejects(client.readFile('7','5',{user:{id:9}}),e=>e.code==='403');
  record={id:5,display_name:'Study notes.pdf'};assert.deepEqual(await client.readFile('7','5',{user:{id:9}}),record);
- assert.ok(calls.filter(x=>!x.includes('/profile')).every(x=>x.endsWith('/api/v1/courses/7/files/5')));
+ assert.equal(calls.filter(x=>x.includes('/courses/7/modules')).length,1,'asked once what a module still wants viewed');
+ assert.ok(calls.filter(x=>!/\/profile|\/modules/.test(x)).every(x=>x.endsWith('/api/v1/courses/7/files/5')));
 });
 test('the saved snapshot keeps only the account ID and name from the Canvas profile',async()=>{
  const full={

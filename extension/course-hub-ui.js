@@ -82,13 +82,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       focusRequest=null;
     }
     function fail(error){if(error.code==='auth'){destroy();onAuthError(error);return true;}return false;}
-    async function loadCourse(id,{force=false}={}){
+    async function loadCourse(id,{force=false,opened=true}={}){
       id=String(id);if(dead||!/^\d+$/.test(id))return;if(pending.has(id))return pending.get(id);
       const prior=courses.get(id);if(!force&&prior?.loadedAt&&Date.now()-prior.loadedAt<300000)return;
       // Register before notifying: a render may ask for the same pending course.
       let finish;const op=new Promise(resolve=>{finish=resolve;});pending.set(id,op);
       courses.set(id,{...prior,loading:true,error:''});change();
-      const homeRead=(async()=>{try{await materials?.load(id,{force});}catch(error){if(!dead)fail(error);}})();
+      const homeRead=(async()=>{try{await materials?.load(id,{force,opened});}catch(error){if(!dead)fail(error);}})();
       const updateRead=(async()=>{
         try{
           const raw=await client.loadCourseUpdates(id,{user,signal:controller.signal});
@@ -124,8 +124,9 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     }
     async function loadDeck(courseId,{force=false}={}){
       const id=String(courseId);if(dead||!/^\d+$/.test(id))return;
-      // These reads share the hub/Inbox caches and never change either view's filters.
-      await Promise.all([loadCourse(id,{force}),loadInbox({force})]);
+      // These reads share the hub/Inbox caches and never change either view's filters. The card on Home shows this course by
+      // itself: the student has not opened it, and Canvas must not count it as opened.
+      await Promise.all([loadCourse(id,{force,opened:false}),loadInbox({force})]);
     }
     function rich(body){
       body=String(body||'');if(richCache.has(body))return richCache.get(body);

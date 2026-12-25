@@ -35,6 +35,9 @@
  box-shadow:var(--rd-float,0 16px 48px rgb(20 33 50 / .14));
  display:block;
  overflow:hidden;
+ /* (never scrolled itself, not by a script either: a colour's unseen name hangs below it, and Look's Adjust, which centres the
+ banner's place, pushed the head with Done out of the top) */
+ overflow:clip;
  visibility:hidden;
  pointer-events:none;
  opacity:0;
@@ -57,6 +60,8 @@
  overscroll-behavior:contain;
  scrollbar-gutter:stable;
  transition:none;
+ /* (its head and its tabs stay put over what scrolls: a control the keys come to is brought out from under them) */
+ scroll-padding-top:104px;
 }
 .rd .ch-settings-dock .t-acc-panel-inner {
  display:block;
@@ -176,6 +181,9 @@
 .rd label.rd-button {position:relative;overflow:hidden}
 .rd label.rd-button input[type=file] {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .rd .cz .rd-text-button + .rd-text-button {margin-left:16px}
+/* (a card's own links and chips stand on its grid or its gap; a link under a picture that is itself pressed starts at the edge) */
+.rd .cz :is(.ch-art-slot,.ch-make-actions) > .rd-text-button + .rd-text-button,
+.rd .cz .rd-text-button[aria-pressed] + .rd-text-button {margin-left:0}
 .rd .ch-settings-dock [data-pane="features"][hidden] {display:none;}
 .rd .ch-settings-dock .ap {--ap-ink:var(--rd-ink);--ap-card:var(--rd-surface);--ap-line:var(--rd-line);--ap-dash:var(--rd-line);--ap-muted:var(--rd-muted);--ap-clay:var(--rd-accent);--ap-on:var(--rd-soft);--ap-hover:var(--rd-surface-2);--ap-track:var(--rd-line);--ap-track-edge:var(--rd-muted);--ap-knob:var(--rd-surface);--ap-note:var(--rd-soft);}
 .rd .ch-settings-dock .ap-presets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
@@ -194,7 +202,7 @@
 .rd .ch-settings-dock #features-reload{position:relative;isolation:isolate;border:0;border-radius:8px;background:color-mix(in srgb,#EBDBBC 55%,var(--rd-surface));box-shadow:2px 2.5px 0 color-mix(in srgb,var(--rd-ink) 14%,transparent);rotate:-.6deg;transition:translate .15s,background-color .15s}
 .rd .ch-settings-dock #features-reload::before{content:"";position:absolute;inset:0;z-index:-1;border:10px solid transparent;background:var(--rd-ink);-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'60'%20height%3D'30'%20viewBox%3D'0%200%2060%2030'%3E%3Cpath%20d%3D'M14%205.2C24%204.4%2036%205.4%2046%204.8C53.6%204.6%2055.6%208.6%2055.4%2015C55.6%2021.6%2053.8%2025.4%2046%2025.4C36%2026%2024%2025%2014%2025.6C6.6%2025.6%204.4%2021.8%204.6%2015C4.4%208.4%206.8%204.8%2012.6%205C14.6%204.9%2016.4%204.4%2018.2%204'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 14 18 14 18 stretch;pointer-events:none}
 .rd .ch-settings-dock #features-reload:hover{translate:0 -1px;background:color-mix(in srgb,#EBDBBC 75%,var(--rd-surface))}
-.rd[data-theme=dark] .ch-settings-dock #features-reload{background:color-mix(in srgb,#EBDBBC 12%,var(--rd-surface))}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock #features-reload{background:color-mix(in srgb,#EBDBBC 12%,var(--rd-surface))}
 
 .rd.ch-features-only {min-height:0;width:auto;padding:0;background:none;}
 .rd.ch-features-only .rd-toolbar {padding:0;margin:0;border:0;background:none;}
@@ -203,7 +211,7 @@
 .rd.ch-features-only .ch-features-icon svg {width:100%;height:100%;}
 
 .rd .ch-settings-dock [hidden] {display:none!important;}
-.rd[data-theme=dark] .ch-settings-dock .ap-ic,.rd[data-theme=dark] .ch-settings-dock .ap-pot svg {border-radius:8px;background:#E9E3D4;box-shadow:0 0 0 2px #E9E3D4;}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .ap-ic,.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .ap-pot svg {border-radius:8px;background:#E9E3D4;box-shadow:0 0 0 2px #E9E3D4;}
 
 /* <x:generated> Make it yours v2, a generated block. Sections are
    drawn cards with their own drawing; picture choices sit on paper with a wash spot and a clay tick when picked; word
@@ -218,14 +226,14 @@
 .rd .ch-settings-dock .cz-group{position:relative;isolation:isolate;margin:0 3px 0 1px;padding:14px 16px 16px}
 .rd .ch-settings-dock .cz-group::before{content:"";position:absolute;inset:3px;z-index:-2;border-radius:12px;background:color-mix(in srgb,#EBDBBC 26%,var(--rd-surface));translate:3px 3px}
 .rd .ch-settings-dock .cz-group::after{content:"";position:absolute;inset:0;z-index:-1;border:15px solid transparent;background:var(--rd-ink);-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'90'%20height%3D'90'%20viewBox%3D'0%200%2090%2090'%3E%3Cpath%20d%3D'M24%206.2C34%205.4%2056%206.6%2066%205.8C77%205.6%2084.6%2012%2084.4%2024C85%2036%2083.8%2054%2084.6%2066C84.8%2077.6%2078%2084.6%2066%2084.4C54%2085%2036%2083.8%2024%2084.6C12.4%2084.8%205.4%2078%205.6%2066C5%2054%206.2%2036%205.4%2024C5.2%2012.6%2011.6%206%2021.4%206.4C24%206.3%2027%205.6%2029.6%204.8'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.4'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 30 30 30 30 stretch;pointer-events:none}
-.rd[data-theme=dark] .ch-settings-dock .cz-group::before{background:color-mix(in srgb,#EBDBBC 6%,var(--rd-surface))}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-group::before{background:color-mix(in srgb,#EBDBBC 6%,var(--rd-surface))}
 .rd .ch-settings-dock .cz-group>h3{position:relative;display:flex;align-items:center;min-height:22px;margin:0 0 12px;font:650 15.5px/1.25 var(--rd-heading-font,Literata,Georgia,serif)}
 .rd .ch-settings-dock .cz-group>h3+:not(.cz-hint){margin-top:0}
 .rd .ch-settings-dock .cz-group[data-art]>h3{padding-left:31px}
 .rd .ch-settings-dock .cz-group[data-art]>h3::before,.rd .ch-settings-dock .cz-group[data-art]>h3::after{content:"";position:absolute;left:0;top:50%;width:22px;height:22px;margin-top:-11px;pointer-events:none}
 .rd .ch-settings-dock .cz-group[data-art]>h3::before{background:var(--cz-wash) center/22px no-repeat}
 .rd .ch-settings-dock .cz-group[data-art]>h3::after{background:var(--rd-ink);-webkit-mask:var(--cz-ink) center/22px no-repeat;mask:var(--cz-ink) center/22px no-repeat}
-.rd[data-theme=dark] .ch-settings-dock .cz-group[data-art]>h3::before{opacity:.75}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-group[data-art]>h3::before{opacity:.75}
 .rd .ch-settings-dock .cz-group[data-art]{--cz-wash:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2022%2022'%3E%3Cpath%20d%3D'M3.6%206.4h14.8v11H3.6z'%20fill%3D'%23EBDBBC'%20transform%3D'translate(1%201.2)'%2F%3E%3C%2Fsvg%3E");--cz-ink:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2022%2022'%3E%3Cpath%20d%3D'M3.4%206.2c5-.3%2010-.3%2015.2%200%20.3%203.7.3%207.4%200%2011.2-5%20.3-10.2.3-15.2%200-.3-3.8-.3-7.5%200-11.2zM3.6%2011.8h14.8M9.2%208.8h3.6M9.2%2014.2h3.6'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.35'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")}
 .rd .ch-settings-dock .cz-group[data-art^="Scene"]{--cz-wash:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2022%2022'%3E%3Cpath%20d%3D'M2.6%2016.4c3-4%205.6-6.2%208.4-3.8%202.2-2.6%205-3.4%208.4%201.4v3.6H2.6z'%20fill%3D'%23B7CBA5'%20transform%3D'translate(1%201.2)'%2F%3E%3Cpath%20d%3D'M15.6%203.8a2.4%202.4%200%201%201-.1%200z'%20fill%3D'%23E6C478'%20transform%3D'translate(1%201.2)'%2F%3E%3C%2Fsvg%3E");--cz-ink:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2022%2022'%3E%3Cpath%20d%3D'M2.4%2017.8c3.2-4.2%205.8-6.4%208.6-4%202.4-2.8%205.2-3.6%208.6%201.4M2.6%2017.9h16.8M15.5%204.4a2.3%202.3%200%201%201-.2%200'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.35'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")}
 .rd .ch-settings-dock .cz-group[data-art^="Light or dark"]{--cz-wash:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2022%2022'%3E%3Cpath%20d%3D'M14.6%2015.4A6.8%206.8%200%201%201%2010.4%203.6a5.4%205.4%200%200%200%204.2%2011.8z'%20fill%3D'%23B9CCDB'%20transform%3D'translate(1%201.2)'%2F%3E%3C%2Fsvg%3E");--cz-ink:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2022%2022'%3E%3Cpath%20d%3D'M14.8%2015.2a6.8%206.8%200%201%201-4.4-11.6%205.4%205.4%200%200%200%204.4%2011.6zM16.4%204.2l.5%201.3%201.3.5-1.3.5-.5%201.3-.5-1.3-1.3-.5%201.3-.5z'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.35'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")}
@@ -303,12 +311,14 @@
 .rd .ch-settings-dock .cz-choice:has(input:checked) .cz-choice-art{color:inherit;background:none}
 .rd .ch-settings-dock .cz-choice[data-locked=true]{opacity:1}
 .rd .ch-settings-dock .cz-choice[data-locked=true] .cz-choice-art{opacity:.5}
+/* what is drawn on a piece of paper keeps the pen's dark line where the panel itself is dark */
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-on-paper{color:#2B2A27}
 .rd .ch-settings-dock .cz-choice[data-locked=true] strong{color:var(--rd-muted)}
 .rd .ch-settings-dock .cz-choice:has(.cz-choice-art:empty){justify-items:center;align-content:center;min-height:34px;padding:6px 10px;rotate:-.5deg}
 .rd .ch-settings-dock .cz-choice:has(.cz-choice-art:empty):nth-child(2n){rotate:.6deg}
 .rd .ch-settings-dock .cz-choice:has(.cz-choice-art:empty)::before{content:"";position:absolute;inset:0;z-index:0;top:0;bottom:0;border:10px solid transparent;background:var(--rd-ink);opacity:.8;-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'60'%20height%3D'30'%20viewBox%3D'0%200%2060%2030'%3E%3Cpath%20d%3D'M14%205.2C24%204.4%2036%205.4%2046%204.8C53.6%204.6%2055.6%208.6%2055.4%2015C55.6%2021.6%2053.8%2025.4%2046%2025.4C36%2026%2024%2025%2014%2025.6C6.6%2025.6%204.4%2021.8%204.6%2015C4.4%208.4%206.8%204.8%2012.6%205C14.6%204.9%2016.4%204.4%2018.2%204'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 14 18 14 18 stretch;pointer-events:none}
 .rd .ch-settings-dock .cz-choice:has(.cz-choice-art:empty):has(input:checked){background:color-mix(in srgb,var(--rd-accent) 12%,var(--rd-surface));border-radius:8px}
-.rd[data-theme=dark] .ch-settings-dock .cz-choice:has(.cz-choice-art:empty):has(input:checked){background:color-mix(in srgb,var(--rd-accent) 20%,var(--rd-surface))}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-choice:has(.cz-choice-art:empty):has(input:checked){background:color-mix(in srgb,var(--rd-accent) 20%,var(--rd-surface))}
 .rd .ch-settings-dock .cz-choice:has(.cz-choice-art:empty):has(input:checked)::before{inset:0;background:var(--rd-ink);opacity:.95;border-radius:0;box-shadow:none}
 .rd .ch-settings-dock .cz-choice:has(.cz-choice-art:empty):has(input:checked)::after{top:-6px;right:-5px}
 .rd .ch-settings-dock .cz-pony{display:block;flex:none}
@@ -316,7 +326,7 @@
 .rd .ch-settings-dock .cz-dab{display:block;width:34px;height:34px;color:var(--rd-ink)}
 .rd .ch-settings-dock .cz-pet-hero{position:relative;isolation:isolate;min-height:150px;padding:20px 22px 16px 150px;border-radius:14px;background:none;align-items:center}
 .rd .ch-settings-dock .cz-pet-hero::before{content:"";position:absolute;inset:5px;z-index:-2;border-radius:12px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20118'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M0%200h420v86H0z'%20fill%3D'%23DCE6EC'%2F%3E%3Cpath%20d%3D'M0%2080C80%2070%20160%2074%20240%2070S380%2064%20420%2070v48H0z'%20fill%3D'%23C8D3B0'%2F%3E%3Cpath%20d%3D'M0%2092C90%2086%20200%2090%20300%2084S400%2082%20420%2084v34H0z'%20fill%3D'%23B7C0A0'%2F%3E%3Cpath%20d%3D'M300%2022c4-6%2014-6%2016%200%206-1%2010%203%208%208h-26c-4-3-2-8%202-8z'%20fill%3D'none'%20stroke%3D'%232B2A27'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3Cpath%20d%3D'M18%2092h220v3H18zM18%2098h220v3H18z'%20fill%3D'%23D4A27F'%20transform%3D'translate(.8%20.8)'%2F%3E%3Cpath%20d%3D'M20%20104v-15.5M36%20104v-15.5M52%20104v-15.5M68%20104v-15.5M84%20104v-15.5M100%20104v-15.5M116%20104v-15.5M132%20104v-15.5M148%20104v-15.5M164%20104v-15.5M180%20104v-15.5M196%20104v-15.5M212%20104v-15.5M228%20104v-15.5M17%2092.6C40%2092%20216%2093%20239%2092.4M17%2098.6C40%2098%20216%2099%20239%2098.4'%20fill%3D'none'%20stroke%3D'%232B2A27'%20stroke-width%3D'1.3'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat}
-.rd[data-theme=dark] .ch-settings-dock .cz-pet-hero::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20118'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M0%200h420v86H0z'%20fill%3D'%232E3A44'%2F%3E%3Cpath%20d%3D'M0%2080C80%2070%20160%2074%20240%2070S380%2064%20420%2070v48H0z'%20fill%3D'%233D4A33'%2F%3E%3Cpath%20d%3D'M0%2092C90%2086%20200%2090%20300%2084S400%2082%20420%2084v34H0z'%20fill%3D'%23333F2B'%2F%3E%3Cpath%20d%3D'M18%2092h220v3H18zM18%2098h220v3H18z'%20fill%3D'%237A5A40'%20transform%3D'translate(.8%20.8)'%2F%3E%3Cpath%20d%3D'M20%20104v-15.5M36%20104v-15.5M52%20104v-15.5M68%20104v-15.5M84%20104v-15.5M100%20104v-15.5M116%20104v-15.5M132%20104v-15.5M148%20104v-15.5M164%20104v-15.5M180%20104v-15.5M196%20104v-15.5M212%20104v-15.5M228%20104v-15.5M17%2092.6C40%2092%20216%2093%20239%2092.4M17%2098.6C40%2098%20216%2099%20239%2098.4'%20fill%3D'none'%20stroke%3D'%23D2C8B2'%20stroke-width%3D'1.3'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-pet-hero::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20420%20118'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M0%200h420v86H0z'%20fill%3D'%232E3A44'%2F%3E%3Cpath%20d%3D'M0%2080C80%2070%20160%2074%20240%2070S380%2064%20420%2070v48H0z'%20fill%3D'%233D4A33'%2F%3E%3Cpath%20d%3D'M0%2092C90%2086%20200%2090%20300%2084S400%2082%20420%2084v34H0z'%20fill%3D'%23333F2B'%2F%3E%3Cpath%20d%3D'M18%2092h220v3H18zM18%2098h220v3H18z'%20fill%3D'%237A5A40'%20transform%3D'translate(.8%20.8)'%2F%3E%3Cpath%20d%3D'M20%20104v-15.5M36%20104v-15.5M52%20104v-15.5M68%20104v-15.5M84%20104v-15.5M100%20104v-15.5M116%20104v-15.5M132%20104v-15.5M148%20104v-15.5M164%20104v-15.5M180%20104v-15.5M196%20104v-15.5M212%20104v-15.5M228%20104v-15.5M17%2092.6C40%2092%20216%2093%20239%2092.4M17%2098.6C40%2098%20216%2099%20239%2098.4'%20fill%3D'none'%20stroke%3D'%23D2C8B2'%20stroke-width%3D'1.3'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")}
 .rd .ch-settings-dock .cz-pet-hero::after{content:"";position:absolute;inset:0;z-index:-1;border:15px solid transparent;background:var(--rd-ink);-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'90'%20height%3D'90'%20viewBox%3D'0%200%2090%2090'%3E%3Cpath%20d%3D'M24%206.2C34%205.4%2056%206.6%2066%205.8C77%205.6%2084.6%2012%2084.4%2024C85%2036%2083.8%2054%2084.6%2066C84.8%2077.6%2078%2084.6%2066%2084.4C54%2085%2036%2083.8%2024%2084.6C12.4%2084.8%205.4%2078%205.6%2066C5%2054%206.2%2036%205.4%2024C5.2%2012.6%2011.6%206%2021.4%206.4C24%206.3%2027%205.6%2029.6%204.8'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.4'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 30 30 30 30 stretch;pointer-events:none}
 .rd .ch-settings-dock .cz-pet-hero>.pet{position:absolute;left:28px;bottom:16px;width:100px!important;height:89px!important}
 .rd .ch-settings-dock .cz-pet-hero>div:not(.pet){padding:10px 12px 10px;border-radius:10px;background:color-mix(in srgb,var(--rd-surface) 90%,transparent)}
@@ -343,12 +353,12 @@
 .rd .ch-settings-dock :is(.cz-group,.ch-art-slot) .rd-button:not(.rd-button-primary,.rd-button--primary):nth-child(2n){rotate:.6deg}
 .rd .ch-settings-dock :is(.cz-group,.ch-art-slot) .rd-button:not(.rd-button-primary,.rd-button--primary)::before{content:"";position:absolute;inset:0;z-index:-1;border:10px solid transparent;background:var(--rd-ink);-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'60'%20height%3D'30'%20viewBox%3D'0%200%2060%2030'%3E%3Cpath%20d%3D'M14%205.2C24%204.4%2036%205.4%2046%204.8C53.6%204.6%2055.6%208.6%2055.4%2015C55.6%2021.6%2053.8%2025.4%2046%2025.4C36%2026%2024%2025%2014%2025.6C6.6%2025.6%204.4%2021.8%204.6%2015C4.4%208.4%206.8%204.8%2012.6%205C14.6%204.9%2016.4%204.4%2018.2%204'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 14 18 14 18 stretch;pointer-events:none}
 .rd .ch-settings-dock :is(.cz-group,.ch-art-slot) .rd-button:not(.rd-button-primary,.rd-button--primary):hover{translate:0 -1px;background:color-mix(in srgb,#EBDBBC 75%,var(--rd-surface))}
-.rd[data-theme=dark] .ch-settings-dock :is(.cz-group,.ch-art-slot) .rd-button:not(.rd-button-primary,.rd-button--primary){background:color-mix(in srgb,#EBDBBC 12%,var(--rd-surface))}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock :is(.cz-group,.ch-art-slot) .rd-button:not(.rd-button-primary,.rd-button--primary){background:color-mix(in srgb,#EBDBBC 12%,var(--rd-surface))}
 .rd .ch-settings-dock .cz-group[data-art^="Start over"] .rd-button{background:color-mix(in srgb,#F7D6CF 70%,var(--rd-surface))}
-.rd[data-theme=dark] .ch-settings-dock .cz-group[data-art^="Start over"] .rd-button{background:color-mix(in srgb,#F7D6CF 14%,var(--rd-surface))}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-group[data-art^="Start over"] .rd-button{background:color-mix(in srgb,#F7D6CF 14%,var(--rd-surface))}
 .rd .ch-settings-dock .cz-group :is(select,input[type=time],input[type=text]:not(.cz-pet-hero input)){border:0;border-bottom:1.6px dashed color-mix(in srgb,var(--rd-ink) 60%,transparent);border-radius:0;background:transparent;box-shadow:none}
 .rd .ch-settings-dock .cz-group :is(select,input[type=time],input[type=text]):focus-visible{outline:none;border-bottom:1.8px solid var(--rd-mark,var(--rd-accent))}
-.rd .ch-settings-dock .cz-group input[type=range]{appearance:none;-webkit-appearance:none;height:16px;background:none;cursor:pointer}
+.rd .ch-settings-dock .cz-group input[type=range]{appearance:none;-webkit-appearance:none;height:16px;border:0;box-shadow:none;background:none;cursor:pointer}
 .rd .ch-settings-dock .cz-group input[type=range]::-webkit-slider-runnable-track{height:15px;background:none}
 .rd .ch-settings-dock .cz-slider>input[type=range],.rd .ch-settings-dock .cz-night>input[type=range]{grid-area:1/2;position:relative;z-index:1}
 .rd .ch-settings-dock .cz-slider::before,.rd .ch-settings-dock .cz-night::before{content:"";grid-area:1/2;align-self:center;height:15px;background:var(--rd-ink);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%2015'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M5%204.2C30%203.4%2070%204.8%2095%204C97.6%204.4%2098%209.8%2095.4%2010.6C70%2011.4%2030%2010.2%205.2%2011C2.4%2010.8%202.2%204.8%205.6%204.2'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%2015'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M5%204.2C30%203.4%2070%204.8%2095%204C97.6%204.4%2098%209.8%2095.4%2010.6C70%2011.4%2030%2010.2%205.2%2011C2.4%2010.8%202.2%204.8%205.6%204.2'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;pointer-events:none}
@@ -413,12 +423,12 @@
 /* The artwork area's own fields and its reset read like the sections' fields and links. */
 .rd .ch-settings-dock .cz-art select{border:0;border-bottom:1.6px dashed color-mix(in srgb,var(--rd-ink) 60%,transparent);border-radius:0;background:transparent;box-shadow:none}
 .rd .ch-settings-dock .cz-art select:focus-visible{outline:none;border-bottom:1.8px solid var(--rd-mark,var(--rd-accent))}
-.rd .ch-settings-dock .cz-art .rd-text-button:not(.ch-art-slot>.rd-text-button){padding:2px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--rd-accent);text-decoration:underline dotted 1px;text-underline-offset:3px}
+.rd .ch-settings-dock .cz-art .rd-text-button:not(.ch-art-slot>.rd-text-button,.ch-make-chip){padding:2px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--rd-accent);text-decoration:underline dotted 1px;text-underline-offset:3px}
 /* Course artwork slots: one drawn card each; the picture, its name, then the actions in one wrapping row. */
 .rd .ch-settings-dock .ch-art-slots{gap:12px}
 .rd .ch-settings-dock .ch-art-slot{position:relative;isolation:isolate;display:flex;flex-flow:row wrap;align-items:center;align-content:start;gap:7px 9px;padding:12px 12px 11px;border:0;border-radius:12px;background:none}
 .rd .ch-settings-dock .ch-art-slot::before{content:"";position:absolute;inset:3px;z-index:-2;border-radius:10px;background:color-mix(in srgb,#EBDBBC 22%,var(--rd-surface));translate:2px 2px}
-.rd[data-theme=dark] .ch-settings-dock .ch-art-slot::before{background:color-mix(in srgb,#EBDBBC 6%,var(--rd-surface))}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .ch-art-slot::before{background:color-mix(in srgb,#EBDBBC 6%,var(--rd-surface))}
 .rd .ch-settings-dock .ch-art-slot::after{content:"";position:absolute;inset:0;z-index:-1;border:12px solid transparent;background:var(--rd-ink);opacity:.75;-webkit-mask-box-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'90'%20height%3D'90'%20viewBox%3D'0%200%2090%2090'%3E%3Cpath%20d%3D'M24%206.2C34%205.4%2056%206.6%2066%205.8C77%205.6%2084.6%2012%2084.4%2024C85%2036%2083.8%2054%2084.6%2066C84.8%2077.6%2078%2084.6%2066%2084.4C54%2085%2036%2083.8%2024%2084.6C12.4%2084.8%205.4%2078%205.6%2066C5%2054%206.2%2036%205.4%2024C5.2%2012.6%2011.6%206%2021.4%206.4C24%206.3%2027%205.6%2029.6%204.8'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2.4'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 30 30 30 30 stretch;pointer-events:none}
 .rd .ch-settings-dock .ch-art-slot>:not(.rd-button,.rd-text-button,.ch-upload,details.ch-paste:not([open])){flex:1 1 100%;min-width:0}
 .rd .ch-settings-dock .ch-art-slot>.ch-art-preview{margin:0;border-radius:8px}
@@ -441,12 +451,12 @@
 /* A list of saved things that holds none is not a card yet. */
 .rd .ch-settings-dock .cz-group:has(>h3+.ch-make-list:last-child:empty){display:none}
 /* A short window: the title scrolls away, the tabs stay. */
-@media (max-height:599.98px){.rd .ch-settings-dock .rd-section-heading{position:static}.rd .ch-settings-dock .cz-tabs{top:0}}
+@media (max-height:599.98px){.rd .ch-settings-dock > .t-acc-panel{scroll-padding-top:48px}.rd .ch-settings-dock .rd-section-heading{position:static}.rd .ch-settings-dock .cz-tabs{top:0}}
 /* Tiles in a row are one height, their names on one line, whichever is picked. */
 .rd .ch-settings-dock .cz-choices{align-items:stretch}
 /* Quick Upload and Course artwork are blocks like every other here. */
 .rd .ch-settings-dock .ch-quick-upload{margin:0 3px 18px 1px;padding:12px 15px 14px;border:2px solid transparent;border-image:var(--rd-pen-line) 30 / 14px / 0 stretch;border-radius:14px;background:color-mix(in srgb,#EBDBBC 26%,var(--rd-surface)) padding-box}
-.rd[data-theme=dark] .ch-settings-dock .ch-quick-upload{background:color-mix(in srgb,#EBDBBC 6%,var(--rd-surface)) padding-box}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .ch-quick-upload{background:color-mix(in srgb,#EBDBBC 6%,var(--rd-surface)) padding-box}
 .rd .ch-settings-dock .ch-pack-heading{align-items:center;gap:9px;margin-bottom:8px}
 .rd .ch-settings-dock .ch-pack-heading>svg{width:24px;height:24px}
 .rd .ch-settings-dock .ch-pack-heading h4,.rd .ch-settings-dock .ch-art-controls .ch-art-heading h3{margin:0;font:650 15.5px/1.25 var(--rd-heading-font,Literata,Georgia,serif)}
@@ -475,6 +485,8 @@
 .rd .ch-settings-dock .ch-art-slot>.rd-text-button[data-rd-action*=get-more]{grid-row:4;grid-column:2}
 .rd .ch-settings-dock .ch-art-slot>[data-rd-action=art-template]{grid-row:5}
 .rd .ch-settings-dock .ch-art-slot>[data-rd-action=art-remove]{grid-row:6}
+/* an open paste field has its row to itself: the link beside it goes under the others */
+.rd .ch-settings-dock .ch-art-slot>details.ch-paste[open]~.rd-text-button[data-rd-action*=get-more]{grid-row:7;grid-column:1/-1}
 .rd .ch-settings-dock .ch-art-slot>.ch-make-list,.rd .ch-settings-dock .ch-art-slot>.ch-frame-editor{justify-self:stretch}
 /* One pen for everything here: blocks, cards and buttons all carry the same line the panel does. */
 .rd .ch-settings-dock .cz-group::after,.rd .ch-settings-dock .ch-art-slot::after{box-sizing:border-box;border:2px solid transparent;border-image:var(--rd-pen-line) 30 / 14px / 0 stretch;background:none;-webkit-mask-box-image:none;opacity:1}
@@ -486,9 +498,10 @@
 /* More: the same headings and the same pen as the other tabs. */
 .rd .ch-settings-dock .ap-group{margin:16px 2px 6px;color:var(--rd-accent);font-size:11px;font-weight:650;letter-spacing:.09em}
 .rd .ch-settings-dock .ap-list{margin:0 3px 0 1px;background:color-mix(in srgb,#EBDBBC 26%,var(--rd-surface))}
-.rd[data-theme=dark] .ch-settings-dock .ap-list{background:color-mix(in srgb,#EBDBBC 6%,var(--rd-surface))}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .ap-list{background:color-mix(in srgb,#EBDBBC 6%,var(--rd-surface))}
 .rd .ch-settings-dock .ap-list::after{inset:0;box-sizing:border-box;border:2px solid transparent;border-image:var(--rd-pen-line) 30 / 14px / 0 stretch;background:none;-webkit-mask-box-image:none}
 .rd .ch-settings-dock [data-art="Daily preferences"] .cz-row{margin-top:10px}
+.rd [data-art="Start over"] .cz-row + .cz-row{margin-top:10px}
 .rd .ch-settings-dock .ch-make-add{justify-self:start;width:auto;padding-inline:12px}
 /* Graphics > Advanced: closed until asked for; its rows in two columns, drawn like the other fields here. */
 .rd .ch-settings-dock .cz-advanced{margin-top:12px}
@@ -537,11 +550,18 @@
 /* (Canvas Harness calendar, calendar.js) the "Calendar feed" group: its heading drawing (a calendar page sending its feed), and a small
    drawing before each press's name */
 .rd .ch-settings-dock .cz-group[data-art^="Calendar feed"]{--cz-wash:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2022%2022%27%3E%3Cpath%20d%3D%27M3.6%205.8h14.8v12H3.6z%27%20fill%3D%27%23EBDBBC%27%20transform%3D%27translate(1%201.2)%27%2F%3E%3Cpath%20d%3D%27M3.6%205.8h14.8v3.4H3.6z%27%20fill%3D%27%23BFDDEA%27%20transform%3D%27translate(1%201.2)%27%2F%3E%3C%2Fsvg%3E");--cz-ink:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2022%2022%27%3E%3Cpath%20d%3D%27M3.4%205.6c4.8-.3%209.8-.3%2015%200%20.3%203.9.3%208%200%2012-4.8.3-10%20.3-15%200-.3-4-.3-8.1%200-12zM3.6%209.2c4.8-.2%209.8-.2%2014.6%200M7.6%203.4v3.4M14.4%203.4v3.4M7.4%2012.2c2.6.1%204.3%201.9%204.4%204.4M7.4%2014.4c1.2%200%202%20.9%202.1%202.1%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.35%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3Cpath%20d%3D%27M7.6%2016.5h.01%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E")}
+/* (sync-pane.js) "My other computers": two laptops with the same line on both; what the first tick asks stands on its own slip */
+.rd .ch-settings-dock .cz-group[data-art^="My other computers"]{--cz-wash:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2022%2022%27%3E%3Cpath%20d%3D%27M2.8%203.8h9.4v6.6H2.8z%27%20fill%3D%27%23C9D6DF%27%20transform%3D%27translate(.9%201.1)%27%2F%3E%3Cpath%20d%3D%27M9.8%2010.4h9v6.2h-9z%27%20fill%3D%27%23E2B865%27%20transform%3D%27translate(.9%201.1)%27%2F%3E%3C%2Fsvg%3E");--cz-ink:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2022%2022%27%3E%3Cpath%20d%3D%27M9.4%2010.2H2.9c-.3-2.2-.3-4.3%200-6.5%203.1-.2%206.2-.2%209.3%200%20.2%201.5.3%202.9.2%204.3M1.6%2012.4c1.9.2%203.8.2%205.7.1M9.7%2010.3c3-.2%206-.2%209.1%200%20.3%202.1.3%204.2%200%206.3-3%20.2-6.1.2-9.1%200-.3-2.1-.3-4.2%200-6.3zM7.8%2018.8c4.3.3%208.6.3%2012.9%200M5.2%206.3h4.4M12%2013h4.6%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.35%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E")}
+.rd .ch-settings-dock .ch-sync>p{margin:8px 0 0;color:var(--rd-muted);font-size:13px}
+.rd .ch-settings-dock .ch-sync>.cz-row{margin-top:10px}
+.rd .ch-settings-dock .ch-sync-ask{margin:12px 0 0;padding:12px 0 0;border-top:1.5px dashed color-mix(in srgb,var(--rd-ink) 28%,transparent)}
+.rd .ch-settings-dock .ch-sync-ask h4{margin:0 0 4px;font:650 14px/1.3 var(--rd-heading-font,Literata,Georgia,serif)}
+.rd .ch-settings-dock .ch-sync-ask p{margin:0 0 10px}
 .rd .ch-settings-dock .ch-cal-row{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:max-content;justify-content:start;gap:8px 10px}
 .rd .ch-settings-dock .ch-cal-b{display:inline-flex;align-items:center;gap:6px;padding-inline:10px 13px}
 .rd .ch-settings-dock .ch-cal-b>.ch-cal-pic{flex:none;width:20px;height:20px}
 /* (in Dark the washes stand at the headings' .75; the outline is the press's chalk, the marks inside a wash keep dark ink) */
-.rd[data-theme=dark] .ch-settings-dock .ch-cal-b>.ch-cal-pic path[fill-opacity]{fill-opacity:.75}
+.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .ch-cal-b>.ch-cal-pic path[fill-opacity]{fill-opacity:.75}
 /* A colour for light and one for dark stand side by side, each an inked chip of that colour (it was the browser's own grey box,
    two to a column). */
 .rd .ch-settings-dock .cz-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
@@ -581,4 +601,4 @@
 /* the name card stands clear of the cloud it used to cut in half */
 .rd .ch-settings-dock .cz-pet-hero>div:not(.pet){translate:0 9px}
 /* the wave under a chosen name was black ink on the dark sheet: chalk there */
-.rd.rd[data-theme=dark] .ch-settings-dock .cz-choice:has(input:checked) strong,.rd.rd[data-theme=dark] .ch-settings-dock .ch-make-list .cz-choice[data-current=true] strong,.rd.rd[data-theme=dark] .ch-settings-dock .ap-preset.is-on b{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%208'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M1%205c3-3%206-3%209%200s6%203%209%200%206-3%209%200%206%203%209%200%206-3%209%200%206%203%209%200%206-3%209%200%206%203%209%200%206-3%209%200%206%203%209%200'%20fill%3D'none'%20stroke%3D'%23F5F4EE'%20stroke-width%3D'1.4'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")}
+.rd.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-choice:has(input:checked) strong,.rd.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .ch-make-list .cz-choice[data-current=true] strong,.rd.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-preset[aria-pressed=true] strong,.rd.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .cz-group[data-art^="Companion"]>[data-rd-action=make-clear][aria-pressed=true] strong,.rd.rd:is([data-theme=dark],[data-theme-kit=blueprint],[data-theme-kit=sea],[data-theme-kit=starry],[data-theme-kit=stars],[data-theme-kit=newyear]) .ch-settings-dock .ap-preset.is-on b{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%208'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M1%205c3-3%206-3%209%200s6%203%209%200%206-3%209%200%206%203%209%200%206-3%209%200%206%203%209%200%206-3%209%200%206%203%209%200%206-3%209%200%206%203%209%200'%20fill%3D'none'%20stroke%3D'%23F5F4EE'%20stroke-width%3D'1.4'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")}

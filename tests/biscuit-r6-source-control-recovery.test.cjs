@@ -42,7 +42,7 @@ test('reported, quoted, negative and hypothetical directives do not acquire posi
  for(const line of ['Do not switch off the Math tools feature.','Never disable the Math tools feature.','If I switch off the Math tools feature, what happens?','What if I disable the Math tools feature?','Would I disable the Math tools feature?','The instruction says to disable the Math tools feature.','I was asked to switch off the Math tools feature.','Save a note exactly "switch off the Math tools feature".','Read the words "disable the Math tools feature".','Switch off the Math tools feature and turn on the PDF reader feature.'])noMutation(load().C.resolve('feature',line,state(),{},{id:'play'}),line);
 });
 test('real feature dependency handoffs and validated deictic detail remain intact',()=>{
- const h=load();for(const [id,path]of [['dashboard',['Make it yours','Settings','Dashboard & assignments']],['planner',['Make it yours','Settings','Planner & home widgets']],['pony',['Canvas Harness extension popup','Companion']]]){
+ const h=load();for(const [id,path]of [['dashboard',['Make it yours','Settings','Dashboard & assignments']],['planner',['Make it yours','Settings','Planner & home widgets']],['pony',['Canvas Harness extension popup','Pony']]]){
   const r=h.C.resolve('feature','Turn it off.',state(),{},{id});assert.equal(r?.action,'none');assert.deepEqual(plain(r.ui.path),path);assert.deepEqual(plain(fields(r)),{});
  }
  assert.equal(h.C.resolve('feature','Turn it on.',state(),{},{id:'invented'}),null);

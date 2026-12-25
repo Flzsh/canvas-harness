@@ -26,7 +26,7 @@ function fixture(personalData={},extraAssignments=[]){
  const soon=new Date(Date.now()+86400000).toISOString();
  const snapshot={courses:[{id:'7',name:'Chemistry',enrollments:[{type:'student'}]},{id:'8',name:'English',enrollments:[{type:'student'}]}],assignments:[{id:'17',course_id:'7',name:'Gas laws',due_at:soon,submission_types:['online_upload'],submission:{workflow_state:'unsubmitted'}},{id:'18',course_id:'8',name:'Essay draft',due_at:soon,submission_types:['online_upload'],submission:{workflow_state:'unsubmitted'}},{id:'19',course_id:'7',name:'Rates lab',due_at:soon,submission_types:['on_paper'],submission:{workflow_state:'unsubmitted'}},...extraAssignments]};
  const view=context.ReserveDashboard.mount({append(){}},{snapshot,store,initialState:{workspace:'work'}});
- const click=(action,id)=>events.click({detail:0,target:{closest:()=>({dataset:{rdAction:action,id}})}});
+ const click=(action,id,more={})=>events.click({detail:0,target:{closest:()=>({dataset:{rdAction:action,id,...more}})}});
  const note=()=>appended.find(n=>n.className==='rd-note')||null;
  const fire=ms=>{for(const t of timers)if(t.ms===ms&&t.fn){const fn=t.fn;t.fn=null;fn();}};
  return {view,element,click,note,fire,saved,store,get data(){return data;}};

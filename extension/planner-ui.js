@@ -102,6 +102,8 @@
     key===today?
       'Today':
       key===P.addDays(today,1)?'Tomorrow':key===P.addDays(today,-1)?'Yesterday':fmt(key,{weekday:'short',month:'short',day:'numeric',...(key.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{})});
+  // (after "Due" the day word is a small one: "Due tomorrow")
+  const sayDue=v=>v.due&&!v.repeat?'Due '+say(v.day).replace(/^(?:Today|Tomorrow|Yesterday)$/,w=>w.toLowerCase()):say(v.day);
   const has=k=>parsed.spans.some(s=>s.kind===k&&!s.soft);
   const day=parsed.day||fieldDay,guess=parsed.guess||{};
   // the line was taken as a task although it reads as a question or a greeting: that can be undone the same way
@@ -113,9 +115,9 @@
   const guessed=k=>guess[k]===undefined?{}:{guess:true,alt:guess[k]?(k==='date'?say(guess[k]):clock(guess[k])):''};
   // a day read from the words can be taken back; a day that only follows from a time or a repeat (or the column the
   // words were typed in) is shown, quietly, so the student still sees where the task will land
-  if(parsed.day&&(has('date')||has('due')))chips.push({kind:'date',art:draw('date'),text:(parsed.due&&!parsed.repeat?'Due ':'')+say(parsed.day),late:parsed.day<today,...guessed('date')});
+  if(parsed.day&&(has('date')||has('due')))chips.push({kind:'date',art:draw('date'),text:sayDue(parsed),late:parsed.day<today,...guessed('date')});
   else if(off.has('date'))chips.push({kind:'date',art:draw('date'),text:'Date',off:true});
-  else if(parsed.day)chips.push({kind:'date',art:draw('date'),text:(parsed.due&&!parsed.repeat?'Due ':'')+say(parsed.day),quiet:true});
+  else if(parsed.day)chips.push({kind:'date',art:draw('date'),text:sayDue(parsed),quiet:true});
   if(parsed.at)chips.push({kind:'time',art:draw('time'),text:clock(parsed.at),...guessed('time')});
   else if(off.has('time'))chips.push({kind:'time',art:draw('time'),text:'Time',off:true});
   if(parsed.estimate)chips.push({kind:'duration',art:draw('length'),text:P.minutes(parsed.estimate)});else if(off.has('duration'))chips.push({kind:'duration',art:draw('length'),text:'Length',off:true});
@@ -217,7 +219,7 @@
       }):
       null;
   // (the tags carry the place in data-field-day: a press on one reads that place's words again)
-  return `<form class="rd-quick-add rd-plan-add" data-rd-form="plan-quick" data-day="${day}" data-at="${at}">${RING_PLUS}<input type="text" data-rd-field="plan-quick" data-day="${day}" data-at="${at}" maxlength="200" autocomplete="off" aria-label="${E(label)}"${keys?' aria-keyshortcuts="n /"':''} placeholder="Add a task" value="${E(d.text)}"><button type="button" class="rd-button rd-quick-add-button rd-plan-add-go" data-rd-action="plan-quick-add" data-day="${day}" data-at="${at}" tabindex="-1">Add</button></form><div class="rd-plan-read" data-rd-key="read-${at||'page'}" data-for="${at}">${read?read.chips.map(z=>chipHTML(z,at)).join(''):''}</div>`;
+  return `<form class="rd-quick-add rd-plan-add" data-rd-form="plan-quick" data-day="${day}" data-at="${at}">${RING_PLUS}<input type="text" data-rd-field="plan-quick" data-day="${day}" data-at="${at}" maxlength="200" autocomplete="off" spellcheck="false" aria-label="${E(label)}"${keys?' aria-keyshortcuts="n /"':''} placeholder="Add a task" value="${E(d.text)}"><button type="button" class="rd-button rd-quick-add-button rd-plan-add-go" data-rd-action="plan-quick-add" data-day="${day}" data-at="${at}" tabindex="-1">Add</button></form><div class="rd-plan-read" data-rd-key="read-${at||'page'}" data-for="${at}">${read?read.chips.map(z=>chipHTML(z,at)).join(''):''}</div>`;
  }
 
  // What the page shows, worked out once for the drawing and again for a press that acts on it (Tick all, All to today).
@@ -262,7 +264,7 @@
    // (the button keeps the task's name; the time and the quiet line are its description, the repeat said to screen
    // readers only)
    const open=action(home?'preview':'plan-sheet',`${e.priority?'<b class="rd-plan-bang" aria-hidden="true">!</b>':''}<span>${E(breakable(e.title))}</span>`,`data-id="${E(e.id)}" aria-label="${E(e.title)}${e.priority?', important':''}" aria-describedby="${e.plannedTime?said+'-at ':''}${said}"${home?'':` aria-haspopup="dialog" aria-expanded="${sheetOpen}"`}${e.echo||home?'':' aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"'}`,'rd-plan-title');
-   return `<div class="rd-plan-item" role="listitem" data-rd-key="${E(key)}" data-plan-id="${E(e.id)}" data-done="${!!e.done}" data-late="${late}"${e.echo?' data-echo="true"':''}${e.priority?' data-priority="high"':''}${sheetOpen?' data-sheet="true"':''} style="--rd-course:${color(e)}">${tickFor(e)}<span class="rd-plan-at"${e.plannedTime?` id="${said}-at"`:''}>${e.plannedTime?E(clock(e.plannedTime)):''}</span>${open}<small class="rd-plan-meta" id="${said}">${meta}<span class="rd-plan-course">${DOT(color(e))}<span class="rd-plan-cname">${E(courseName(e))}</span></span>${e.repeat?`<span class="rd-sr-only">${E(P.repeatLabel(e.repeat))}</span>`:''}</small>${overdue?dayButton({id:e.id,planned:e.planned,title:e.title},{E,today,formatDate:h.formatDate}):''}</div>`;
+   return `<div class="rd-plan-item" role="listitem" data-rd-key="${E(key)}" data-plan-id="${E(e.id)}" data-done="${!!e.done}" data-late="${late}"${e.echo?' data-echo="true"':''}${e.priority?' data-priority="high"':''}${sheetOpen?' data-sheet="true"':''} style="--rd-course:${color(e)}">${tickFor(e)}<span class="rd-plan-at"${e.plannedTime?` id="${said}-at"`:''}>${e.plannedTime?E(clock(e.plannedTime)):''}</span>${open}<small class="rd-plan-meta" id="${said}">${meta}${root.ReserveToolHandIn?.plan?.(e,c,{E})||''}<span class="rd-plan-course">${DOT(color(e))}<span class="rd-plan-cname">${E(courseName(e))}</span></span>${e.repeat?`<span class="rd-sr-only">${E(P.repeatLabel(e.repeat))}</span>`:''}</small>${overdue?dayButton({id:e.id,planned:e.planned,title:e.title},{E,today,formatDate:h.formatDate}):''}</div>`;
   };
   // ---- Biscuit's local study plan: its blocks on their day are rows in the same time order (not tickable)
   const localPlan=c.personal?.toolbox?.biscuitPlan,records=localPlan?.records||{},work=new Set(S.all.filter(e=>{
@@ -282,7 +284,7 @@
      x[2]);
    return {rows:[...head,...tasks.filter(e=>!timed.includes(e)).map(e=>rowHTML(e,d.key,{place}))],timed:head.length>0};
   };
-  const nothing=key=>`<p class="rd-plan-nothing" role="listitem">${E(key===today?'Nothing today':'Nothing on '+fmt(key,{weekday:'long'}))}</p>`;
+  const nothing=key=>`<p class="rd-plan-nothing" role="listitem">${E(c.unsure?.size?'Some work did not load':key===today?'Nothing today':'Nothing on '+fmt(key,{weekday:'long'}))}</p>`;
   // the line that says a bulk action or a finding's action was done, with its Undo (where the dashboard's change note
   // does not carry it), for its 90 seconds
   const doneLine=place=>{
@@ -363,7 +365,7 @@
    const atToday=S.day===today&&S.start===P.mondayOf(today);
    // the days shown, in one quiet line: n of m done, x planned (4.0's line under the bar; "A clear week" when nothing is there)
    const tot=days.reduce((n,d)=>({open:n.open+d.open,done:n.done+d.done,minutes:n.minutes+d.minutes}),{open:0,done:0,minutes:0});
-   const sub=tot.open+tot.done?`${tot.done} of ${tot.open+tot.done} done${tot.minutes?` · ${P.minutes(tot.minutes)} planned`:''}`:mode==='week'?'A clear week':'Clear weeks';
+   const sub=tot.open+tot.done?`${tot.done} of ${tot.open+tot.done} done${tot.minutes?` · ${P.minutes(tot.minutes)} planned`:''}`:c.unsure?.size?'Not all loaded':mode==='week'?'A clear week':'Clear weeks';
    return `<section class="rd-plan-cal" data-rd-key="plan-cal" aria-labelledby="rd-plan-cal-title"><header class="rd-plan-cal-head">${action('plan-cal-open',`${ARROW(-1)}<span>Day</span>`,`aria-label="${E('Back to '+long(S.day))}"`,'rd-button rd-plan-cal-back')}<h2 id="rd-plan-cal-title" class="rd-plan-months"${monthsShort!==months?` aria-label="${E(months)}"`:''}>${monthsShort!==months?`<span class="rd-plan-months-l">${E(months)}</span><span class="rd-plan-months-s" aria-hidden="true">${E(monthsShort)}</span>`:E(months)}</h2><div class="rd-plan-arrows" role="group" aria-label="Calendar">${action('plan-move',ARROW(-1),`data-delta="-1" aria-label="${mode==='week'?'Previous week':'Earlier weeks'}"`,'rd-button rd-plan-arrow')}${action('plan-today','Today',atToday?'aria-current="date"':'','rd-button rd-plan-now')}${action('plan-move',ARROW(1),`data-delta="1" aria-label="${mode==='week'?'Next week':'Later weeks'}"`,'rd-button rd-plan-arrow')}</div><p class="rd-plan-sub" data-rd-key="plan-sub"><i></i>${sub.split(' · ').flatMap((t,i)=>/ planned$/.test(t)?[(i?'· ':'')+t.slice(0,-8),'planned']:[(i?'· ':'')+t]).map(t=>`<span>${E(t)}</span>`).join(' ')}</p><div class="rd-plan-tools">${weekHTML()}${showHTML()}<div class="rd-plan-modes" role="radiogroup" aria-label="View" data-mode="${mode}">${action('plan-mode','Week',`role="radio" data-mode="week" aria-checked="${mode==='week'}"`,'rd-plan-mode')}${action('plan-mode','Month',`role="radio" data-mode="month" aria-checked="${mode==='month'}"`,'rd-plan-mode')}</div></div></header><div class="rd-plan-grid" role="grid" aria-labelledby="rd-plan-cal-title" aria-describedby="rd-plan-help" data-rows="${S.F.rows}" style="--rd-plan-rows:${S.F.rows}"><div class="rd-plan-names" role="row">${days.slice(0,7).map(d=>`<span role="columnheader" aria-label="${E(fmt(d.key,{weekday:'long'}))}">${E(fmt(d.key,{weekday:'short'}))}</span>`).join('')}</div>${weeks}</div></section>`;
   };
   // ---- the sheet: everything a task can have, one card over the page beside what was pressed
@@ -381,7 +383,9 @@
      repOn=k=>k===''?!e.repeat:k==='week'?e.repeat?.every==='week':e.repeat?.every===k;
    const dueTime=e.dueAt?hhmm(wall(e.dueAt,tz)):'';
    const due=own&&!e.repeat?row2('Due',`<div class="rd-plan-picks"><input type="date" class="rd-plan-field" data-rd-field="plan-sheet-due-day" data-id="${E(e.id)}" value="${E(dr.dueDay??e.dueDay??'')}" aria-label="Due day"><input type="time" class="rd-plan-field" data-rd-field="plan-sheet-due-time" data-id="${E(e.id)}" value="${E(dr.dueTime??dueTime)}" aria-label="Due time"${e.dueDay||dr.dueDay?'':' disabled'}></div>`):e.dueAt?row2('Due',`<p class="rd-plan-sheet-fixed${!e.done&&e.dueDay<today?' rd-plan-late':''}">${E(fmt(e.dueDay,{weekday:'short',month:'short',day:'numeric'})+' · '+dueAt(e))}</p>`):'';
-   const course=own?row2('Goes with',`<select class="rd-plan-field" data-rd-field="plan-sheet-course" data-id="${E(e.id)}" aria-label="Goes with">${[['personal','Mine'],...(c.courses||[]).map(z=>[String(z.id),z.shortName||z.name||'Course'])].map(([v,l])=>`<option value="${E(v)}"${String(e.courseId)===v?' selected':''}>${E(l)}</option>`).join('')}</select>`):'';
+   // (a course that is no longer in the list is still the task's own: by its last known name)
+   const mine=String(e.courseId??'personal'),gone=own&&mine!=='personal'&&!(c.courses||[]).some(z=>String(z.id)===mine),was=gone&&(c.allCourses||[]).find(z=>String(z.id)===mine);
+   const course=own?row2('Goes with',`<select class="rd-plan-field" data-rd-field="plan-sheet-course" data-id="${E(e.id)}" aria-label="Goes with">${[['personal','Mine'],...(c.courses||[]).map(z=>[String(z.id),z.shortName||z.name||'Course']),...(gone?[[mine,was?.shortName||was?.name||c.s?.coursePrefs?.[mine]?.name||e.course||'Another course']]:[])].map(([v,l])=>`<option value="${E(v)}"${mine===v?' selected':''}>${E(l)}</option>`).join('')}</select>`):'';
    const marks=`${own?reps.map(([k,l])=>action('plan-repeat',l,`data-id="${E(e.id)}" data-every="${k}" data-wd="${wd}"${on(repOn(k))}`,CHIP)).join(''):''}${action('plan-priority','<b class="rd-plan-bang" aria-hidden="true">!</b> Important',`data-id="${E(e.id)}"${on(e.priority==='high')}`,CHIP)}${e.repeat?action('plan-repeat-skip','Skip this one',`data-id="${E(e.id)}"`,'rd-chip rd-plan-pick'):''}`;
    const stepRows=steps.map(s=>`<li class="rd-plan-step" data-rd-key="st-${E(s.id)}" data-done="${!!s.done}">${action('plan-step-toggle',TICK,`data-id="${E(e.id)}" data-step="${E(s.id)}" aria-pressed="${!!s.done}" aria-label="${E('Step done: '+s.text)}"`,'rd-plan-step-tick')}<input type="text" class="rd-plan-step-text" data-rd-field="plan-step-text" data-id="${E(e.id)}" data-step="${E(s.id)}" maxlength="300" value="${E(dr.steps?.[s.id]??s.text)}" aria-label="${E('Step: '+s.text)}">${action('plan-step-remove',CROSS,`data-id="${E(e.id)}" data-step="${E(s.id)}" aria-label="${E('Take out the step: '+s.text)}" title="${E('Take out the step: '+s.text)}"`,'rd-plan-x')}</li>`).join('');
    const pos=ui.sheetPos;
@@ -391,8 +395,8 @@
 ${row2('Day',pickerHTML({id:e.id,planned:e.planned||'',today,month:ui.pickMonth?.[e.id]||'',suggested:sug,E,formatDate:h.formatDate,inline:true}))}
 ${row2('Time · Length',`<div class="rd-plan-picks"><input type="time" class="rd-plan-field" data-rd-field="plan-sheet-time" data-id="${E(e.id)}" value="${E(dr.time??e.plannedTime??'')}" aria-label="Time"${e.planned?'':' disabled'}>${LENGTHS.map(n=>action('plan-estimate',E(len(n)),`data-id="${E(e.id)}" data-minutes="${e.estimate===n?0:n}" aria-label="${E(P.minutes(n))}"${on(e.estimate===n)}`,CHIP)).join('')}</div>`)}
 ${due}${course}${row2(own?'Repeats · Important':'Important',`<div class="rd-plan-picks">${marks}</div>`)}
-${row2(`Steps${steps.length?` <b>${doneSteps}/${steps.length}</b>`:''}`,`<ul class="rd-plan-steps" aria-label="Steps">${stepRows}</ul>${steps.length<100?`<input type="text" class="rd-plan-step-new" data-rd-field="plan-step-new" data-id="${E(e.id)}" maxlength="300" placeholder="+ Add a step" aria-label="Add a step" value="${E(dr.newStep||'')}">`:''}`)}
-${row2('Note',`<textarea class="rd-plan-field rd-plan-note" data-rd-field="plan-sheet-note" data-id="${E(e.id)}" maxlength="2000" rows="3" aria-label="Note">${E(dr.note??rec.notes??'')}</textarea>`)}
+${row2(`Steps${steps.length?` <b>${doneSteps}/${steps.length}</b>`:''}`,`<ul class="rd-plan-steps" aria-label="Steps">${stepRows}</ul>${steps.length<P.STEPS_MAX||dr.newStep?`<input type="text" class="rd-plan-step-new" data-rd-field="plan-step-new" data-id="${E(e.id)}" maxlength="300" placeholder="+ Add a step" aria-label="Add a step" value="${E(dr.newStep||'')}">`:''}`)}
+${row2('Note',`<textarea class="rd-plan-field rd-plan-note" data-rd-field="plan-sheet-note" data-id="${E(e.id)}" maxlength="${P.NOTE_MAX}" rows="3" aria-label="Note">${E(dr.note??rec.notes??'')}</textarea>`)}
 ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id="${E(e.id)}" aria-label="${E('Delete '+e.title)}"`,'rd-text-button rd-plan-sheet-delete')}</div>`:''}</section>`;
   };
   return {pageHTML,calHTML,sheetHTML,homeHTML};
@@ -436,7 +440,7 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   }catch{return null;}
  }
 
- function create({container,store,save,rerender,getContext,helpers,view=()=>{},notePlan=null,noteDone=null,noteAdded=null,noteGone=null}){
+ function create({container,store,save,rerender,getContext,helpers,view=()=>{},notePlan=null,noteDone=null,noteAdded=null,noteGone=null,noteUndo=null}){
   if(!enabled('planner')||!Plan())return null;
   // Month or Week is remembered with the student's own data (toolbox.planner.view); saved data without it, or with an older build's
   // "list" or "day", opens on Month
@@ -476,6 +480,12 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   };
   const ease=()=>root.ReserveMotion?.easings?.settle||'cubic-bezier(.2,.8,.2,1)';
   const today=()=>{const c=getContext(),h=helpers();return h.dayKey(c.now||Date.now(),c.s.timeZone);};
+  // a change with its Undo: in the page's change note, else (no note on this page) in the Planner's own line
+  const offerUndo=(row,text)=>{
+    let noted=false;
+    if(typeof noteUndo==='function'){try{noted=noteUndo([row])!==false;}catch{noted=false;}}
+    if(!noted){say(text);ui.check={key:row.kind+':'+row.id,text:text+'.',undo:row.undo,at:Date.now(),place:'overdue'};rerender();}
+  };
   const say=text=>{ui.say=text;const n=container.querySelector('[data-rd-key="plan-say"]');if(n)n.textContent=text;};
   const cards=()=>[...container.querySelectorAll('.rd-plan .rd-plan-item[data-rd-key], .rd-plan .rd-plan-entry[data-rd-key], .rd-plan-home .rd-plan-item[data-rd-key]')];
   const stepId=()=>'step-'+(root.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`);
@@ -564,6 +574,9 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
   }
   const onResize=()=>{measureSoon();if(picker)placeFloat(picker);if(pop)placeFloat(pop);};
   root.addEventListener?.('resize',onResize);
+  // (a page kept for Back is not taken down, and may never come back: what is typed in the sheet is sent off as it goes)
+  const onHide=()=>{if(store?.leaving)store.leaving(()=>flushSheet());else flushSheet();};root.addEventListener?.('pagehide',onHide);
+  root.addEventListener?.('beforeunload',onHide);// (for Firefox: content.js, lastSaves)
   // (Split: a divider dragged or a side added gives the page another room, with no resize of the window)
   const onRoom=()=>{if(picker)placeFloat(picker);if(pop)placeFloat(pop);if(ui.sheet&&container.querySelector('.rd-plan > .rd-plan-sheet')){ui.sheetPos=null;placeSheet();}};
   root.addEventListener?.('chd-desk-room',onRoom);
@@ -680,6 +693,14 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
    const whole=!halfTyped(f);if(whole)t.timer=setTimeout(()=>{if(typed===t)saveTyped();},1200);
    const due=f.dataset.rdField==='plan-sheet-due-day'&&whole&&f.value?f.closest?.('.rd-plan-sheet')?.querySelector?.('[data-rd-field="plan-sheet-due-time"]'):null;if(due)due.disabled=false;
   }
+  // A note is saved while it is still being typed too, after a pause: a browser closed as a whole gives its pages no time for it.
+  let noteWait=0;
+  function noteSoon(id){
+   clearTimeout(noteWait);noteWait=setTimeout(()=>{
+    const d=ui.sheetDrafts[id],text=d?.note;if(dead||ui.sheet!==id||text===undefined||text===(store?.get?.()?.tasks?.[id]?.notes||''))return;
+    Promise.resolve(save(P().setNote(id,text))).then(ok=>{if(ok&&d.note===text)delete d.note;});
+   },1200);
+  }
   function flushSheet(){
    saveTyped(true);
    const id=ui.sheet,d=id&&ui.sheetDrafts[id];if(!d)return null;delete ui.sheetDrafts[id];const e=entry(id),rec=store?.get?.()?.tasks?.[id]||{},M=P(),changes=[];
@@ -758,17 +779,24 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      lo.bottom=Math.min(lo.bottom,Math.max(lo.top+200,r.top+head-18));
     }
    }
-   const maxH=Math.max(200,Math.round(lo.bottom-lo.top));
-   sheet.style.maxHeight=maxH+'px';const w=Math.min(sheet.offsetWidth||420,lo.right-lo.left),hgt=Math.min(sheet.offsetHeight||480,maxH);
-   let x,y;if(a&&a.width){x=a.right+14+w<=lo.right?a.right+14:a.left-14-w>=lo.left?a.left-14-w:a.left+(a.width-w)/2;y=a.top-28;}else{x=p.left+(p.width-w)/2;y=lo.top+24;}
-   x=Math.max(lo.left,Math.min(lo.right-w,x));y=Math.max(lo.top,Math.min(lo.bottom-hgt,y));
+   const w=Math.min(sheet.offsetWidth||420,lo.right-lo.left);
+   let x,y;
+   if(a&&a.width){x=a.right+14+w<=lo.right?a.right+14:a.left-14-w>=lo.left?a.left-14-w:a.left+(a.width-w)/2;y=a.top-28;}else{x=p.left+(p.width-w)/2;y=lo.top+24;}
+   x=Math.max(lo.left,Math.min(lo.right-w,x));
+   // (the page's corner button lies over the page: a sheet that would reach under it ends above it)
+   {const r=container.querySelector(':scope > .rd-corner-button')?.getBoundingClientRect?.();if(r&&r.width>0&&r.top>vh/2&&x+w>r.left-8)lo.bottom=Math.min(lo.bottom,Math.max(lo.top+200,r.top-8));}
+   const maxH=Math.max(200,Math.round(lo.bottom-lo.top));sheet.style.maxHeight=maxH+'px';const hgt=Math.min(sheet.offsetHeight||480,maxH);
+   y=Math.max(lo.top,Math.min(lo.bottom-hgt,y));
    ui.sheetPos={left:Math.round(x-p.left),top:Math.round(y-p.top),max:maxH};
    sheet.style.left=ui.sheetPos.left+'px';
    sheet.style.top=ui.sheetPos.top+'px';
    sheet.removeAttribute('data-placing');
   }
   function addStepFrom(field){const id=field.dataset.id,v=String(field.value||'').trim();if(!id||!v)return;const d=draftOf(id);d.newStep='';field.value='';
-   save(P().addStep(id,v,stepId())).then(ok=>{if(dead)return;if(ok){say(`Step added: ${v}`);focusAt(`[data-rd-field="plan-step-new"][data-id="${css(id)}"]`);}else field.value=v;});}
+   let full=false;save(data=>{full=(data.tasks?.[id]?.checklist||[]).length>=P().STEPS_MAX;if(!full)P().addStep(id,v,stepId())(data);}).then(ok=>{if(dead)return;
+    if(ok&&!full){say(`Step added: ${v}`);focusAt(`[data-rd-field="plan-step-new"][data-id="${css(id)}"]`);return;}
+    // (not taken: what was typed stays in the field)
+    draftOf(id).newStep=v;field.value=v;if(full)say(`This plan already has ${P().STEPS_MAX} steps.`);});}
   // ---- floating cards: the day picker beside a day button (anywhere on the dashboard) and the top bar's "Add a task".
   // Each is one node of its own over the page (kept across the dashboard's redraws), placed by what opened it.
   function float(cls,label){
@@ -880,7 +908,7 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
    const id=field?.dataset?.id;if(!id||!String(name||'').startsWith('plan-'))return false;
    const d=draftOf(id);
    if(name==='plan-sheet-name')d.name=field.value.slice(0,200);
-   else if(name==='plan-sheet-note')d.note=field.value.slice(0,Math.max(2000,String(store?.get?.()?.tasks?.[id]?.notes||'').length));
+   else if(name==='plan-sheet-note'){d.note=field.value.slice(0,P().NOTE_MAX);noteSoon(id);}
    else if(name==='plan-step-new')d.newStep=field.value.slice(0,300);
    else if(name==='plan-step-text')(d.steps||(d.steps={}))[field.dataset.step]=field.value.slice(0,300);
    return true;
@@ -1039,7 +1067,19 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      });
      return true;
    }
-   if(action==='plan-repeat-skip'){flip();save(M.complete(id,today(),{skip:true}));return true;}
+   if(action==='plan-repeat-skip'){flip();const e=entry(id);let was=null;
+    save(data=>{
+      M.complete(id,today(),{skip:true})(data);
+      const r=data.tasks?.[id],last=r?.repeatLog?.at(-1);
+      was=last?.skip===true?{day:last.day,next:r.plannedDate}:null;
+    }).then(ok=>{
+      if(!ok||dead||!was)return;
+     // (not when it has been ticked, skipped or moved again since)
+     offerUndo({id,taskId:id,kind:'skip',undo:data=>{
+       const r=data.tasks?.[id],last=r?.repeatLog?.at(-1);
+       if(last?.skip===true&&last.day===was.day&&r.plannedDate===was.next)M.uncomplete(id)(data);
+     }},`Skipped: ${e?.title||'task'}`);});
+    return true;}
    if(action==='plan-repeat'){
      const every=button.dataset.every,wd=Number(button.dataset.wd);
      // (a task with a deadline and no day of its own begins on that deadline's day)
@@ -1066,10 +1106,15 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
    if(action==='plan-sheet-close'){closeSheet();return true;}
    if(action==='plan-step-toggle'){const pressed=button.getAttribute?.('aria-pressed')==='true';save(M.setStep(id,button.dataset.step,{done:!pressed}));return true;}
    if(action==='plan-step-remove'){
-     const sid=button.dataset.step,d=ui.sheetDrafts[id];
-     if(d?.steps)delete d.steps[sid];
-     save(M.removeStep(id,sid)).then(ok=>{if(ok&&!dead)focusAt(`[data-rd-field="plan-step-new"][data-id="${css(id)}"]`);});
-     return true;
+    // (words typed in its box and not yet saved go with it, and come back with it)
+    const sid=button.dataset.step,d=ui.sheetDrafts[id],typed=String(d?.steps?.[sid]??'').trim();if(d?.steps)delete d.steps[sid];let kept=null;
+    save(data=>{kept=M.keepStep(data,id,sid);M.removeStep(id,sid)(data);}).then(ok=>{
+      if(!ok||dead)return;
+      if(kept&&typed)kept.step.text=typed;
+      if(kept)offerUndo({id:sid,taskId:id,kind:'step',name:kept.step.text,undo:M.restoreStep(id,kept)},'Step taken out: '+kept.step.text);
+      focusAt(`[data-rd-field="plan-step-new"][data-id="${css(id)}"]`);
+    });
+    return true;
    }
    // the day button anywhere, and the picker it opens (or the sheet's own Day row): a day, None, another month
    if(action==='plan-pick'){openPicker(button);return true;}
@@ -1351,6 +1396,8 @@ ${own?`<div class="rd-plan-sheet-foot">${action('plan-delete','Delete',`data-id=
      root.clearTimeout?.(lateMeasure);
      container.removeEventListener('pointerdown',down);
      root.removeEventListener?.('resize',onResize);
+     root.removeEventListener?.('pagehide',onHide);
+     root.removeEventListener?.('beforeunload',onHide);
      root.removeEventListener?.('chd-desk-room',onRoom);
    }};
  }

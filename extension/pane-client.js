@@ -395,7 +395,7 @@
  function sayLook(){
   root.clearTimeout(lookTimer);lookTimer=0;
   const look=B.lookOf?.(w);if(!look)return;
-  const key=look.paper+look.ink+look.dark;if(key===lookSent)return;lookSent=key;send('chd-pane-look',look);
+  const key=look.paper+look.ink+look.dark+(look.mark||'');if(key===lookSent)return;lookSent=key;send('chd-pane-look',look);
  }
  const lookSoon=()=>{if(!lookTimer)lookTimer=root.setTimeout(sayLook,120);};
  try{new root.MutationObserver(lookSoon).observe(doc.documentElement,{attributes:true,attributeFilter:['class','data-theme','style'],subtree:false});}catch{}

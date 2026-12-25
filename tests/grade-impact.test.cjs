@@ -67,10 +67,14 @@ test('missing course settings, ambiguous enrollment and foreign account metadata
  data.course.enrollments=[{type:'student',user_id:'10',computed_current_score:85}];assert.equal(model(data).supported,false);
  for(const change of [{origin:'https://other.instructure.com'},{accountId:null},{courseId:'6'}])assert.equal(model({...base(),...change}).supported,false);
 });
-test('drop rules, unknown rules, grade overrides and invalid weights refuse every calculation',()=>{
- for(const rules of [{drop_lowest:1},{drop_highest:1},{never_drop:['1']},{future_rule:true},{drop_lowest:-1}]){const data=base();data.groups[0].rules=rules;assert.equal(model(data).reason,'rules');}
+test('unknown or broken rules, grade overrides and invalid weights refuse every calculation; Canvas drop rules are weighed (4.3)',()=>{
+ for(const rules of [{future_rule:true},{drop_lowest:-1},{drop_highest:1.5},{never_drop:'1'},{never_drop:['x']}]){const data=base();data.groups[0].rules=rules;assert.equal(model(data).reason,'rules',JSON.stringify(rules));}
+ // (4.3: drop lowest / drop highest / never drop are copied from Canvas, grade-rules.js; one mark is never dropped)
+ for(const rules of [{drop_lowest:1},{drop_highest:1},{never_drop:['1']}]){const data=base();data.groups[0].rules=rules;const m=model(data);assert.equal(m.supported,true,JSON.stringify(rules));close(m.current,85);}
  const zeros=base();zeros.groups[0].rules={drop_lowest:0,drop_highest:0,never_drop:[]};assert.equal(model(zeros).supported,true);
  const override=base();override.course.enrollments[0].override_score=85;assert.equal(model(override).supported,false);
+ // (null and negative weights are not read; 101 and 45 are read now, as Canvas scales them, and then refused because the
+ // result is not Canvas's 85)
  for(const weight of [null,-1,101,45]){const data=base();data.groups[0].group_weight=weight;assert.equal(model(data).supported,false);}
 });
 test('extra credit is counted as Canvas counts it: above full marks, a mark on work worth no points, and a category worth no points',()=>{
@@ -168,10 +172,11 @@ test('older in-flight generations cannot overwrite refreshed state even when tra
  const waits=[];const loader=G.create({user,client:{loadGradeImpact:()=>{const wait=deferred();waits.push(wait);return wait.promise;}}});const c=context();loader.ensure(c);const next={...c,gradeImpactRevision:'new'};loader.ensure(next);
  waits[1].resolve(base());await tick();assert.equal(loader.get('5',next).state,'ready');const bad=base();bad.course.hide_final_grades=true;waits[0].resolve(bad);await tick();assert.equal(loader.get('5',next).state,'ready');loader.destroy();
 });
-test('known hidden/period/null-baseline courses and disabled features do not request grade data',()=>{
+test('known hidden/null-baseline courses and disabled features do not request grade data; a course in a grading period does (4.3)',()=>{
  let calls=0;const loader=G.create({user,client:{loadGradeImpact:async()=>{calls++;return base();}}});
- for(const change of [{hideFinalGrades:true},{scoreScope:'current-period'},{gradingPeriodId:'7'},{score:null}])loader.ensure(context(true,{courses:[{...course,...change}]}));
+ for(const change of [{hideFinalGrades:true},{scoreScope:'hidden'},{score:null}])loader.ensure(context(true,{courses:[{...course,...change}]}));
  loader.ensure(context(true,{gradeImpactEnabled:false}));assert.equal(calls,0);loader.destroy();
+ let asked=0;const periods=G.create({user,client:{loadGradeImpact:async()=>{asked++;return base();}}});periods.ensure(context(true,{courses:[{...course,scoreScope:'current-period',gradingPeriodId:'7'}]}));assert.equal(asked,1);periods.destroy();
 });
 test('quiz routes cannot request or render grade impact even with a forged Grades context',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../extension/grade-impact.js'),'utf8');
@@ -200,7 +205,7 @@ test('grade impact API reads current course settings, paginates all groups and a
  const data=base(),calls=[];let profiles=0;const client=createClient({fetchImpl:async(url,options)=>{
   calls.push({url,options});const u=new URL(url);
   if(u.pathname.endsWith('/profile')){profiles++;return response(user);}
-  if(u.pathname==='/api/v1/courses/5'){assert.deepEqual(u.searchParams.getAll('include[]'),['total_scores','current_grading_period_scores']);return response(data.course);}
+  if(u.pathname==='/api/v1/courses'){assert.deepEqual(u.searchParams.getAll('include[]'),['total_scores','current_grading_period_scores']);return response([{id:'4',name:'Another'},data.course]);}
   if(u.pathname.endsWith('/assignment_groups'))return u.searchParams.get('page')==='2'?response(data.groups.slice(1)):response(data.groups.slice(0,1),{link:`<${ORIGIN}/api/v1/courses/5/assignment_groups?per_page=100&page=2>; rel="next"`});
   if(u.pathname.endsWith('/assignments')){assert.equal(u.searchParams.get('include[]'),'submission');return u.searchParams.get('page')==='2'?response(data.assignments.slice(1)):response(data.assignments.slice(0,1),{link:`<${ORIGIN}/api/v1/courses/5/assignments?include[]=submission&per_page=100&page=2>; rel="next"`});}
   throw Error('Unexpected endpoint '+url);
@@ -210,17 +215,17 @@ test('grade impact API reads current course settings, paginates all groups and a
 });
 test('grade impact API skips all assignment requests when current Canvas metadata hides grades or uses periods',async()=>{
  for(const change of [{hide_final_grades:true},{multiple_grading_periods_enabled:true},{current_grading_period_id:'7'},{grading_period_set_id:'7'},{restrict_quantitative_data:true},{apply_assignment_group_weights:undefined}]){
-  const calls=[],data=base();Object.assign(data.course,change);const client=createClient({fetchImpl:async url=>{calls.push(url);return response(url.includes('/profile')?user:data.course);}});const result=await client.loadGradeImpact('5',{user});assert.equal(calls.length,3);assert.deepEqual(result.groups,[]);assert.deepEqual(result.assignments,[]);assert.equal(model(result).supported,false);
+  const calls=[],data=base();Object.assign(data.course,change);const client=createClient({fetchImpl:async url=>{calls.push(url);return response(url.includes('/profile')?user:[data.course]);}});const result=await client.loadGradeImpact('5',{user});assert.equal(calls.length,3);assert.deepEqual(result.groups,[]);assert.deepEqual(result.assignments,[]);assert.equal(model(result).supported,false);
  }
 });
 test('grade impact API refuses invalid identities and ids before requests, and rejects an account change before publishing',async()=>{
- let calls=0,profiles=0;const data=base();const client=createClient({fetchImpl:async url=>{calls++;if(url.includes('/profile'))return response({id:++profiles===1?'9':'10'});if(url.includes('/assignment_groups'))return response(data.groups);if(url.includes('/assignments'))return response(data.assignments);return response(data.course);}});
+ let calls=0,profiles=0;const data=base();const client=createClient({fetchImpl:async url=>{calls++;if(url.includes('/profile'))return response({id:++profiles===1?'9':'10'});if(url.includes('/assignment_groups'))return response(data.groups);if(url.includes('/assignments'))return response(data.assignments);return response([data.course]);}});
  await assert.rejects(client.loadGradeImpact('5'),error=>error.code==='auth');await assert.rejects(client.loadGradeImpact('../5',{user}),error=>error.code==='endpoint');assert.equal(calls,0);
  await assert.rejects(client.loadGradeImpact('5',{user}),error=>error.code==='auth');assert.equal(profiles,2);
 });
 test('grade impact API preserves request and incomplete-pagination failures instead of publishing partial arithmetic',async()=>{
  for(const failure of ['groups','assignments','pagination']){
-  const data=base();const client=createClient({fetchImpl:async url=>{if(url.includes('/profile'))return response(user);if(url.includes('/assignment_groups'))return failure==='groups'?response({}, {status:403}):response(data.groups);if(url.includes('/assignments'))return failure==='assignments'?response({}, {status:500}):response(data.assignments,{link:`<${url}>; rel="next"`});return response(data.course);}});
+  const data=base();const client=createClient({fetchImpl:async url=>{if(url.includes('/profile'))return response(user);if(url.includes('/assignment_groups'))return failure==='groups'?response({}, {status:403}):response(data.groups);if(url.includes('/assignments'))return failure==='assignments'?response({}, {status:500}):response(data.assignments,{link:`<${url}>; rel="next"`});return response([data.course]);}});
   await assert.rejects(client.loadGradeImpact('5',{user}),error=>error.code===({groups:'403',assignments:'500',pagination:'pagination'}[failure]));
  }
 });
@@ -433,7 +438,7 @@ test('a room on show steps aside when its course cannot be weighed: the dashboar
  const page=()=>{const dom=fakeDom(),drawn=[],one=dom.container.querySelector,all=dom.container.querySelectorAll,roomEl={...one('.gi-room'),nodeType:1,attributes:[],childNodes:[],getAttribute:n=>n==='data-gi-room'?'5':n==='data-rd-key'?'gi-room-5':null,closest:s=>s==='.rd'?dom.rd:null};
   dom.container.querySelector=s=>s.startsWith('.gi-room')?roomEl:s==='.gi-strip'?null:one(s);dom.container.querySelectorAll=s=>s==='.gi-mod'?[]:all(s);
   dom.container.ownerDocument.createElement=()=>({content:{querySelector:()=>null},set innerHTML(v){drawn.push(v);}});return {dom,drawn};};
- const refused=two();refused.groups[0].rules={drop_lowest:1};
+ const refused=two();refused.groups[0].rules={future_rule:true};
  for(const [name,read]of [['refused',async()=>clone(refused)],['failed',async()=>{throw Error('Canvas refused (403).');}]]){
   const {dom,drawn}=page();let asked=0;const loader=G.create({user,container:dom.container,client:{loadGradeImpact:read},navigate:()=>true,onChange:()=>{asked++;}}),c=roomOf();
   loader.ensure(c);assert.match(G.render(c,helpers,loader),/class="gi gi-room"/,name+': loading is the room');await tick();

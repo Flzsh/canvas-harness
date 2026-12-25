@@ -42,6 +42,45 @@ test('a closed chat tab: before the send it is tried once more; after it the rec
  assert.equal((await deliver({tab:null,receipt:at('send-intent',{intentAt:99000})})).result.needsYou.manual,true,'unsure whether it was sent: never resent on its own');
 });
 
+// One question on the road, from the opening of its temporary chat: `page` is what the tab's page shows of it.
+function road({kind='ask'}={}){
+ const START='https://chatgpt.com/?temporary-chat=true',asked=[],made=[],session={},w={page:'box',tab:null,now:1000000,asked,made,session,START};
+ const chrome={permissions:{contains:async()=>true},storage:{session:{get:async k=>({[k]:session[k]}),set:async v=>Object.assign(session,v),remove:async k=>{delete session[k];}},local:{get:async()=>({})}},windows:{get:async()=>({type:'normal'})},
+  tabs:{get:async id=>{if(id===1)return {id:1,windowId:1,url:'https://canvas.example/'};if(!w.tab||w.tab.id!==id)throw Error('No tab with id: '+id);return {status:'complete',...w.tab};},create:async o=>{w.tab={id:40+made.push(o.url),url:o.url};return w.tab;},update:async(id,o)=>Object.assign(w.tab,o)},
+  scripting:{executeScript:async o=>[{result:o.func===inspectTurn?(o.args[0].mode==='click'?(w.page='chat',{status:'waiting',clicked:true}):{chat:{status:'sent'},box:{status:'ready'},empty:{status:'waiting',message:'Waiting for the matching student turn'},own:{status:'needs-you',message:'Review the existing draft'}}[w.page]):o.func===readStudyBlock?(w.reply?{status:'answer',text:w.reply}:{status:'waiting'}):{status:'injected'}}]}};
+ const d=Delivery.create({chrome,fetch:async url=>{asked.push(String(url));return {ok:true,json:async()=>url.endsWith('/api/auth/session')?{accessToken:'t'}:{items:[{id:'their-own-chat-1',create_time:w.now/1000,update_time:w.now/1000}],mapping:{}}};},inject:{inspectTurn,readStudyBlock,insertDraft:()=>{},setEffort:()=>{}},providers:{get:()=>({url:URLS.chatgpt,label:'ChatGPT',origins:['https://chatgpt.com/*']})},now:()=>w.now,scriptTimeout:20});
+ const run={provider:'chatgpt',kind,scope:'s',sourceTab:1,turns:[{id:turnId,text:'x',expectedKind:'prepare'}],turnIndex:0,lease:{epoch:1}};w.run=run;
+ w.step=async(ms=2000)=>{w.now+=ms;const turn=run.turns[run.turnIndex];return d.deliver(turn,async r=>{turn.deliveryReceipt=r;},{run,guard:async()=>{},claimProvider:async()=>{}});};
+ w.until=async(limit=60)=>{for(let i=0;i<limit;i++){const r=await w.step();if(r.status!=='waiting')return r;}return {status:'still waiting'};};
+ w.send=async()=>{for(let i=0;i<6&&run.turns[run.turnIndex].deliveryReceipt?.status!=='sent';i++)await w.step();assert.equal(run.turns[run.turnIndex].deliveryReceipt.status,'sent');};
+ return w;
+}
+const ending=r=>[r.status,r.needsYou?.reason,r.needsYou?.action,r.needsYou?.manual];
+
+test('a temporary chat is read in its own tab and nowhere else; lost, it ends with plain words and Try again',async()=>{
+ const fine=road();await fine.send();assert.deepEqual(fine.made,[fine.START]);assert.equal(fine.run.turns[0].deliveryReceipt.passing,true);
+ await fine.step(4*60000);fine.reply='{"cards":[]}';assert.equal((await fine.step()).reply,'{"cards":[]}');assert.ok(!fine.asked.some(u=>/backend-api/.test(u)),'no list and no chat is asked for');
+ const lost={'the tab reloaded, its box empty':w=>{w.page='empty';},'the tab reloaded, the student typing in it':w=>{w.page='own';},'the tab taken to another chat':w=>{w.tab.url='https://chatgpt.com/c/their-own-chat-1';w.page='empty';},'the tab taken to another website':w=>{w.tab.url='https://example.com/';w.page='empty';}};
+ for(const [name,lose] of Object.entries(lost))for(const after of [3000,6*60000]){
+  const w=road();await w.send();await w.step(after);lose(w);const from=w.now,r=await w.until();
+  assert.deepEqual(ending(r),['needs-you','The chat with your question was closed','Try again',true],name);assert.ok(w.now-from<=20000,name+': said within 20 s');assert.ok(!w.asked.some(u=>/backend-api/.test(u)),name);
+  // Try again: the next chat has its own tab, what that tab shows now stays
+  const url=w.tab.url;w.run.turns.push({id:turnId+'0',text:'x',expectedKind:'prepare',fresh:true});w.run.turnIndex=1;const old=w.tab;w.page='box';await w.step();assert.equal(old.url,url);assert.equal(w.made.length,2,name);
+ }
+ const closed=road();await closed.send();closed.tab=null;assert.deepEqual(ending(await closed.until()),['needs-you','The AI tab was closed','Try again',true]);
+ // asleep: opened again it carries on, or, if the browser had to load it anew, ends as above
+ const asleep=road();await asleep.send();asleep.tab.discarded=true;assert.deepEqual(ending(await asleep.until()).slice(1,3),['Your AI\'s tab is asleep. Open it and this carries on.','Open chat']);
+ asleep.tab.discarded=false;asleep.page='empty';assert.equal((await asleep.until()).needsYou.action,'Try again');
+ // a page slow to draw itself is no lost chat
+ const slow=road();await slow.send();slow.page='empty';assert.equal((await slow.step()).status,'waiting');await slow.step();slow.page='chat';slow.reply='late';assert.equal((await slow.step()).reply,'late');
+ // the page went away before the send could be seen: said as that, and nothing is sent twice on its own
+ const unsure=road();await unsure.step();await unsure.step();unsure.page='empty';assert.equal(unsure.run.turns[0].deliveryReceipt.status,'send-intent');assert.deepEqual(ending(await unsure.until()),['needs-you','Send could not be confirmed','Try again',true]);
+ // the follow-up of a chat that is gone meanwhile
+ const next=w=>{w.run.turns.push({id:turnId+'1',text:'y',expectedKind:'prepare'});w.run.turnIndex=1;};
+ const f=road();await f.send();next(f);f.page='empty';f.tab.url='https://chatgpt.com/c/their-own-chat-1';assert.deepEqual(ending(await f.step()),['needs-you','The chat with your question was closed','Try again',true]);
+ const g=road();await g.send();next(g);g.tab=null;assert.deepEqual(ending(await g.step()),['needs-you','The AI tab was closed','Try again',true]);
+});
+
 test('the AI site\'s words: a passing fault gets the fresh try, a usage limit stops with the AI\'s own sentence',async()=>{
  const said=reply=>o=>o.func===readStudyBlock?[{result:reply}]:[{result:{status:'sent'}}];
  const fault=await deliver({tab:{url:CHAT},receipt:at('sent',{sentAt:99000}),exec:said({status:'provider-error',message:'Something went wrong'})});

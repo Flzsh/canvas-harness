@@ -6,7 +6,8 @@ const manifest=JSON.parse(fs.readFileSync(path.join(extension,'manifest.json'),'
 assert.equal(manifest.manifest_version,3);
 // alarms: Your AI keeps one alarm while a run is unfinished, so the run can continue after the worker sleeps; it never starts a run.
 assert.deepEqual(manifest.permissions,['storage','unlimitedStorage','offscreen','scripting','alarms']);
-assert.equal(manifest.optional_permissions,undefined);
+// notifications: Deadline alerts, asked for when they are turned on
+assert.deepEqual(manifest.optional_permissions,['notifications']);
 const providers=require('../extension/ai-providers.js');
 // AI provider sites and their API hosts (a key the student adds), plus a school's own Canvas address: optional, asked for one site at a time.
 const apiHosts=['https://api.anthropic.com/*','https://api.openai.com/*','https://generativelanguage.googleapis.com/*'];

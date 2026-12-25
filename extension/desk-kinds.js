@@ -277,7 +277,7 @@
     b.innerHTML=`<div class="read"><p class="course">&nbsp;</p><h2>${E(ctx?.pane?.title||'')}</h2><div class="skel"></div><div class="skel"></div><div class="skel" style="width:70%"></div></div>`;
     const a=await account();if(dead)return;
     const scope=a.client.createReadScope?.(a.user,ctl?.signal);
-    let raw;try{raw=await a.client.readAssignment(cid,aid,{user:a.user,signal:ctl?.signal,authScope:scope});}finally{a.client.endReadScope?.(scope);}
+    let raw;try{raw=await a.client.readAssignment(cid,aid,{user:a.user,signal:ctl?.signal,authScope:scope,opened:true});}finally{a.client.endReadScope?.(scope);}
     if(dead)return;
     const {course,snapshot}=await courseOf(a,cid);
     item=root.ReserveCore.normalizeAssignment(raw,course);item.courseLabel=course.shortName||course.name||'';
@@ -371,7 +371,7 @@
    if(start){const t=f.running?'Pause':f.paused?'Resume':'Start';if(start.textContent!==t)start.textContent=t;start.dataset.dk=f.running?'pause':'start';}
    for(const x of b.querySelectorAll('[data-dk="stop"],[data-dk="adjust"]'))x.disabled=!f.active;
    const reset=q('[data-dk="reset"]');if(reset)reset.disabled=!(f.active||f.left!==f.total);
-   for(const x of b.querySelectorAll('[data-dk="minutes"]')){x.setAttribute('aria-pressed',String(f.minutes===Number(x.dataset.minutes)));x.disabled=f.running;}
+   for(const x of b.querySelectorAll('[data-dk="minutes"]')){x.setAttribute('aria-pressed',String(C.focusLength(data.focus).minutes===Number(x.dataset.minutes)));x.disabled=f.active;}
    // (also while it is the active field: in a window behind it stays active, and old text in it would be saved over newer)
    const notes=q('[data-dk="notes"]');
    if(notes&&draft===undefined)follow(notes,data.toolbox?.scratchpad??'',b.getRootNode?.()?.activeElement===notes);
@@ -407,11 +407,12 @@
    const s=q('[data-dk-saved]');if(s)s.textContent='';
    clearTimeout(noteTimer);noteTimer=setTimeout(()=>flush(),700);
   };
-  const onHide=()=>{flush(true);};
+  const onHide=()=>{if(store?.leaving)store.leaving(()=>flush(true));else flush(true);};
   // keys typed here stay here: Canvas's page shortcuts never see them; the desk's chords (Alt, Ctrl, Meta) and Escape pass
   const onKey=event=>{if(event.altKey||event.ctrlKey||event.metaKey||event.key==='Escape')return;event.stopPropagation();};
   const KEYS=['keydown','keyup','keypress'];
   b.addEventListener('click',onClick);b.addEventListener('input',onInput);root.addEventListener?.('pagehide',onHide);
+  root.addEventListener?.('beforeunload',onHide);// (for Firefox: content.js, lastSaves)
   for(const type of KEYS)b.addEventListener(type,onKey);
   if(!root.ReserveCore?.focusState){
    const t=q('.dk-timer');if(t)t.hidden=true;
@@ -438,6 +439,7 @@
      b.removeEventListener('click',onClick);
      b.removeEventListener('input',onInput);
      root.removeEventListener?.('pagehide',onHide);
+     root.removeEventListener?.('beforeunload',onHide);
      for(const type of KEYS)b.removeEventListener(type,onKey);
      setBusy(false);
      b.remove();

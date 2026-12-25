@@ -9,22 +9,36 @@ const {dom,storage}=require('./study-fixture.cjs');
 const scope='https://school.instructure.com|7';
 const ask=headline=>({kind:'ask',title:headline,data:{v:1,kind:'ask',title:headline,headline,size:'s',grid:4,importance:1,points:[{text:headline+' first.',src:'Canvas'}],next:'Open it.',gaps:[]},savedAt:100,progress:{}});
 
-function bandIn({moving=0,color='rgb(20, 20, 20)',theme=''}={}){
+function bandIn({moving=0,color='rgb(20, 20, 20)',theme='',kit=''}={}){
  const d=dom(),rd=new d.Element('div'),host=new d.Element('div');rd.className='rd';rd.dataset.theme=theme;if(moving)rd.dataset.chMoving=String(Date.now()+moving);rd.append(host);
+ // (a scene: its mark on the page, and the mark that its sheet is in)
+ const marks=new Set();if(kit)rd.dataset.themeKit=kit;rd.hasAttribute=name=>marks.has(name);const watches=[],look={color};
  // a browser's closest(): the band asks its dashboard (.rd) whether a room's move is playing
  if(!d.Element.prototype.closest)d.Element.prototype.closest=function(sel){for(let n=this;n;n=n.parentNode)if(sel==='.rd'&&String(n.className).split(' ').includes('rd'))return n;return null;};
  const reads=[],timers=[],idles=[];
- const env={document:d.document,chrome:{storage:{local:storage()}},matchMedia:()=>({matches:false}),getComputedStyle:el=>{reads.push(el);return {color,transform:'none',opacity:'1'};},
+ const env={document:d.document,chrome:{storage:{local:storage()}},matchMedia:()=>({matches:false}),getComputedStyle:el=>{reads.push(el);return {color:look.color,transform:'none',opacity:'1'};},
+  MutationObserver:class{constructor(fn){this.fn=fn;}observe(node,opts){watches.push({fn:this.fn,node,opts});}disconnect(){}},
   setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout:id=>{if(timers[id-1])timers[id-1].fn=null;},requestIdleCallback:fn=>{idles.push(fn);return idles.length;}};
  const view=Band.renderBand(host,{'a:1':ask('Lab report')},{env,scope,store:UI.createStore(env)});
  const band=host.children[0];
- return {view,band,reads,timers,idles,rd};
+ return {view,band,reads,timers,idles,rd,marks,watches,look};
 }
 const inkReads=b=>b.reads.length;
 
 test('the Help band reads its ink at once when no room is moving',()=>{
  const b=bandIn({color:'rgb(240, 240, 240)'});
  assert.ok(inkReads(b)>0,'the day tag colour is read in the render');assert.equal(b.band.dataset.ink,'light');b.view.destroy();
+});
+
+test('in a scene the Help band reads its ink once the scene\'s own colours are in, not before',()=>{
+ // (2026-12-23: the scene marks the page before its sheet has arrived; read then, every dark scene kept the light washes)
+ const b=bandIn({kit:'starry',color:'rgb(20, 20, 20)'});
+ assert.equal(inkReads(b),0,'the plain page\'s ink is not read as the scene\'s');
+ const watch=b.watches.find(w=>w.node===b.rd&&w.opts.attributeFilter?.includes('data-theme-kit'));
+ assert.ok(watch,'it watches the dashboard');for(const name of ['data-theme-kit-ready','data-rd-data-theme'])assert.ok(watch.opts.attributeFilter.includes(name),name);
+ b.look.color='rgb(243, 238, 218)';b.marks.add('data-theme-kit-ready');watch.fn();
+ assert.ok(inkReads(b)>0,'read when the sheet is in');assert.equal(b.band.dataset.ink,'light');
+ const n=inkReads(b);watch.fn();assert.equal(inkReads(b),n,'and once is enough');b.view.destroy();
 });
 
 test('while a room\'s move plays the Help band waits to read its ink, starts with the last band\'s, and reads it after',()=>{
@@ -59,7 +73,7 @@ function desks(){
  const controller=G.create({container:f.container,getSettings:()=>f.settings,onChange:c=>{M.change(f.settings,c);return true;}},M);
  const sizes=()=>{for(const o of observers){const entries=[...o.nodes].map(target=>({target,contentRect:{width:target.rect.width,height:target.rect.height},borderBoxSize:[{inlineSize:target.rect.width,blockSize:target.rect.height}]}));if(entries.length)o.fn(entries);}};
  // Home drawn again: a new desk with new modules under the same keys (what the dashboard inserts when a room folds back)
- const redraw=()=>{const old=f.container.querySelector('.rd-main'),next=old.cloneNode();const panels=next.children;count(next,panels);old.parentNode.insertBefore(next,old);old.remove();return {desk:next,panels:Object.fromEntries(panels.map(n=>[n.dataset.arrangeKey,n]))};};
+ const redraw=()=>{const old=f.container.querySelector('.rd-main'),next=old.cloneNode(true);const panels=next.children;count(next,panels);old.parentNode.insertBefore(next,old);old.remove();return {desk:next,panels:Object.fromEntries(panels.map(n=>[n.dataset.arrangeKey,n]))};};
  return {f,controller,reads,writes,sizes,redraw,desk};
 }
 test('a desk drawn again starts from the last desk\'s sizes: no layout read in the render, the same placement',()=>{

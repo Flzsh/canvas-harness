@@ -165,11 +165,49 @@ test('the drop place is the studio\'s drop-here gold, a solid drawn line; its na
 test('a side whose cover lifts wears its own look of that moment, not the one it said while it loaded',()=>{
  const dark={paper:'#14193a',ink:'#f3efe4'},white={paper:'#ffffff',ink:'#2d3b45'},mine={paper:'#141a3e',ink:'#f3efe4'},worn=[];
  const win={},P={cover:{},frame:{contentWindow:win},sheet:{toggleAttribute:(k,on)=>{dim=on;},style:{setProperty:(k,v)=>{if(k==='--side-paper')worn.push(v);}}}};let dim=null,want='frame';
- const L={deskLook:'',layer:{style:{setProperty(){}}},s:{panes:[{id:'b'}]},panes:new Map([['b',P]]),looks:new Map([['b',white]])};let read=0;
+ const L={deskLook:'',layer:{style:{setProperty(){},removeProperty(){}},toggleAttribute(){}},s:{panes:[{id:'b'}]},panes:new Map([['b',P]]),looks:new Map([['b',white]])};let read=0;
  const run=new Function('tabLook','Bus','paneRec','wantOf','night','return '+fnText(SRC,'paintLooks'))(()=>dark,()=>({lookOf:w=>{read++;return w===win?mine:null;}}),()=>null,()=>want,new Function(/ const night=[^\r\n]+/.exec(SRC)[0]+';return night;')());
  run(L);P.cover=null;run(L);run(L);
  assert.deepEqual(worn,[dark.paper,mine.paper],'the tab\'s under the cover, then its own; never the bare page\'s white');assert.equal(read,1,'read once, as the cover goes');assert.equal(dim,true);
  // a quiz's still takes the side: the tab's look, not the white page that was there before it; the parts follow (data-night)
  L.looks.set('b',white);run(L);assert.equal(dim,false,'a white Canvas page: its strap is white');want='still:quiz';run(L);assert.deepEqual([worn.at(-1),dim],[dark.paper,true]);
  const K=require('../extension/desk-kinds.js').CSS;for(const part of ['.dk','.dk-btn','.dk-sheet','.dk-reading .facts span'])assert.ok(K.includes('[data-night] '+part+'{')||K.includes('[data-night] '+part+','),part);
+});
+
+test('what is pressed in Split can be read on every dark paper, a painted night by day too',()=>{
+ const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),lum=v=>v.map(x=>x/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+ const contrast=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05);};
+ const env=vm.createContext({});vm.runInContext(lineOf(SRC,'const night=')+'\nthis.night=night;',env);
+ // the menu knows a dark card by its paper, not by the light or dark setting alone
+ assert.match(fnText(SRC,'splitCard'),/if\(look\.dark\|\|night\(look\.card\)\)L\.tray\.el\.dataset\.dark=''/);
+ const mix=(sel,ink)=>{const m=new RegExp(sel.replace(/[.[\]]/g,'\\$&')+'\\{color:color-mix\\(in srgb,(#[0-9A-F]{6}) (\\d+)%,var\\(--'+ink+',').exec(CSS);assert.ok(m,sel);return paper=>hex(m[1]).map((v,i)=>v*m[2]/100+paper[i]*(1-m[2]/100));};
+ const pick=mix('.tray.card[data-dark] .pic[aria-pressed=true]','card-ink'),press=mix('.sheet[data-night] .ctl[aria-pressed=true]','side-ink');
+ let dark=0;for(const id of fs.readdirSync(path.join(__dirname,'../extension/themes'))){
+  const file=path.join(__dirname,'../extension/themes',id,'theme.css');if(!fs.existsSync(file))continue;
+  const css=fs.readFileSync(file,'utf8'),paper=/--rd-surface:\s*(#[0-9A-Fa-f]{6})/.exec(css)?.[1],ink=/--rd-ink:\s*(#[0-9A-Fa-f]{6})/.exec(css)?.[1];if(!paper||!ink||!env.night(paper))continue;dark++;
+  for(const [what,of] of [['the menu',pick],['the strap',press]])assert.ok(contrast(of(hex(ink)),hex(paper))>=4.5,id+': '+what+' '+contrast(of(hex(ink)),hex(paper)).toFixed(2));
+ }
+ assert.ok(dark>=5,'the dark scenes were found: '+dark);
+ // the stroke under a pressed drawing goes with its words
+ for(const sel of ['.tray.card[data-dark] .pic [stroke="#A9522F"]','.sheet[data-night] .ctl[aria-pressed=true] [stroke="#A9522F"]'])assert.ok(CSS.includes(sel+'{stroke:currentColor}'),sel);
+});
+
+test('New Year: in a side the plate under the date is as wide as its words, and keeps the row to itself',()=>{
+ const css=read('refresh.css'),row=css.indexOf(':host([data-chd-side]) .rd.rd .rd-course-heading > p { order: 4; flex: 1 0 100% !important;'),
+  own=/@media \(max-width: 899\.98px\) \{ :host\(\[data-chd-side\]\) \.rd\.rd\.rd\.rd\.rd\[data-theme-kit=newyear\] \.rd-course-heading > p \{([^}]*)\} \}/.exec(css);
+ assert.ok(row>0&&own);
+ // (a margin as wide as the row sends it to a line of its own; the width stops at the side's)
+ for(const need of ['flex: 0 0 auto !important','width: max-content','max-width: 100%','margin-right: 100% !important'])assert.ok(own[1].includes(need),need);
+});
+
+test('plates in one row stand in line: the course menu in a New Year side, and Edit Home beside the week on every look',()=>{
+ const css=read('refresh.css'),own=sel=>{const at=css.indexOf(':host([data-chd-side]) .rd.rd.rd.rd.rd[data-theme-kit=newyear] '+sel+' {');assert.ok(at>=0,sel);return css.slice(at,css.indexOf('}',at));};
+ // (the greeting, the menu and the search are each 34 px and centred; the words alone would share a baseline, 3 px off)
+ for(const need of ['align-self: center','height: 34px','margin: 0 !important','translate: none'])assert.ok(own('.rd-course-heading > .rd-course-select').includes(need),need);
+ assert.ok(own('.rd-course-heading > .rd-course-select select').includes('left: 0'),'a course page: its name begins where the plates under it begin');
+ // Edit Home: 3 px over it and 3 under it, so the row keeps its height; Soul Passage by day has its own rule
+ assert.ok(css.includes('.rd:is([data-theme=dark], :not([data-theme-kit=train])) .rd-desk-toolbar > .rd-arrange-guide { margin-block: 3px !important; }'));
+ assert.match(read('themes/train/theme.css'),/:not\(\[data-theme=dark\]\) \.rd-arrange-guide\{margin-bottom:0!important;align-self:center!important/);
+ // in a narrow side the week does not stretch to a taller row
+ assert.ok(css.includes(':host([data-chd-side]) .rd.rd .rd-desk-toolbar > .rd-week { align-self: center;'));
 });

@@ -183,6 +183,17 @@
    profileValues.set(signature,{value,size});
    profileValueSize+=size;
   }
+  /* "AstroBio 2", "microbio", "NeuroPsych": a subject's name or short form joined onto another word is that subject's course too. */
+  const TAIL=/^\p{L}{2,}?(bio|biology|chem|chemistry|calc|calculus|psych|psychology|stats|physics|history)$/iu;
+  function joinedSubjects(value){
+   const out=[];
+   for(const w of clean(value).split(/[^\p{L}]+/u)){
+    if(w.length<5||dictionary.has(w.toLowerCase()))continue;
+    const tail=TAIL.exec(w),parts=(w.replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2')+(tail?' '+tail[1]:'')).split(' ');
+    if(parts.length>1)for(const part of parts)if(part.length>=3)out.push(...scan(words(part),dictionary,maxPhrase));
+   }
+   return out;
+  }
   function courseProfile(course){
    const signature=[
      course.name,
@@ -238,7 +249,8 @@
    for(const value of [course.course_code,course.code]){put(value,1);put(clean(value).replace(/\s+/g,''),1);}
    const splitCode=value=>clean(value).replace(/([\p{L}])(\d)/gu,'$1 $2'),
      metadata=[course.subject,...list(course.subjects)].filter(v=>typeof v==='string'),
-     detected=[shortName,name,course.course_code,course.code,...metadata].filter(Boolean).flatMap(value=>scan(words(splitCode(value)),dictionary,maxPhrase)),
+     detected=[shortName,name,course.course_code,course.code,...metadata].filter(Boolean).flatMap(value=>
+       [...scan(words(splitCode(value)),dictionary,maxPhrase),...joinedSubjects(value)]),
      ownSubjects=new Set(detected.flatMap(v=>v.targets.map(t=>t.id))),
      allSubjects=new Set();
    for(const subject of ownSubjects)for(const parent of ancestry.get(subject)||[])allSubjects.add(parent);
@@ -467,18 +479,25 @@
      const when=stamp(item.row.dueAt??item.row.due_at??item.row.startAt),left=(when-now)/86400000;
      if(Number.isFinite(left)&&left>=0&&!item.row.done&&!item.row.completed){const soon=1/(1+left);due.set(item.courseId,Math.max(due.get(item.courseId)||0,soon));}
    }
-   const matches=[];
-   for(const profile of index.courses.values()){
-     let name=0,nameExact=0;
-     for(const reference of direct)
-       for(const target of reference.targets)
-         if(target.id===profile.id){
-           name=Math.max(name,target.strength);
-           if(reference.phrase===key(profile.shortName)||reference.phrase===key(profile.name)||reference.phrase===key(profile.course.nickname||profile.course.nickName))
-             nameExact=1;
-         }
-    let abbreviation=0,subject=0,topic=0;
-    const evidence=[];
+   const matches=[],inName=new Map();
+  // a subject that no class is filed under, and that a class carries in its own name ("econ" for "Econ/Pers Fin S2")
+  for(const reference of analysis.references)
+    if(!reference.phrase.includes(' ')&&reference.phrase.length>=3&&![...index.courses.values()].some(profile=>reference.targets.some(v=>profile.ancestors.has(v.id)))){
+      const own=[...index.courses.values()].filter(profile=>
+        words([profile.shortName,profile.name,profile.course.nickname||''].join(' ').replace(/[\/&+|-]+/g,' ')).includes(reference.phrase));
+      for(const profile of own)inName.set(profile.id,reference.phrase);
+    }
+  for(const profile of index.courses.values()){
+    let name=0,nameExact=0;
+    for(const reference of direct)
+      for(const target of reference.targets)
+        if(target.id===profile.id){
+          name=Math.max(name,target.strength);
+          if(reference.phrase===key(profile.shortName)||reference.phrase===key(profile.name)||reference.phrase===key(profile.course.nickname||profile.course.nickName))
+            nameExact=1;
+        }
+    let abbreviation=inName.has(profile.id)?1:0,subject=0,topic=0;
+    const evidence=abbreviation?[{kind:'abbreviation',phrase:inName.get(profile.id),source:'course-name'}]:[];
     for(const reference of analysis.references){
       const targets=reference.targets.filter(v=>profile.ancestors.has(v.id));
       if(targets.length){

@@ -36,6 +36,7 @@
  --rv-again:#5A3A33;--rv-good:#3A4A36;--rv-easy:#34434F;--rv-shadow:#000000;--rv-tab-ink:#F3E3C6;--rv-course-ink:#F3E3C6;
 }
 .rd[data-theme-kit=starry] .rv{
+ --rv-tag:var(--rv-kraft3);
  --rv-wall:#2B3A78;--rv-wall2:#33458A;--rv-panel:#304286;--rv-trim:#3C4888;--rv-trim2:#44519A;--rv-floor:#232D5E;--rv-rug:#3A3F7A;--rv-rug2:#4A4A86;
  --rv-wd:#3E3A5C;--rv-wd2:#474368;--rv-wd3:#353150;--rv-wd4:#3A3758;--rv-top:#474368;
  --rv-sky:#24357A;--rv-sky2:#2A3D84;--rv-sky3:#30458C;--rv-moon:#F6D36A;--rv-star:#F6D36A;--rv-mt:#2A3C6E;--rv-mt2:#3A4C82;--rv-hl1:#2A3C6E;--rv-hl2:#22305E;--rv-pn1:#25385E;--rv-pn2:#1E3054;
@@ -49,7 +50,24 @@
  --rv-kraft:#C99A4A;--rv-kraft2:#A47A36;--rv-kraft3:#D8B064;--rv-clay:#C9893A;--rv-clay-ink:#1F2A55;--rv-brass:#D8B04A;--rv-brass2:#B08A36;--rv-red:#C9583E;
  --rv-again:#F2D2BE;--rv-good:#D6E2C4;--rv-easy:#CFD8EE;--rv-shadow:#0B1230;--rv-tab-ink:#1F2A55;--rv-course-ink:#1F2A55;
 }
+/* New Year: black and bronze enamel in brass wire, the lamp lit; the cards are ivory */
+.rd[data-theme-kit=newyear] .rv{
+ --rv-tag:var(--rv-kraft3);
+ --rv-wall:#17130c;--rv-wall2:#1e180f;--rv-panel:#1b160d;--rv-trim:#33270f;--rv-trim2:#3d2f14;--rv-floor:#0f0c07;--rv-rug:#4a3010;--rv-rug2:#5c3d15;
+ --rv-wd:#3a2b12;--rv-wd2:#463516;--rv-wd3:#2c200c;--rv-wd4:#33260f;--rv-top:#463516;
+ --rv-sky:#100e0a;--rv-sky2:#15110b;--rv-sky3:#1b160d;--rv-moon:#f3e3b4;--rv-star:#f0cf86;--rv-mt:#241c10;--rv-mt2:#382b15;--rv-mt3:#5a4522;--rv-hl1:#211a0f;--rv-hl2:#1a140b;--rv-pn1:#1d170d;--rv-pn2:#15110a;
+ --rv-lk:#1f180d;--rv-lk2:#2e2411;--rv-glint:#e9b246;--rv-lf:#6b5a22;--rv-lf2:#54471b;--rv-fl1:#e9b246;--rv-cb:#2c220f;--rv-rf:#6b4a1c;--rv-wn:#f3cf7e;--rv-bt:#4a3718;--rv-pt:#8a5a1e;--rv-pt2:#6b4310;--rv-gl2:#3d3520;
+ --rv-br:#d0a04c;--rv-br2:#a27a37;--rv-cu:#4a3010;--rv-cu2:#3d270d;--rv-tie:#d0a04c;--rv-pp:#3d3520;
+ --rv-b1:#8a5a1e;--rv-b2:#3a2f1c;--rv-b3:#c08f3c;--rv-b4:#e0cf9f;--rv-b5:#5a4522;--rv-b6:#a8772a;--rv-b7:#6b5a22;--rv-b8:#6b4310;
+ --rv-yl:#c9982f;--rv-cp:#3d3520;--rv-tea:#8a5a1e;--rv-gs:#a8772a;--rv-lt:#ffdf94;--rv-lt2:#ffdf94;--rv-sd:#000000;
+ --rv-cl:#2c2415;--rv-cl2:#231c10;--rv-smk:#6a5c40;--rv-stm:#8a7a55;--rv-hr:#d9c793;--rv-hr2:#a8956a;--rv-mote:#f0c25a;--rv-sand:#c99a4a;--rv-rd2:#d0764a;--rv-kd:#f3e3b4;--rv-bpg:#17130c;
+ --rv-rk:#a27a3b;--rv-rkf:#866430;--rv-rkh:#735528;--rv-rkg:#5f4822;--rv-rkp:#c99a4a;--rv-rkr:#d0764a;--rv-rkb:#e3be73;--rv-rkt:#866430;--rv-rkc:#94703a;--rv-rkd2:#94703a;
+ --rv-ink:#1c1407;--rv-ink2:#3a2d14;--rv-muted:#6b5830;--rv-paper:#f5ecd6;--rv-paper2:#eadfc2;--rv-rule:#c08f3c;--rv-blue:#d6c79c;
+ --rv-kraft:#c99a4a;--rv-kraft2:#a27a37;--rv-kraft3:#dcb665;--rv-clay:#e6ab42;--rv-clay-ink:#1c1407;--rv-brass:#d8b061;--rv-brass2:#a27a37;--rv-red:#c9583e;
+ --rv-again:#f2d2be;--rv-good:#dfe3bf;--rv-easy:#f3e2b0;--rv-shadow:#000000;--rv-tab-ink:#1c1407;--rv-course-ink:#1c1407;
+}
 .rd[data-theme-kit=sea] .rv{
+ --rv-tag:var(--rv-kraft3);
  --rv-wall:#0F5D87;--rv-wall2:#13698F;--rv-panel:#126590;--rv-trim:#2A7898;--rv-trim2:#2F82A2;--rv-floor:#0B4C6E;--rv-rug:#1A6A80;--rv-rug2:#22788C;
  --rv-wd:#1F5E73;--rv-wd2:#246A80;--rv-wd3:#1A5263;--rv-wd4:#1D586C;--rv-top:#246A80;--rv-sea:#1C7FAB;--rv-lt:#BFEFFF;--rv-lt2:#BFEFFF;--rv-sd:#032A40;
  --rv-lf:#3E9A7A;--rv-lf2:#358A6C;--rv-fl1:#F0A07A;--rv-pt:#2A7A86;--rv-pt2:#24707C;--rv-gl2:#2E86A4;--rv-br:#C9A050;--rv-br2:#A88238;--rv-pp:#3E8EA8;--rv-cu:#1A6A84;--rv-cu2:#16627C;--rv-tie:#2F7F8F;
@@ -82,7 +100,7 @@
  --rv-b1:#1F5AA0;--rv-b2:#1F5AA0;--rv-b3:#1F5AA0;--rv-b4:#1F5AA0;--rv-b5:#1F5AA0;--rv-b6:#1F5AA0;--rv-b7:#1F5AA0;--rv-b8:#1F5AA0;
  --rv-yl:#1F5AA0;--rv-cp:#1F5AA0;--rv-tea:#1F5AA0;--rv-gs:#1F5AA0;--rv-lt:#1F5AA0;--rv-lt2:#2462A8;--rv-sd:#174A86;--rv-cl:#1F5AA0;--rv-cl2:#1F5AA0;--rv-smk:#2462A8;--rv-stm:#B9D3F2;--rv-hr:#1F5AA0;--rv-hr2:#1F5AA0;--rv-mote:#B9D3F2;--rv-sand:#1F5AA0;--rv-rd2:#1F5AA0;--rv-kd:#B9D3F2;--rv-bpg:#3D72B4;
  --rv-rk:#B9D3F2;--rv-rkf:#8FB4E0;--rv-rkh:#3D72B4;--rv-rkg:#4F80BE;--rv-rkp:#8FB4E0;--rv-rkr:#B9D3F2;--rv-rkb:#B9D3F2;--rv-rkt:#8FB4E0;--rv-rkc:#8FB4E0;--rv-rkd2:#8FB4E0;
- --rv-ink:#EAF2FC;--rv-ink2:#D6E6F8;--rv-muted:#A9C6EA;--rv-paper:#2A66AE;--rv-paper2:#245FA6;--rv-rule:#F2C6B4;--rv-blue:#5C8CC8;
+ --rv-ink:#EAF2FC;--rv-ink2:#D6E6F8;--rv-muted:#C4D8F2;--rv-paper:#2A66AE;--rv-paper2:#245FA6;--rv-rule:#F2C6B4;--rv-blue:#5C8CC8;
  --rv-kraft:#3570B4;--rv-kraft2:#2D66AA;--rv-kraft3:#3D7ABE;--rv-tag:#2F5F96;--rv-clay:#EAF2FC;--rv-clay-ink:#1F5AA0;--rv-brass:#5C8CC8;--rv-brass2:#4F80BE;--rv-gold:#EAF2FC;--rv-red:#F2C6B4;
  --rv-again:#2F68AE;--rv-good:#2F68AE;--rv-easy:#2F68AE;--rv-shadow:#0E3A70;--rv-tab-ink:#1F5AA0;--rv-course-ink:#1F5AA0;
 }
@@ -123,6 +141,7 @@
 .rd .rv-mod{--rv-wall-ink:var(--rd-ink,#141413);--rv-wall-muted:var(--rd-muted,#6B6A64)}
 .rd[data-theme-kit=starry] .rv{--rv-wall-ink:#F3EEDA;--rv-wall-muted:#C3C9E6}
 .rd[data-theme-kit=sea] .rv{--rv-wall-ink:#ECFBFF;--rv-wall-muted:#B2DCEB}
+.rd[data-theme-kit=newyear] .rv{--rv-wall-ink:#f6eedb;--rv-wall-muted:#dbd2bd}
 .rd[data-rd-data-theme] .rv{--rv-wall-ink:var(--rd-ink,#141413);--rv-wall-muted:var(--rd-muted,#6B6A64)}
 /* Scene themes colour every teacher's rich text in the page's own ink and every small in a pale muted tone, with strong
    rules: on the deck's cards, tags and plates that is pale on pale. The deck's words keep the colours of their paper. */
@@ -142,6 +161,8 @@
 .rd.rd.rd.rd.rd .rv :is(.rv-badge b,.rv-testtag span,.rv-btn-clay,.rv-btn-clay span,.rv-btn-clay .rv-n){color:var(--rv-clay-ink)!important}
 .rd.rd.rd.rd.rd .rv :is(.rv-btn:not(.rv-btn-clay),.rv-btn:not(.rv-btn-clay) span,.rv-cabtag,.rv-cabtag :is(span,small)){color:var(--rv-ink)!important}
 .rd.rd.rd.rd.rd .rv :is(.rv-sub,.rv-pile-n,.rv-newcard,.rv-empty,.rv-count span,.rv-mod-title span){color:var(--rv-wall-muted)!important}
+/* (in the drawer it stands on the paper: in the wall's pale ink it could not be read under a dark scene) */
+.rd.rd.rd.rd.rd .rv .rv-panel .rv-empty{color:var(--rv-muted)!important}
 .rd.rd.rd.rd.rd .rv :is(.rv-sub strong,.rv-pencil,.rv-pencil span,.rv-count strong,.rv-mod-title strong){color:var(--rv-wall-ink)!important}
 .rd.rd.rd.rd.rd .rv-mod{color:var(--rv-wall-ink)}
 .rd.rd.rd.rd.rd .rv-mod .rv-status:not([role=alert]){color:var(--rv-wall-ink)!important}
@@ -217,7 +238,9 @@
 .rv-world .rv-puff>svg,.rv-world .rv-wisp>svg,.rv-world .rv-heron>svg{width:100%;height:100%}
 .rv-world .rv-wisp{position:absolute;bottom:0;width:34%;height:100%;display:block;opacity:0}.rv-world .rv-wisp-0{left:6%}.rv-world .rv-wisp-1{left:34%}.rv-world .rv-wisp-2{left:60%}
 .rv-world .rv-heron .K{stroke:var(--rv-rk);stroke-width:1.2}.rv-world .rv-h-up,.rv-world .rv-h-down{opacity:0}
-.rv-world .rv-glow{opacity:0}.rd[data-theme=dark] .rv-world .rv-glow,.rd[data-theme-kit=stars] .rv-world .rv-glow{opacity:1}
+.rv-world .rv-glow{opacity:0}.rd[data-theme=dark] .rv-world .rv-glow,.rd[data-theme-kit=stars] .rv-world .rv-glow,.rd[data-theme-kit=newyear] .rv-world .rv-glow{opacity:1}
+/* New Year: the deck's window at night */
+.rd[data-theme-kit=newyear] .rv-world .t-day, .rd[data-theme-kit=newyear] .rv-world .t-sun{display:none}.rd[data-theme-kit=newyear] .rv-world .t-night{display:inline}
 .rv-world .rv-chain,.rv-world .rv-leaf{transform-origin:50% 0}.rv-world .rv-leaf{transform-origin:0 100%}
 .rv-world .rv-sweep{position:absolute;inset:-2% -12% -2% -8%;transform:translateX(102%);pointer-events:none}.rv-world:not([data-rv-enter]) .rv-sweep{display:none}.rv-world .rv-sweep>svg{width:100%;height:100%}
 /* things that never stop: clouds drift, chimney smoke and tea steam rise, the lake glints, the sea's light moves.
@@ -331,7 +354,7 @@
 .rv-room[data-rv-big=true] .rv-face .rv-q{font-size:clamp(18px,6cqw,66px)}.rv-room[data-rv-big=true] .rv-face .rv-q[data-len=m]{font-size:clamp(15px,4.3cqw,46px)}
 .rv-room[data-rv-big=true] .rv-face .rv-a{font-size:clamp(16px,5cqw,54px)}.rv-room[data-rv-big=true] .rv-face .rv-a[data-len=m]{font-size:clamp(14px,3.8cqw,40px)}
 .rv-room[data-rv-big=true] .rv-face :is(.rv-q,.rv-a)[data-len=l]{font-size:clamp(14px,2.7cqw,29px)}
-.rv-room[data-rv-big=true] .rv-face .rv-q2{font-size:clamp(12px,3cqw,30px)}.rv-room[data-rv-big=true] .rv-side{font-size:clamp(10px,1.5cqw,16px)}
+.rv-room[data-rv-big=true] .rv-face .rv-q2{font-size:clamp(12px,3cqw,30px)}.rv-room[data-rv-big=true] .rv-face .rv-q2[data-len=l]{font-size:clamp(12px,2.1cqw,24px)}.rv-room[data-rv-big=true] .rv-side{font-size:clamp(10px,1.5cqw,16px)}
 .rv .rv-big-art{display:block;width:30px;height:24px;transition:transform .24s var(--rd-glide,cubic-bezier(.2,.8,.2,1))}.rv .rv-big-art>svg{display:block;width:100%;height:100%;overflow:visible}
 .rv .rv-bigart .pp{fill:var(--rv-paper)}
 .rv .rv-bigbtn:hover .rv-big-art{transform:scale(1.08)}.rv .rv-bigbtn:active .rv-big-art{transform:scale(.92);transition-duration:.07s}
@@ -363,6 +386,8 @@
 .rv .rv-field textarea{resize:vertical;font-family:var(--rd-display,Literata,Georgia,serif);font-size:15px}
 .rv .rv-field input:focus-visible, .rv .rv-field select:focus-visible, .rv .rv-field textarea:focus-visible{outline:2px dashed var(--rv-clay);outline-offset:2px}
 .rv .rv-check{display:inline-flex;align-items:center;gap:8px;font:600 13px/1 var(--rd-ui-font,system-ui)}.rv .rv-check input{width:18px;height:18px;accent-color:var(--rv-clay)}
+/* on these the page's surfaces are dark and the drawer is light paper: a box not ticked is empty paper in an ink line */
+.rd.rd:is([data-theme-kit=starry],[data-theme-kit=sea],[data-theme-kit=newyear]) .rv .rv-check input{--rd-surface:var(--rv-paper);--rd-pen-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%232B2A27' stroke-width='3.6' stroke-linecap='round' d='M24 6.2C34 5.4 56 6.6 66 5.8C77 5.6 84.6 12 84.4 24C85 36 83.8 54 84.6 66C84.8 77.6 78 84.6 66 84.4C54 85 36 83.8 24 84.6C12.4 84.8 5.4 78 5.6 66C5 54 6.2 36 5.4 24C5.2 12.6 11.6 6 21.4 6.4C24 6.3 27 5.6 29.6 4.8'/%3E%3C/svg%3E")}
 .rv .rv-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .rv .rv-empty{margin:8px 0;color:var(--rv-muted);font:500 14px/1.4 var(--rd-ui-font,system-ui)}
 /* a box: the drawn box, its course on the brass holder, the due seal, a red test tab; step labels show on hover */
@@ -436,7 +461,7 @@
 .rv .rv-tab>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.rv .rv-tab .fr-fill{fill:var(--rv-paper2)}
 .rv .rv-tab[aria-selected=true]{transform:translateY(-4px);color:var(--rv-ink)}.rv .rv-tab[aria-selected=true] .fr-fill{fill:var(--rv-kraft3)}
 .rv .rv-tab:hover{transform:translateY(-2px)}
-:is(.rv-room,.rv-fly) .rv-panel{flex:1;min-height:0;overflow:auto;padding:4px 4px 12px;scrollbar-width:thin}
+:is(.rv-room,.rv-fly) .rv-panel{flex:1;min-height:0;overflow:auto;padding:4px 4px 12px}
 .rv .rv-listbar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:8px}.rv .rv-listbar .rv-field{flex:1 1 180px}
 .rv .rv-list{list-style:none;margin:0;padding:0}
 .rv .rv-row{position:relative;display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:10px 6px 9px 18px;border-bottom:1px solid var(--rv-blue)}
@@ -481,7 +506,10 @@
 .rv-face .rv-q2{font:500 clamp(11px,3.5cqw,19px)/1.25 var(--rd-display,Literata,Georgia,serif);color:var(--rv-muted);text-wrap:balance;max-width:100%}
 .rv-face .rv-a{font:500 clamp(14px,5.6cqw,34px)/1.22 var(--rd-display,Literata,Georgia,serif);text-wrap:balance;max-width:100%;overflow-wrap:anywhere;padding-top:2.4cqh;border-top:1.5px solid var(--rv-rule)}
 .rv-face .rv-q[data-len=m]{font-size:clamp(13px,4.4cqw,28px)}.rv-face .rv-a[data-len=m]{font-size:clamp(13px,4cqw,24px)}
-.rv-face :is(.rv-q,.rv-a)[data-len=l]{font-size:clamp(12px,3.1cqw,19px);line-height:1.35;max-height:52cqh;overflow:auto;scrollbar-width:thin;text-wrap:pretty}
+.rv-face :is(.rv-q,.rv-a)[data-len=l]{font-size:clamp(12px,3.1cqw,19px);line-height:1.35;max-height:52cqh;overflow:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 34%,transparent) transparent;text-wrap:pretty}
+/* on the back the question gives way to its answer: it takes the room that is left, and scrolls there */
+.rv-face .rv-a{flex:0 0 auto}.rv-back .rv-a[data-len=l]{max-height:48cqh}.rv-face .rv-q2:is([data-len=m],[data-len=l]){flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 34%,transparent) transparent}
+.rv-face .rv-q2[data-len=m]{line-height:1.25}.rv-face .rv-q2[data-len=l]{font-size:clamp(11px,2.7cqw,16px);line-height:1.35;text-wrap:pretty}
 .rv-side{font:700 clamp(9px,2.4cqw,12.5px)/1 var(--rd-ui-font,system-ui);letter-spacing:.08em;color:var(--rv-muted);text-transform:lowercase}
 .rv-face mark{background:none;color:var(--rv-clay);font-weight:700;text-decoration:underline 2px var(--rv-clay);text-underline-offset:3px}
 .rv-blank{display:inline-block;min-width:3.4em;border-bottom:2px solid var(--rv-ink);color:transparent;line-height:.9}
@@ -537,8 +565,8 @@
 .rv-mod .rv-mod-boxes:has(.rv-testtag){padding-top:clamp(18px,4.6cqw,34px)}
 .rv-mod .rv-mod-boxes .rv-box{flex:1 1 0;max-width:210px;min-width:0}
 /* a module's words never go below a readable size, whatever the box's scale: the name on its plate and the red test tag */
-.rv-mod .rv-box-name{font-size:max(10.5px,7.4cqw)}.rv-mod .rv-box-name[data-len=m]{font-size:max(10px,6.2cqw)}.rv-mod .rv-box-name[data-len=l]{font-size:max(10.5px,5.4cqw)}.rv-mod .rv-box-name[data-len=xl]{font-size:max(10px,4.7cqw)}
-.rv-mod .rv-testtag span{font-size:max(11px,5.4cqw);padding-left:max(10px,6cqw)}
+.rv-mod .rv-box-name{font-size:max(10.5px,7.4cqw)}.rv-mod .rv-box-name[data-len=m]{font-size:max(10px,6.2cqw)}.rv-mod .rv-box-name[data-len=l]{font-size:max(10.5px,5.4cqw)}.rv-mod .rv-box-name[data-len=xl]{display:block;align-content:center;font-size:max(10px,4.7cqw);line-height:1.2;white-space:nowrap;text-overflow:ellipsis}
+.rv-mod .rv-testtag{padding-right:max(9cqw,24px)}.rv-mod .rv-testtag span{font-size:max(11px,5.4cqw);padding-left:max(10px,6cqw)}
 /* a narrow medium module (under about 460 px) shows two boxes, larger, and the rest behind a "+1" plate */
 .rv-mod .rv-more{display:none}
 @container (max-width:460px){

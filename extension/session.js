@@ -18,6 +18,9 @@
   }){
     let controller=new AbortController(),generation=0,paused=false;
     let store,user,current,dead=false,pending=null,starting=null,checking=null;
+    // The look saved on this device. A copy kept without its texts (`slim`, storage.js) is only compared with: Home waits
+    // for Canvas rather than open from it.
+    let kept=null;
     // When the account was last confirmed with Canvas (start, or a return to the tab).
     let verifiedAt=0;
     const alive=(epoch=generation)=>!dead&&!paused&&epoch===generation&&!controller.signal.aborted;
@@ -41,18 +44,23 @@
       const operation=(async()=>{
         onStatus(current?'Updating in the background…':'Adding your course information…');
         try{
-          const next=await client.loadSnapshot({user,signal,verifiedAt});
+          const next=await client.loadSnapshot({user,signal,verifiedAt,last:current||kept});
           if(!alive(epoch))return null;
           if(String(next.user?.id)!==String(user.id)){
             const error=Error('Your Canvas account changed. Reload Canvas to continue.');error.code='auth';throw error;
           }
+          // (the student's own Refresh hears of every course that did not load)
+          if(report)for(const e of next.errors||[])delete e.kept;
           let deadlineWarning='';
           try{await root.ReserveDeadlineChanges?.record(store,next,{current:()=>alive(epoch)});}catch{deadlineWarning='Deadline changes could not be saved on this device.';}
+          void root.ReserveWhatsNew?.record?.(store,next,{client,current:()=>alive(epoch),signal})?.catch?.(()=>{});
           if(!alive(epoch))return null;
           current=next;
           onSnapshot(next,store,{stale:false});
           if(!alive(epoch))return null;
-          onStatus([next.partial?'Some courses could not refresh. See the course notices.':'',deadlineWarning].filter(Boolean).join(' '));
+          // (a course whose work still stands as it was today, api.js keepUnread, has no notice to see)
+          const told=next.partial&&!(next.errors?.length&&next.errors.every(e=>e?.kept===true));
+          onStatus([told?'Some courses could not refresh. See the course notices.':'',deadlineWarning].filter(Boolean).join(' '));
           try{await store.writeCache(next);}catch{if(alive(epoch))onStatus('Updated · This visit could not be saved for faster loading.');}
           return next;
         }catch(error){fail(error,epoch);if(report&&alive(epoch)&&error?.code!=='cancelled')throw error;return null;}
@@ -89,7 +97,8 @@
               Promise.resolve(store.load()).then(value=>{phase('preferencesLoaded');return value;}),
               Promise.resolve(store.readCache()).then(value=>{phase('cacheLoaded');phase(value?'cacheHit':'cacheMiss');return value;})
             ]);
-            return alive(epoch)?cached:null;
+            if(!alive(epoch))return null;
+            kept=cached;return cached?.slim===true?null:cached;
           })();
           // An owner who turned on "Open at once" sees their saved view while Canvas answers. It closes again if
           // the answer names another account or does not come.

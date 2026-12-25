@@ -21,7 +21,7 @@ function setup({conversations,read}={}){
  const ui=context.ReserveCourseHubUI.create({store,user:{id:'5'},client,onChange:()=>calls.changes++});
  return {ui,calls,data,raw};
 }
-const courses=[{id:'7',name:'Chemistry',shortName:'Chemistry',color:'#a05252'},{id:'8',name:'CL Calculus',shortName:'Calculus',color:'#35608f'}];
+const courses=[{id:'7',name:'Chemistry',shortName:'Chemistry',color:'#a05252'},{id:'8',name:'AP Calculus',shortName:'Calculus',color:'#35608f'}];
 const settle=()=>new Promise(setImmediate);
 const pos=(html,s)=>html.indexOf(s);
 

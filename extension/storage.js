@@ -484,7 +484,13 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       // series began; a day that is not a real date is dropped, never a reason to refuse the record)
       const realDay=v=>typeof v==='string'&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&validDay(v);
       const repeatLog=Array.isArray(item.repeatLog)?
-        item.repeatLog.filter(x=>isRecord(x)&&realDay(x.day)).slice(-30).map(x=>({day:x.day,...(x.skip===true?{skip:true}:{})})):
+        item.repeatLog.filter(x=>isRecord(x)&&realDay(x.day)).slice(-30).map(x=>
+          ({
+            day:x.day,
+            ...(x.skip===true?{skip:true}:{}),
+            ...(realDay(x.plan)&&x.plan!==x.day?{plan:x.plan}:{}),
+            ...(typeof x.due==='string'&&x.due.length<=40&&Number.isFinite(Date.parse(x.due))?{due:new Date(x.due).toISOString()}:{})
+          })):
         [];
       out.tasks[id]={
         ...(item.plannedTime!==undefined?{plannedTime:item.plannedTime}:{}),
@@ -501,7 +507,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         checklist:Array.isArray(item.checklist)?item.checklist.filter(isRecord).slice(0,100).map(x=>({id:text(x.id,100),text:text(x.text,300),done:x.done===true})):[]
       };
     }
-    if((value.customTasks||[]).length>1000)throw Error('Backup contains too many personal tasks (maximum 1,000).');
+    if((value.customTasks||[]).length>1000)throw Error(previous?'You have 1,000 tasks. Delete some finished ones first.':'Backup contains too many personal tasks (maximum 1,000).');
     const ids=new Set();
     for(const item of (value.customTasks || [])) {
       if(!isRecord(item)||!/^local-[\w-]+$/.test(item.id)||!text(item.name,200).trim())throw Error('Invalid personal task in backup.');
@@ -543,6 +549,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         sessions:Number.isInteger(f.sessions)?Math.max(0,f.sessions):0
       };
       for(const key of ['elapsed','pausedAt','stoppedAt'])if(Object.hasOwn(f,key))out.focus[key]=Number.isFinite(f[key])?Math.max(0,f[key]):0;
+      // (core.js: the length the student chose, whether this session is the room's Open, when the last break ended)
+      if(f.chosen==='open'||Number.isFinite(f.chosen)&&f.chosen>0&&f.chosen*60000<=8640000000000000)out.focus.chosen=f.chosen;
+      if(typeof f.open==='boolean')out.focus.open=f.open;
+      if(Number.isFinite(f.restedAt)&&f.restedAt>0)out.focus.restedAt=f.restedAt;
       if(Object.hasOwn(f,'courseId'))out.focus.courseId=text(f.courseId,100)||null;
       if(Object.hasOwn(value.focus,'fromPony'))out.focus.fromPony=value.focus.fromPony===true;
       for(const key of ['completedAt','breakUntil'])if(Object.hasOwn(value.focus,key))out.focus[key]=Number.isFinite(value.focus[key])?Math.max(0,value.focus[key]):0;
@@ -636,6 +646,17 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       input.courseFilesNotice!==undefined&&(typeof input.courseFilesNotice!=='string'||input.courseFilesNotice.length>500))
       throw Error('Invalid course file backup notice.');
     return data;
+  }
+  // What a student made in a cleaned record, as a short text (the order of the keys does not count). The timer, the look and
+  // what the page counts by itself are left out: they alone are no work to lose.
+  function workMark(data){
+    const {tasks,customTasks,moduleProgress,courseFiles,resourcePins,gpa,gradeImpact,toolbox,settings:s,pet}=data;
+    const flat=v=>Array.isArray(v)?'['+v.map(flat)+']':isRecord(v)?'{'+Object.keys(v).sort().map(k=>k+':'+flat(v[k]))+'}':JSON.stringify(v)??'';
+    const line=flat([tasks,customTasks,moduleProgress,courseFiles,resourcePins,gpa,gradeImpact,toolbox.scratchpad,
+      s.reviewDecks,s.coursePrefs,s.overviewArt,s.themeArt,s.makeYourOwn,pet.reminders,pet.routines]);
+    let a=0xdeadbeef,b=0x41c6ce57;
+    for(let i=0;i<line.length;i++){const c=line.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+    return line.length+'-'+(a>>>0).toString(36)+'-'+(b>>>0).toString(36);
   }
   // Only private, previously validated branches may be reused by the worker.
   // Changed input, hostile keys, and the total byte budget are checked every time.
@@ -745,7 +766,8 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
   } = {}) {
     if(!accountId)throw Error('A verified account is required before loading personal data.');
     const owner={accountId:String(accountId),origin},key=`reserve:v1:${origin}:${accountId}`,listeners=new Set();
-    let current=defaults(),savedRaw,savedClean,pendingWrite=null,destroyed=false,packCache=[],mediaCache,marketCache,recoveryCourseFiles=null;
+    let current=defaults(),loaded=false,savedRaw,savedClean,pendingWrite=null,destroyed=false,packCache=[],mediaCache,marketCache,recoveryCourseFiles=null;
+    const recoveries=new WeakSet(),markKey=`${key}:restored`;let turn=null;
     async function refreshPacks(){
       const rows=Object.values(current.settings.makeYourOwn?.installed||{});
       if(!rows.length){packCache=[];return;}
@@ -805,7 +827,25 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       const result=await withCourseFiles(envelope(data,documents,media,market));mediaCache=media;marketCache=market;return result;
     }
     async function exportBackupWithPacks(){await sync();return captureBackup();}
+    // The copy kept for Undo follows what the account holds, for a restore can fail before the account is written or after it.
+    // One copy takes the place of another only where the work of that other stands in the account itself.
     async function importBackup(input){
+      const now=turn?.input===input?turn:null;let failed=null;turn=null;
+      try{await restore(input);}catch(error){failed=error;}
+      if(now&&(failed||now.undo))try{
+        if(failed)await sync();
+        const held=workMark(cleanData(get())),keep=()=>lock(key,()=>adapter.write(`${key}:recovery`,now.copy));
+        if(now.undo){if(!failed||held===now.mark)await keep();}
+        // Nothing of the file was written ("Account changed": another tab saved first, on top of the present work).
+        else if(held===now.mark||failed.code==='storage-conflict'){if(now.copy)await keep();await adapter.write(markKey,now.marks);}
+        // Written all the same: a second try finds what a file brought, and keeps the copy that is there.
+        else await adapter.write(markKey,held);
+      }catch{}
+      if(failed)throw failed;
+      try{await sync();await adapter.write(markKey,recoveries.has(input)?null:workMark(cleanData(get())));}catch{}
+      return get();
+    }
+    async function restore(input){
       const data=validateBackup(input,owner),backup=typeof input==='string'?JSON.parse(input):input;
       const publish=async()=>{
       const references=root.ReserveMediaReference||(typeof module==='object'&&module.exports?require('./media-reference.js'):null);
@@ -838,6 +878,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       recoveryCourseFiles=null;return result;
     }
     async function fromSaved(saved){
+      loaded=true;
       if(!savedClean||!same(saved,savedRaw)){savedClean=saved?cleanData(saved,savedClean&&personal(savedClean)):null;savedRaw=saved;}
       const base=savedClean||defaults(),next={...base,settings:{...base.settings},pet:{...base.pet}};
       return appearance.apply(next,await appearance.read(adapter,next));
@@ -884,8 +925,28 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
         if(change.has)node[name]=clone(change.after);else delete node[name];
       }
     }
+    // A page that is going gets no answer from the browser any more, so a change made in its last moment (a note typed just
+    // before the tab closed) can no longer read what is saved first. During leaving(fn) a change is made on what this page read
+    // last, or on the save it has already sent, and is sent off at once; the worker writes it only where the account is still
+    // as it was then (serveAccountWrites above), so nothing newer from another tab is written over.
+    let going=false,sent=null;
+    function leaving(fn){going=true;try{return fn();}finally{going=false;}}
+    function sendOff(mutator){
+      if(!adapter.compareWrite||!loaded)return null;
+      const raw=sent||pendingWrite||savedRaw,
+        had=raw?raw===savedRaw?savedClean:cleanData(raw):defaults(),
+        draft=appearance.apply(clone(had),appearance.fromData(current)),
+        next=clone(draft),
+        media=root.ReserveMedia?.referenced(next.settings);
+      mutator(next);const clean=cleanData(next);
+      // (a new picture must be held in its own store first: not in the last moment)
+      if(media&&[...root.ReserveMedia.referenced(clean.settings)].some(id=>!media.has(id)))return null;
+      const value=personal(clean);if(same(value,personal(draft)))return Promise.resolve(get());
+      sent=value;return Promise.resolve(adapter.compareWrite(key,value,raw)).finally(()=>{if(sent===value)sent=null;}).then(get);
+    }
     function update(mutator,{retry=true,accountWriteLease}={}) {
       if(accountWriteLease!==undefined&&!ownsAccountWrite(accountWriteLease,key))return Promise.reject(Error('Invalid account write capability.'));
+      if(going)try{const off=sendOff(mutator);if(off)return off;}catch(error){return Promise.reject(error);}
       return lock(key,async()=>{let changesToRetry=null;
         for(let attempt=0;attempt<8;attempt++){
         const rawBefore=await adapter.read(key),draftBefore=await fromSaved(rawBefore),next=clone(draftBefore),before=appearance.fromData(draftBefore);
@@ -952,14 +1013,27 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       }).catch(()=>{});
     };
     const unsubscribe=adapter.subscribe?.(key,reload),unsubscribeAppearance=adapter.subscribe?.(appearance.KEY,reloadAppearance);
-    async function saveRecovery(){
+    // Undo last restore changes places with the copy that it brings back, once that is back (importBackup). A restore of a file
+    // keeps the present work first; the former copy is put back if nothing came of it. Any other restore, made while the account still
+    // holds just what the last one brought (the same file chosen twice), keeps that copy: the student's own work is only there.
+    async function saveRecovery(input){
+      // (what a file brings is marked before it is there: the page can be left while the background still writes it)
+      const undo=recoveries.has(input),coming=input?workMark(validateBackup(input,owner)):'';
       // Capture bytes before the account lock; file operations publish in the opposite order.
       for(let attempt=0;attempt<8;attempt++){
         await sync();const backup=await captureBackup();
         if(backup.courseFilesOmitted>0)throw Error(`Cannot restore while the recovery backup would omit ${backup.courseFilesOmitted} uploaded file${backup.courseFilesOmitted===1?'':'s'}. Save copies and remove those files, or resolve missing uploads, then try again.`);
         const saved=await lock(key,async()=>{
           if(!same(await readCourseFiles(),backup.data.courseFiles))return false;
-          await adapter.write(`${key}:cache`,null);await adapter.write(`${key}:recovery`,backup);
+          const held=workMark(backup.data),marks=[].concat(await adapter.read(markKey)||[]),former=await adapter.read(`${key}:recovery`)||null;
+          const keep=!!former&&marks.includes(held);
+          await adapter.write(`${key}:cache`,null);turn=null;
+          if(undo)turn={input,undo,copy:backup,mark:coming};
+          else{
+            turn={input,copy:keep?null:former,mark:held,marks};
+            if(!keep)await adapter.write(`${key}:recovery`,backup);
+            if(coming&&coming!==held)await adapter.write(markKey,[coming,...marks].slice(0,5));
+          }
           recoveryCourseFiles=clone(backup.data.courseFiles);return true;
         });
         if(saved)return;
@@ -968,7 +1042,10 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     }
     async function readCourseFiles(){const saved=await adapter.read(key);return cleanCourseFiles(saved?.courseFiles);}
     async function readRecovery(){const v=await adapter.read(`${key}:recovery`);return v?validateBackup(v,owner):null;}
-    async function readRecoveryBackup(){const value=await adapter.read(`${key}:recovery`);if(!value)return null;validateBackup(value,owner);return clone(value);}
+    async function readRecoveryBackup(){
+      const value=await adapter.read(`${key}:recovery`);if(!value)return null;
+      validateBackup(value,owner);const copy=clone(value);recoveries.add(copy);return copy;
+    }
     const materialKey=`${key}:materials`;
     function validResources(v,id){return isRecord(v)&&v.origin===origin&&String(v.accountId)===owner.accountId&&String(v.courseId)===String(id)&&/^\d+$/.test(String(id));}
     async function readResourceCache(id){
@@ -1013,6 +1090,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       get,
       update,
       replace,
+      leaving,
       owner,
       sizes,
       readDeadlineChanges,
@@ -1041,10 +1119,52 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
       return Array.isArray(v)?v.slice(-8):[];
     },writeCache:async snapshot=>{
       if(!validCache(snapshot))throw Error('Cache owner, origin, or account is invalid.');
-      if(bytes(snapshot)>4000000)throw Error('Canvas snapshot is too large to cache. Live data is still available.');
-      return adapter.write(`${key}:cache`,snapshot);
+      return adapter.write(`${key}:cache`,bytes(snapshot)>WHOLE?slimmer(snapshot):snapshot);
     }};
     return api;
+  }
+  // The Canvas snapshot as it is saved: Deadline alerts, Tools, Split and the next visit read it. One too large to keep whole
+  // (long instructions and rubrics fill it, from about 500 pieces of work on) is kept without those texts and without the
+  // fields nothing here reads, rather than not at all. `slim` marks such a copy, and in it each piece of work whose
+  // instructions were left out; Home does not open from it (session.js), it waits for Canvas.
+  const WHOLE=4000000;
+  const SLIM={
+    work:[
+      'id','course_id','name','published','workflow_state','due_at','unlock_at','lock_at','updated_at','html_url','points_possible','grading_type',
+      'assignment_group_id','submission_types','allowed_attempts','allowed_extensions','annotatable_attachment_id','quiz_id','group_category_id',
+      'grade_group_students_individually','peer_reviews','peer_reviews_assign_at','omit_from_final_grade','is_extra_credit','locked_for_user','locked',
+      'lock_explanation','has_sub_assignments','reply_to_entry_required_count','require_initial_post','user_can_see_posts','slim'
+    ],
+    submission:[
+      'workflow_state','submission_type','submitted_at','graded_at','posted_at','attempt','score','grade','grade_matches_current_submission',
+      'excused','missing','late','seconds_late','points_deducted','redo_request'
+    ],
+    quiz:[
+      'id','quiz_type','time_limit','allowed_attempts','scoring_policy','one_question_at_a_time','cant_go_back','require_lockdown_browser','unlock_at',
+      'lock_at','due_at'
+    ],
+    assignment_group:['id','name','group_weight'],
+    discussion_topic:['reply_to_entry_required_count','require_initial_post','user_can_see_posts'],
+    part:['id','tag','sub_assignment_tag','name','required_count','due_at','unlock_at','lock_at','points_possible'],
+    half:['sub_assignment_tag','submitted_at','excused','missing','score']
+  };
+  function slimmer(snapshot){
+    const plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o),said=t=>typeof t==='string'&&!!t.trim(),
+      pick=(o,keys)=>{const out={};for(const k of keys)if(o[k]!==undefined)out[k]=o[k];return out;},
+      parts=list=>list.filter(plain).map(c=>({...pick(c,SLIM.part),...(plain(c.submission)?{submission:pick(c.submission,['workflow_state'])}:{})})),
+      site=url=>{try{return new URL(String(url)).origin+'/';}catch{return '';}};
+    return {...snapshot,slim:true,assignments:snapshot.assignments.filter(plain).map(a=>{
+      const out=pick(a,SLIM.work),topic=plain(a.discussion_topic)?a.discussion_topic:a,tool=site(a.external_tool_tag_attributes?.url);
+      for(const k of ['submission','quiz','assignment_group','discussion_topic'])if(plain(a[k]))out[k]=pick(a[k],SLIM[k]);
+      for(const k of ['sub_assignments','checkpoints'])if(Array.isArray(a[k]))out[k]=parts(a[k]);
+      if(topic!==a&&Array.isArray(topic.checkpoints))out.discussion_topic.checkpoints=parts(topic.checkpoints);
+      if(Array.isArray(a.submission?.attachments))out.submission.attachments=a.submission.attachments.filter(plain).map(f=>({id:f.id}));
+      if(Array.isArray(a.submission?.sub_assignment_submissions))
+        out.submission.sub_assignment_submissions=a.submission.sub_assignment_submissions.filter(plain).map(h=>pick(h,SLIM.half));
+      if(tool)out.external_tool_tag_attributes={url:tool};
+      if(said(a.description)||said(topic.message))out.slim=true;
+      return out;
+    })};
   }
   // Market and media mutations share the account server's queue and validation lifecycle.
   const accountWriteLeases=new WeakMap();

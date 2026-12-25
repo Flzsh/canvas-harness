@@ -16,14 +16,16 @@
        (key!=='grades'||enabled('grades'))&&
        (key!=='pet'||enabled('pony'))&&
        (key!=='review'||root.ReserveReviewDeck?.moduleAvailable?.()===true)&&
-       (key!=='impact'||root.ReserveGradeImpact?.moduleAvailable?.()===true);
+       (key!=='impact'||root.ReserveGradeImpact?.moduleAvailable?.()===true)&&(key!=='feedback'||root.ReserveFeedback?.moduleAvailable?.()===true);
  const Arrange=()=>root.ReserveWorkspaceArrange,Plan=()=>root.ReservePlanner,Pets=()=>root.ReservePets;
  // One line each: what the module is for. Shown in the gallery, so it has to be enough to choose by.
  const INFO={
   context:{hint:'Announcements, messages and the teacher’s page for one course.'},
   handin:{},
+  rings:{},
   review:{},
   impact:{},
+  feedback:{},
   week:{hint:'Seven days at a glance: how much is on each one.'},
   timer:{hint:'A focus session you can pause, stop or adjust. Your companion studies with you.'},
   clock:{hint:'The time, the date, and how long until the next thing is due.'},
@@ -38,6 +40,7 @@
  const ART={
   help:'<path d="M9 8a3 3 0 1 1 5 2c-2 1-2 2-2 3M12 17h.01"/><circle cx="12" cy="12" r="9"/>',
   context:'<path d="M4.5 5.2c5-.6 10-.5 15 .1l-.2 11.6c-4.9.6-9.9.5-14.7-.1z"/><path d="M8 9h8M8 12.4h5.4"/><path d="M9.4 17l-.6 3.4 4-3.2"/>',handin:'<path d="M6.4 7.4L3.6 13.2l.6 6.1c5.2.6 10.4.6 15.6 0l.6-6.1-2.8-5.8"/><path d="M3.8 13.2h4.6c.4 1.8 1.7 2.8 3.6 2.8s3.2-1 3.6-2.8h4.6"/><path d="M12.1 3.4c-.1 2.7 0 5.3-.1 8M9 8.6l3 3.1 3-3.2"/>',
+  rings:'<path d="M12 3.6c4.7-.2 8.6 3.6 8.4 8.3-.2 4.6-4 8.3-8.6 8.1-4.6-.2-8.1-4-7.9-8.6.1-2.2 1-4.1 2.4-5.5"/><path d="M8.6 12.2l2.4 2.6 4.6-5.2"/>',
   week:'<path d="M3.6 6.4c5.6-.5 11.2-.5 16.8 0l.1 12.4c-5.7.5-11.4.5-17 0z"/><path d="M3.8 10.2h16.4M8 3.6v4M16 3.6v4M7.4 13.4v2.8M12 13.4v2.8M16.6 13.4v2.8"/>',
   timer:'<path d="M12 6.4c4.2-.2 7.4 3 7.2 7.2-.2 4-3.2 7-7.4 6.8-4-.2-7-3.2-6.8-7.4.2-3.8 3-6.6 7-6.6"/><path d="M12 13.4V9.6M9.6 3.6h4.8M12 3.6v2.6M17.6 7.2l1.4-1.4"/>',
   clock:'<path d="M12 4c4.6-.2 8.2 3.4 8 8-.2 4.4-3.6 8-8.2 7.8C7.4 19.6 4 16.2 4.2 11.6 4.4 7.4 7.6 4 12 4"/><path d="M12 7.6v4.8l3.2 1.8"/>',
@@ -47,6 +50,7 @@
   grades:'<path d="M4 19.6h16"/><path d="M6.6 19.4v-6.2M11 19.4V8.6M15.4 19.4v-9M19 19.4V5"/>',
   messages:'<path d="M3.8 6c5.5-.5 10.9-.5 16.4 0l.1 12c-5.5.5-11.1.5-16.6 0z"/><path d="M4.2 6.6l7.8 6 7.8-6"/>',
   impact:'<path d="M3.4 7.8c5.8-.3 11.4-.2 17.2.1"/><path d="M4.6 5.8v4.2M19.4 5.8v4.2"/><path d="M14.2 5.6l3.6-.1.1 4.4-3.6.1z"/><path d="M8.4 8.2v3.4"/><path d="M6.4 13.4c1.4-.2 2.7-.2 4.1 0l1.3 5.8c-2.2.3-4.5.3-6.8 0z"/>',
+  feedback:'<path d="M4.4 5.2c5-.5 10-.5 15.2 0l.2 9.6c-2.6.3-5.3.4-7.9.4l-3.8 3.6.3-3.6c-1.3-.1-2.6-.2-3.8-.3z"/><path d="M7.6 8.8h8.6M7.6 11.6h5.4"/>',
   pet:'<path d="M5.4 12.6c2.6-1.4 6-1.4 8.6-.4 1.2-2.6 2.6-4.6 4.4-6l1.6 2.4c-1.4 1.4-2.2 3.4-2.6 5.8-.6 2-3.4 2.8-7.2 2.6-3-.2-5.6-1.6-4.8-4.4z"/><path d="M7 17v3.4M10 17.2v3.2M14 17.2v3.2M16.4 16.6v3.8M5.4 12.8c-1.4.4-2 2-1.8 4"/>'
  };
  const companion=c=>root.ReservePetArt?.identity?.({pet:c.personal?.pet,settings:c.s},c.makeOwn?.pet),
@@ -68,6 +72,11 @@
    if(on)pins.add(key);else pins.delete(key);
    data.toolbox={...data.toolbox,agentPins:[...pins]};
    return before!==on;
+ }
+ // An added module goes into the row across the top; Progress goes to its own place (week-rings.js place).
+ function addModule(settings,key){
+   const W=root.ReserveWeekRings;
+   return key===W?.KEY&&typeof W.place==='function'?W.place(settings,Arrange()):Arrange().change(settings,{type:'add',key});
  }
  function focusState(focus,now){
   if(root.ReserveCore?.focusState)return root.ReserveCore.focusState(focus,now);
@@ -155,11 +164,15 @@ ${sign}
   let body='',extra='';
   if(key==='handin'){
    body=root.ReserveHandIn?.render(c,h,{action})||'';
+  }else if(key==='rings'){
+   body=root.ReserveWeekRings?.render?.(c,h,{action})||'';
   }else if(key==='review'){
    body=root.ReserveReviewDeck?.renderModule?.(c,h)||'';extra=root.ReserveReviewDeck?.moduleOpener?.(c,h)||'';
   }else if(key==='impact'){
    body=root.ReserveGradeImpact?.renderModule?.(c,h,c.gradeImpact)||'';
    extra=root.ReserveGradeImpact?.moduleOpener?.(c,h,c.gradeImpact)||'';
+  }else if(key==='feedback'){
+   body=root.ReserveFeedback?.renderModule?.(c,h)||'';extra=root.ReserveFeedback?.moduleOpener?.(c,h)||'';
   }else if(key==='week'){
    const {board,today}=plan(c,h);
    body=`<div class="rd-wk" role="group" aria-label="This week">${board.days.map(d=>{
@@ -180,10 +193,10 @@ ${board.waiting.length||board.overdue.length?`<p class="rd-widget-note">${[board
    // head never wraps on a narrow module
    extra=action('room-open','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.2 4.4c2 .1 3.9 0 5.4.2.2 1.5.1 3.4.2 5.4M19.4 4.8l-5.6 5.4M9.8 19.6c-2-.1-3.9 0-5.4-.2-.2-1.5-.1-3.4-.2-5.4M4.6 19.2l5.6-5.4"/></svg>','aria-label="Focus room"','rd-text-button rd-widget-link fr-open');
   }else if(key==='timer'){
-   const f=focusState(mine.focus,c.now);
+   const f=focusState(mine.focus,c.now),chosen=root.ReserveCore?.focusLength?.(mine.focus).minutes??f.minutes;
    body=`<div class="rd-timer" data-running="${f.running}" data-rd-timer><span data-rd-timer-phase ${f.phase==='break'?'':'hidden'}>Break</span><div class="rd-timer-dial"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="rd-timer-track" d="${RING}"/><path class="rd-timer-arc" pathLength="1" d="${RING}" style="stroke-dashoffset:${(1-f.progress).toFixed(4)}"/></svg><output data-rd-timer-text aria-live="off">${mmss(f.left)}</output></div>
 <div class="rd-timer-actions biscuit-focus-controls">${action('timer-toggle',f.running?'Pause':f.paused?'Resume':'Start','','rd-button rd-button-primary biscuit-focus-control')}${[['stop','Stop'],['adjust','-5',-5],['adjust','+5',5]].map(([name,label,n])=>action('focus-control',label,`data-focus-action="${name}" ${n!==undefined?`data-minutes="${n}"`:''} ${f.active?'':'disabled'}`,'rd-text-button biscuit-focus-control')).join('')}${action('timer-reset','Reset',f.active||f.left!==f.total?'':'disabled','rd-text-button')}</div>
-<div class="rd-timer-lengths" role="group" aria-label="Session length">${[15,25,45,60].map(n=>action('timer-minutes',`${n}`,`data-minutes="${n}" aria-pressed="${f.minutes===n}" aria-label="${n} minutes" ${f.running?'disabled':''}`,'rd-chip')).join('')}<span>min</span></div>
+<div class="rd-timer-lengths" role="group" aria-label="Session length">${[15,25,45,60].map(n=>action('timer-minutes',`${n}`,`data-minutes="${n}" aria-pressed="${chosen===n}" aria-label="${n} minutes" ${f.active?'disabled':''}`,'rd-chip')).join('')}<span>min</span></div>
 ${f.sessions?`<p class="rd-widget-note">${f.sessions} session${f.sessions===1?'':'s'} finished</p>`:''}</div>`;
    if(enabled('focus-room'))extra=action('room-open','Focus room','','rd-text-button');
   }else if(key==='clock'){
@@ -265,7 +278,8 @@ ${outline?`<div class="rd-gallery-frames" role="radiogroup" aria-label="Module o
     notePlan=null,
     noteDone=null,
     noteAdded=null,
-    noteGone=null
+    noteGone=null,
+    noteUndo=null
   }){
   if(!enabled('planner')&&!(enabled('ai')&&enabled('tools'))||root.ReserveSite?.vanillaPage(root.location))return null;
   let dead=false,editing=false,settingsTab='layout',clockTimer=0,timerTick=0,notesTimer=0,pets=null,lastDone=null,focusSettlement=null;
@@ -295,7 +309,32 @@ ${outline?`<div class="rd-gallery-frames" role="radiogroup" aria-label="Module o
    // A navigation answer: a promise settles to its own answer; false or a reply object stays as it is, anything else is done.
    function opened(result){return typeof result?.then==='function'?Promise.resolve(result).then(opened):result===false||record(result)?result:true;}
   // Companion schedule and offers need valid values and the Pony switch.
+  // Dark hours and Screen sharing keep records of their own (dark-hours.js, demo-mode.js); Undo puts back the choice, and the light the page had.
+  async function darkCommand(value){
+   const D=root.ReserveDarkHours,v=record(value)?value:{},time=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+   if(!on('customization'))return unavailable('Appearance editor');
+   if(!on('dark-hours')||!D?.save)return unavailable('Dark hours');
+   if(!D.MODES.includes(v.mode)||v.mode==='clock'&&(!time.test(v.from||'')||!time.test(v.to||'')||v.from===v.to))return clarify('Say the hours, like \u201cdark from 9 to 6\u201d.');
+   const {mode,from,to}=D.state(),light=ctx().s.theme;await D.save(v.mode==='clock'?{mode:'clock',from:v.from,to:v.to}:{mode:v.mode});rerender();
+   const message=v.mode==='clock'?'Dark from '+D.label(v).replace(' \u2013 ',' to ')+'.':v.mode==='system'?'Dark when your computer is dark.':'Dark only when you switch it on.';
+   return {ok:true,message,undo:async()=>{
+     await D.save({mode,from,to});
+     if(['light','dark'].includes(light)&&ctx().s.theme!==light)await appearance?.({key:'theme',value:light});
+     rerender();
+     return true;
+   }};
+  }
+  async function sharingCommand(value){
+   const D=root.ReserveDemoMode;
+   if(typeof value!=='boolean')return clarify('Say \u201cturn on screen sharing\u201d or \u201cturn off screen sharing\u201d.');
+   if(!on('customization'))return unavailable('Appearance editor');
+   if(!on('demo-mode')||!D?.set)return unavailable('Screen sharing');
+   const before=D.state().on===true;await D.set({on:value});rerender();
+   return {ok:true,message:value?'Your name and grades here are made up now.':'Your own name and grades show again.',undo:async()=>{await D.set({on:before});rerender();return true;}};
+  }
   function appearanceCommand(request){
+    if(request.key==='darkHours')return darkCommand(request.value);
+    if(request.key==='demoMode')return sharingCommand(request.value);
     if(request.key==='pet.knowledge'){
       if(!['lite','most'].includes(request.value))return clarify('Choose Full or Lite.');
       if(!on('pony'))return unavailable('Pony companion');
@@ -346,6 +385,8 @@ ${outline?`<div class="rd-gallery-frames" role="radiogroup" aria-label="Module o
     if(request.tab==='review'){if(!on('review-deck'))return unavailable('Review deck');return navigate?navigate(request):false;}
     if(request.tab==='impact'&&request.courseId){if(!on('grade-impact'))return unavailable('Grade impact');return navigate?navigate(request):false;}
     if(request.tab==='assignments'&&request.view){if(!on('dashboard'))return unavailable('Dashboard');return navigate?navigate(request):false;}
+    const own=request.tab==='feedback'&&request.courseId?'grades':{'save-files':'materials','whats-new':'deadline-changes',alerts:'dashboard',popup:'dashboard'}[request.tab];
+    if(own)return on(own)?navigate?navigate(request):false:unavailable(root.ReserveFeatures?.catalogue.find(f=>f.id===own)?.name||own);
     const A=Arrange(),homeKey=A?.EXTRA?.includes(request.tab)&&!['grades','messages'].includes(request.tab)?request.tab:null;
     if(homeKey){if(Object.keys(request).some(key=>key!=='tab'))return clarify('Open this Home module without an additional course or destination.');return openHomeModule(homeKey);}
     const feature={planner:'planner',messages:'course-hub','course-hub':'course-hub',materials:'materials',grades:'grades'}[request.tab]||'dashboard';
@@ -465,7 +506,7 @@ ${outline?`<div class="rd-gallery-frames" role="radiogroup" aria-label="Module o
   async function featureCommand(request){
    const validate=executionValidation;
    const F=root.ReserveFeatures,D=root.ReserveSettingsDock;if(!F||!D?.saveFeatures||!root.chrome?.storage?.local)return {ok:false,message:'Features are unavailable. Reload Canvas.'};
-    if(request.id==='pony'&&!request.on)return {ok:false,message:'To turn me off, click the Canvas Harness button at the top of your browser, then Companion.'};
+    if(request.id==='pony'&&!request.on)return {ok:false,message:'To turn me off, click the Canvas Harness button at the top of your browser, then Pony.'};
     // AI help is switched on only from its notice; while locked, Biscuit does not know it
     if(request.id==='ai'&&(request.on||!F.aiUnlocked?.()))return request.on&&F.aiUnlocked?.()?{ok:false,message:'AI help is on.'}:notHere;
    const saved=(await root.chrome.storage.local.get(F.KEY))[F.KEY],before=F.normalize(saved);
@@ -505,7 +546,7 @@ ${outline?`<div class="rd-gallery-frames" role="radiogroup" aria-label="Module o
      if(action==='hide')
        A.change(data.settings,key==='context'?{type:'hide-context'}:{type:'remove',key});
      else{
-       if(key==='context')A.change(data.settings,{type:'restore-context'});else if(A.EXTRA.includes(key))A.change(data.settings,{type:'add',key});
+       if(key==='context')A.change(data.settings,{type:'restore-context'});else if(A.EXTRA.includes(key))addModule(data.settings,key);
        if(action==='top')A.change(data.settings,{type:'dock',key,target:A.ROOT,edge:'top'});
        if(action==='wide')A.change(data.settings,{type:'size',key,value:'l'});
      }
@@ -685,7 +726,21 @@ ${outline?`<div class="rd-gallery-frames" role="radiogroup" aria-label="Module o
   const openWork=(request={},data=store.get())=>
     livePlan(data).filter(e=>!e.done&&(!request.itemId||e.id===String(request.itemId))&&(!request.courseId||e.courseId===String(request.courseId))).sort((a,b)=>
       (Date.parse(a.dueAt)||Infinity)-(Date.parse(b.dueAt)||Infinity));
-  const planner=root.ReservePlannerUI?.create({container,store,save,rerender,getContext,helpers,view:id=>preview(id),notePlan,noteDone,noteAdded,noteGone})||null;
+  const planner=root.ReservePlannerUI?.create({
+    container,
+    store,
+    save,
+    rerender,
+    getContext,
+    helpers,
+    view:id=>preview(id),
+    notePlan,
+    noteDone,
+    noteAdded,
+    noteGone,
+    noteUndo
+  })||
+    null;
   // The rows of the list the Focus room's tag opens (focus-room.js dueList, dueMarkup): the Planner's own entries, said
   // as Up next says them (dashboard-view.js dueWords, deadlineTone), the course's small drawing, and for the unfolded row
   // what is already loaded: the date and time, points, its state, the instructions' first lines (plainExcerpt, the
@@ -772,6 +827,26 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     }
     return clean;
   }
+  // this week's work as the Progress module counts it, for Biscuit (kept until the work, a tick or the hour changes)
+  let weekKept=null;
+  function weekWork(c,data){
+    const M=root.ReserveWeekRingsModel;
+    if(!M)return undefined;
+    const hour=Math.floor(Date.now()/36e5);
+    if(weekKept?.items!==c.items||weekKept.tasks!==data.tasks||weekKept.hour!==hour){
+      const t=M.tally(c.items,{timeZone:c.s?.timeZone,local:data.tasks||{}});
+      weekKept={items:c.items,tasks:data.tasks,hour,count:{due:t.due,done:t.done}};
+    }
+    return weekKept.count;
+  }
+  // Home's modules and whether each is on it now
+  function homeNow(settings){
+    const A=Arrange();
+    if(!A?.ALL)return [];
+    const on=new Set(A.snapshot?.(settings)?.order||[]);
+    return A.ALL.filter(available).map(id=>
+      ({id,title:A.LABELS[id],shows:INFO[id]?.hint||'',on:id==='context'?settings.showCourseInformation!==false:id==='help'?settings.showHelp!==false:on.has(id)}));
+  }
   function petInfo(){
    const c=ctx(),
      h=helpers(),
@@ -810,7 +885,10 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
        }));
    return {
      ...extra,
+     darkHours:on('dark-hours')?root.ReserveDarkHours?.state?.():undefined,
+     screenSharing:root.ReserveDemoMode?.state?.().on===true,
      newWork:c.newWorkIds||[],studio:on('customization')&&root.ReserveBiscuitReplies?.studioOpens?.()===true,
+     weekWork:weekWork(c,data),
      biscuitPlan:data.toolbox?.biscuitPlan,
      companion:{name:root.ReservePetArt?.identity?.(store.get(),getCustomPet())?.name},
      catalogue:getCatalogue(),
@@ -826,7 +904,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      features:(root.ReserveFeatures?.catalogue||[]).filter(v=>v.id!=='ai').map(v=>({...v,on:on(v.id)})),
      // Biscuit offers, names and opens AI help only while it is on (biscuit-engine.js quietAI)
      ai:enabled('ai')&&typeof askAI==='function',
-     homeModules:(Arrange()?.ALL||[]).filter(available).map(id=>({id,title:Arrange().LABELS[id],shows:INFO[id]?.hint||''})),
+     homeModules:homeNow(c.s),
      tabs:['home','assignments',...(on('planner')?['planner']:[]),...(on('materials')?['materials']:[]),...(on('course-hub')?['messages','course-hub']:[]),...(on('grades')?['grades']:[])],
      controls:[...controls,...(Array.isArray(sources.controls)?sources.controls:[])],
      reminders:data.pet?.reminders||[],
@@ -878,6 +956,18 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    }).catch(()=>{});
   }
   const selectedPet=()=>getCustomPet?getCustomPet():customPet;
+  // What the companion is told while Screen sharing is on: the same, with each grade made up as the page shows it, so his
+  // answers, his "lowest" and his sums agree with the page and none of them is real. (AI help is still told the real ones.)
+  function petSees(){
+   const w=petInfo(),D=root.ReserveDemoMode,s=D?.state?.();if(s?.on!==true||!w.showGrades||!D.madeCourse)return w;
+   const courses=w.courses.map(v=>D.madeCourse(v,s.seed)),rows=new Map(w.workItems.map(v=>[v,D.madeWork(v,s.seed)])),work=[...rows.values()];
+   const said=new Map([...courses.map(v=>['course-grade-'+v.id,v.score]),...work.map(v=>['grade-'+v.id,v.score])]);
+   const grades=w.grades.map(g=>{
+     const v=said.get(String(g.id));if(v==null)return g;
+     return {...g,value:v,...('score' in g?{score:v}:{}),...('currentPercent' in g?{currentPercent:v}:{}),...('text' in g?{text:String(v)}:{})};
+   });
+   return {...w,courses,grades,workItems:work,assignments:work,planner:work,bookmarks:w.bookmarks.map(v=>rows.get(v)||v)};
+  }
   let planUndo=null;
   function planReceipt(plan){
     if(plan?.source!=='biscuit'||!Number.isSafeInteger(plan.window?.start)||!Number.isSafeInteger(plan.window?.end)||plan.window.end<=plan.window.start)return null;
@@ -1415,7 +1505,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      task:request=>addOwnTask(request),
      'make-it-yours':({tab}={})=>{
      const named={companion:'pet',biscuit:'pet',home:'layout',more:'settings'}[tab]||tab;
-     settingsTab=['look','layout','courses','pet','settings'].includes(named)?named:'look';
+     settingsTab=['scenes','look','layout','courses','pet','settings'].includes(named)?named:'look';
      openSettings(settingsTab);
      rerender();
      return {ok:true,message:'Opened Make it yours.'};
@@ -1580,7 +1670,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    pets=P.create({container,getPet:()=>store.get().pet,getCustomPet,getData:()=>store.get(),store,savePet:(pet,patch,mutate)=>{
      const write=()=>save(data=>{data.pet=mutate?mutate(P.clean(data.pet)):{...data.pet,...(patch||pet)};});
      return pendingCommand&&['pet','routine','quiet'].includes(pendingCommand.intent)?command(write)():write();
-   },info:petInfo,
+   },info:petSees,
     claimNudge:async(top,snapshot,state)=>{
       let claimed=null;
       const ok=await save(data=>{
@@ -1736,15 +1826,27 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    });
   }
   // Work Canvas knows nothing about, in the student's own words.
-  async function addOwnTask({name,day='',estimate=0,at}={}){
+  async function addOwnTask({name,day='',estimate=0,at,courseId:named,repeat,due,priority}={}){
    const title=String(name||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,200);
    if(!title||(day&&!validDay(day))||(at!==undefined&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)))return false;
+   // (what the card said it would save is what is saved, or nothing: a course that is not the student's, a repeat that is none)
+   const series=repeat===undefined?null:Plan().cleanRepeat(repeat),own=ctx().courses||[];
+   if(repeat!==undefined&&!series||named!==undefined&&!own.some(v=>String(v.id)===String(named))||due!==undefined&&typeof due!=='boolean'||priority!==undefined&&priority!=='high')
+     return false;
    // (the Planner's reader names the course a word in the title means, as the quick add does: "chem lab" goes under
    //  Chemistry; Biscuit's own day, length and time stay as it read them, and the title is kept word for word)
-   const courseId=Plan().parseQuick(title,'',{courses:ctx().courses||[],ignore:['notask','move']}).courseId||'personal';
+   const courseId=named!==undefined?String(named):Plan().parseQuick(title,'',{courses:own,ignore:['notask','move']}).courseId||'personal';
    const ok=await save(Plan().addTask(
-     {name:title,day,estimate:Math.max(0,Math.min(1440,Math.round(Number(estimate)||0))),...(at!==undefined?{at}:{})},
-     {courseId,id:newId(),nowISO:new Date().toISOString()}));
+     {
+       name:title,
+       day,
+       estimate:Math.max(0,Math.min(1440,Math.round(Number(estimate)||0))),
+       ...(at!==undefined?{at}:{}),
+       ...(series?{repeat:series}:{}),
+       ...(due===true&&day?{due}:{}),
+       ...(priority?{priority}:{})
+     },
+     {courseId,id:newId(),nowISO:new Date().toISOString(),zone:ctx().s.timeZone}));
    return ok===false?false:{ok:true,message:'Added to your list.'};
   }
   function addReminder(request={}){
@@ -1830,6 +1932,9 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     if(!aid||aid.kind!=='practice'||!aid.review||aid.review.due>Date.now()||aid.review.step>=3)return false;
     return openAid(item.aidKey,{missed:true});
   }
+  const chosenFocus=(focus,now)=>
+    root.ReserveCore?.chosenFocus?root.ReserveCore.chosenFocus(focus,now):freshFocus(focus,focus?.focusMinutes||focusState(focus,now).minutes,now),
+    chooseFocus=(focus,value,now)=>root.ReserveCore?.chooseFocus?root.ReserveCore.chooseFocus(focus,value,now):freshFocus(focus,value==='open'?180:value,now);
   const freshFocus=(focus,minutes,now)=>{
     if(root.ReserveCore?.resetFocus)return root.ReserveCore.resetFocus(focus,minutes,now);
     const next={...focus,minutes,remaining:minutes*60,elapsed:0,pausedAt:0,stoppedAt:0,endsAt:now+minutes*60000,completedAt:0,completedMinutes:0,breakUntil:0};
@@ -1846,7 +1951,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    room?.closeDue?.(inRoom);let ok=false;
    return save(data=>{
      const now=Date.now(),f=focusState(data.focus,now),pick={itemId:work.id,courseId:work.courseId||null};
-     data.focus=f.active?{...data.focus,...pick}:{...freshFocus(data.focus,data.focus?.focusMinutes||f.minutes,now),...pick,fromPony:false};
+     data.focus=f.active?{...data.focus,...pick}:{...chosenFocus(data.focus,now),...pick,fromPony:false};
      ok=true;
    })
     .then(saved=>{const done=afterFocus(saved&&ok);if(done&&room&&!room.isOpen())void room.open(from);return done;});
@@ -1879,7 +1984,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     return save(data=>{
       const f=focusState(data.focus,Date.now());
       if(f.running)return;
-      data.focus={...freshFocus(data.focus,data.focus?.focusMinutes||f.minutes,Date.now()),fromPony:false};
+      data.focus={...chosenFocus(data.focus,Date.now()),fromPony:false};
       started=true;
     }).then(ok=>afterFocus(ok&&started));
   }
@@ -1888,7 +1993,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    const minutes=duration(item.minutes,25),
      cycles=item.cycles===undefined?1:item.cycles,
      breakMinutes=item.breakMinutes===undefined?0:item.breakMinutes,
-     blocked=f=>f?.endsAt&&!(f.phase==='break'&&!f.cycles),
+     blocked=f=>item.replace!==true&&f?.endsAt&&!(f.phase==='break'&&!f.cycles),
      span=(minutes+breakMinutes)*cycles*60000;
    if(item.mode!==undefined&&!['focus','work'].includes(item.mode)||
      !minutes||
@@ -1909,7 +2014,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      if(blocked(data.focus)||now+span>8640000000000000||item.courseId&&!course||!work&&!(course&&!item.itemId||item.explicit&&!item.itemId&&!item.courseId))return;
      started=true;
      data.focus={
-       ...freshFocus(data.focus,minutes,now),
+       ...(item.minutes===undefined?freshFocus:chooseFocus)(data.focus,minutes,now),
        ...(cycles>1||breakMinutes>0?{phase:'focus',focusMinutes:minutes,breakMinutes,cycles,cycle:1}:{}),
        itemId:work?.id||null,
        courseId:work?.courseId||(course?String(course.id):null),
@@ -1917,6 +2022,10 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      };
    }).then(ok=>afterFocus(ok&&started));
   }
+  const lengthWords=minutes=>{
+    const total=Math.max(1,Math.round(minutes)),hours=Math.floor(total/60),rest=total%60;
+    return [hours?hours+' h':'',rest?rest+' min':''].filter(Boolean).join(' ');
+  };
   async function focusOperation(request){
    const {action}=request;
    if(request.mode!==undefined&&!['break','focus','work'].includes(request.mode))return clarify('Choose the focus timer or break timer.');
@@ -1927,15 +2036,29 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      const saved=await save(data=>{
        const now=Date.now(),focus=data.focus||{},f=focusState(focus,now),phase=request.mode==='break'?'break':request.mode?'focus':f.phase;
        if(action==='set-remaining'&&f.active&&phase!==f.phase){failure='The active timer is '+(f.phase==='break'?'a break':'focus work')+'. Pause or stop it before changing phases.';return;}
-       const minutes=action==='reset'?request.minutes??(phase==='break'?focus.breakMinutes||f.minutes:focus.focusMinutes||f.minutes):request.minutes,
+       const minutes=action==='reset'?
+         request.minutes??(phase==='break'?focus.breakMinutes||f.minutes:root.ReserveCore?.focusLength?.(focus).minutes||focus.focusMinutes||f.minutes):
+         request.minutes,
          total=action==='reset'?minutes*60:(f.active?f.elapsed:0)+minutes*60;
        if(!Number.isFinite(total)||!Number.isFinite(now+total*1000)||now+total*1000>8640000000000000){failure='Choose a finite duration that the local timer can store.';return;}
     let next;
-    if(action==='reset'){next={...freshFocus(focus,minutes,now),endsAt:null,pausedAt:0,stoppedAt:now,completedAt:0,completedMinutes:0,breakUntil:0};if(phase==='break')next.phase='break';}
+    if(action==='reset'){
+      next={
+        ...(phase==='break'?freshFocus(focus,minutes,now):request.minutes===undefined?chosenFocus(focus,now):chooseFocus(focus,minutes,now)),
+        endsAt:null,
+        pausedAt:0,
+        stoppedAt:now,
+        completedAt:0,
+        completedMinutes:0,
+        breakUntil:0
+      };
+      if(phase==='break')next.phase='break';
+    }
     else{
       const running=f.running&&request.autostart!==false,base=f.active?focus:freshFocus(focus,minutes,now);
       next={
         ...base,
+        open:false,
         minutes:total/60,
         remaining:minutes*60,
         elapsed:f.active?f.elapsed:0,
@@ -1955,7 +2078,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    }catch{return clarify('The timer could not save. Your saved timer is kept.');}
     if(!changed)return clarify(failure||'Choose an existing timer to change.');
     afterFocus(true);
-    return {ok:true,message:action==='reset'?'Reset the timer. It is stopped and the work remains incomplete.':'Set the timer remaining time.'};
+    return {ok:true,message:action==='reset'?'Timer reset.':'Timer set to '+lengthWords(request.minutes)+'.'};
   }
   function focusControl(request={}){
    if(['set-remaining','reset'].includes(request.action))return focusOperation(request);
@@ -2004,8 +2127,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     if(request.mode!==undefined&&request.mode!=='break'||!minutes||Date.now()+minutes*60000>8640000000000000)return false;
     return save(data=>{
       const f=data.focus||{},now=Date.now(),completed=f.completedAt;
-      if(focusState(f,now).active||
-        f.breakUntil>now||
+      if(request.replace!==true&&(focusState(f,now).active||f.breakUntil>now)||
         request.stretch&&data.pet?.skills?.wellbeing===false||
         !request.explicit&&(request.sessionId!==completed||!Number.isFinite(completed)||completed<=0||completed>now||now-completed>3600000||(f.completedMinutes??f.minutes)<25))
         return;
@@ -2204,7 +2326,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
    const ok=await save(Plan().addTask(parsed,{courseId:courseId?String(courseId):'personal',id,nowISO:new Date().toISOString(),zone:c.s.timeZone}));
    // (the caret stays in the line it was typed in; the top bar's card closes and says where the task went)
    if(ok){if(planner?.added?.(id,at)!==false)container.querySelector(`[data-rd-field="plan-quick"][data-at="${at}"]`)?.focus({preventScroll:true});}
-   else input.value=text;
+   else{input.value=text;planner?.input?.({target:input});}   // (nothing was saved: the words are back in the line, and the page's next drawing keeps them)
   }
   function click(event){
    if(!enabled('planner'))return false;
@@ -2250,26 +2372,24 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      return true;
    }
    if(action==='widget-remove')closeMenu();
+   if(action==='rings-course'){root.ReserveWeekRings?.choose?.(button.dataset.value||'');rerender();return true;}
    if(action==='handin-dismiss'||action==='handin-undo'){
     const id=String(button.dataset.id),why=root.ReserveHandIn?.cleanReason(button.dataset.value);
     if(/^\d+$/.test(id)&&ctx().items.some(item=>String(item.id)===id)&&(action==='handin-undo'||why))
       save(data=>{data.tasks[id]={...data.tasks[id],checkedOff:action==='handin-dismiss'};if(action==='handin-dismiss')data.tasks[id].doneReason=why;else delete data.tasks[id].doneReason;});
     return true;
    }
-   if(action==='widget-add'&&(A.EXTRA.includes(key)||key==='context')){save(data=>{A.change(data.settings,key==='context'?{type:'restore-context'}:{type:'add',key});});return true;}
+   if(action==='widget-add'&&(A.EXTRA.includes(key)||key==='context')){
+     save(data=>{if(key==='context')A.change(data.settings,{type:'restore-context'});else addModule(data.settings,key);pinModule(data,key);});
+     return true;
+   }
    if(action==='widget-remove'&&A.removable(key)){save(data=>{A.change(data.settings,key==='context'?{type:'hide-context'}:{type:'remove',key});});return true;}
    if(action==='timer-toggle'){
     const f=focusState(store.get().focus,Date.now());
     if(f.running)focusControl({action:'pause'});else startFocus();
     return true;
    }
-   if(action==='timer-reset'){
-     save(data=>{
-       const g=focusState(data.focus,Date.now());
-       data.focus={...freshFocus(data.focus,data.focus?.focusMinutes||g.minutes,Date.now()),endsAt:null};
-     }).then(ok=>afterFocus(ok));
-     return true;
-   }
+   if(action==='timer-reset'){save(data=>{data.focus={...chosenFocus(data.focus,Date.now()),endsAt:null};}).then(ok=>afterFocus(ok));return true;}
    if(action==='focus-back'){
      const n=duration(Number(button.dataset.minutes))||25;
      save(data=>{
@@ -2292,14 +2412,19 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
         endsAt:now+f.focusMinutes*60000,
         cycle:f.cycle+1
       }:
-      {...freshFocus(f,n,now),fromPony:false};}).then(ok=>
+      {...(f.chosen===undefined?freshFocus(f,n,now):chosenFocus(f,now)),fromPony:false};}).then(ok=>
       afterFocus(ok));
     return true;
    }
    if(action==='focus-break'){startBreak({minutes:Number(button.dataset.minutes)||5,explicit:true});return true;}
    if(action==='timer-minutes'){
      const n=duration(Number(button.dataset.minutes));
-     if(n)save(data=>{if(data.focus?.endsAt)return;data.focus={...freshFocus(data.focus,n,Date.now()),endsAt:null};}).then(ok=>afterFocus(ok));
+     if(n)
+       save(data=>{
+         const now=Date.now();
+         if(focusState(data.focus,now).active)return;
+         data.focus={...chooseFocus(data.focus,button.dataset.open==='true'?'open':n,now),endsAt:null};
+       }).then(ok=>afterFocus(ok));
      return true;
    }
    if(action==='plan-quick-add'){quickAdd(button.closest('form')?.querySelector('[data-rd-field="plan-quick"]'));return true;}
@@ -2360,6 +2485,11 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     if(!Object.hasOwn(Pets().DEFAULTS,key)||['brain','skills','reminders','routines'].includes(key))return true;
     save(data=>{if(key==='enabled')data.pet.enabled=value;else data.pet={...Pets().clean(data.pet),[key]:value};});return true;
    }
+   if(field==='home-module'){
+     if(target.dataset.widget==='rings'&&available('rings'))
+       save(data=>{if(root.ReserveWeekRings?.toggle?.(data.settings,target.checked===true)&&target.checked)pinModule(data,'rings');});
+     return true;
+   }
    if(field==='setting'&&target.dataset.onoff==='true'){
      const key=target.dataset.setting;
      if(enabled('customization')&&(key!=='livingArt'||enabled('course-art')&&enabled('motion'))&&['greeting','livingArt','quickOpen'].includes(key))
@@ -2402,6 +2532,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
     pets?.destroy();
     planner?.destroy();
   }
+   root.ReserveWeekRings?.arrive?.({store,save,available,alive:()=>!dead});
    ensureExecutor();
    // While the Focus room covers Home: only what the room needs (its timer, its sync); Home catches up when it folds away
    function syncRoom(){if(dead)return;const focus=store.get().focus,running=!!focus?.endsAt;if(running&&!timerTick)timerTick=setInterval(tick,1000);room?.sync();}
@@ -2416,6 +2547,7 @@ ${A.removable(key)?`<button type="button" class="rd-mm-remove" role="menuitem" d
      destroy,
      executeBiscuit,
      askPet:()=>pets?.ask?.()??false,
+     petHere:()=>pets?.here?.()||null,
      biscuitContext:petInfo,
      flush:flushNotes,
      settingsTab:()=>settingsTab,

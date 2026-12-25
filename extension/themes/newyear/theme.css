@@ -1,0 +1,624 @@
+/* New Year: the last minutes of the year in black and gold, made as a plate of enamel: brass wire on a dark ground, the
+   cells between the wires filled with clear enamel over engraved metal, all of it under one lamp. Across the top a city
+   on the water, under rays that run out from its clock tower (4096 x 512, shown 8:1 from the right; a narrower window
+   crops it from the left, where it is dark sky, hills and a bridge). The lamp walks over it and the engraving turns with
+   the light; fireworks climb, open and burn out; then the city grows dark, the clock ticks from five to twelve and the
+   tower's five windows light one a minute; at twelve the light runs out over the rays, every window lights, the dial
+   opens into a flower and the great fireworks go up (a 21 s loop that joins itself). Below, black enamel where you read,
+   in ivory ink. One frame language on everything: a large surface has the double wire with its beads and a fan in each
+   corner, a small one is a square plate in a single wire, what is chosen is a plate of amber. Only beads, tick rings,
+   knobs and the clock's own dial are round. */
+.rd.rd.rd.rd[data-theme-kit]{--rd-bg:#14110c;--rd-surface:#1a150d;--rd-surface-2:#221b11;--rd-surface-3:#2a2215;--rd-ink:#f6eedb;--rd-ink-2:#eadfc2;--rd-muted:#dbd2bd;--rd-faint:#bfb49c;--rd-line:rgba(214,172,98,.28);--rd-line-strong:rgba(214,172,98,.42);--rd-accent:#e9b246;--rd-soft:rgba(233,178,70,.14);--rd-course:#e9b246;--rd-mark:#e9b246;--rd-danger:#ff9f86;--rd-danger-soft:rgb(255 156 122/.16);--rd-deadline-soon:#ffb39b;
+  --rd-control:#c9ad77;--rd-control-line:rgba(214,172,98,.38);--rd-tint:rgba(214,172,98,.13);--rd-row-hover:rgba(214,172,98,.1);--rd-sidebar:#17130d;--rd-sidebar-hover:#201a11;--rd-sidebar-sel:#2a2215;--rd-info:#f0cf86;--rd-info-soft:rgb(240 207 134/.16);--rd-success:#bcd6a2;--rd-success-soft:rgb(158 219 154/.16);--rd-warn:#e9b246;--rd-warn-soft:rgb(242 201 76/.16);--rd-switch-on:#d59a2c;
+  --rd-r-control:0px;--rd-r-row:0px;--rd-r-pick:0px;--rd-r-menu:0px;--rd-r-paper:0px;--rd-r-float:0px;--rd-r-composer:0px;--rd-r-sheet:0px;
+  --rd-nav-shape:square;--rd-heading-font:"Segoe UI","Avenir Next","Helvetica Neue",Arial,sans-serif;--rd-display:"Segoe UI","Avenir Next","Helvetica Neue",Arial,sans-serif;
+  /* the enamel (black, a plate's, amber), the words on amber, one wire round a plate, and a hair of wire */
+  --tk-paper:#100e0a;--tk-plate:#14110b;--tk-gold:#e6ab42;--tk-dark:#1c1407;
+  --tk-wire:inset 0 1px 0 #f0d48e,inset 0 -1px 0 #d8b061,inset 1px 0 0 #a27a37,inset -1px 0 0 #a27a37,inset 0 0 0 2px #664a1f;
+  --tk-hair:inset 0 0 0 1px rgba(206,164,88,.5);--rd-scene-chalk:#ecd59a;
+  /* a tick on its amber square */
+  --tk-tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill='%23E6AB42' stroke='%23664A1F' stroke-width='1.6' d='M1.8 1.8H16.2V16.2H1.8Z'/%3E%3Cpath fill='none' stroke='%231C1407' stroke-width='2.3' d='M4.8 9.2L7.9 12.3L13.4 5.8'/%3E%3C/svg%3E");
+  /* the dashboard's pen outline, drawn here as the same wire, so every button, box and sheet of every page has it */
+  --rd-pen-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23664A1F' stroke-width='6' d='M4 4H86V86H4Z'/%3E%3Cpath fill='none' stroke='%23C99A4A' stroke-width='3.4' d='M2.6 2.6H87.4V87.4H2.6Z'/%3E%3Cpath fill='none' stroke='%23F0D48E' stroke-width='2.4' d='M1 1.6H89M1 88.4H89'/%3E%3C/svg%3E");
+  --rd-pen-soft:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%237D6233' stroke-width='3' d='M2.4 2.4H87.6V87.6H2.4Z'/%3E%3C/svg%3E");
+  --rd-bar-ink:#1c1407;--rd-bar-slip:#c08f3c;--rd-bar-line:rgba(214,172,98,.34);
+  background:#0d0c0a url(ground.png) repeat!important;color:var(--rd-ink)!important;position:relative;isolation:isolate;overflow:hidden}
+/* square, all of it, but for what is a ring, a bead or a knob */
+.rd.rd.rd.rd[data-theme-kit] *:not(i,.rd-next-icon,.rd-assignment-dot,.rd-message-dot,.rd-swatch,.rd-check-off,.rd-work-submitted,.rd-todo-check,.rd-plan-tick,.rd-plan-etick,.rd-plan-tick-art,.rd-plan-step-tick,.rd-plan-dot,.rd-sync-ring,.rd-switch-track,.cz-dot,.ch-band-tick,.ch-band-dot,.ba-unread,.ba-key,.fr-knob,[data-fr-seal],.rv-view,.rv-port,.chb-portal-hit){border-radius:0!important}
+.rd.rd[data-theme-kit] :is(.rd-shell > .rd-workspace,.rd-roomhost > .rd-roomlayer,.t-acc-panel,.rd-utility-body,.rv-panel,.rd-shell)::-webkit-scrollbar-thumb{border-radius:0}
+.rd[data-theme-kit] :is(.rd-workspace,.rd-shell,.rd-roomlayer,.t-acc-panel,.rd-utility-body,.rv-panel) > *{scrollbar-color:#a27a37 transparent}
+.rd.rd[data-theme-kit]{scrollbar-color:#a27a37 transparent}
+.rd.rd[data-theme-kit] :is(.rd-plan-day-rows,.rd-plan-nodate > .rd-plan-rows,.rd-plan-sheet,.rd-plan-pop)::-webkit-scrollbar-thumb{border-radius:0;background:#8a6a34 padding-box}
+.rd.rd[data-theme-kit] :is(.rd-plan-day-rows,.rd-plan-nodate > .rd-plan-rows,.rd-plan-sheet,.rd-plan-pop)::-webkit-scrollbar-thumb:hover{background:#b9924c padding-box}
+/* (what scrolls inside a card is cut off inside its wire, not on top of it) */
+.rd.rd[data-theme-kit] .rd-plan-sheet, .rd.rd[data-theme-kit] .rd-plan-pop, .rd.rd[data-theme-kit] .rd-plan-addpop{border-width:3px!important}
+/* what the planner has read from a line ("tomorrow", "5pm"): straight brass plates, no tilted paper tags */
+.rd.rd[data-theme-kit] .rd-plan-chip:not([data-off=true],[data-quiet=true]){rotate:none;background:#30250f;color:#f6e3b4;box-shadow:var(--tk-wire)}
+.rd.rd[data-theme-kit] .rd-plan-chip:not([data-off=true],[data-quiet=true]):is(:hover,:focus-visible){translate:none;background:#3d2f14}
+/* words: a light upright hand, the greeting in spaced capitals as on a dial */
+.rd[data-theme-kit] :is(h1,h2,h3,.rd-rail-name,.rd-rail-heading,.ch-band-title){font-family:var(--rd-heading-font)!important;font-weight:400!important;letter-spacing:.02em;color:#fae9c0!important}
+.rd[data-theme-kit] h1{font-size:33px!important;font-weight:300!important;letter-spacing:.14em!important;text-transform:uppercase;text-shadow:0 2px 6px rgba(6,5,3,.9)}
+.rd[data-theme-kit]{--tk-name:clamp(13.5px,calc(1vw - .5px),15.5px)}
+.rd[data-theme-kit] .rd-rail-name{font-size:var(--tk-name)!important;letter-spacing:.01em}
+.rd[data-theme-kit]:not([data-course-navigation=topbar]) .rd-rail-course[data-wide-word] .rd-rail-name{font-size:max(12px,min(var(--tk-name),calc(100cqi / var(--rd-long) / .92)))!important}
+.rd[data-theme-kit] .rd-rail-all > span{font-family:var(--rd-heading-font)!important;font-size:15px!important}
+.rd[data-theme-kit] :is(.rd-day-filter strong,.rd-day-filter b){font-family:var(--rd-heading-font)!important}
+.rd[data-theme-kit] button, .rd[data-theme-kit] label, .rd[data-theme-kit] span, .rd[data-theme-kit] b, .rd[data-theme-kit] strong, .rd[data-theme-kit] small, .rd[data-theme-kit] em, .rd[data-theme-kit] time, .rd[data-theme-kit] li, .rd[data-theme-kit] td, .rd[data-theme-kit] th, .rd[data-theme-kit] dt, .rd[data-theme-kit] dd{color:inherit}
+.rd[data-theme-kit] :is(small,p,.rd-heading-date,.rd-rail-next){color:var(--rd-muted)!important}
+.rd[data-theme-kit] .rd-text-button, .rd[data-theme-kit] .rd-grade-switch, .rd[data-theme-kit] .rd-board-edit, .rd[data-theme-kit] .rd-toolbox-trigger{color:var(--rd-ink)!important}
+.rd[data-theme-kit] :is(.rd-rail-next b,.rd-reader-facts span:first-child,[class*=due]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-]),[class*=time]:not([class*=fr-]):not([class*=rv-]):not([class*=gi-])){color:#ffb39b!important}
+.rd[data-theme-kit] .rd-reader-facts span:not(:first-child){color:var(--rd-muted)!important}
+.rd[data-theme-kit] .rd-rich-text, .rd[data-theme-kit] .rd-rich-text p, .rd[data-theme-kit] .rd-rich-text li, .rd[data-theme-kit] .rd-rich-text ol, .rd[data-theme-kit] .rd-rich-text ul, .rd[data-theme-kit] .rd-rich-text span, .rd[data-theme-kit] .rd-rich-text em, .rd[data-theme-kit] .rd-rich-text strong, .rd[data-theme-kit] .rd-rich-text b, .rd[data-theme-kit] .rd-rich-text td, .rd[data-theme-kit] .rd-rich-text th, .rd[data-theme-kit] .rd-rich-text h4, .rd[data-theme-kit] .rd-rich-text h5, .rd[data-theme-kit] .rd-rich-text h6{color:var(--rd-ink)!important}
+.rd[data-theme-kit] a{color:#f0c25a}
+/* the scene, as tall as the strip above the widgets (--tk-band, scene-themes.js), into the ground just under their top edge */
+.rd[data-theme-kit] > .tk-sky{position:absolute;left:0;right:0;top:0;height:calc(var(--tk-band,330px) + 28px);z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 56px),rgba(0,0,0,.4) calc(100% - 26px),transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 56px),rgba(0,0,0,.4) calc(100% - 26px),transparent 100%)}
+.rd[data-theme-kit] > .tk-sky video,.rd[data-theme-kit] > .tk-sky .tk-poster{width:100%;height:100%;object-fit:cover;object-position:100% 50%;display:block}
+.rd[data-theme-kit] > .rd-shell{position:relative;z-index:1}
+.rd[data-theme-kit] .rd-heading-art{display:none!important}
+/* the greeting reads off the sky through a soft dusk and turns to a new line before the clock tower (which stands 300 px
+   and less from the right edge at any height of the strip); the date and its tags have the row under it to themselves,
+   lying in one plate like the rows of filters and days below */
+.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > :is(h1,.rd-course-select){max-width:max(220px,calc(100cqi - 252px))!important}
+@container work-area style(--rd-course-menu: line){.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > :is(h1,.rd-course-select){max-width:max(220px,calc(100cqi - 322px))!important}}
+/* (beside an open PDF the column is some 320px wide and the greeting has its row to itself) */
+.rd.rd.rd.rd.rd[data-theme-kit][data-pdf-rail=column] .rd-course-heading > h1{max-width:100%!important;font-size:19px!important;letter-spacing:.08em!important}
+.rd[data-theme-kit]{--tk-hello:33px;--tk-letter:.77;--tk-room:max(220px,calc(100cqi - 252px))}
+@container work-area style(--rd-course-menu: line){.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > h1{--tk-room:max(220px,calc(100cqi - 322px))}}
+.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > h1:not([style*="--rd-chars"]){font-size:clamp(24px,calc((100cqi - 344px)/10.7),33px)!important}
+@container work-area (max-width:639.98px){.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > h1{font-size:clamp(24px,calc((100cqi - 344px)/10.7),33px)!important}}
+.rd[data-theme-kit] .rd-course-heading > h1:not([title]) ~ p{justify-self:start;grid-column:var(--rd-date-from,1)/-1!important;row-gap:8px!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > p{align-items:center!important;min-height:36px!important;margin-inline:0!important;padding:5px 5px 5px 14px!important;background:var(--tk-plate);box-shadow:var(--tk-wire)}
+.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > p > .rd-heading-date:last-child,.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > p > .rd-heading-links:last-child > a:last-child{margin-right:9px}
+.rd[data-theme-kit] .rd-course-heading{position:relative}
+.rd[data-theme-kit] .rd-course-heading h1::before{background:none!important}
+.rd[data-theme-kit] .rd-course-heading::before{position:absolute!important;inset:-30px auto -20px -50px!important;width:620px!important;height:auto!important;z-index:-1!important;background:radial-gradient(closest-side,rgba(12,10,7,.78),rgba(12,10,7,.45) 55%,rgba(12,10,7,0) 100%)!important;grid-area:auto!important}
+.rd[data-theme-kit] .rd-course-heading > p > .rd-heading-detail, .rd[data-theme-kit] .rd-course-heading > p > .rd-heading-date, .rd[data-theme-kit] .rd-heading-links > a{background:none!important;box-shadow:none!important;color:var(--rd-ink)!important}
+/* the drawn title of a course lies on the night: a slip of ivory enamel behind it, as it has paper on the plain page */
+.rd[data-theme-kit] .rd-title-art:not(:has(.ch-custom-title)){background:#f3ead3;box-shadow:0 0 0 4px #f3ead3,0 0 0 5px #664a1f,0 0 0 7px #d3a653}
+.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > .rd-title-art:not(:has(.ch-custom-title)){margin:7px 8px 9px 7px!important}
+@container work-area (min-width:640px) and style(--rd-search-at:bar){.rd.rd.rd.rd[data-theme-kit] .rd-course-heading[data-titled]:has(> .rd-heading-art > .rd-art) > .rd-title-art:not(:has(.ch-custom-title)){height:calc(var(--rd-band) - 16px)!important;width:calc((var(--rd-band) - 16px) * var(--rd-name-w,480) / 240)!important}}
+.rd.rd.rd.rd[data-theme-kit] .rd-course-heading[data-titled] > .rd-course-select{margin-top:7px!important}
+.rd.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > .rd-title-art::before{display:none!important}
+/* bars and groups: a plate in one wire; what is chosen, and the tags, amber */
+.rd[data-theme-kit] .rd-toolbar{background:transparent!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-workspace-tabs, .rd.rd.rd.rd[data-theme-kit] .rd-tools, .rd.rd.rd.rd[data-theme-kit] .rd-filter-group, .rd.rd.rd.rd[data-theme-kit] .rd-week, .rd.rd.rd.rd[data-theme-kit] .rd-reader-tabs{background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important;backdrop-filter:none}
+.rd[data-theme-kit] .rd-workspace-tab, .rd[data-theme-kit] .rd-filter, .rd[data-theme-kit] .rd-day-filter, .rd[data-theme-kit] .rd-reader-tab{color:#ece4cd!important}
+.rd[data-theme-kit] .rd-workspace-tab::before, .rd[data-theme-kit] .rd-filter::before, .rd[data-theme-kit] .rd-day-filter::before, .rd[data-theme-kit] .rd-workspace-tabs::before, .rd[data-theme-kit] .rd-tools::before, .rd[data-theme-kit] .rd-week::before{background:transparent!important;box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-glance-chip,.rd-workspace-tab[aria-selected=true],.rd-filter[aria-pressed=true],.rd-day-filter[aria-pressed=true],.rd-reader-tab[aria-pressed=true],.rd-reader-tab[aria-selected=true]){background:var(--tk-gold)!important;box-shadow:var(--tk-wire)!important;color:var(--tk-dark)!important;border-image:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-filter-group::before, .rd.rd.rd.rd[data-theme-kit] .rd-reader-tabs::before{background:var(--tk-gold)!important;box-shadow:var(--tk-wire)!important;border-image:none!important;border-color:transparent!important;border-radius:0!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-search input,.rd.rd.rd.rd[data-theme-kit] .rd-more-views > select,.rd.rd.rd.rd[data-theme-kit] .rd-arrange-guide > div:not(:empty){background-color:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important;border-color:transparent!important;color:var(--rd-ink)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-workspace-tabs{padding-block:3px!important;margin-block:-3px!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-workspace-tab[aria-selected=true]::after{-webkit-mask:none!important;mask:none!important;height:3px!important;background:var(--tk-gold)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-day-filter[data-heavy=true]::after,.rd.rd.rd.rd[data-theme-kit] :is(.rd-plan-day,.rd-plan-row)[data-heavy=true] > header > small::after,.rd.rd.rd.rd[data-theme-kit] .rd-plan-cell[data-heavy=true] > .rd-plan-num::after{-webkit-mask:none!important;mask:none!important;height:2px!important}
+.rd[data-theme-kit] .rd-toolbar .rd-tb-line,.rd[data-theme-kit] .rd-toolbar kbd > .rd-tb-key{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar kbd{box-shadow:var(--tk-hair)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-search:focus-within input{background-color:#231c12!important}
+.rd[data-theme-kit] .rd-search input::placeholder{color:#cfc4ac}
+.rd[data-theme-kit] .rd-toolbar .rd-tb-switch > svg{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-grade-switch .rd-tb-switch{width:36px;height:20px;border-radius:0!important;background:#0b0906!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-grade-switch .rd-tb-switch::after{content:""!important;position:absolute;left:4px;top:4px;width:12px;height:12px;border-radius:0!important;background:#a08a60;box-shadow:none;transform:none;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-grade-switch input:checked + .rd-tb-switch{background:#4a3719!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-grade-switch input:checked + .rd-tb-switch::after{transform:translateX(16px);background:var(--tk-gold)}
+.rd.rd.rd.rd[data-theme-kit][data-workspace=work] .rd-more-views > select{height:36px;min-height:36px}
+.rd.rd.rd.rd[data-theme-kit] .rd-arrange-guide > div:not(:empty){min-height:36px;padding-inline:12px}
+.rd.rd.rd.rd[data-theme-kit] .rd-arrange-guide > div > .rd-bit-ctl:only-child{margin-inline:-10px;padding-inline:16px 18px}
+.rd.rd.rd.rd[data-theme-kit] .rd-more-views > select:hover{background-color:#231c12!important}
+.rd[data-theme-kit] .rd-more-views option{background:#231c12;color:#f8efd9}
+.rd.rd.rd.rd[data-theme-kit] > .rd-corner-button{background:var(--tk-plate)!important;box-shadow:var(--tk-wire),0 3px 10px rgba(0,0,0,.6)!important;font-family:var(--rd-heading-font)}
+.rd.rd.rd.rd[data-theme-kit] > .rd-corner-button:hover{background:#231c12!important}
+.rd.rd.rd.rd[data-theme-kit] > .rd-corner-button::after{display:none!important}
+.rd[data-theme-kit] > .rd-corner-button > .rd-tb-ic .w{fill:#d9a441!important}
+/* the course cards. Hand-drawn: the double wire with a fan in each corner. Rounded: a plate in one wire. Minimal: the
+   plate and a line of beads for its lower edge. The last two are on the card itself, so the card's own colours for hover
+   and for the chosen course stay, and "card frames off" gives the plain card back. */
+.rd[data-theme-kit] .rd-course-rail{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.rd[data-theme-kit] .rd-course-rail::before,.rd[data-theme-kit] .rd-course-rail::after{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-rail-heading{width:max-content!important;padding:4px 12px!important;background:var(--tk-plate)!important;box-shadow:var(--tk-hair)!important}
+.rd[data-theme-kit] .rd-rail-heading,.rd[data-theme-kit] .rd-rail-heading *{font-family:var(--rd-heading-font)!important;font-size:14px!important;font-weight:400!important}
+.rd[data-theme-kit] .rd-frame > *{display:none!important}
+.rd[data-theme-kit] .rd-frame{box-sizing:border-box;border:15px solid transparent!important;border-image:url(frame-card.png) 60 round!important;background:var(--tk-paper) border-box!important}
+.rd[data-theme-kit] .rd-rail-all, .rd[data-theme-kit] .rd-rail-course, .rd[data-theme-kit] .rd-course-name{background:transparent!important;box-shadow:none!important;outline:none!important;border-color:transparent!important}
+.rd[data-theme-kit] .rd-rail-all::before, .rd[data-theme-kit] .rd-rail-course::before, .rd[data-theme-kit] .rd-rail-all::after, .rd[data-theme-kit] .rd-rail-course::after, .rd[data-theme-kit] .rd-rail-art::before, .rd[data-theme-kit] .rd-rail-art::after{display:none!important}
+.rd[data-theme-kit] .rd-course-rail .rd-rail-course:has(> .rd-frame){min-height:56px!important}
+.rd[data-theme-kit] .rd-rail-all[aria-pressed=true] .rd-frame,.rd[data-theme-kit] .rd-rail-course:has([aria-pressed=true]) .rd-frame{background:#211908 border-box!important;filter:brightness(1.5)}
+@media (hover:hover){.rd[data-theme-kit] :is(.rd-rail-all,.rd-rail-course):not(:has([aria-pressed=true])):not([aria-pressed=true]):hover .rd-frame{background:#1b160d border-box!important}}
+.rd[data-theme-kit][data-course-card-style=rounded] .rd-course-rail .rd-rail-all, .rd[data-theme-kit][data-course-card-style=rounded] .rd-course-rail .rd-rail-course{background:var(--tk-paper)!important;box-shadow:var(--tk-wire)!important}
+.rd[data-theme-kit][data-course-card-style=minimal] .rd-course-rail .rd-rail-all, .rd[data-theme-kit][data-course-card-style=minimal] .rd-course-rail .rd-rail-course{background:url(divider.png) 50% 100%/600px 9px repeat-x,var(--tk-paper)!important;border-bottom-width:0!important}
+.rd[data-theme-kit]:is([data-course-card-style=rounded],[data-course-card-style=minimal]) .rd-shell .rd-course-rail > :is(.rd-rail-all,.rd-rail-course):is([aria-current],[aria-pressed=true],[data-selected=true],:has([aria-current],[aria-pressed=true])){background-color:#2b200e!important;box-shadow:var(--tk-wire)!important}
+.rd[data-theme-kit] .rd-rail-art > svg{display:none!important}
+.rd[data-theme-kit] .tk-icon{width:100%;height:100%;object-fit:contain}
+/* the dock: its shelf is a ledge of the same enamel in the cards' own frame; a tile is a plate of ivory enamel, so the
+   courses' ink drawings read on it; in the card look each card wears the frame, level, and the shelf is a plain plate */
+.rd[data-theme-kit] .rd-dock::before,.rd[data-theme-kit] .rd-dock .rd-dock-ink{opacity:0!important}
+.rd[data-theme-kit] .rd-dock::after{-webkit-mask-box-image:none!important;border:15px solid transparent!important;border-image:url(frame-card.png) 60 round!important;background:var(--tk-paper) border-box!important;inset:calc(var(--rd-dock-headroom) - 4px) -4px -4px!important}
+.rd[data-theme-kit] .rd-dock[data-look=cards]::after{border:0!important;border-image:none!important;background:var(--tk-plate)!important;box-shadow:var(--tk-wire);inset:calc(var(--rd-dock-headroom) - 2px) -2px 0!important}
+.rd[data-theme-kit] .rd-dock-tile::before,.rd[data-theme-kit] .rd-dock-card .rd-dock-tile::before{-webkit-mask-box-image:none!important;border:0!important;translate:none!important;background:color-mix(in srgb,var(--rd-course,#9A8F7A) 14%,#f3ead3)!important}
+.rd[data-theme-kit] .rd-dock-tile::after{-webkit-mask-box-image:none!important;border:0!important;background:none!important;box-shadow:var(--tk-wire)}
+/* (with Dark chosen the drawings are in chalk: ivory lines on a plate of dark enamel) */
+.rd.rd[data-theme-kit][data-night=chalk] .rd-dock-tile::before,.rd.rd[data-theme-kit][data-night=chalk] .rd-dock-card .rd-dock-tile::before{background:color-mix(in srgb,var(--rd-course,#9A8F7A) 22%,#17120b)!important}
+.rd[data-theme-kit] .rd-dock-card{rotate:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock > .rd-dock-more{color:#fae9c0;font-weight:500}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-more > .rd-dock-more-tab{display:none}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-more::before{content:"";position:absolute;inset:0;z-index:-1;background:#241c10;box-shadow:var(--tk-wire)}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-more:hover::before{background:#30250f}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-more-art path{stroke:var(--tk-gold);stroke-linecap:square;stroke-linejoin:miter;stroke-width:1.9px}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock[data-over] .rd-dock-more[hidden]::before{visibility:visible;opacity:.45}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock .rd-dock-seal{background:var(--tk-gold);color:var(--tk-dark)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock .rd-dock-seal[data-tone=neutral]{background:#6a5226;color:#fff3d2!important}
+.rd.rd[data-theme-kit][data-dock-shelf] .rd-dock{--rd-dock-ink:#e6d3a4;--rd-dock-shelf-ink:#fae9c0}
+.rd.rd[data-theme-kit][data-dock-shelf]:not([data-night=chalk]) .rd-dock .rd-dock-tile{--rd-dock-ink:#2a241a;color:#2a241a}
+.rd.rd[data-theme-kit] .rd-dock .rd-dock-sep{rotate:none;background:var(--tk-gold)}
+.rd[data-theme-kit] .rd-dock-card > .rd-frame::before{display:none!important}
+.rd[data-theme-kit] .rd-dock .rd-dock-name{rotate:none!important;background:var(--tk-plate)!important;color:var(--rd-ink)!important;box-shadow:var(--tk-wire)!important}
+.rd.rd[data-theme-kit][data-dock-names-always=true] .rd-dock[data-look=tiles] .rd-dock-name{background:none!important;box-shadow:none!important}
+.rd.rd[data-theme-kit][data-dock-names-always=true][data-dock-shelf=none] .rd-dock[data-look=tiles] .rd-dock-name{background:var(--tk-plate)!important;box-shadow:0 0 0 2px var(--tk-plate)!important}
+/* what stands on the dock: the menu under it a plate, the chosen course's mark a short straight line */
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu{background:var(--tk-plate)!important;box-shadow:var(--tk-wire),0 10px 26px rgba(0,0,0,.72)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu::before{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu::after{-webkit-mask-box-image:none!important;border:0!important;background:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock .rd-dock-it.on::after{-webkit-mask:none!important;mask:none!important;height:3px!important;background:var(--tk-gold)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu .rd-dock-size input{border:0!important;background:none!important;box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu .rd-dock-size input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--tk-gold) calc(var(--v,.375)*100%),#6a5226 0) center/100% 3px no-repeat}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu .rd-dock-slider::after{display:none}
+/* the sheet is black by day and after dark alike: the feature drawing needs no paper under it */
+.rd.rd.rd[data-theme-kit] .rd-bit-ctl > :is(.rd-bit-paper,.rd-bit-art[data-slot]){background:none;box-shadow:none}
+/* every slider: a square brass knob on the rail */
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-dock-menu,.ch-settings-dock) input[type=range]{border:0!important;box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-dock-menu,.ch-settings-dock) input[type=range]::-webkit-slider-thumb{width:13px;border:0;border-radius:0;background:var(--tk-gold);box-shadow:var(--tk-wire)}
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-dock-menu,.ch-settings-dock) input[type=range]::-moz-range-thumb{width:13px;height:20px;border:0;border-radius:0;background:var(--tk-gold);box-shadow:var(--tk-wire)}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu .rd-dock-pick:has(input:checked){background:#30250f!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu .rd-dock-switch i{border-color:transparent;border-radius:0;background:#0b0906;box-shadow:var(--tk-wire)}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu .rd-dock-switch i::after{border-radius:0;background:#a08a60;box-shadow:none}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu .rd-dock-switch input:checked + i{background:#4a3719}
+.rd.rd.rd.rd[data-theme-kit] .rd-dock-menu .rd-dock-switch input:checked + i::after{background:var(--tk-gold)}
+/* panels, and the Help box with them: black enamel in the double wire. The inside is the frame's own fill, so it ends in
+   the wire's middle and nothing of the ground shows between */
+.rd[data-theme-kit] .rd-course-information, .rd[data-theme-kit] .rd-work-column, .rd[data-theme-kit] .rd-information, .rd[data-theme-kit] .rd-widget{background:transparent!important;border-color:transparent!important;box-shadow:none!important;outline:none!important;isolation:isolate}
+.rd[data-theme-kit] .rd-course-information::before, .rd[data-theme-kit] .rd-work-column::before, .rd[data-theme-kit] .rd-information::before, .rd[data-theme-kit] .rd-widget::before{display:none!important}
+.rd.rd[data-theme-kit] .rd-course-information::after, .rd.rd[data-theme-kit] .rd-work-column::after, .rd.rd[data-theme-kit] .rd-information::after, .rd.rd[data-theme-kit] .rd-widget::after, .rd.rd[data-theme-kit][data-workspace=work] .ch-band-host::after{-webkit-mask-box-image:none!important;-webkit-mask:none!important;mask:none!important;box-sizing:border-box;border:27px solid transparent!important;border-image:url(frame-panel.png) 96 round!important;border-radius:0!important;inset:-6px -9px calc(-6px - var(--rd-panel-grow,0px))!important;background:linear-gradient(var(--tk-paper),var(--tk-paper)) center/calc(100% - 8px) calc(100% - 8px) no-repeat border-box border-box!important;box-shadow:none!important;filter:none!important;opacity:1!important;pointer-events:none!important}
+.rd[data-theme-kit] .rd-course-information::after, .rd[data-theme-kit] .rd-work-column::after, .rd[data-theme-kit] .rd-information::after, .rd[data-theme-kit] .rd-widget::after{content:""!important;display:block!important;position:absolute!important;z-index:-1!important}
+.rd[data-theme-kit] .rd-announcement, .rd[data-theme-kit] .rd-reader, .rd[data-theme-kit] .rd-work-item, .rd[data-theme-kit] .rd-deck-section{background:transparent!important}
+.rd[data-theme-kit] .rd-bookmarks{border-bottom:0!important;background:url(divider.png) bottom/600px 10px repeat-x;padding-bottom:16px}
+.rd[data-theme-kit] .rd-bookmarks p, .rd[data-theme-kit] .rd-bookmarks small{color:var(--rd-ink)!important;text-shadow:0 1px 4px rgba(6,5,3,.95)}
+.rd[data-theme-kit] :is(.rd-sheet-heading h3,.rd-deck-header h2,.rd-work-heading h2,.ch-band-title){padding-bottom:6px;background:url(divider.png) 0 100%/220px 7px no-repeat}
+/* the Help box's own things */
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-title{font-size:20px;font-weight:400!important;letter-spacing:.02em}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band :is(.ch-band-act,select.ch-band-ai,.ch-band-ask,.ch-band-tab){background-color:var(--tk-plate)!important;border:1px solid transparent!important;border-image:none!important;box-shadow:var(--tk-wire)!important;color:var(--rd-ink)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-act:hover{background-color:#2a2112!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-daily{background:var(--tk-gold)!important;border:1px solid transparent!important;box-shadow:var(--tk-wire)!important;color:var(--tk-dark)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-week-label{rotate:none!important;background:#5b4319!important;box-shadow:var(--tk-hair)!important;color:#fbeed0!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-week-item{background:#17130c!important}
+/* a card of Help: its head, its drawers and the sheets under the bar are plates in the wire, everything on them level; a
+   question's slip too; what is chosen is amber, a box ticked the amber tick */
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-day-label{rotate:none!important;border-color:transparent!important;background:#2e230f!important;box-shadow:var(--tk-hair)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-sheet, .rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-drawer{border-color:transparent!important;background:#1d170e!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-card .ch-band-head{border-color:transparent!important;background:#2a200f!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-card .ch-band-head > .ch-band-when{rotate:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-drawer-input, .rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-chip, .rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-plan-day, .rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-plan-len{border-color:transparent!important;background-color:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-chip[aria-pressed=true]{background:var(--tk-gold)!important;color:var(--tk-dark)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-box{border-color:transparent!important;background:#0b0906!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-pick[aria-pressed=true] .ch-band-box{background:var(--tk-tick) center/17px no-repeat!important;box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-pick[aria-pressed=true] .ch-band-box::after{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-go .ch-band-ico .ink, .rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-go .ch-band-ico .dot{stroke:var(--tk-dark)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-lap-tab{rotate:none!important;border-color:#8a6a34!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-band-lap-tab[aria-selected=true]{border-color:#d3a653!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-slip::after{-webkit-mask:none!important;mask:none!important;background:none!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-answer-tag{rotate:none!important;padding:4px 11px!important;background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important;color:var(--rd-ink)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-answer-tag::before{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-answer-tag:hover{background:#2a2112!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-slip .ch-study-quiz-answer{background:#241c10!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-aid{--ch-result-wash:#46360f;--ch-term-wash:#4a3817}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-fact-text{background:linear-gradient(#3b2d13,#3b2d13) 0 3px/100% calc(100% - 3px) no-repeat!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-tip{rotate:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-tip::before{translate:none!important;border-radius:0!important;background:#2e230f!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-study-thesis::before, .rd.rd.rd.rd[data-theme-kit] .ch-help-band .ch-result-text::before{border-radius:0!important;translate:none!important}
+/* the pages beside Home: a page's name (its drawing in it) is a plate, what lies on the page a sheet in one wire, the
+   Planner's page and the drawn rooms a large surface */
+.rd.rd.rd.rd[data-theme-kit]{--rd-pane:#14110b}
+.rd.rd.rd.rd[data-theme-kit] .rd-page-heading:not(.rd-course-banner), .rd.rd.rd.rd[data-theme-kit] .rd-materials-header:not(.rd-course-banner){padding-left:9px}
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-page-heading,.rd-materials-header):not(.rd-course-banner) > div:not(.rd-heading-actions){box-shadow:0 0 0 7px var(--tk-plate),0 0 0 8px #8a6a34,0 0 0 9px #d3a653!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-shelf-art, .rd.rd.rd.rd[data-theme-kit] .rd-post-art{position:relative;z-index:1}
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-shelf-art,.rd-post-art) + div:not(.rd-heading-actions){margin-left:-66px;padding-left:66px;padding-right:8px}
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-page-heading > div > :is(h1,h2),.rd-materials-header > div > h2,.rv-title){font-weight:300!important;letter-spacing:.12em!important;text-transform:uppercase}
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-page-heading,.rd-materials-header) > .rd-heading-actions > .rd-icon-button{background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-course-updates, .rd.rd.rd.rd[data-theme-kit] .rd-grade-sheet{margin-inline:10px;box-shadow:0 0 0 9px var(--tk-plate),0 0 0 10px rgba(206,164,88,.5)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-material-search > .rd-composer-tray{background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-composer-tray > .rd-filter-group{box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-shelf-sheet, .rd.rd.rd.rd[data-theme-kit] .rd-material-page, .rd.rd.rd.rd[data-theme-kit] .rd-thread-pane{box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-shelf-age-name{padding:0!important;background:linear-gradient(var(--tk-gold),var(--tk-gold)) left bottom/100% 2px no-repeat!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-message-filter > .rd-search{background:var(--tk-plate)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-message-filter > .rd-inbox-course{height:36px;padding-left:4px;background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-plan-cal-head{background:var(--tk-plate)!important;box-shadow:0 0 0 5px var(--tk-plate),0 0 0 6px #8a6a34,0 0 0 7px #d3a653!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-plan-modes{background:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-plan-modes::before{border-color:transparent!important;border-image:none!important;border-radius:0!important;background:var(--tk-gold)!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-plan-modes .rd-plan-mode[aria-checked=true]{color:var(--tk-dark)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-plan-page{position:relative;isolation:isolate;margin-top:8px;background:none!important;box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-plan-page::before{content:"";position:absolute;inset:-12px;z-index:-1;box-sizing:border-box;border:27px solid transparent;border-image:url(frame-panel.png) 96 round;background:linear-gradient(var(--tk-paper),var(--tk-paper)) center/calc(100% - 8px) calc(100% - 8px) no-repeat border-box border-box;pointer-events:none}
+/* the drawn rooms keep their own drawing in this palette; round them the double wire, and their buttons are plates */
+.rd.rd.rd.rd[data-theme-kit] .gi-room::after, .rd.rd.rd.rd[data-theme-kit] .rv-room::after{content:"";position:absolute;inset:0;z-index:60;box-shadow:inset 0 0 0 1.5px #d3a653,inset 0 0 0 5px #14110b,inset 0 0 0 6px #8a6a34;pointer-events:none}
+.rd.rd.rd.rd.rd[data-theme-kit] .gi-fold, .rd.rd.rd.rd.rd[data-theme-kit] .gi-show, .rd.rd.rd.rd.rd[data-theme-kit] .gi-status, .rd.rd.rd.rd.rd[data-theme-kit] .gi-mod-status, .rd.rd.rd.rd.rd[data-theme-kit] .rv-fold{background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important;color:var(--rd-ink)!important}
+.rd.rd.rd.rd.rd[data-theme-kit] :is(.gi-fold,.gi-show,.gi-status,.gi-mod-status) > .gi-chip-art,.rd.rd.rd.rd.rd[data-theme-kit] .rv-fold > .rv-frame{display:none!important}
+.rd.rd.rd.rd.rd[data-theme-kit] .gi-fold:hover, .rd.rd.rd.rd.rd[data-theme-kit] .gi-show:hover, .rd.rd.rd.rd.rd[data-theme-kit] .rv-fold:hover{background:#2c2316!important}
+/* (the Review room's name lay on its curtain: a plate, as its Fold has) */
+.rd.rd.rd.rd[data-theme-kit] .rv-room .rv-head{display:grid;justify-items:start;width:max-content;padding:9px 18px 11px 15px!important;background:var(--tk-plate);box-shadow:var(--tk-wire)}
+/* the Focus room's lengths and its place: plates in the wire, the chosen one amber (its paper tag and its seal are things
+   of the picture and keep their shapes) */
+.rd.rd.rd.rd[data-theme-kit] :is(.fr-room,.fr-mod) .fr-tagbtn{padding-inline:calc(20px*var(--k,1))!important;background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .fr-mod .fr-tagbtn{padding-inline:14px!important}
+.rd.rd.rd.rd[data-theme-kit] :is(.fr-room,.fr-mod) .fr-tagbtn .fr-tag-art{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] :is(.fr-room,.fr-mod) .fr-tagbtn[aria-pressed=true]{background:var(--tk-gold)!important}
+.rd.rd.rd.rd.rd[data-theme-kit].rd :is(.fr-room,.fr-mod) .fr-tagbtn[aria-pressed=true] > span{color:var(--tk-dark)!important;text-decoration:none!important}
+.rd.rd.rd.rd[data-theme-kit] :is(.fr-room,.fr-mod) .fr-tagbtn:hover{translate:none!important}
+/* small tags on a row: Help, Study, a file */
+.rd.rd.rd[data-theme-kit] .fb-mark, .rd.rd.rd[data-theme-kit] .fb-score{rotate:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-help-tag, .rd.rd.rd.rd[data-theme-kit] .rd-study-tag, .rd.rd.rd.rd[data-theme-kit] .rd-file-tag{rotate:none!important;padding-inline:9px!important;box-shadow:var(--tk-hair)!important;background:var(--tk-plate)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-study-tag, .rd.rd.rd.rd[data-theme-kit] .rd-file-tag{color:#e6d9b8!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-help-tag::before, .rd.rd.rd.rd[data-theme-kit] .rd-study-tag::before, .rd.rd.rd.rd[data-theme-kit] .rd-file-tag::before, .rd.rd.rd.rd[data-theme-kit] .rd-help-tag::after, .rd.rd.rd.rd[data-theme-kit] .rd-study-tag::after, .rd.rd.rd.rd[data-theme-kit] .rd-file-tag::after{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-help-tag:is(:hover,:focus-visible), .rd.rd.rd.rd[data-theme-kit] .rd-study-tag:is(:hover,:focus-visible), .rd.rd.rd.rd[data-theme-kit] .rd-file-tag:is(:hover,:focus-visible){background:var(--tk-gold)!important;color:var(--tk-dark)!important}
+/* (a narrow bar rounds its tools, and the running clock was a pill in it) */
+.rd.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-tools > :is(.rd-button,.rd-icon-button,.rd-grade-switch,.rd-demo,.rd-focus-indicator:has(> .rd-focus-clock:not([hidden]))){border-radius:0!important}
+.rd.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-tools > .rd-focus-indicator:has(> .rd-focus-clock:not([hidden])){min-height:28px;padding:2px 9px;border-color:transparent!important;background:none!important;box-shadow:var(--tk-hair)!important}
+/* what opens over the page (a menu, a picker, the gallery, the bar of chosen rows, a note): a plate in one wire that
+   stands off the page by a plain shade; the word under the search a small one */
+.rd.rd.rd.rd[data-theme-kit] .rd-plan-addpop, .rd.rd.rd.rd[data-theme-kit] .rd-plan-picker, .rd.rd.rd.rd[data-theme-kit] .rd-plan-pop, .rd.rd.rd.rd[data-theme-kit] .rd-plan-sheet, .rd.rd.rd.rd[data-theme-kit] .rd-module-menu, .rd.rd.rd.rd[data-theme-kit] .rd-gallery, .rd.rd.rd.rd[data-theme-kit] .rd-selection-bar, .rd.rd.rd.rd[data-theme-kit] .rd-note-paper{border-color:transparent!important;border-image:none!important;background:var(--tk-plate)!important;box-shadow:var(--tk-wire),0 10px 26px rgba(0,0,0,.72)!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-toolbar .rd-bar-search .rd-search-hint:not(.rd-sr-only){padding:5px 9px;background:var(--tk-plate);box-shadow:var(--tk-hair)}
+.rd.rd.rd.rd[data-theme-kit] .rd-utility-nav .t-tabs-pill{-webkit-mask:none!important;mask:none!important;height:3px!important;margin-top:4px;background:var(--tk-gold)!important}
+/* the Feedback page draws its frames and its lines from these */
+.rd.rd.rd.rd[data-theme-kit] .fb, .rd.rd.rd.rd[data-theme-kit] .fb-switch{--fb-line:#c99a4a;--fb-wash:#1d170e;--fb-tag:#2e230f;--fb-pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%23000' stroke-width='4.4' d='M5 5H85V85H5Z'/%3E%3C/svg%3E");--fb-fill:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='%23000' d='M5 5H85V85H5Z'/%3E%3C/svg%3E");--fb-pen-small:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.8' d='M3 3H37V37H3Z'/%3E%3C/svg%3E");--fb-fill-small:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath fill='%23000' d='M3 3H37V37H3Z'/%3E%3C/svg%3E");--fb-wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M0 4.6H100V8.4H0Z'/%3E%3C/svg%3E")}
+.rd.rd.rd.rd[data-theme-kit] .fb .fb-card::before, .rd.rd.rd.rd[data-theme-kit] .fb .fb-score::before, .rd.rd.rd.rd[data-theme-kit] .fb .fb-mark::before, .rd.rd.rd.rd[data-theme-kit] .fb .fb-closed::before{translate:none!important}
+/* Make it yours: its groups are plates a shade lighter, everything in them level; what is chosen lies on amber-brown in
+   the wire with an amber tick, its name on a straight line; a switch is the toolbar's */
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-tabs{border-bottom:1px solid rgba(206,164,88,.42)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-tabs .cz-tab[aria-selected=true]::after{-webkit-mask:none!important;mask:none!important;bottom:-1px!important;height:3px!important;background:var(--tk-gold)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-group::before, .rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .ch-art-slot::before{inset:2px!important;translate:none!important;border-radius:0!important;background:#1d170e!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .ap-list{background:#1d170e!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-choice:has(input:checked):not(:has(.cz-choice-art:empty)),.cz-preset[aria-pressed=true],.ch-make-list .cz-choice[data-current=true],.cz-group[data-art^="Companion"] > [data-rd-action=make-clear][aria-pressed=true])::before{border-radius:0!important;background:#30250f!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-frames .rd-frame-choice[aria-checked=true],.ap-preset.is-on){background:#30250f!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-choice:has(input:checked):not(:has(.cz-choice-art:empty)),.cz-preset[aria-pressed=true],.ch-make-list .cz-choice[data-current=true],.cz-group[data-art^="Companion"] > [data-rd-action=make-clear][aria-pressed=true],.cz-frames .rd-frame-choice[aria-checked=true],.ap-preset.is-on,.cz-accents .ch-accent-choice[aria-pressed=true])::after{background:var(--tk-tick) center/16px no-repeat!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-choice:has(input:checked):not(:has(.cz-choice-art:empty)),.cz-preset[aria-pressed=true],.ch-make-list .cz-choice[data-current=true],.cz-group[data-art^="Companion"] > [data-rd-action=make-clear][aria-pressed=true]) strong,.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .ap-preset.is-on b{background:linear-gradient(var(--tk-gold),var(--tk-gold)) center bottom/100% 2px no-repeat!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-choice{rotate:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-group,.ch-art-slot) .rd-button{rotate:none!important;background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-group,.ch-art-slot) .rd-button::before{display:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-group,.cz-art,.ch-art-slot) :is(select,textarea,input[type=time],input[type=text]):not(:focus-visible,.cz-pet-hero input){border-bottom:1px solid rgba(206,164,88,.6)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock input[type=color]::-webkit-color-swatch{border-radius:0!important;border-color:#c99a4a!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock input[type=color]::-moz-color-swatch{border-radius:0!important;border-color:#c99a4a!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock kbd{border-color:#8a6a34!important;box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-slider::before, .rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-night::before{-webkit-mask:none!important;mask:none!important;height:3px!important;background:#a27a37!important}
+.rd[data-theme-kit] .ch-settings-dock :is(.cz-toggle i,.ap-toggle .ap-track){border-color:transparent;border-radius:0;background:#0b0906;box-shadow:var(--tk-wire)}
+.rd[data-theme-kit] .ch-settings-dock .cz-toggle i::after,.rd[data-theme-kit] .ch-settings-dock .ap-toggle .ap-track::after{border-radius:0;background:#a08a60;box-shadow:none}
+.rd.rd[data-theme-kit] .ch-settings-dock .cz-toggle input:checked + i,.rd.rd[data-theme-kit] .ch-settings-dock .ap-toggle[aria-checked=true] .ap-track{background:#4a3719}
+.rd.rd[data-theme-kit] .ch-settings-dock .cz-toggle input:checked + i::after,.rd.rd[data-theme-kit] .ch-settings-dock .ap-toggle[aria-checked=true] .ap-track::after{background:var(--tk-gold)}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-checks,.cz-toggles:has(> .cz-toggle:nth-child(4)):not(:has(small))) > .cz-toggle > i{-webkit-mask:none!important;mask:none!important;background:#0b0906!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.cz-checks,.cz-toggles:has(> .cz-toggle:nth-child(4)):not(:has(small))) > .cz-toggle > input:checked + i{background:var(--tk-tick) center/18px no-repeat!important;box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.ch-course-setting,.ch-quick-upload) input[type=checkbox]:not([role=switch]){-webkit-mask:none!important;mask:none!important;background:#0b0906!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.ch-course-setting,.ch-quick-upload) input[type=checkbox]:not([role=switch]):checked{background:var(--tk-tick) center/18px no-repeat!important;box-shadow:none!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .ch-quick-upload{background:#1d170e padding-box!important}
+.rd.rd[data-theme-kit] .rd-gallery .rd-gswitch{border-color:transparent;border-radius:0;background:#0b0906;box-shadow:var(--tk-wire)}
+.rd.rd[data-theme-kit] .rd-gallery .rd-gswitch i{border-radius:0;background:#a08a60;box-shadow:none}
+.rd.rd[data-theme-kit] .rd-gallery .rd-gswitch[aria-checked=true]{background:#4a3719}
+.rd.rd[data-theme-kit] .rd-gallery .rd-gswitch[aria-checked=true] i{background:var(--tk-gold)}
+.rd.rd.rd.rd[data-theme-kit] .ch-links-files input::file-selector-button{border-radius:0!important;background:var(--tk-plate)!important}
+/* the feature list's drawings lie on ivory in a brass wire, as the dock's do; the picture editor's rail, chips and prints in brass */
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock :is(.ap-ic,.ap-pot svg){box-shadow:0 0 0 1px #14110b,0 0 0 2.5px #a27a37!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-editor{--fe-ink:#f6eedb;--fe-soft:#cfc4ac;--fe-paper:#0b0906;--fe-track:linear-gradient(#a27a37,#a27a37) center/100% 3px no-repeat}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-view > span{margin-left:0;padding:1px 9px 2px;background:none;color:#e9b246}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-view::before,.rd.rd.rd.rd[data-theme-kit] .ch-frame-view::after{display:none}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-preview{box-shadow:none}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-preview::after{border:0;background:none;-webkit-mask-box-image:none;box-shadow:var(--tk-wire)}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-field input[type=range]{background:linear-gradient(#a27a37,#a27a37) center/100% 3px no-repeat}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-chip > span::before,.rd.rd.rd.rd[data-theme-kit] .ch-frame-chip > span::after{inset:0;border:0;-webkit-mask-box-image:none}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-chip > span::before{background:#30250f}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-chip > span::after{background:none;box-shadow:var(--tk-hair)}
+.rd.rd.rd.rd[data-theme-kit] .ch-frame-chip input:checked + span::after{background:none;box-shadow:var(--tk-wire)}
+/* the paddock: the same field at night, every shape a cell of dark enamel in brass wire, under a gold moon */
+.rd.rd[data-theme-kit] .rd-paddock{border:0}
+.rd.rd[data-theme-kit] .rd-paddock::after{content:"";position:absolute;inset:0;box-shadow:var(--tk-wire);pointer-events:none}
+.rd.rd[data-theme-kit] .rd-pad-sky{fill:#15110b}
+.rd.rd[data-theme-kit] .rd-pad-far{fill:#241c0f}
+.rd.rd[data-theme-kit] .rd-pad-near{fill:#352914}
+.rd.rd[data-theme-kit] .rd-pad-line{stroke:#c0924a;opacity:1}
+.rd.rd[data-theme-kit] .rd-pad-faint{stroke:#8a6a34;opacity:.8}
+.rd.rd[data-theme-kit] .rd-pad-blade{stroke:#a27a37}
+.rd.rd[data-theme-kit] .rd-pad-bloom{fill:#f0d48e;stroke:#664a1f}
+.rd.rd[data-theme-kit] .rd-pad-bloom-2{fill:#e6ab42}
+.rd.rd[data-theme-kit] .rd-pad-wood{fill:#5a431c;stroke:#d8b061}
+.rd.rd[data-theme-kit] .rd-pad-rail-ink{stroke:#d8b061}
+.rd.rd[data-theme-kit] .rd-pad-rail{stroke:#5a431c}
+.rd.rd[data-theme-kit] .rd-pad-sun-wash{fill:#e6ab42}
+.rd.rd[data-theme-kit] .rd-pad-cloud{fill:#31260f}
+.rd.rd[data-theme-kit] .rd-pad-leaf{fill:#4a3a18}
+.rd.rd[data-theme-kit] .rd-pad-water{fill:#8c7a4c;stroke:#d8b061}
+.rd.rd[data-theme-kit] .rd-pad-sign .rd-pad-wood{fill:#e6ab42;stroke:#664a1f}
+.rd.rd[data-theme-kit] .rd-pad-sign text{fill:var(--tk-dark);font-weight:700}
+/* the clock's own time is no due time: ivory, in the greeting's light hand */
+.rd.rd.rd.rd.rd.rd[data-theme-kit] .rd-clock-time{color:#fae9c0!important;font-weight:300;letter-spacing:.05em}
+/* "done another way": four straight plates and a straight line under the words */
+.rd.rd[data-theme-kit] .ch-handin .ch-handin-reason{rotate:none}
+.rd.rd[data-theme-kit] .ch-handin-reason::before{inset:0;translate:none;border-radius:0;background:#1d170e;box-shadow:var(--tk-wire)}
+.rd.rd[data-theme-kit] .ch-handin-reason::after{display:none}
+.rd.rd[data-theme-kit] .ch-handin-reason:is(:hover,:focus-visible)::before{background:#30250f}
+.rd.rd[data-theme-kit] .ch-handin :is(.ch-handin-menu > summary,.ch-handin-hidden > summary,.ch-handin-undo)::after{height:1px;bottom:-1px;-webkit-mask:none;mask:none}
+/* Review's tick boxes lie on its paper: the same square ink line as the fields beside them */
+.rd.rd.rd.rd[data-theme-kit] .rv .rv-check input{--rd-pen-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath fill='none' stroke='%231C1407' stroke-width='6.4' stroke-linejoin='round' d='M5 7C28 4 62 6 85.500 4.500C84.500 30 87 58 85 85C60 83.500 30 87 4.500 85C6 60 3.500 30 5 7Z'/%3E%3C/svg%3E")}
+/* the companion's own picture there: the city of the scene */
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-pet-hero::before{inset:2px!important;border-radius:0!important;background:url(poster.jpg) 66% 78%/auto 210% no-repeat!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-pet-hero::after{border:0!important;background:none!important;-webkit-mask-box-image:none!important;box-shadow:var(--tk-wire)!important}
+.rd.rd.rd.rd[data-theme-kit] .ch-settings-dock .cz-pet-hero > div:not(.pet){background:rgba(20,17,11,.94)!important;box-shadow:var(--tk-hair)}
+/* what Biscuit says: a plate in the wire, its pointer of the same */
+.rd.rd.rd.rd[data-theme-kit] .pet-bubble{border-color:transparent!important;background:var(--tk-plate)!important;box-shadow:var(--tk-wire),0 8px 20px rgba(0,0,0,.6)!important}
+.rd.rd.rd.rd[data-theme-kit] .pet-bubble .biscuit-ask input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='4' viewBox='0 0 120 4' preserveAspectRatio='none'%3E%3Cpath fill='%23A27A37' d='M0 1H120V2.2H0Z'/%3E%3C/svg%3E")!important}
+.rd.rd.rd.rd[data-theme-kit] .pet-bubble .biscuit-ask input:focus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='4' viewBox='0 0 120 4' preserveAspectRatio='none'%3E%3Cpath fill='%23F0D48E' d='M0 1H120V2.8H0Z'/%3E%3C/svg%3E")!important}
+.rd.rd.rd.rd[data-theme-kit] .ba-btn{border-color:transparent!important;background:var(--tk-plate)!important;box-shadow:var(--tk-wire)!important;color:var(--rd-ink)!important}
+.rd.rd.rd.rd[data-theme-kit] .ba-btn:hover:not(:disabled){transform:none!important;background:#2a2112!important}
+.rd.rd.rd.rd[data-theme-kit] .ba-btn.ba-btn--primary{background:var(--tk-gold)!important;color:var(--tk-dark)!important}
+.rd.rd.rd.rd[data-theme-kit] .ba-btn.ba-btn--primary:hover:not(:disabled){background:#f2bf5c!important}
+.rd.rd.rd.rd[data-theme-kit] .ba-chip{border-color:transparent!important;background:#1d170e!important;box-shadow:var(--tk-hair)}
+.rd.rd.rd.rd[data-theme-kit] .ba-chip[aria-pressed=true]{background:#30250f!important;box-shadow:var(--tk-wire)!important;color:var(--rd-ink)!important}
+.rd.rd.rd.rd[data-theme-kit] .ba-key{border:1.4px solid #d3a653!important;border-radius:50%!important;color:#fae9c0!important}
+.rd.rd.rd.rd[data-theme-kit] .ba-progress i{background:var(--tk-gold)!important}
+.rd.rd.rd.rd[data-theme-kit] .pet-bubble::after{transform:rotate(45deg)!important;border-color:#d3a653!important;background:var(--tk-plate)!important}
+/* rows and buttons */
+.rd.rd.rd.rd[data-theme-kit] :is(.rd-assignment-list::before,.rd-assignment-list::after){border-radius:0!important}
+.rd[data-theme-kit] .rd-assignment--selected{background:transparent!important;box-shadow:none!important}
+.rd[data-theme-kit] .rd-button--primary{border:10px solid transparent!important;border-image:url(plate-main.png) 24 fill/10px stretch!important;background:none!important;padding-block:0!important;color:var(--tk-dark)!important;font-weight:700}
+.rd[data-theme-kit] .rd-button:not(.rd-button--primary){background:var(--tk-plate)!important;color:var(--rd-ink)!important;border:1px solid transparent!important;box-shadow:var(--tk-wire)!important}
+.rd[data-theme-kit] .rd-button:not(.rd-button--primary):hover{background:#2a2112!important}
+.rd.rd.rd.rd[data-theme-kit] .rd-row-actions .rd-plan-daybtn{background:var(--tk-plate)!important;border-color:transparent!important;box-shadow:var(--tk-hair)!important}
+.rd[data-theme-kit] .rd-check-off{border:0!important;background:radial-gradient(circle,transparent 0 55%,#e9b246 59% 68%,#b9812b 71%,transparent 76%)!important;box-shadow:none!important}
+.rd[data-theme-kit] .rd-check-off:hover{background:radial-gradient(circle,rgba(233,178,70,.3) 0 55%,#e9b246 59% 68%,#b9812b 71%,transparent 76%)!important}
+/* a narrower window has the search box and the course menu over the city: each on a plate; and on a phone the greeting is
+   one line on a plate too, for the tower stands behind it there */
+.rd.rd.rd.rd[data-theme-kit] .rd-workspace-heading > .rd-work-search{background:var(--tk-plate)!important}
+.rd.rd.rd.rd[data-theme-kit][data-workspace] .rd-course-heading > .rd-course-select select{height:34px;min-height:0;padding:0 32px 0 13px!important;appearance:none;-webkit-appearance:none;background:var(--tk-plate) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6.2L10.5 1.5' fill='none' stroke='%23e6ab42' stroke-width='1.7' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat right 12px center/11px!important;box-shadow:var(--tk-wire)!important;font:400 15.5px/34px var(--rd-heading-font)!important;letter-spacing:.02em!important;color:#fae9c0!important;text-shadow:none}
+/* (a course without a drawn name: the menu is the page's title, so it is as large as one) */
+.rd.rd.rd.rd.rd[data-theme-kit][data-workspace] .rd-course-heading:not([data-titled]) > h1[title] ~ .rd-course-select select{height:44px;padding:0 40px 0 15px!important;background-position:right 15px center!important;background-size:13px!important;font-size:22px!important;line-height:44px!important}
+@media (max-width:600px){
+ .rd.rd.rd.rd.rd[data-theme-kit] .rd-course-heading > h1{box-sizing:border-box;flex:none!important;width:fit-content!important;height:34px!important;max-width:100%!important;padding:0 13px!important;overflow:hidden!important;background:var(--tk-plate);box-shadow:var(--tk-wire);font-size:16.5px!important;line-height:34px!important;letter-spacing:.07em!important;text-shadow:none;white-space:nowrap;text-overflow:ellipsis}
+}
+/* a column as narrow as a phone, on a phone or in a side of Split (whose first side is this very page, in a wide window):
+   the row of views is one plate here, so the chosen one lies inside its wire, and nothing of the row fades out at its end */
+@container work-area (max-width:600px){
+ .rd.rd.rd.rd.rd[data-theme-kit][data-workspace=work] :is(.rd-filter-group,.rd-desk-toolbar > .rd-week){-webkit-mask-image:none!important;mask-image:none!important}
+ .rd.rd.rd.rd.rd[data-theme-kit][data-workspace=work] .rd-filter-group{padding:3px!important}
+ .rd.rd.rd.rd.rd[data-theme-kit][data-workspace=work] .rd-filter{height:28px!important;min-height:28px!important;padding-inline:8px!important}
+ .rd.rd.rd.rd.rd[data-theme-kit][data-workspace=work] .rd-filter:not([aria-pressed=true]){background:none!important}
+}
+/* room for the frames: the workspace clips what spills past its sides, so widen its box without moving anything in it */
+.rd[data-theme-kit] .rd-workspace{padding-inline:26px!important;margin-inline:-26px!important}
+/* the small pictures: the hourglass is turned now and then, the bell and the horn stir, the firework turns slowly; by
+   transform only, so the page does not repaint */
+@keyframes tk-flip{0%,44%{transform:rotate(0)}50%,94%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+@keyframes tk-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes tk-turn{to{transform:rotate(360deg)}}
+.rd[data-theme-kit] .tk-icon[data-motif=glass]{animation:tk-flip 20s cubic-bezier(.5,0,.3,1) infinite}
+.rd[data-theme-kit] .tk-icon[data-motif=firework]{animation:tk-turn 60s linear infinite}
+.rd[data-theme-kit] .tk-icon[data-motif=bell]{transform-origin:50% 8%;animation:tk-sway 5s ease-in-out infinite}
+.rd[data-theme-kit] .tk-icon[data-motif=horn]{transform-origin:12% 88%;animation:tk-sway 7s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.rd[data-theme-kit] *,.rd[data-theme-kit] *::before,.rd[data-theme-kit] *::after{animation:none!important}}
+/* ---- painted rooms ---- */
+/* The Review room in the banner's own black enamel and brass wire: the same room, thing for thing; its window looks out on the
+   clock tower, and the tower is the banner's own film. Three layers (the wall with the window, what stands at it, the desk and
+   what lies on it), and the wide left half. */
+.rd.rd[data-theme-kit] .rv-room{--rv-wall:#120e09}
+.rd.rd[data-theme-kit] .rv-world>.rv-l>*{display:none}
+.rd.rd[data-theme-kit] .rv-world>.rv-l-wall{background:url(room-wall.webp) 0 0/100% 100% no-repeat}
+.rd.rd[data-theme-kit] .rv-world>.rv-l-mid{background:url(room-mid.webp) 0 0/100% 100% no-repeat}
+.rd.rd[data-theme-kit] .rv-world>.rv-l-near{background:url(room-near.webp) 0 0/100% 100% no-repeat}
+.rd.rd[data-theme-kit] .rv-world>.rv-view>*:not(.pr-sky){display:none}
+.rd.rd[data-theme-kit] .rv-world .pr-sky{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.rd.rd[data-theme-kit] .rv-world .pr-sky[data-on]{opacity:1;transition:opacity .5s}
+.rd.rd[data-theme-kit] .rv-world>.rv-glow{display:none}
+/* (Low graphics puts the middle of a drawn room away; here it is one picture, and the window without its curtains is not the room) */
+.rd.rd[data-theme-kit] .rv-world>.rv-l-mid{display:block}
+.rd.rd[data-theme-kit] .rv-world>.rv-l-view{display:block}
+@container (min-aspect-ratio:166/100){
+.rd.rd[data-theme-kit] .rv-world::after{content:"";position:absolute;left:-100%;top:0;width:101.5%;height:100%;background:url(room-left.webp) 0 0/100% 100% no-repeat;pointer-events:none}
+.rd.rd[data-theme-kit] .rv-world[data-rv-enter]>.rv-l-mid,.rd.rd[data-theme-kit] .rv-world[data-rv-enter]>.rv-l-near{animation:none}
+}
+/* what still moves in it, in its metals: steam, the lamp's chain, the book's page */
+.rd.rd[data-theme-kit] .rv-world{--rv-stm:#e9d9ac;--rv-br:#e6ab42;--rv-br2:#c98a22;--rv-rk:#d9a548}
+.rd.rd[data-theme-kit] .rv-world .rv-steam .stm{stroke-width:2.2;opacity:.62}
+.rd.rd[data-theme-kit] .rv-world .rv-chain .k{stroke-width:1.2}
+.rd.rd[data-theme-kit] .rv-world .rv-leaf .pp{fill:url(#pr-paper) #f3e6c4}
+.rd.rd[data-theme-kit] .rv-world .rv-leaf .k{stroke-width:1.6}
+.rd.rd[data-theme-kit] .rv-world .rv-leaf .kp{stroke:#b98a3c}
+.rd.rd[data-theme-kit] .rv-world:not([data-rv-leaf]) .rv-leaf{visibility:hidden}
+/* words that lie on the black desk stand on an ivory slip, as the pad's name does */
+.rd.rd[data-theme-kit] .rv .rv-pencil{padding:4px 9px;background:var(--rv-paper);box-shadow:0 0 0 1px #b98a3c}
+.rd.rd.rd.rd.rd.rd[data-theme-kit] .rv .rv-pencil,.rd.rd.rd.rd.rd.rd[data-theme-kit] .rv .rv-pencil span{color:var(--rv-ink)!important}
+.rd.rd[data-theme-kit] .rv .rv-pile-n{padding:3px 7px;background:var(--rv-paper);box-shadow:0 0 0 1px #b98a3c}
+.rd.rd.rd.rd.rd.rd[data-theme-kit] .rv .rv-pile-n{color:var(--rv-ink)!important}
+/* the things on the desk that are the student's: cut from the room's metals, edged in its wire */
+.rd.rd[data-theme-kit] :is(.rv,.rv-fly) :is(.rv-boxart,.rv-newart,.rv-pileart,.rv-drawerart,.rv-drawerfront,.rv-paper,.rv-sheetart,.rv-frame,.rv-riserart,.rv-keyart) path{stroke-linejoin:miter;stroke-linecap:butt}
+.rd.rd[data-theme-kit] .rv .bx-kr{fill:url(#pr-oak) #8a5a18}
+.rd.rd[data-theme-kit] .rv .bx-bev{fill:url(#pr-brass) #dba63f}
+.rd.rd[data-theme-kit] .rv .bx-kr2{fill:url(#pr-oak2) #4a300f}
+.rd.rd[data-theme-kit] .rv .bx-in{fill:url(#pr-dark) #15110b}
+.rd.rd[data-theme-kit] .rv .bx-br{fill:url(#pr-brass) #dba63f}
+.rd.rd[data-theme-kit] .rv .bx-card,.rd.rd[data-theme-kit] .rv .bx-div,.rd.rd[data-theme-kit] .rv .rv-newart .cd-paper,.rd.rd[data-theme-kit] .rv .rv-pileart .cd-paper,.rd.rd[data-theme-kit] .rv-fly .rv-newart .cd-paper,.rd.rd[data-theme-kit] .rv-fly .rv-pileart .cd-paper{fill:url(#pr-paper) #f3e6c4}
+.rd.rd[data-theme-kit] .rv .bx-tab{fill:url(#pr-rust) #c98a22}
+.rd.rd[data-theme-kit] :is(.rv,.rv-fly) .K, .rd.rd[data-theme-kit] :is(.rv,.rv-fly) .k{stroke:#e0b052;stroke-width:1.7}
+.rd.rd[data-theme-kit] :is(.rv,.rv-fly) .Kf, .rd.rd[data-theme-kit] :is(.rv,.rv-fly) .kf{stroke:#a9792c;stroke-width:1;opacity:1}
+.rd.rd[data-theme-kit] .rv .bx-wire{stroke:#e8bd62;stroke-width:1.4}
+.rd.rd[data-theme-kit] :is(.rv,.rv-fly) .cd-wire{stroke:#c9963c;stroke-width:1.2}
+.rd.rd[data-theme-kit] .rv .kh2{stroke:#f7d489;stroke-width:1}
+.rd.rd[data-theme-kit] .rv .rv-drawerart .bx-kr{fill:url(#pr-board) #19140c}
+.rd.rd[data-theme-kit] .rv .bx-sd{fill:#000;opacity:.5}
+/* everything here hangs plumb: the card, the drawer's tag and a test's tag (their swing at the pointer stays) */
+.rd.rd[data-theme-kit] :is(.rv,.rv-fly) .rv-cardwrap{--rv-tilt:0deg!important}
+.rd.rd[data-theme-kit] .rv-room .rv-cabtag{rotate:5deg}
+.rd.rd[data-theme-kit] .rv-mod .rv-more{rotate:4deg}
+.rd.rd[data-theme-kit] .rv .rv-testtag{rotate:7deg}
+/* (a level tag above the box touched nothing: it stands among the cards, and its paper goes past "Test tomorrow";
+   on the front row its point is clear of the next box's seal and of the room's edge) */
+.rd.rd[data-theme-kit] .rv-room .rv-testtag{padding-right:11.5cqw}
+.rd.rd[data-theme-kit] .rv-room :is(.rv-boxes[data-rows="1"],.rv-tier-back) .rv-testtag{top:3%}
+.rd.rd[data-theme-kit] .rv-mod .rv-testtag{top:-5%}
+.rd.rd[data-theme-kit] .rv-room .rv-boxes[data-rows="2"] .rv-tier-front .rv-testtag{rotate:12deg;padding-right:9cqw;left:-8%;top:46%}
+.rd.rd[data-theme-kit] .rv{--rv-red:#e8967a}
+/* (where the finished cards will lie: pencil did not show on the black floor) */
+.rd.rd[data-theme-kit] .rv .rv-pileart .cd-lead{stroke:#d9a548;opacity:.85}
+.rd.rd[data-theme-kit] .rv .rv-pile[data-n="0"] .rv-pile-art{opacity:1}
+/* (amber shows on the black, not on an ivory card: the word that was asked for stands in ink, and amber underlines it) */
+.rd.rd.rd.rd.rd.rd[data-theme-kit] .rv-face mark,.rd.rd.rd.rd.rd.rd[data-theme-kit] .rv :is(.rv-row-f,.rv-row-b) mark{color:var(--rv-ink)!important}
+.rd.rd[data-theme-kit] .rv .rv-field input:focus-visible, .rd.rd[data-theme-kit] .rv .rv-field select:focus-visible, .rd.rd[data-theme-kit] .rv .rv-field textarea:focus-visible{outline-color:#8a5a12}
+.rd.rd[data-theme-kit] .rv .rv-ef textarea:focus-visible{border-bottom-color:#8a5a12}
+/* (its file button is cut square and level, as its other plates) */
+.rd.rd[data-theme-kit] .rv .rv-field input[type=file]::file-selector-button{border-radius:0;rotate:0deg}
+/* ---- painted grades ---- */
+/* The Grades room in the banner's own black enamel and brass wire, thing for thing: one picture of the wall and the bench, and the
+   things laid on it; behind the glass runs the banner. What the student moves is cut from the same metals. */
+@keyframes tk-in{from{opacity:0}}
+.rd.rd[data-theme-kit] .gi-room{background:#15110b}
+.rd.rd[data-theme-kit] .gi-room .gi-painted{position:absolute;z-index:-1;left:0;right:0;top:0;pointer-events:none}
+.rd.rd[data-theme-kit] .gi-room .pr-grades{position:relative;width:100%}
+.rd.rd[data-theme-kit] .gi-room .pr-plate{position:absolute;left:0;top:0;width:100%;height:100%;animation:tk-in .3s}
+.rd.rd[data-theme-kit] .gi-room .pr-view{position:absolute;overflow:hidden;background:#0d0b08}
+.rd.rd[data-theme-kit] .gi-room .pr-sky{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.rd.rd[data-theme-kit] .gi-room .pr-sky[data-on]{opacity:1;transition:opacity .5s}
+.rd.rd[data-theme-kit]:is([data-motion-style=off],[data-feature-motion=off]) .gi-room .pr-plate{animation:none}
+@media (prefers-reduced-motion:reduce){.rd.rd[data-theme-kit] .gi-room .pr-plate{animation:none}}
+.rd.rd[data-theme-kit] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-env{visibility:hidden}
+/* (what moves on its own shows once the painting it belongs to is up) */
+.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-beam,.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-pull,.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-flame,.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-lamp-smoke,.rd.rd[data-theme-kit][data-pr-grades] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-ledger-turn{visibility:visible}
+.rd.rd[data-theme-kit] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-view.gi-view{display:none!important}
+.rd.rd[data-theme-kit] .gi-room .gi-painted:not(:empty)~.gi-svg .gi-backing{display:none}
+.rd.rd[data-theme-kit] .gi-room .gi-svg{--gi-ink:#d9a548;--gi-envk:#b98a3c;--gi-soft:#8a6a34;--gi-faint:#c9a85f;--gi-hi:#f7d489;--gi-kg:#5a3b12;--gi-shadow:rgba(0,0,0,.5);--gi-clayl:#f7d489;--gi-clayd:#8a5a18;--gi-brassd:#b07a22;--gi-kbrass:#6b4a18;--gi-kiron:#b98a3c;--gi-smoke:#e9d9ac;--gi-glassf:transparent}
+.rd.rd[data-theme-kit] .gi-strip .gi-svg{--gi-ink:#d9a548;--gi-envk:#b98a3c;--gi-soft:#8a6a34;--gi-faint:#c9a85f;--gi-hi:#f7d489;--gi-kg:#5a3b12;--gi-shadow:rgba(0,0,0,.5);--gi-clayl:#f7d489;--gi-clayd:#8a5a18;--gi-brassd:#b07a22;--gi-kbrass:#6b4a18;--gi-kiron:#b98a3c;--gi-smoke:#e9d9ac;--gi-glassf:transparent}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tag,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-slip,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-manila,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-page,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tag,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-slip,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-manila,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-page{fill:url(#pr-paper) #f3e6c4}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-brass,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-brass{fill:url(#pr-brass) #dba63f}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-app>.gi-brass,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-app>.gi-brass{fill:url(#pr-bar) #dba63f}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-iron,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-iron{fill:url(#pr-iron) #3a2e1b}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-irond,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-irond{fill:url(#pr-iron2) #1b160e}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-clay,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-dial-fill,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-clay,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-dial-fill{fill:url(#pr-rust) #c98a22}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-app .gi-bench,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-app .gi-bench{fill:url(#pr-board) #19140c}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-hook,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-hook{stroke:#e6ab42}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-cord,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-cord{stroke:#b98a3c}
+/* the letters' fields: colour rubbed into the board, its grain still there */
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-a,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-a{fill:rgba(239,176,62,.46)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-b,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-b{fill:rgba(192,127,31,.40)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-c,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-c{fill:rgba(124,83,24,.46)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-d,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-d{fill:rgba(90,59,18,.44)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-band-f,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-band-f{fill:rgba(52,36,16,.5)}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-kc,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-kc{stroke:#f7d489}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tc,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tc{fill:#f7d489}
+/* words on the wall and the board are light, words on paper are dark */
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-figs text,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-bands text,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-poise text.gi-t,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-ledger-link text,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-figs text,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-bands text,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-poise text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-ledger-link text{fill:#f8edcf}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-figs text{paint-order:stroke;stroke:#15110b;stroke-width:3px;stroke-linejoin:round}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-ledger-link text{paint-order:stroke;stroke:#15110b;stroke-width:3px;stroke-linejoin:round}
+.rd.rd[data-theme-kit] .gi-room .gi-grade{color:#f8edcf}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tagg text.gi-t,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-slip-g text.gi-t,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-more text.gi-t,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-box text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tagg text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-slip-g text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-more text.gi-t,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-box text.gi-t{fill:#241a0c}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tagg .gi-ts,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-slip-g .gi-ts,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-box .gi-ts,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tagg .gi-ts,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-slip-g .gi-ts,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-box .gi-ts{fill:#5a431c}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-tagg .gi-tc,.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-slip-g .gi-tc,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-tagg .gi-tc,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-slip-g .gi-tc{fill:#8a4b0c}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-stamp,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-stamp{fill:#f3e6c4}
+/* the card on Home: a brass rule, and paper for its letters, its tags and its knobs */
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-rule,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-bands,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-cat-tag,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob2{--gi-ink:#d9a548;--gi-soft:#8a6a34;--gi-hi:#f7d489;--gi-kg:#8a5a18;--gi-faint:#8a5a18}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-ruler{fill:url(#pr-bar) #dba63f}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-a,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-b,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-c,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-d,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-band-f,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-tag,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob-paper{fill:url(#pr-paper) #f3e6c4}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-tab-on,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob-on .gi-knob-paper{fill:url(#pr-brass) #dba63f}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob-rest{opacity:1}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob-rest:not(.gi-knob-need) .gi-knob-paper{fill:url(#pr-oak) #8a5a18}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-bands .gi-kc{stroke:#8a5a18}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-rule text.gi-ts,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-bands text.gi-t,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-bands text.gi-tc,.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-knob2 text.gi-t{fill:#241a0c}
+.rd.rd[data-theme-kit] .gi-mod .gi-svg .gi-cat-tag text.gi-ts{fill:#5a431c}
+/* Add assignment: a slip of the same paper */
+.rd.rd[data-theme-kit] .gi .gi-cat,.rd.rd[data-theme-kit] .gi-room .gi-room-add{--gi-ink:#241a0c;--rd-ink:#241a0c;--rd-muted:#5a431c;--gi-tc:#7a3f08;--gi-clayd:#8a4b0c;--gi-manila:#f3e6c4;color:#241a0c}
+.rd.rd[data-theme-kit] .gi .gi-cat .gi-chip-paper{fill:url(#pr-paper) #f3e6c4}
+.rd.rd[data-theme-kit] .gi .gi-cat[aria-checked=true] .gi-chip-paper{fill:url(#pr-brass) #dba63f}
+.rd.rd[data-theme-kit] .gi .gi-cat[aria-checked=true]{color:#241a0c}
+.rd.rd[data-theme-kit] .gi-room .gi-room-add>.gi-chip-art .gi-chip-paper{fill:#f3e6c4}
+.rd.rd[data-theme-kit] .gi-room .gi-room-add::after{content:"";position:absolute;z-index:-1;left:-2px;top:-1px;width:calc(100% + 6px);height:calc(100% + 6px);background:url(room-paper.webp) 0 0/224px 140px;clip-path:polygon(calc(3% + 1px) calc(8.4% + 1px),50% calc(6.2% + 1px),calc(97% - 1px) calc(9.5% + 1px),calc(97.5% - 1px) 50%,calc(96.7% - 1px) calc(91.6% - 1px),50% calc(93.8% - 1px),calc(2.7% + 1px) calc(90.5% - 1px),calc(2.3% + 1px) 50%);pointer-events:none}
+/* the room's name and the grade on a plate, as the Review room has them, and its buttons plates in the wire */
+.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-head{grid-template-columns:auto minmax(0,max-content) minmax(0,1fr);padding:40px 30px 0 40px}
+.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-head::before{content:"";grid-column:1/3;grid-row:1/3;place-self:stretch;z-index:-1;margin:-9px -20px -11px -18px;background:var(--tk-plate);box-shadow:var(--tk-wire)}
+.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-head-tools{justify-self:end;gap:14px;margin-top:-6px}
+.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-add-room{gap:8px;padding:6px 16px 6px 12px;background:var(--tk-plate);box-shadow:var(--tk-wire);color:var(--rd-ink)}
+.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-add-room:hover{background:#2c2316}
+@media (max-width:760px){.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-head{padding:36px 24px 0 34px}}
+/* (its slip hangs under the buttons and leaves the plate as it is) */
+.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-room-add{position:absolute;grid-area:auto;right:30px;top:78px;width:min(460px,calc(100% - 60px));margin:0;padding:5px 16px 6px;box-shadow:0 0 0 1.5px #b98a3c,0 0 0 5px #14110b,0 0 0 6px #8a6a34}
+.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-room-add>.gi-chip-art{display:none}
+.rd.rd.rd.rd[data-theme-kit] .gi-room .gi-room-add::after{left:0;top:0;width:100%;height:100%;clip-path:none}
+.rd.rd.rd.rd[data-theme-kit] .gi .gi-cat{--gi-tilt:0deg!important}
+/* the rail the weights hang from: black, one fine wire along it */
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-app .gi-bench,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-app .gi-bench{fill:#17120b}
+.rd.rd[data-theme-kit] .gi-room .gi-svg .gi-app .gi-kg,.rd.rd[data-theme-kit] .gi-strip .gi-svg .gi-app .gi-kg{stroke:#8a6a34}
+/* ---- /painted grades ---- */
+/* ---- painted focus ---- */
+/* The Focus room in the banner's own black enamel and brass: each still ground is a picture (painted-rooms.js puts them in), and what
+   moves between them is cut from the same metals. */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted]{background:#0f0d09}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-starry{display:none}
+/* what is painted into the ground already (the lantern's pool, its rings) is not laid on it again */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-lpool,.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-lantern .fr-glow{display:none}
+/* the clouds that drift are pictures; their boxes and their drift are the room's own */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-cloud svg>*{display:none}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-cloud svg{background:url(focus-wisp-1.webp) 0 0/100% 100% no-repeat}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-cloud:nth-child(even) svg{background-image:url(focus-wisp-2.webp)}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted][data-place=rain] .fr-cloud svg{background-image:url(focus-bank-1.webp)}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted][data-place=rain] .fr-cloud:nth-child(even) svg{background-image:url(focus-bank-2.webp)}
+/* the metals of the other painted rooms */
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-flames .f-flame{fill:url(#pr-flame) #efb03e}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-flames .f-flame2{fill:url(#pr-flame2) #c0721c}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-flames .f-flame3{fill:url(#pr-flame3) #f6e4b0}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-kettle .f-kettle{fill:url(#pr-iron2) #1b160e}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-kettle .f-kettle2{fill:url(#pr-iron) #3a2e1b}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-lantern .f-iron{fill:url(#pr-iron2) #1b160e}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-heron .f-heron{fill:url(#pr-plume) #cdbb8c}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-frog .f-frog{fill:url(#pr-leaf) #5d5a20}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-owl .f-owl{fill:url(#pr-oak) #8a5a18}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-tagbtn .f-tag{fill:url(#pr-oak2) #4a300f}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-task .f-bigtag{fill:url(#pr-paper) #f3e6c4}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-seal .f-seal{fill:url(#pr-wax) #dba63f}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-picker-ground .f-wood{fill:url(#pr-dark) #0d0a07}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-picker-ground .f-wood3, .rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-picker-ground .s-wood2, .rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-picker-ground .s-wood3{display:none}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-card .f-tag{fill:url(#pr-brass) #dba63f}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .f-knob{fill:url(#pr-iron2) #1b160e}
+.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .f-knob2{fill:url(#pr-iron) #3a2e1b}
+/* Low graphics leaves the near layers out of a drawn room (thousands of shapes); painted ones are a few still pictures: all stay, and stand still */
+.rd.rd[data-theme-kit][data-g-rooms=simple] .fr-room[data-fr-painted] .fr-mid2{display:block}
+.rd.rd[data-theme-kit][data-g-rooms=simple] .fr-room[data-fr-painted] .fr-near{display:block}
+.rd.rd[data-theme-kit][data-g-rooms=simple] .fr-room[data-fr-painted] .fr-actors{display:block}
+.rd.rd[data-theme-kit][data-g-rooms=simple] .fr-room[data-fr-painted] .fr-front{display:block}
+.rd.rd[data-theme-kit][data-g-rooms=most] .fr-room[data-fr-painted] .fr-front{display:block}
+.rd.rd[data-theme-kit][data-g-life=off] .fr-room[data-fr-painted] .fr-actors *{animation:none!important}
+.rd.rd[data-theme-kit][data-g-life=off] .fr-room[data-fr-painted] .fr-cloud{animation:none!important}
+.rd.rd[data-theme-kit][data-g-life=off] .fr-room[data-fr-painted] .fr-firelight{animation:none!important}
+.rd.rd[data-theme-kit][data-g-life=off] .fr-room[data-fr-painted] .fr-a{animation:none!important}
+/* the Focus card on Home: the same metals and paper */
+.rd.rd[data-theme-kit] .fr-mod .fr-tagbtn .f-tag{fill:url(#pr-oak2) #4a300f}
+.rd.rd[data-theme-kit] .fr-mod .fr-mod-tag .f-bigtag{fill:url(#pr-paper) #f3e6c4}
+.rd.rd[data-theme-kit] .fr-mod .fr-seal .f-seal{fill:url(#pr-wax) #dba63f}
+.rd.rd[data-theme-kit] .fr-mod .fr-mod-thumb .f-tag{fill:url(#pr-brass) #dba63f}
+.rd.rd[data-theme-kit] .fr-mod .fr-mod-sun-wash{fill:url(#pr-moon) #f3e6c4}
+.rd.rd[data-theme-kit] .fr-mod .fr-mod-sun-line{display:none}
+/* the small picture of a place, on its card in the room and on Home */
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=lake] .fr-thumb{display:none}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=stream] .fr-thumb{display:none}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=rain] .fr-thumb{display:none}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=fire] .fr-thumb{display:none}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=winter] .fr-thumb{display:none}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=lake] .fr-thumbpaint{fill:url(#pr-card-lake) #15110b}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=stream] .fr-thumbpaint{fill:url(#pr-card-stream) #15110b}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=rain] .fr-thumbpaint{fill:url(#pr-card-rain) #15110b}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=fire] .fr-thumbpaint{fill:url(#pr-card-fire) #15110b}
+.rd.rd[data-theme-kit] :is(.fr-card,.fr-mod)[data-place=winter] .fr-thumbpaint{fill:url(#pr-card-winter) #15110b}
+/* the tag is a plaque here, hung level from its pin, its words between equal margins; "paused" is set under it, not written by hand */
+.rd.rd.rd.rd[data-theme-kit] .fr-room .fr-task{rotate:0deg}
+.rd.rd.rd.rd[data-theme-kit] .fr-room .fr-task-text{left:calc(72px*var(--k));right:calc(26px*var(--k))}
+.rd.rd.rd.rd[data-theme-kit] .fr-mod .fr-mod-tag .fr-task-text{padding-left:25%;padding-right:calc(5% + 10px)}
+.rd.rd.rd.rd[data-theme-kit] .fr-room .fr-paused{left:0;right:0;bottom:calc(-30px*var(--k));justify-content:center;rotate:0deg}
+.rd.rd.rd.rd[data-theme-kit] .fr-room .fr-paused-word{font:650 calc(13px*var(--k))/1 var(--rd-ui-font,"Segoe UI",system-ui);letter-spacing:.22em;text-indent:.22em;text-transform:uppercase}
+.rd.rd.rd.rd[data-theme-kit] .fr-room .fr-paused .fr-pencil{display:none}
+/* a cloud is solid, and keeps its own proportions whatever its box */
+.rd.rd.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-cloud{opacity:1!important}
+.rd.rd.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-cloud svg{background-size:100% auto!important;background-position:0 100%!important}
+/* a shadow on snow is snow in the shade */
+.rd.rd.rd.rd[data-theme-kit] .fr-room[data-fr-painted][data-place=winter] .fr-stage{--c-shadow:#87764a}
+/* the knob for the sound: a brass dial with a black face and an ivory hand */
+.rd.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-knob .f-knob{fill:url(#pr-brass) #dba63f}
+.rd.rd.rd[data-theme-kit] .fr-room[data-fr-painted] .fr-knob .f-knob2{fill:url(#pr-iron2) #1b160e}
+.rd.rd.rd.rd.rd[data-theme-kit] .fr-room .fr-knob .fr-knob-pointer .k{stroke:#f3e6c4!important}
+/* the way out stands on a small plate of its own, like every other control here: a firework may open right behind it */
+.rd.rd.rd.rd[data-theme-kit] .fr-room .fr-close{top:calc(18px*var(--k));right:calc(20px*var(--k));width:calc(60px*var(--k));padding:calc(7px*var(--k)) 0 calc(9px*var(--k));background:var(--tk-plate);box-shadow:var(--tk-wire)}
+/* ---- /painted focus ---- */

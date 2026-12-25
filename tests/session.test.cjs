@@ -107,3 +107,83 @@ test('an older partial snapshot still refreshes so failed courses are retried',a
  const session=createSession({client:{profile:async()=>user,loadSnapshot:async()=>{fetches++;return snapshot();}},createStore:()=>({load:async()=>{},readCache:async()=>partial,writeCache:async()=>{},destroy(){}}),onSnapshot:()=>{}});
  await session.start();assert.equal(fetches,1);session.destroy();
 });
+
+// A read that did not come must not read as "no work": the real api.js client, the session and What's new's comparison, over
+// a stand-in Canvas whose answers change between two visits.
+function school(){
+ const {createClient}=require('../extension/api.js'),answers={},soon=new Date(Date.now()+864e5).toISOString();
+ const work=(course,id,name)=>({id,course_id:course,name,due_at:soon,published:true,submission:{user_id:'7',workflow_state:'unsubmitted'}});
+ const rows={1:[work('1','11','Essay')],2:[work('2','21','Lab report'),work('2','22','Reading')]},quizzes={2:[{id:'501',title:'Practice quiz',quiz_type:'practice_quiz',due_at:soon,published:true}]};
+ const reply=(status,body)=>({ok:status===200,status,headers:{get:n=>n==='content-type'?'application/json':''},text:async()=>JSON.stringify(body)});
+ const client=()=>createClient({origin:'https://school.instructure.com',wait:async()=>{},fetchImpl:async url=>{
+  const path=new URL(url).pathname,code=Object.entries(answers).find(([end])=>path.endsWith(end))?.[1];if(code==='network')throw TypeError('Failed to fetch');if(code)return reply(code,{errors:[{message:'no'}]});
+  const m=/courses\/(\d+)\/(\w+)$/.exec(path);
+  return reply(200,path.endsWith('/profile')?{id:'7'}:path==='/api/v1/courses'?[{id:'1',name:'English'},{id:'2',name:'Biology'}]:m?.[2]==='assignments'?rows[m[1]]:m?.[2]==='quizzes'?quizzes[m[1]]||[]:m?.[2]==='late_policy'?{late_policy:null}:[]);
+ }});
+ return {client,answers,rows,quizzes};
+}
+// (each visit is a page of its own, an hour after the last or as many as the step says: a new client, a new session, the saved copy)
+async function visits(steps){
+ const s=school(),seen=[],saved=[],said=[],News=require('../extension/whatsnew-model.js'),RealDate=Date;let news=null,at=Date.now()-240*36e5;
+ // (the clock of the pages: api.js and session.js date a look by it)
+ globalThis.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[at]));}static now(){return at;}};
+ try{for(const step of steps){
+  for(const key of Object.keys(s.answers))delete s.answers[key];at+=(step(s)||1)*36e5;const lines=[];
+  const session=createSession({client:s.client(),onStatus:text=>lines.push(text),onSnapshot:(v,_store,{stale})=>{if(!stale)seen.push(v);},
+   createStore:()=>({load:async()=>{},readCache:async()=>saved.at(-1)??null,writeCache:async v=>{saved.push(JSON.parse(JSON.stringify(v)));},destroy(){}})});
+  await session.start();session.destroy();said.push(lines.at(-1));
+  news=News.observe(news,News.fromSnapshot(seen.at(-1)));
+ }}finally{globalThis.Date=RealDate;}
+ return {seen,saved,said,ids:v=>v.assignments.map(a=>a.id).sort().join(),news:News.rows(news).map(r=>r.kind+' '+r.title)};
+}
+const none=()=>{},full='11,21,22,quiz-501';
+test('a course that did not load this time keeps the work it had, on the page and in the saved copy that alerts read',async()=>{
+ for(const answer of [500,503,429,'network']){
+  const v=await visits([none,s=>{s.answers['/2/assignments']=answer;},none]);
+  assert.equal(v.ids(v.seen[1]),full,String(answer));assert.equal(v.ids(v.saved[1]),full);
+  assert.equal(v.seen[1].partial,true,'marked inside, so the next visit asks again');assert.deepEqual(v.seen[1].errors.map(e=>[e.courseId,e.kept,e.keptFrom]),[['2',true,v.seen[0].fetchedAt]]);
+  assert.equal(v.said[1],'','nothing is missing, so nothing is said');assert.deepEqual(v.news,[],'nothing is new');
+ }
+});
+test('a course that has not loaded for a day is spoken of again, and still keeps its work',async()=>{
+ const down=hours=>s=>{s.answers['/2/assignments']=500;return hours;},v=await visits([none,down(5),down(18),down(2),none]);
+ assert.deepEqual(v.seen.map(x=>x.errors[0]?.kept),[undefined,true,true,undefined,undefined]);
+ assert.deepEqual(v.seen.slice(1,4).map(x=>[x.errors[0].keptFrom,v.ids(x)]),Array(3).fill([v.seen[0].fetchedAt,full]));
+ assert.match(v.said[3],/Some courses could not refresh/);assert.equal(v.said[2],'');assert.equal(v.said[4],'');
+});
+test('Tools on a Canvas page hands its own Refresh the work it had',()=>{
+ assert.match(require('node:fs').readFileSync(require.resolve('../extension/native-tools.js'),'utf8'),/loadSnapshot\(\{user:expected\.user,last:expected\.snapshot\}\)/);
+});
+test('a quiz list that did not load this time keeps its quizzes, and they are not "New work" when it is back',async()=>{
+ for(const answer of [500,429,'network']){
+  const v=await visits([none,s=>{s.answers['/2/quizzes']=answer;},none]);
+  assert.equal(v.ids(v.seen[1]),full,String(answer));assert.equal(v.seen[1].partial,false);assert.deepEqual(v.news,[]);assert.equal(v.ids(v.seen[2]),full);
+ }
+});
+test('work that Canvas really took away goes, also while another course did not load',async()=>{
+ const refused=await visits([none,s=>{s.answers['/2/assignments']=403;}]);assert.equal(refused.ids(refused.seen[1]),'11','a refused course keeps nothing');
+ const noQuizzes=await visits([none,s=>{s.answers['/2/quizzes']=404;}]);assert.equal(noQuizzes.ids(noQuizzes.seen[1]),'11,21,22');
+ const deleted=await visits([none,s=>{s.answers['/1/assignments']=500;s.rows[2]=s.rows[2].slice(0,1);}]);assert.equal(deleted.ids(deleted.seen[1]),'11,21,quiz-501','the deleted reading is gone, the essay is kept');
+ const first=await visits([s=>{s.answers['/2/assignments']=500;},s=>{s.answers['/2/assignments']=500;}]);
+ for(const i of [0,1]){assert.equal(first.ids(first.seen[i]),'11','a first visit has nothing to keep');assert.equal(first.seen[i].errors[0].kept,undefined);assert.match(first.said[i],/Some courses could not refresh/);}
+});
+test('quizzes that come later than their course on the first visits are no news; one put up after that is',async()=>{
+ const quizless=s=>{s.answers['/2/quizzes']=500;};
+ const v=await visits([quizless,quizless,none]);assert.equal(v.ids(v.seen[1]),'11,21,22');assert.equal(v.ids(v.seen[2]),full);assert.deepEqual(v.news,[]);
+ const later=await visits([quizless,none,s=>{s.quizzes[2].push({id:'502',title:'Unit survey',quiz_type:'survey',published:true});}]);assert.deepEqual(later.news,['work Unit survey']);
+});
+test('Home names a course only when something of it is missing, or older than a day',()=>{
+ const {fixture}=require('./dashboard-heading-fixture.cjs');
+ const home=errors=>fixture({courseId:'all',setup:({snapshot})=>{snapshot.errors=errors;snapshot.partial=errors.length>0;}}).container.querySelector('.rd-warning')?.textContent||'';
+ const failed=(courseName,extra)=>({courseId:'10',courseName,code:'500',message:'no',...extra}),since='2026-10-17T08:00:00Z';
+ assert.equal(home([]),'');assert.equal(home([failed('Chemistry',{keptFrom:since,kept:true})]),'');
+ assert.match(home([failed('Chemistry',{keptFrom:since})]),/1 course did not fully load: Chemistry\./);
+ assert.match(home([failed('Chemistry',{keptFrom:since,kept:true}),failed('History')]),/1 course did not fully load: History\./);
+});
+test('a press on Refresh hears of a course that did not load, though its work is kept',async()=>{
+ const s=school(),seen=[],lines=[],session=createSession({client:s.client(),onStatus:text=>lines.push(text),onSnapshot:v=>seen.push(v),createStore:()=>({load:async()=>{},readCache:async()=>null,writeCache:async()=>{},destroy(){}})});
+ await session.start();s.answers['/2/assignments']=500;
+ await session.refresh();assert.equal(seen.at(-1).errors[0].kept,true);assert.equal(lines.at(-1),'');
+ await session.refresh({report:true});assert.equal(seen.at(-1).errors[0].kept,undefined);assert.match(lines.at(-1),/Some courses could not refresh/);assert.equal(seen.at(-1).assignments.length,4);
+ session.destroy();
+});

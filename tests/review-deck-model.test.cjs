@@ -31,10 +31,46 @@ test('calendar dates reject rollover and add days across leap years and year bou
  assert.equal(M.validDay('2026-02-30'),false);assert.equal(M.validDay('2024-02-29'),true);assert.equal(M.addDays('2024-02-28',1),'2024-02-29');assert.equal(M.addDays('2026-12-31',1),'2027-01-01');assert.throws(()=>M.addDays('garbage',1),/Invalid/);
 });
 
+test('a pasted list is cut with one separator for the whole paste: the one most lines have, on a tie the first in the line',()=>{
+ const read=text=>{const p=M.parseList(text);return p.cards.map(c=>[c.front,c.back]).concat(p.problems.map(e=>['line',e.line]));};
+ for(const [text,cards] of [
+  // most lines
+  ['Mitosis: cell division - two cells\nATP: energy (ADP + Pi = ATP)\nDNA: a molecule',[['Mitosis','cell division - two cells'],['ATP','energy (ADP + Pi = ATP)'],['DNA','a molecule']]],
+  ['Rate = change: per time\nMass = matter',[['Rate','change: per time'],['Mass','matter']]],
+  ['Red, white and blue - the flag\nGreen, white - other',[['Red, white and blue','the flag'],['Green, white','other']]],
+  ['casa; house\nperro; dog, hound',[['casa','house'],['perro','dog, hound']]],
+  ['La casa, the big house, old\nEl perro, the dog',[['La casa','the big house, old'],['El perro','the dog']]],
+  ['one thousand, 1,000\ntwo thousand, 2,000',[['one thousand','1,000'],['two thousand','2,000']]],
+  // a tie: the first in the line, unless that gives the same front twice
+  ['Mitosis: cell division - two cells',[['Mitosis','cell division - two cells']]],
+  ['Osmosis = movement of water: high to low',[['Osmosis','movement of water: high to low']]],
+  ['Ch. 3: Cells - the unit\nCh. 3: DNA - the code',[['Ch. 3: Cells','the unit'],['Ch. 3: DNA','the code']]],
+  // a sum's own signs
+  ['F = ma - Newton 2',[['F = ma','Newton 2']]],['1945 - 1991: Cold War',[['1945 - 1991','Cold War']]],['5 - 3 = 2',[['5 - 3','2']]],['1945 - 1991',[['1945','1991']]],['1 - uno\n2 - dos',[['1','uno'],['2','dos']]],
+  // a line that is only a question
+  ['What is 5 - 3?',[['line',1]]],['What is 2 = 2?',[['line',1]]],['Why is F = ma?',[['line',1]]],['mitosis - division\nWhat is 5 - 3?',[['mitosis','division'],['line',2]]],
+  ['What is 5 - 3? - 2',[['What is 5 - 3?','2']]],['What is 2 + 2? = 4',[['What is 2 + 2?','4']]],['Who wrote Hamlet?: Shakespeare',[['Who wrote Hamlet?','Shakespeare']]],
+  ['How are you - Wie geht es dir?',[['How are you','Wie geht es dir?']]],['hello = hallo\nhow are you = wie geht es?',[['hello','hallo'],['how are you','wie geht es?']]],
+  // questions with their answers
+  ['Q: What is DNA? A: a molecule - long',[['What is DNA?','a molecule - long']]],
+  ['Q: What is DNA?\nA: a molecule\n\nQuestion 2: What is 5 - 3?\nAnswer: 2\ncell - unit',[['What is DNA?','a molecule'],['What is 5 - 3?','2'],['cell','unit']]],
+  ['Q: heat\nA: area\nT: temperature',[['Q','heat'],['A','area'],['T','temperature']]],
+ ])assert.deepEqual(read(text),cards,text);
+ // the line of a card is still the line it stands on, and nothing in a formula is a separator
+ assert.deepEqual(M.parseList('Q: Why?\nA: so\n\nno back\n\\(a = b - c\\): formula').problems,[{line:4,message:'Write the back, or hide words in the front with {{double braces}}.'}]);
+ assert.equal(M.parseList('one, two, three',{format:'csv'}).problems[0].message,'Use two fields per card.','a file read as CSV stays strict');
+});
+
 test('plain imports retain the original separators and identify unreadable physical lines',()=>{
  const p=M.parseList('mitosis – cell division\nATP: energy carrier\nRate law = rate = k[A]\nThe {{Arrhenius}} equation: relates k and T\n\\(x^2\\)\tsquare\n\nno separator here\nfront only - ',{format:'text'});
  assert.deepEqual(p.cards,[{front:'mitosis',back:'cell division'},{front:'ATP',back:'energy carrier'},{front:'Rate law',back:'rate = k[A]'},{front:'The {{Arrhenius}} equation: relates k and T',back:''},{front:'\\(x^2\\)',back:'square'}]);
  assert.equal(p.ok,false);assert.deepEqual(p.problems.map(e=>e.line),[7,8]);
+});
+
+test('an import leaves out the cards it would join a second time, and counts room without them',()=>{
+ const among=[card('one','1'),card('The {{gap}}','')],p=M.parseList('one\t1\none\tother\nThe {{gap}}\t\ntwo\t2\n two \t2',{among,remaining:2});
+ assert.deepEqual(p.cards,[{front:'one',back:'other'},{front:'two',back:'2'}]);assert.equal(p.there,3);assert.equal(p.ok,true);
+ assert.deepEqual(M.parseList('one\t1',{among,remaining:0}).ok,true);assert.match(M.parseList('one\t1\ntwo\t2\nthree\t3',{among,remaining:1}).problems[0].message,/2 cards; 1 spaces remain/);
 });
 
 test('CSV imports support headers, escaped quotes, commas and multiline fields',()=>{
@@ -66,6 +102,14 @@ test('the daily queue prioritizes due cards then new sides within the daily budg
  const a=card('a','1'),b=card('b','2',{twoWay:true}),c=card('c','3'),d=card('d','4');a.s.f={...a.s.f,box:2,due:'2026-10-19'};c.s.f={...c.s.f,box:3,due:'2026-10-25'};
  const deck=deckOf(a,b,c,d);deck.settings.newPerDay=1;assert.deepEqual(M.queue(deck,DAY),[{id:a.id,side:'f',fresh:false},{id:b.id,side:'f',fresh:true}]);
  deck.log.push({d:DAY,n:1,r:100,w:0,done:false});assert.deepEqual(M.queue(deck,DAY),[]);assert.equal(M.queue(deckOf({...a,paused:true}),DAY).length,0);
+});
+
+test('whether a side may be asked on a day does not depend on the day\'s limits, only on the card',()=>{
+ const deck=deckOf(card('a','1',{twoWay:true}),card('b','2')),[a,b]=deck.cards.map(c=>c.id);deck.settings.newPerDay=0;assert.deepEqual(M.queue(deck,DAY),[]);
+ assert.equal(M.dueNow(deck,a,'f',DAY),true);assert.equal(M.dueNow(deck,a,'b',DAY),false,'its front is new');assert.equal(M.dueNow(deck,b,'b',DAY),false);assert.equal(M.dueNow(deck,'absent','f',DAY),false);
+ M.answer(deck,a,'f','good',DAY);assert.equal(M.dueNow(deck,a,'f',DAY),false);assert.equal(M.dueNow(deck,a,'f','2026-10-21'),true);assert.equal(M.dueNow(deck,a,'b','2026-10-21'),true);
+ deck.cards[1].s.f={box:4,due:'2026-10-28',lapses:0,first:'2026-10-01',last:'2026-10-19'};assert.equal(M.dueNow(deck,b,'f',DAY),false);assert.equal(M.dueNow(deck,b,'f',DAY,{tests:{5:DAY}}),true,'a test today brings it forward');
+ deck.cards[1].paused=true;assert.equal(M.dueNow(deck,b,'f','2026-10-28'),false);
 });
 
 test('a two-way reverse side waits until the day after the forward side was first answered',()=>{

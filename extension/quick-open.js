@@ -34,13 +34,14 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     search:[...new Set([course.name,course.originalName,course.courseSearch,course.code].filter(Boolean))].join(' ')
   };
  }
- function entries({courses=[],items=[],pins=[],materials=[]}={}){
+ function entries({courses=[],items=[],pins=[],materials=[],pet=null}={}){
   if(!enabled('tools'))return [];
   const result=[],seen=new Set(),courseMap=new Map(courses.map(c=>[String(c.id),c])),names=new Map(courses.map(c=>[String(c.id),courseNames(c)]));
   const add=item=>{if(!available(item)||seen.has(item.id))return;seen.add(item.id);result.push(item);};
   for(const [id,label,icon] of [['work','Home','list'],['hub','Course home & updates','home'],['materials','Browse course materials','folder'],['inbox','Messages from class','mail'],['grades','Grades','grades']])
     add({id:'workspace:'+id,label,detail:'Canvas Harness workspace',kind:'Navigation',icon,action:'workspace',value:id});
   add({id:'planner:week',label:'Planner',detail:'Your week, notes, settings and backups',kind:'Navigation',icon:'calendar',action:'planner',value:'week'});
+  if(pet?.name)add({id:'pet:ask',label:'Ask '+pet.name,detail:'',searchText:'companion pet pony biscuit helper',kind:'Navigation',icon:'note',action:'pet'});
   for(const [id,label,detail,icon] of [['gpa','GPA calculator','Compare 4.0 and 4.3 estimates, credits and weighting','grades'],['ai','AI workspace','Ask about selected assignments and course materials','book'],['plan','Add a reminder','Capture a task with a work date and source link','calendar'],['calculator','Calculator','Desmos graphing and scientific','calculator']])
     add({id:'tool:'+id,label,detail,kind:'Tools',icon,action:'tool',value:id});
   for(const [id,label,icon] of [['calendar','Canvas calendar','calendar'],['conversations','Canvas Inbox','mail'],['grades','Canvas gradebooks','grades']])

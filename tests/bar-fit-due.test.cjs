@@ -15,7 +15,8 @@ const features=(env,ids)=>{vm.runInContext(source('features.js'),env,{filename:'
 
 // The fixture's boxes are fixed numbers. Here the bar and its tools get a layout: the bar is `bar` wide, the tools need
 // `need`, and every step the bar has taken saves `saves` (or, with `save`, what that step saves: {7:500}). With `phone`
-// the tools have a box of that width and are packed to its right, so what does not fit stands out on its left.
+// the tools have a box of that width and are packed to its right, so what does not fit stands out on its left. With `side`
+// (a side of Split) their box is that wide whatever they need, and what does not fit stands past its right.
 function mount(ids,layout={bar:1000,need:100,saves:60},room=true){
  const taken=node=>(node?.getAttribute('data-fit')||'').split(' ').filter(Boolean),saved=node=>layout.save?taken(node).reduce((sum,step)=>sum+(layout.save[step]||0),0):layout.saves*taken(node).length;
  const f=fixture({setup:({env,document})=>{
@@ -23,12 +24,18 @@ function mount(ids,layout={bar:1000,need:100,saves:60},room=true){
   if(layout.changes)env.MutationObserver=env.ResizeObserver;
   if(layout.fonts)document.fonts=layout.fonts;
   const proto=Object.getPrototypeOf(document.createElement('div'));
+  if(layout.host){const host=layout.host=document.createElement('div');proto.getRootNode=function(){return this===host?null:{host};};}
   Object.defineProperty(proto,'clientWidth',{configurable:true,get(){return this.matches('.rd-toolbar')?layout.bar:1000;}});
-  Object.defineProperty(proto,'offsetWidth',{configurable:true,get(){return !this.matches('.rd-tools')?100:layout.phone?layout.phone:layout.need-saved(this.parentElement);}});
+  Object.defineProperty(proto,'offsetWidth',{configurable:true,get(){return !this.matches('.rd-tools')?100:layout.side?layout.side:layout.phone?layout.phone:layout.need-saved(this.parentElement);}});
   const rect=proto.getBoundingClientRect;
   const out=node=>{const tools=node.parentElement;return layout.phone&&tools?.matches?.('.rd-tools')&&tools.children[0]===node?layout.phone-(layout.need-saved(tools.parentElement)):0;};
   Object.defineProperty(proto,'offsetLeft',{configurable:true,get(){return out(this);}});
-  proto.getBoundingClientRect=function(){return {...rect.call(this),left:out(this)};};
+  proto.getBoundingClientRect=function(){
+   const box={...rect.call(this),left:out(this)};if(!layout.side)return box;
+   if(this.matches('.rd-tools'))return {...box,left:0,right:layout.side};
+   const tools=this.parentElement;if(!tools?.matches?.('.rd-tools'))return box;
+   return {...box,left:0,right:tools.children[tools.children.length-1]===this?layout.need-saved(tools.parentElement):0};
+  };
  }});
  const bar=()=>f.container.querySelector('.rd-toolbar'),fit=()=>bar().getAttribute('data-fit');
  // (the bar's own ResizeObserver, as the browser calls it when the bar's width changes)
@@ -53,6 +60,20 @@ test('no Due without the Focus room: switched off, or its code not loaded',t=>{
  assert.equal(off.f.container.querySelector('.rd-toolbar [data-fr-act="due"]'),null);assert.equal(off.f.container.querySelector('.rd-toolbar [data-rd-action="room-open"]'),null);
  const bare=mount(['dashboard','planner','focus-room'],undefined,false);t.after(()=>bare.f.dashboard.destroy());
  assert.equal(bare.f.container.querySelector('.rd-toolbar [data-fr-act="due"]'),null);
+});
+
+test('in a side of Split the tools stand past the right end of their own row: the bar takes its steps there too',t=>{
+ // (a running clock: its -5 and +5 leave, then Pause and Stop, and the last tools are back on the side)
+ const m=mount(['dashboard','planner','focus-room'],{bar:460,side:446,need:573,save:{9:55,10:85}});t.after(()=>m.f.dashboard.destroy());
+ assert.equal(m.fit(),'1 2 3 4 5 6 7 8 9 10');
+ const fits=mount(['dashboard','planner','focus-room'],{bar:460,side:446,need:440,saves:60});t.after(()=>fits.f.dashboard.destroy());
+ assert.equal(fits.fit(),null,'nothing leaves a row that holds everything');
+});
+
+test('in a side of Split a clock that comes makes the bar take its steps, and the words are back when it goes',t=>{
+ // (the tools' box is the whole row before and after: only where the last tool ends tells that something came)
+ const m=mount(['dashboard','planner','focus-room'],{bar:460,side:446,need:440,saves:60});t.after(()=>m.f.dashboard.destroy());assert.equal(m.fit(),null);
+ m.layout.need=560;m.resized();assert.equal(m.fit(),'1 2');m.layout.need=440;m.resized();assert.equal(m.fit(),null);
 });
 
 test('the bar takes a step for as long as its tools pass its edge, and gives them back when there is room',t=>{
@@ -175,6 +196,23 @@ test('the bar watches its tools and tabs as they are now: tools drawn again are 
  const old=tools(),fresh=old.cloneNode(true);m.bar().insertBefore(fresh,old);old.remove();assert.equal(tools(),fresh);assert.equal(watched(fresh),false);
  m.resized();assert.equal(watched(fresh),true);assert.equal(watched(old),false);assert.ok(watched(m.bar())&&watched(tabs()));
  m.f.dashboard.destroy();assert.equal(watched(fresh)||watched(m.bar())||watched(tabs()),false);
+});
+
+// In a side of Split, Make it yours waits for a mark on the host (content.js: data-chd-studio, set by pane-client.js once
+// the tab's own side is known). With the mark late, the button took its place with nothing in the bar changed: the tools
+// stood past the edge until the next press, and that press moved the button under the pointer.
+test('a mark on the host that shows one of the bar\'s buttons fits the bar again',t=>{
+ const m=mount(['dashboard','planner','focus-room'],{bar:1000,need:990,saves:60,changes:true,host:true});t.after(()=>m.f.dashboard.destroy());
+ const host=m.layout.host,watchers=()=>m.f.observers.filter(o=>o.nodes.has(host));
+ assert.equal(m.fit(),null);assert.ok(watchers().length,'the host is watched');
+ m.layout.need=1024;for(const o of watchers())o.fn([]);assert.equal(m.fit(),'1','Make it yours arrived: 34 more');
+ // drawn again: still watched; gone with the dashboard
+ m.f.click('workspace',{tab:'assignments'});m.f.tick(400);assert.ok(watchers().length);
+ m.f.dashboard.destroy();assert.equal(watchers().length,0);
+ // the marks it listens for are the ones the styles use
+ const named=/barChanges\?\.observe\(host,\{attributes:true,attributeFilter:\[([^\]]*)\]/.exec(source('dashboard.js'))[1];
+ assert.match(source('content.js'),/:host\(:not\(\[data-chd-studio\]\)\) \.rd-toolbar \[data-rd-action="settings"\]/);
+ for(const mark of ['data-chd-studio','data-chd-side'])assert.ok(named.includes(`'${mark}'`),mark);
 });
 
 test('the steps in the stylesheet: words fold first, a tool leaves the bar only at the last one, and never while its list is open',()=>{

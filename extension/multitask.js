@@ -123,10 +123,10 @@
   const focus=data.focus||{},f=Core.focusState(focus,now);
   if(action==='start'){
    if(f.paused)return focusChange(data,'resume',{now,Core});
-   if(f.running)return false;const next=Core.resetFocus(focus,focus.focusMinutes||f.minutes,now);if(!next)return false;data.focus={...next,fromPony:false};return true;
+   if(f.running)return false;const next=Core.chosenFocus(focus,now);if(!next)return false;data.focus={...next,fromPony:false};return true;
   }
-  if(action==='minutes'){if(focus.endsAt)return false;const next=Core.resetFocus(focus,minutes,now);if(!next)return false;data.focus={...next,endsAt:null};return true;}
-  if(action==='reset'){const next=Core.resetFocus(focus,focus.focusMinutes||f.minutes,now);if(!next)return false;data.focus={...next,endsAt:null};return true;}
+  if(action==='minutes'){if(f.active)return false;const next=Core.chooseFocus(focus,minutes,now);if(!next)return false;data.focus={...next,endsAt:null};return true;}
+  if(action==='reset'){const next=Core.chosenFocus(focus,now);if(!next)return false;data.focus={...next,endsAt:null};return true;}
   if(!['pause','resume','stop','adjust'].includes(action)||action==='adjust'&&!Number.isFinite(minutes))return false;
   Core.settleFocus?.(data,now);const g=Core.focusState(data.focus,now);
   if(!g.active||g.left<=0||action==='pause'&&!g.running||action==='resume'&&!g.paused)return false;
@@ -447,7 +447,8 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
   L.listen(root,'reserve-pdf-room',()=>{if(!L.resizeFrame)L.resizeFrame=frame(L,()=>{L.resizeFrame=0;L.tried=false;L.cap=0;L.stack=false;reserve(L);guard(L);});});
   // (a sticky bar of Canvas's can move under the column as the page scrolls: looked at, at most five times a second)
   L.listen(root,'scroll',()=>{if(!L.scrollWait)L.scrollWait=timer(L,()=>{L.scrollWait=0;guard(L);},200);},{passive:true,capture:true});
-  L.listen(root,'pagehide',()=>flushNotes(L,true));
+  // (beforeunload too, for Firefox: content.js, lastSaves)
+  for(const type of ['pagehide','beforeunload'])L.listen(root,type,()=>{if(L.store?.leaving)L.store.leaving(()=>flushNotes(L,true));else flushNotes(L,true);});
   // Canvas may draw a footer or a dialog later (its newer assignment page is React): look again now and then while open.
   timer(L,()=>{if(L.host&&!L.host.isConnected&&doc.body)doc.body.insertBefore(L.host,doc.body.firstChild);guard(L);},1500,true);
   render(L);syncChips(L);guardSoon(L);
@@ -720,7 +721,8 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
   try{
    const a=await account(L);let item=cached;
    if(!item){
-     const scope=a.client.createReadScope?.(a.user,L.abort.signal),raw=await a.client.readAssignment(cid,aid,{user:a.user,signal:L.abort.signal,authScope:scope});
+     const scope=a.client.createReadScope?.(a.user,L.abort.signal),
+      raw=await a.client.readAssignment(cid,aid,{user:a.user,signal:L.abort.signal,authScope:scope,opened:true});
      a.client.endReadScope?.(scope);
     if(L.dead||L.state?.b!==want)return;
     const course=await courseOf(L,a,cid);item=root.ReserveCore.normalizeAssignment(raw,course);item.courseLabel=course.shortName||course.name||'';
@@ -776,7 +778,7 @@ ${item.rubric?.length?`<details class="rubric"><summary>${icon('chevron')}<span>
   else{const pause=r.querySelector('[data-mt="timer-pause"]');if(pause){pause.textContent=f.running?'Pause':f.paused?'Resume':'Start';pause.dataset.mt=f.running?'timer-pause':'timer-start';}}
   for(const el of r.querySelectorAll('[data-mt="timer-stop"],[data-mt="timer-adjust"]'))el.disabled=!f.active;
   const reset=r.querySelector('[data-mt="timer-reset"]');if(reset)reset.disabled=!(f.active||f.left!==f.total);
-  for(const el of r.querySelectorAll('[data-mt="timer-minutes"]')){el.setAttribute('aria-pressed',String(f.minutes===Number(el.dataset.minutes)));el.disabled=f.running;}
+  for(const el of r.querySelectorAll('[data-mt="timer-minutes"]')){el.setAttribute('aria-pressed',String(Core.focusLength(data.focus).minutes===Number(el.dataset.minutes)));el.disabled=f.active;}
   const notes=r.querySelector('[data-mt="notes"]');
   if(notes&&L.draft===undefined)followNote(notes,data.toolbox?.scratchpad??'',r.activeElement===notes);
   const status=r.querySelector('[data-mt-notes-status]');if(status&&L.draft===undefined)status.textContent=(data.toolbox?.scratchpad?'Saved on this device.':'');

@@ -57,6 +57,7 @@
   function wearLook(page,catalog){
     const look=catalog?.look,on=!!look&&LOOK.every(name=>/^#[0-9a-f]{6}$/i.test(look[name]))&&apart(look.ink,look.paper)>=4.5&&apart(look.ink,look.surface)>=4.5;
     page.dataset.theme=(on?light(look.paper)<.2:catalog?.theme==='dark')?'dark':'light';
+    if(on&&look.shape==='square')page.dataset.shape='square';else delete page.dataset.shape;
     if(!page.style?.setProperty)return;
     const worn=on?{...Object.fromEntries(LOOK.map(name=>['--'+name,look[name]])),'--accent-ink':apart(look.accent,'#FFFFFF')>=apart(look.accent,'#141413')?'#FFFFFF':'#141413','--hs-ink':look.ink}:{};
     for(const name of [...LOOK.map(name=>'--'+name),'--accent-ink','--hs-ink'])if(worn[name])page.style.setProperty(name,worn[name]);else page.style.removeProperty(name);
@@ -1074,8 +1075,10 @@
       if (state.reviewAccepted !== context.fingerprint) state.reviewAccepted = null;
       state.context = context;studyMessage(context); changed(); return context;
     }
+    // (the message says what time it is: a minute passing while the student reads it is nothing to look over again)
+    const clockless=text=>typeof text==='string'?text.replace(/^Today: .*\nCurrent time: .*$/m,''):text;
     function needsReview(context,reviewed) {
-      if(arguments.length>1&&(reviewed!==undefined||state.helpHandoff||state.catalog?.helpContext?.requested)&&reviewed!==context.message){
+      if(arguments.length>1&&(reviewed!==undefined||state.helpHandoff||state.catalog?.helpContext?.requested)&&clockless(reviewed)!==clockless(context.message)){
         state.notice='The message changed. Review the updated text, then click Send again.';
         changed();
         return true;
@@ -1913,6 +1916,12 @@
     byId('prompt').addEventListener('keydown',e=>{
       if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(shouldSendKey(e)&&!byId('send').disabled)void controller.inject();}
     });
+    // the "···" menu closes as every other menu here: Escape, or a press beside it (it stayed open until "···" was pressed again)
+    const more=document.querySelector?.('.composer-toolbar .more-menu');
+    if(more&&document.addEventListener){
+      document.addEventListener('pointerdown',e=>{if(more.open&&!more.contains(e.target))more.open=false;},true);
+      document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!more.open)return;e.preventDefault();more.open=false;more.querySelector('summary')?.focus?.();});
+    }
     env.addEventListener('focus',()=>{void controller.refreshOvernight().catch(()=>{});});
     env.addEventListener('pagehide',()=>{controller.dispose();transport.dispose();},{once:true});
     render(controller.state);void controller.initialize();return controller;

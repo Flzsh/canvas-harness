@@ -27,7 +27,7 @@ test('the pet stay action also moves immediately without an external sync',t=>{
 for(const motion of ['walk','jump'])test('changing roam cancels an active '+motion+' aimed at the previous ledge',t=>{
  const f=fixture({paddock:true,extra:motion==='jump'}),mounted=f.node;t.after(()=>f.controller.destroy());
  if(motion==='walk'){f.startWalk();f.advance(300);assert.match(mounted.dataset.pose,/^(walk|trot)$/);}
- else{f.advance(1400);f.random(.22,...Array(9).fill(.5));f.advance(6400);assert.equal(mounted.dataset.pose,'fall');}
+ else{f.advance(1400);f.random(.22,...Array(9).fill(.5));f.advance(6400+440);assert.equal(mounted.dataset.pose,'fall','he has turned to it (0.44 s) and is in the air');}
  f.setPet({roam:'home'});
  assert.equal(f.node,mounted);
  assert.equal(mounted._y,823,'home wins over pending '+motion);

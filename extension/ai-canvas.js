@@ -100,7 +100,7 @@
     aiUpdates=[];
    // Keep this serial: this machine also runs training, and each API helper already bounds its own requests.
    for(const course of courses){
-    aiResources.push(await client.loadCourseResources(course.id,{user,signal,assignments}));
+    aiResources.push(await client.loadCourseResources(course.id,{user,signal,assignments,whole:true}));
     aiUpdates.push(await client.loadCourseUpdates(course.id,{user,signal}));
    }
    const staff=await Data.loadCourseStaff({client,user,courses,signal}),
@@ -231,7 +231,8 @@
    };
   }
   // Canvas moves updated_at for more than the words (a grade, a date, a save with no edit), and what is read here is the
-  // newest text, so a new time alone never stops a run; a source that closed or was unpublished does.
+  // newest text, so a new time alone never stops a run; a source that closed or was unpublished does, and so does a page that no
+  // list knows any more. One that waits for the student to open it was never read for the run (api.js), so it stops nothing.
   function changed(value){
    return value?.locked||value?.locked_for_user||value?.published===false;
   }
@@ -244,7 +245,8 @@
     if(String(row.canvasId).startsWith('quiz-')||row.item?.syllabus)continue;
     const method={assignment:'readAssignment',page:'readCoursePage',pdf:'readFile',file:'readFile',module:'readModule',discussion:'readDiscussion',announcement:'readAnnouncement'}[row.what];
     if(method&&client[method]){
-     const current=await client[method](row.courseId,row.slug||row.canvasId,{user,signal,linked:row.linked===true});
+     const current=await client[method](row.courseId,row.slug||row.canvasId,{user,signal,linked:row.linked===true,whole:true})
+      .catch(error=>{if(error?.code==='view'&&!error.unlisted)return null;throw error;});
      if(changed(current))throw Error('Canvas instructions changed. Refresh Canvas and start a new Prepare run.');
     }
    }

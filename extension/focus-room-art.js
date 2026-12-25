@@ -11,7 +11,10 @@
  // over the time, not through it. (The task tag is sized to stay left of it: focus-room.js tagWidth.)
  const ARC={x0:280,x1:1160,y:HZ-90,cx:720,cy:-330};
  let seed=1;
- const rnd=()=>(seed=(seed*48271)%2147483647)/2147483647,J=a=>(rnd()*2-1)*a,R=(a,b)=>a+rnd()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=list=>list[Math.floor(rnd()*list.length)];
+ // On a scene whose rooms are cut true (painted-rooms.js, ruled) the controls are drawn by a ruled hand: no tremor, a medallion for
+ // the seal, a plaque for the tag. The places themselves keep the loose hand; their grounds are pictures there.
+ let ruled=false,still=false;const hand=on=>ruled=!!on,cut=fn=>(...args)=>{const was=still;still=ruled;try{return fn(...args);}finally{still=was;}};
+ const rnd=()=>(seed=(seed*48271)%2147483647)/2147483647,J=a=>(rnd()*2-1)*(still?0:a),R=(a,b)=>a+rnd()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=list=>list[Math.floor(rnd()*list.length)];
  // far away a tenth of a pixel never shows: whole() draws in whole numbers, which also keeps the file small
  let INT=false;const f1=v=>String(INT?Math.round(v):Math.round(v*10)/10),whole=fn=>{const k=INT;INT=true;try{return fn();}finally{INT=k;}};
  // Draw with a seed of its own, so adding or moving one thing leaves the hand of everything after it unchanged.
@@ -2435,8 +2438,20 @@
   }
   return {svg:s,night};
  }
+ const tagInk=svg=>svg.replace('class="k"','class="k s-tagink"');
+ const lines=(pts,close=true)=>'M'+pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L')+(close?'Z':''),
+   round=(x,y,r)=>`M${f1(x-r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2*r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2*r)} 0`;
+ // The main button cut true: a medallion of sixteen points, a ray to each, two rings round the plain field for the word.
+ function medal(size){
+  const c=size/2,at=(i,r)=>{const a=(i+.5)/32*Math.PI*2;return [c+Math.cos(a)*r,c+Math.sin(a)*r];},d=lines(Array.from({length:32},(_,i)=>at(i,size*(i%2?.47:.415))));
+  let s=fill(d,'sealshadow',.55,size*.02,size*.035)+fill(d,'seal')+ink(d,size*.018,1).replace('class="k"','class="k s-sealink"');
+  s+=mark(Array.from({length:16},(_,i)=>lines([at(i*2+1,size*.372),at(i*2+1,size*.44)],false)).join(''),'sealring',size*.014,.9);
+  s+=mark(round(c,c,size*.36),'sealring',size*.018,.95)+mark(round(c,c,size*.333),'sealring',size*.008,.7);
+  return `<svg class="fr-seal-art" viewBox="0 0 ${size} ${size}" aria-hidden="true" focusable="false">${s}</svg>`;
+ }
  // The wax seal (the main button), drawn once per size: drips, a pressed inner ring, a bevel of two flat washes.
  function seal(size=100){
+  if(ruled)return medal(size);
   seed=31;const c=size/2,r=size*.42;
   const p=ring(c,c,r,r,18,.02).map(([x,y],i)=>[x+(i%2?r*.06:-r*.04),y+(i%3?r*.04:-r*.04)]);
   const d=pth(p,true,.6);
@@ -2456,8 +2471,42 @@
   for(let i=0;i<3;i++)s+=mark(`M${f1(R(w*.3,w*.9))} ${f1(R(8,h-6))}l${f1(R(4,10))} ${f1(J(.6))}`,'tagfiber',.7,.5);
   return `<svg class="fr-tag-art" viewBox="-6 -4 ${w+10} ${h+10}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${s}</svg>`;
  }
+ // The task tag cut true: a plaque with stepped corners, a rule along its edge, hung level by two wires from one pin.
+ function plaque(w,h){
+  const step=(i,k=9)=>{
+    const a=i,b=i+k,c=i+2*k;
+    return lines([
+      [c,a],
+      [w-c,a],
+      [w-c,b],
+      [w-b,b],
+      [w-b,c],
+      [w-a,c],
+      [w-a,h-c],
+      [w-b,h-c],
+      [w-b,h-b],
+      [w-c,h-b],
+      [w-c,h-a],
+      [c,h-a],
+      [c,h-b],
+      [b,h-b],
+      [b,h-c],
+      [a,h-c],
+      [a,c],
+      [b,c],
+      [b,b],
+      [c,b]
+    ]);
+  };
+  const d=step(0),x0=w*.24,x1=w*.76,x=w/2;
+  let s=mark(lines([[x0,3],[x,-32],[x1,3]],false),'string',1.6,.9)+fill(d,'tagshade',.45,3,4)+fill(d,'bigtag')+tagInk(ink(d,2.2,.95))+tagInk(ink(step(6,8),1,.5));
+  s+=fill(round(x,-32,4),'seal')+ink(round(x,-32,4),1,.7);for(const q of [x0,x1])s+=fill(round(q,3,2.6),'seal');
+  s+=`<g class="fr-notebook" transform="translate(30 34)">${fill('M0 0H30V40H0Z','course',.9)}${tagInk(ink('M0 0H30V40H0Z',1.6,.9))}${tagInk(ink('M6 0V40',1.4,.8))}${tagInk(ink('M11 11H25M11 19H25M11 27H20',1,.6))}</g>`;
+  return `<svg class="fr-bigtag-art" viewBox="-8 -42 ${w+16} ${h+52}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${s}</svg>`;
+ }
  // The big task tag: kraft card, string to a pin, a reinforced hole, a small notebook in the course colour.
  function bigTag(w=420,h=128){
+  if(ruled)return plaque(w,h);
   seed=77;const pts=[[16,0],[w,0],[w+2,h],[0,h-2],[0,16]];const d=pth(pts,true,1);
   let s=fill(d,'tagshade',.45,3,4)+fill(d,'bigtag')+ink(d,2.2,.95).replace('class="k"','class="k s-tagink"');
   s+=fill(pth(ring(20,18,8,8,10),true,.4),'tag2')+ink(pth(ring(20,18,8,8,10),true,.4),1.4,.8).replace('class="k"','class="k s-tagink"')+fill('M16.5 18a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0','taghole');
@@ -2471,6 +2520,7 @@
  // between or under their names. Grain along it, a darker front edge, two nails and a drawn shadow; by night the same
  // plank in the fire's warm browns (never white).
  function pickerArt(w=700,h=130){
+  if(ruled){const at=q=>lines([[q,q],[w-q,q],[w-q,h-q],[q,h-q]]);return `<svg viewBox="-4 -4 ${w+12} ${h+12}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${fill(at(2),'tagshade',.4,3,4)+wash(at(2),'wood')+tagInk(ink(at(2),2.4,1))+tagInk(ink(at(8),1,.6))}</svg>`;}
   seed=41;const pts=[[4,10],[180,6],[420,9],[w-4,4],[w-2,h*.5],[w-5,h-6],[w*.66,h-3],[w*.32,h-7],[3,h-4],[6,h*.5]],d=pth(pts,true,1);
   let s=fill(d,'tagshade',.32,3,4)+wash(d,'wood');
   s+=fill(pth([[6,h-16],[w*.32,h-18],[w*.66,h-14],[w-5,h-17],[w-5,h-6],[w*.66,h-3],[w*.32,h-7],[3,h-4]],true,.6),'wood3',.55);
@@ -2546,7 +2596,9 @@
      fill(pth([[-6,-6],[126,-6],[126,82],[-6,82]],true,1),'tagshade',.5,2.4,3)+
      fill(pth([[-6,-6],[126,-6],[126,82],[-6,82]],true,1),'tag')+
      ink(pth([[-6,-6],[126,-6],[126,82],[-6,82]],true,1),1.4,.8).replace('class="k"','class="k s-tagink"')+
+     '<g class="fr-thumb">'+
      t.svg+
+     '</g><path class="fr-thumbpaint" d="M0 0h120v76H0z" fill="none"/>'+
      ink(d,1.4,.9)+
      '</svg>';
  }
@@ -2559,7 +2611,7 @@
  }
  const memo=fn=>{
    const m=new Map();
-   return (...args)=>{const key=JSON.stringify(args);if(!m.has(key)){if(m.size>64)m.clear();m.set(key,fn(...args));}return m.get(key);};
+   return (...args)=>{const key=(ruled?'r':'')+JSON.stringify(args);if(!m.has(key)){if(m.size>64)m.clear();m.set(key,fn(...args));}return m.get(key);};
  };
  const api={
    W,
@@ -2569,15 +2621,16 @@
    NAMES,
    stage,
    thumb:memo(thumb),
-   cardArt:memo(cardArt),
-   seal:memo(seal),
-   tagArt:memo(tagArt),
-   bigTag:memo(bigTag),
-   closeArt:memo(closeArt),
+   hand,
+   cardArt:memo(cut(cardArt)),
+   seal:memo(cut(seal)),
+   tagArt:memo(cut(tagArt)),
+   bigTag:memo(cut(bigTag)),
+   closeArt:memo(cut(closeArt)),
    pencilArt:memo(pencilArt),
-   knobArt:memo(knobArt),
-   pickerArt:memo(pickerArt),
-   tallyArt:memo(tallyArt),
+   knobArt:memo(cut(knobArt)),
+   pickerArt:memo(cut(pickerArt)),
+   tallyArt:memo(cut(tallyArt)),
    washArt:memo(washArt),
    tagSunArt:memo(tagSunArt),
    sheetArt:memo(sheetArt),

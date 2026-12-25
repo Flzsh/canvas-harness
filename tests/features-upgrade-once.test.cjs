@@ -13,10 +13,11 @@ const F=require('../extension/features.js');
 const ids=F.catalogue.map(f=>f.id),at=id=>ids.indexOf(id),on=prefs=>F.resolve(prefs).enabled,FULL=on({preset:'full'});
 const plain=value=>JSON.parse(JSON.stringify(value)),custom=list=>({preset:'custom',custom:list});
 const sorted=list=>[...list].sort((a,b)=>at(a)-at(b)),without=(list,...gone)=>list.filter(id=>!gone.includes(id));
-// What this version adds to the catalogue of 4.3 (BASELINE and LATER together): every old list gains it.
-const NEW=ids.filter(id=>!F.BASELINE.includes(id)&&!F.LATER.includes(id));
+// What came after the catalogue of 4.3 (BASELINE and LATER together) and is in Lite too: every old list gains it.
+// (SINCE, what Lite lacks, joins only a list that began as Full)
+const NEW=ids.filter(id=>!F.BASELINE.includes(id)&&!F.LATER.includes(id)&&!F.SINCE.includes(id));
 // The catalogue of 4.3 in its order, without the opt-in Developer tools: a list 4.3 made from Full.
-const OLD=without(ids,...NEW,'developer');
+const OLD=without(ids,...NEW,...F.SINCE,'developer');
 // Lite as 4.3 had it, in the catalogue's order: a list made from Lite began like this.
 const LITE_OLD=['dashboard','planner','grades','math','gpa','tools','arrange','native-appearance'];
 // As the old switch did it: off took the feature and all that needs it, on put only the feature at the end.
@@ -37,7 +38,9 @@ test('the first catalogue is 3.2.0\'s, and LATER is what came after it until thi
  assert.ok([...F.BASELINE,...F.LATER].every(id=>ids.includes(id)));
  for(const id of F.LATER)assert.equal(F.BASELINE.includes(id),false,id);
  assert.ok(F.LATER.includes('developer'));
- assert.deepEqual(sorted([...F.BASELINE,...F.LATER,...NEW]),ids,'today: the first catalogue, what came later, and what this version adds');
+ assert.deepEqual(sorted([...F.BASELINE,...F.LATER,...F.SINCE,...NEW]),ids,'today: the first catalogue, what came later, and what was added since');
+ // Every feature Lite lacks is named in one of the fixed lists, so none can join a list that began as Lite unnoticed.
+ assert.deepEqual(ids.filter(id=>!F.presets.lite.includes(id)&&![...F.BASELINE,...F.LATER,...F.SINCE].includes(id)),[]);
 });
 
 test('a list made from Full by an older version gains what this version adds, once; what stood at off stays off',()=>{

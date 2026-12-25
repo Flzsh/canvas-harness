@@ -3,6 +3,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
 (function(root,factory){const api=factory(root);root.ReserveGradesView=api;if(typeof module==='object'&&module.exports)module.exports=api;})(globalThis,function(root){
   'use strict';
   function render(c,h){
+    if(root.ReserveFeedback?.showing?.(c))return root.ReserveFeedback.render(c,h);
     const {E,icon,scoreText,gradePeriodLabel,assignmentLink,formatDate}=h;
     const visible=c.s.showGrades===true;
     const courses=c.courses.filter(course=>c.state.courseId==='all'||course.id===c.state.courseId);
@@ -33,7 +34,7 @@ if(typeof module==='object'&&module.exports&&!globalThis.ReserveSite)require('./
     if(room)return room;
     // The line under the title says where the numbers come from; its quiet button runs the toolbar switch.
     // Its words name what it will do (Show / Hide grades), so it is a plain button, not a pressed toggle.
-    return `<div class="rd-grade-layout${impact?' rd-grade-layout--with-strips':''}"><div class="rd-page-heading"><div><h1>Grades</h1><p class="rd-grade-privacy">${c.state.courseId==='all'?'Your courses':E(short(courses[0])||'Your course')} · As reported by Canvas${!visible?' · Grades are hidden':''} <button type="button" class="rd-text-button" data-rd-action="grades-visibility">${visible?'Hide grades':'Show grades'}</button></p></div><a class="rd-button rd-button--outline" href="${globalThis.ReserveSite.origin()}/grades">Canvas gradebooks <span aria-hidden="true">↗</span></a></div>
+    return `<div class="rd-grade-layout${impact?' rd-grade-layout--with-strips':''}"><div class="rd-page-heading"><div><h1 id="rd-grades-title" tabindex="-1">Grades</h1><p class="rd-grade-privacy">${c.state.courseId==='all'?'Your courses':E(short(courses[0])||'Your course')} · As reported by Canvas${!visible?' · Grades are hidden':''} <button type="button" class="rd-text-button" data-rd-action="grades-visibility">${visible?'Hide grades':'Show grades'}</button></p></div><a class="rd-button rd-button--outline" href="${globalThis.ReserveSite.origin()}/grades">Canvas gradebooks <span aria-hidden="true">↗</span></a></div>${root.ReserveFeedback?.switcher?.(c,h)||''}
       <section class="rd-grade-sheet" aria-labelledby="rd-course-grades"><div class="rd-sheet-heading"><h2 id="rd-course-grades">Course grades</h2><span>${courses.length} course${courses.length===1?'':'s'}</span></div>
       <table class="rd-grade-table"><thead><tr><th scope="col">Course</th><th scope="col">Grade</th><th scope="col">Period</th></tr></thead><tbody>${courseRows}</tbody></table>${courses.length?'':'<p class="rd-grade-note">No visible courses. You can change course visibility in Appearance.</p>'}<p class="rd-grade-note">Open a course for its complete gradebook, feedback and grading rules.</p></section>
       <section class="rd-grade-sheet" aria-labelledby="rd-scored-work"><div class="rd-sheet-heading"><h2 id="rd-scored-work">Scored work</h2><span>${scored.length}</span></div><div class="rd-grade-search"><label class="rd-search">${icon('search')}<span class="rd-sr-only">Search scored work</span><input type="search" data-rd-field="grade-query" value="${E(c.gradeQuery||'')}" placeholder="Find scored work" aria-label="Search scored work" maxlength="200"></label></div>

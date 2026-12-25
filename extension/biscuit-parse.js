@@ -546,7 +546,7 @@
   ['gpa','gpa|gpa calculator'],
   ['tools','tools|study tools|quick open|quick open and study tools'],
   ['desk','desk|split|multitask'],
-  ['customization','customization|appearance editor'],
+  ['course-search','course-search|course search'],['customization','customization|appearance editor'],
   ['scene-themes','scene-themes|scene themes'],
   ['arrange','arrange|workspace arrangement|arrange the workspace'],
   ['course-art','course-art|course art|course artwork'],
@@ -557,19 +557,19 @@
   ['course-nav','course-nav|course menu|course navigation|drawn course menu|drawn course menu and modules'],
   ['native-appearance','native-appearance|native appearance|native page appearance'],
   ['pdf','pdf|pdf reader'],
-  ['ai','ai|ai tools|study aids|ai and study aids|your ai and study aids'],
+  ['ai','ai|ai help|ai tools|study aids|ai and study aids|your ai and study aids'],
   ['play','play|play tools|celebrations|submission celebrations|play and submission celebrations'],
   ['focus-room','focus-room|focus room'],
   ['review-deck','review-deck|review deck'],
   ['grade-impact','grade-impact|grade impact'],
-  ['deadline-changes','deadline-changes|deadline changes|due date changes|changed deadlines'],
-  ['developer','developer|developer tools|dev tools']
+  ['deadline-changes','deadline-changes|deadline changes|due date changes|changed deadlines|what’s new|what\'s new|whats new|changes'],
+  ['developer','developer|developer tools|dev tools'],['dark-hours','dark-hours|dark hours'],['demo-mode','demo-mode|screen sharing']
  ]);
  const SKILL_NAMES=names([
   ['deadline','deadline|deadline watch|deadline reminders'],['focus','focus buddy|focus help'],['planner','planner help|planner helper'],['quiz','quiz prep|quiz preparation'],['wellbeing','wellbeing|well-being|well being|wellness|stretch reminders'],['labprep','labprep|lab prep|lab preparation'],['reading','reading helper|reading help'],['rubric','rubric helper|rubric help'],['feedback','feedback helper|feedback help'],['inbox','inbox watch'],['reminders','reminders|reminder skill'],['night','night|night owl|night owl guard']
  ]);
  const MODULE_NAMES=names([
-  ['context','context|course information|course info'],['work','work|up next|upcoming work|assignment list'],['reader','reader|assignment details'],['help','help|help band'],['handin','handin|to hand in|hand in'],['week','week|this week|planner'],['timer','timer|focus timer'],['clock','clock'],['notes','notes|note|quick notes'],['bookmarks','bookmarks|saved items'],['grades','grades|recent grades'],['impact','impact|grade impact|what if grades|what-if grades'],['messages','messages|inbox'],['pet','pet|paddock|pony|biscuit'],['review','review|review deck|flashcards|flash cards']
+  ['context','context|course information|course info'],['work','work|up next|upcoming work|assignment list'],['reader','reader|assignment details'],['help','help|help band'],['handin','handin|to hand in|hand in'],['rings','rings|progress|progress rings|course rings'],['week','week|this week|planner'],['timer','timer|focus timer'],['clock','clock'],['notes','notes|note|quick notes'],['bookmarks','bookmarks|saved items'],['grades','grades|recent grades'],['impact','impact|grade impact|what if grades|what-if grades'],['messages','messages|inbox'],['pet','pet|paddock|pony|biscuit'],['review','review|review deck|flashcards|flash cards'],['feedback','feedback|recent feedback|feedback module']
  ]),
  MODULE_LABELS={
    context:'Course information',
@@ -577,6 +577,7 @@
    reader:'Assignment details',
    help:'Help',
    handin:'To hand in',
+   rings:'Progress',
    week:'Planner',
    timer:'Focus timer',
    clock:'Clock',
@@ -586,7 +587,8 @@
    impact:'Grade impact',
    messages:'Messages',
    pet:'Paddock',
-   review:'Review'
+   review:'Review',
+   feedback:'Feedback'
  };
  const TAB_NAMES=names([['home','home|dashboard'],['planner','planner|plan'],['messages','messages|inbox'],['assignments','assignments|assignment list'],['course-hub','course-hub|course hub|hub'],['materials','materials|materials library'],['grades','grades']]);
  const PLAY_NAMES=names([
@@ -607,7 +609,7 @@
  ]);
  const SETTING_ENUMS={
    theme:['dark','light'],
-   sceneTheme:['','starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter'],
+   sceneTheme:['','starry','sea','stars','blueprint','maple','thanksgiving','christmas','train','winter','newyear'],
    pageTint:['paper','accent','sky','sage','lilac','blush','sand','snow'],
    courseNavigation:['sidebar','topbar','dock'],
    dockSize:['small','medium','large'],
@@ -656,7 +658,7 @@
      ...APPEARANCE_NAMES.keys(),
      ...Object.values(SETTING_ENUMS).flat(),
      ...SIZE_NAMES.keys(),
-     ...'dark light mode theme scene starfield starry night under sea maple wind thanksgiving christmas xmas winter frost train cabin window seat soul passage match computer courses navigation menu bar strip along bottom across top side left bigger smaller large small compact banner clean look high contrast background page screen tab view homepage rounded minimal stitched frames turn switch enable disable stop start show hide move put bring first position spot make wide wider widen width full go navigate open bookmark save later undo revert previous last change action edit take roll send back help quiet until write down add note self plant garden let paint reset restore layout preset study focus studio full lite everything on off use apply set clear remove no module widget panel to as be it the my a an me of for is bit little much slightly even'.split(' ')
+     ...'dark light mode theme scene starfield starry night under sea maple wind thanksgiving christmas xmas winter frost new year years train cabin window seat soul passage match computer courses navigation menu bar strip along bottom across top side left bigger smaller large small compact banner clean look high contrast background page screen tab view homepage rounded minimal stitched frames turn switch enable disable stop start show hide move put bring first position spot make wide wider widen width full go navigate open bookmark save later undo revert previous last change action edit take roll send back help quiet until write down add note self plant garden let paint reset restore layout preset study focus studio full lite everything on off use apply set clear remove no module widget panel to as be it the my a an me of for is bit little much slightly even'.split(' ')
    ].flatMap(value=>
      value.match(/[a-z]+/g)||[]))
  ],
@@ -708,7 +710,7 @@
            'stars':
            /^starry(?:\s+night)?$/.test(scene)?
              'starry':
-             /^maple(?:\s+wind)?$/.test(scene)?'maple':/^thanksgiving$/.test(scene)?'thanksgiving':/^(?:christmas|xmas)$/.test(scene)?'christmas':/^(?:train(?:\s+cabin)?|window\s+seat|soul\s+passage)$/.test(scene)?'train':/^(?:winter|maple\s+frost|frost|snow)$/.test(scene)?'winter':scene;
+             /^maple(?:\s+wind)?$/.test(scene)?'maple':/^thanksgiving$/.test(scene)?'thanksgiving':/^(?:christmas|xmas)$/.test(scene)?'christmas':/^new\s*year(?:'?s)?$/.test(scene)?'newyear':/^(?:train(?:\s+cabin)?|window\s+seat|soul\s+passage)$/.test(scene)?'train':/^(?:winter|maple\s+frost|frost|snow)$/.test(scene)?'winter':scene;
    }
    if(key==='courseNavigation')return {bottom:'dock',top:'topbar',side:'sidebar',left:'sidebar','top bar':'topbar','side bar':'sidebar'}[value]||value;
    if(key==='panelFrame')return {stitched:'stitch',no:'none'}[value]||value;
@@ -732,7 +734,7 @@
   if((m=/^(dark|light)(?:\s+(?:mode|theme))?$/.exec(style)))return setting('theme',m[1],m[1]==='dark'?'Dark mode':'Light mode');
   if(/^(?:system(?:\s+(?:mode|theme))?|match\s+(?:(?:my|the)\s+)?(?:computer|system|device))$/.test(style))return [];
   if(/^(?:no\s+scene(?:\s+theme)?|(?:remove|clear)\s+(?:the\s+)?scene(?:\s+theme)?)$/.test(style))return setting('sceneTheme','','No scene theme');
-  if((m=/^(starfield|stars|starry(?:\s+night)?|(?:under\s+(?:the\s+)?)?sea|blueprint|maple(?:\s+wind)?|thanksgiving|christmas|xmas|train(?:\s+cabin)?|window\s+seat|soul\s+passage|maple\s+frost)(?:\s+(?:scene(?:\s+theme)?|theme))?$/.exec(style)))return setting('sceneTheme',settingValue('sceneTheme',m[1]),'Scene · '+m[1]);
+  if((m=/^(starfield|stars|starry(?:\s+night)?|(?:under\s+(?:the\s+)?)?sea|blueprint|maple(?:\s+wind)?|thanksgiving|christmas|xmas|train(?:\s+cabin)?|window\s+seat|soul\s+passage|new\s+year(?:'?s)?|maple\s+frost)(?:\s+(?:scene(?:\s+theme)?|theme))?$/.exec(style)))return setting('sceneTheme',settingValue('sceneTheme',m[1]),'Scene · '+m[1]);
   if((m=/^(winter|frost|snow)\s+(?:scene(?:\s+theme)?|theme)$/.exec(style)||/^(winter)$/.exec(bare(text))))return setting('sceneTheme','winter','Scene · '+m[1]);
   if((m=/^(?:courses?|course\s+(?:navigation|menu|bar|strip|dock))\s+(?:(?:along|across|on|at|to)\s+)?(?:the\s+)?(bottom|top|side|left)(?:\s+of\s+(?:the\s+)?(?:page|screen))?$/.exec(style)))return setting('courseNavigation',settingValue('courseNavigation',m[1]),'Courses · '+m[1]);
   if((m=/^(?:course\s+)?(dock|topbar|top bar|sidebar|side bar)$/.exec(style)))return setting('courseNavigation',m[1].replace(/ /g,''),'Courses · '+m[1]);
@@ -819,7 +821,7 @@
     const skill=SKILL_NAMES.get(name),feature=FEATURE_NAMES.get(name);
     if(skill)return [candidate('skill',{skill,on},(on?'Enable ':'Disable ')+name)];
     if(feature==='pony')return [candidate('pet',{action:on?'settings':'off'},on?'Companion settings':'Companion · settings')];
-    if(feature)return [candidate('feature',{id:feature,on},(on?'Enable ':'Disable ')+name)];
+    if(feature)return [candidate('feature',{id:feature,on},(on?'Enable ':'Disable ')+(feature==='ai'?'ai':name))];
     const key=VISIBILITY_NAMES.get(name);
     if(key)return setting(key,on,(on?'Show ':'Hide ')+name);
     if(module&&(!toggle||!['stop','start'].includes(toggle[1])))return [candidate('module',{action:on?'show':'hide',key:module},(on?'Show ':'Hide ')+MODULE_LABELS[module])];
@@ -924,12 +926,7 @@
  }
  function activeFocus(s){
    const f=object(s.focus),now=stamp(s.now),end=stamp(f.endsAt);
-   return f.running===true||
-     f.paused===true||
-     f.pausedAt!==undefined&&f.pausedAt!==null&&f.pausedAt!==false||
-     f.status==='paused'||
-     f.state==='paused'||
-     f.running!==false&&end!==null&&now!==null&&end>now;
+   return f.running===true||f.paused===true||!!f.pausedAt||f.status==='paused'||f.state==='paused'||f.running!==false&&end!==null&&now!==null&&end>now;
  }
  function localFocus(input,s){
   const text=unquoted(literal(input)),body=requestText(text).replace(/^give\s+me\s+/,'').replace(/[.!?]+$/,'').trim(),current=activeFocus(s),named=/\b(?:focus|timer|countdown|pomodoro)\b/.test(text);
@@ -1010,7 +1007,9 @@
       action=prefix?.[1]||suffix?.[1]||reference?.[1];
     if(!action)continue;
     const on=!/^(?:disable|deactivate|off)$|\boff$/.test(action);
-    return feature==='pony'?[candidate('pet',{action:on?'settings':'off'},on?'Pony settings':'Pony companion · settings')]:[candidate('feature',{id:feature,on},(on?'Enable ':'Disable ')+name)];
+    return feature==='pony'?
+      [candidate('pet',{action:on?'settings':'off'},on?'Pony settings':'Pony companion · settings')]:
+      [candidate('feature',{id:feature,on},(on?'Enable ':'Disable ')+(feature==='ai'?'ai':name))];
   }
   if((m=/^(?:(?:make|set)\s+(?:it|this|that|(?:the|my)\s+(?:page|screen|interface|app))\s+)?(?:a\s+bit\s+|slightly\s+)?(less\s+bright|dimmer|darker|more\s+bright|brighter|lighter)$/.exec(body)))return setting('theme',/^(?:less|dimmer|darker)/.test(m[1])?'dark':'light');
   if((m=/\b(dark|light|system)\s+(?:mode|theme)\s+(?:please|pls|plz)\b/.exec(text)))return setting('theme',m[1]);

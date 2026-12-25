@@ -22,16 +22,20 @@
  const sections=()=>SECTIONS.filter(([id])=>toolEnabled(id));
  const E=value=>root.ReserveUI.escapeHTML(value),I=name=>root.ReserveIcon(name,'rd-icon');
  const mod=/Mac|iP(hone|ad|od)/.test(root.navigator?.platform||'')?'⌘':'Ctrl';
- function create({container,store,getContext,onNavigate,onPreview,onPlanner,onRefresh,materials,aiConfig={},onDockChange=()=>{}}){
+ function create({container,store,getContext,onNavigate,onPreview,onPlanner,getPet=()=>null,onPet=null,onRefresh,materials,aiConfig={},onDockChange=()=>{}}){
   if(!enabled('tools')||root.ReserveSite?.vanillaPage(root.location))return null;
   container.dataset.featureMotion=enabled('motion')?'on':'off';
   const selectedSections=sections();
   let toolMotion,dockResize,aiPanel,gpaPanel,developerPanel,captureDraft=null,capturing=false,captureUndo=null;
-  let dialog,tool='quick',trigger,dead=false,collapsed=false,calculatorMode='graphing',query='',index=0,results=[],cacheLoading=false,cacheMessage='',status='';
+  let dialog,tool='quick',trigger,dead=false,collapsed=false,calculatorMode='graphing',query='',about='',index=0,results=[],cacheLoading=false,cacheMessage='',status='';
   let personal=store.get();
   const draftKey=store.owner?.origin+':'+store.owner?.accountId;
   captureDraft=captureDrafts.get(draftKey)||null;
   const catalogs=new Map(),panels=new Map();let poolCache=null;
+  const courseSearch=enabled('course-search')&&
+    root.ReserveCourseSearch?.create({store,getContext,client:aiConfig.client,user:aiConfig.user,demo:aiConfig.demo,alive:()=>!dead,onChange:()=>{
+    if(dialog?.open&&tool==='quick')renderResults();
+  }})||null;
   // Panels stay attached: moving even the same iframe node reloads its document.
   const body=()=>panels.get(tool);
   const allItems=(ctx=getContext())=>[...new Map([...ctx.items,...root.ReservePersonalWork.normalize(personal,ctx.courses)].map(x=>[x.id,x])).values()];
@@ -70,7 +74,7 @@
   let leaving=0;
   const calm=()=>!enabled('motion')||container.dataset.input!=='pointer'||container.dataset.motionStyle==='off'||!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   function close({restoreFocus=false}={}){
-   if(dead||!dialog?.open)return;rememberCapture();
+   if(dead||!dialog?.open)return;rememberCapture();about='';
    const finish=()=>{leaving=0;delete dialog.dataset.leaving;if(!dialog.open)return;dialog.close();syncCollapsed(false);notifyDock();};
    if(leaving){root.clearTimeout(leaving);finish();}
    else if(calm()||typeof dialog.animate!=='function')finish();
@@ -238,6 +242,7 @@
     if(poolCache)return poolCache;
     const c=getContext();
     return poolCache=root.ReserveQuickOpen.entries({
+      pet:onPet?getPet():null,
       courses:c.courses,
       items:allItems(c).map(x=>({...x,done:root.ReserveCore.isWorkComplete(x,personal.tasks?.[x.id])})),
       pins:personal.resourcePins||[],
@@ -256,18 +261,27 @@
     return format;
   };
   function when(value,tz=getContext().s?.timeZone||'America/New_York'){
-   const C=root.ReserveCore,at=Date.parse(value),now=Date.now(),day=C.dayKey(at,tz),time=whenFormat(tz,'time').format(at);
+   // (tomorrow is the next date, not 24 hours on: the night the clocks change those are two days apart, or none)
+   const C=root.ReserveCore,
+     at=Date.parse(value),
+     now=Date.now(),
+     day=C.dayKey(at,tz),
+     today=C.dayKey(now,tz),
+     next=new Date(Date.parse(today+'T12:00:00Z')+864e5).toISOString().slice(0,10),
+     time=whenFormat(tz,'time').format(at);
    if(at<now)return ['Past due · '+whenFormat(tz,'past').format(at),'danger'];
-   return day===C.dayKey(now,tz)?['Today · '+time,'warn']:day===C.dayKey(now+864e5,tz)?['Tomorrow · '+time,'info']:[whenFormat(tz,'day').format(at),''];
+   return day===today?['Today · '+time,'warn']:day===next?['Tomorrow · '+time,'info']:[whenFormat(tz,'day').format(at),''];
   }
   function renderResults(){
    if(tool!=='quick'||!dialog?.open&& !body())return;const old=results[index]?.id,c=getContext(),recent=personal.toolbox?.recent||[],zone=c.s?.timeZone||'America/New_York';
+   // (`about`: the course Biscuit was asked about, whose pages come first)
    results=query.trim()?
-     root.ReserveQuickOpen.search(pool(),query,{courseId:c.courseId,recent,limit:50}):
+     root.ReserveQuickOpen.search(pool(),query,{courseId:about||c.courseId,recent,limit:50}):
      root.ReserveQuickOpen.suggest(pool(),{courseId:c.courseId,recent});
    // Typed results are grouped where they rank: a course's pages under its short name, then
    // Assignments, Materials, Canvas Harness and Canvas; each group keeps its best match first.
    const courseOf=id=>c.courses.find(x=>String(x.id)===String(id));
+   if(query.trim()&&courseSearch)results=results.concat(courseSearch.find(query,{courseId:about||c.courseId,courses:c.courses,results}));
    if(query.trim()){
      const order=[],
        by=new Map(),
@@ -299,7 +313,9 @@
      html+=row(entry,i);
    });
    if(group)html+='</div>';
-   list.innerHTML=html||'<div class="rd-tool-empty"><h3>No matches yet</h3><p>Try a course name, assignment title, or “calculator”. Browse a course’s Materials to make more documents searchable here. External document contents are not indexed.</p></div>';
+   // (with the courses' own text searched too, how to make more of it searchable no longer needs saying)
+   list.innerHTML=html||(courseSearch&&query.trim()?`<div class="rd-tool-empty"><h3>No matches for “${E(query.trim())}”</h3></div>`:'')||'<div class="rd-tool-empty"><h3>No matches yet</h3><p>Try a course name, assignment title, or “calculator”. Browse a course’s Materials to make more documents searchable here. External document contents are not indexed.</p></div>';
+   courseSearch?.decorate(list,results,query);
    const coverage=dialog.querySelector('[data-quick-coverage]');
    if(coverage){coverage.textContent=cacheLoading?'Checking material catalogs already saved on this device…':cacheMessage;coverage.hidden=!coverage.textContent;}
    selection();
@@ -313,6 +329,7 @@
    }
   }
   async function hydrate(){
+   courseSearch?.wake();
    if(cacheLoading||!enabled('materials')||!root.ReserveMaterials?.normalizeCatalog)return;cacheLoading=true;
    const courses=getContext().courses;let changed=false;
    await Promise.all(courses.map(async c=>{
@@ -338,6 +355,8 @@
    if(entry.action==='plan'&&enabled('dashboard')){onPreview(entry.value);return;}
    if(entry.action==='tool'){open(entry.value);return;}
    if(entry.action==='planner'){onPlanner?.({page:entry.value,id:null});return;}
+   // the companion answers in its own bubble on the page: this panel goes, and the words go to it
+   if(entry.action==='pet'){close({restoreFocus:false});onPet?.();return;}
    if(entry.action==='workspace')onNavigate(entry.value);
   }
   // Plan is a composer: the words first, then one row of quiet controls (a deadline, the course,
@@ -368,7 +387,7 @@
      today=root.ReserveCore.dayKey(Date.now(),ctx.s.timeZone),
      draft=captureDraft||{title:'',course:ctx.courseId,planned:today,due:'',estimate:''},
      pill=coursePill(ctx,draft.course);
-   panels.get('plan').innerHTML=`<form data-ui-form="capture" class="rd-capture-form rd-composer"><div class="rd-composer-card"><textarea name="title" maxlength="200" rows="2" required placeholder="What do you need to do?" aria-label="Personal task title" aria-describedby="rd-composer-note">${E(draft.title)}</textarea><div class="rd-composer-controls">${button('capture-more',I('plus'),`aria-label="Add a deadline" title="Add a deadline" aria-expanded="${!!draft.due}" aria-controls="rd-capture-more"`,'rd-icon-button rd-composer-plus')}<span class="rd-composer-course" data-composer-course style="${pill.style}"><span class="rd-composer-art" aria-hidden="true">${pill.art}</span><select name="course" aria-label="Personal task course"><option value="personal">Personal</option>${ctx.courses.map(c=>`<option value="${E(c.id)}" ${draft.course===c.id?'selected':''}>${E(courseNames(c).option)}</option>`).join('')}</select></span><span class="rd-composer-spacer"></span><span class="rd-select-text rd-composer-day"><select name="planned" aria-label="Personal task work date">${workDays(ctx,draft.planned).map(([key,label])=>`<option value="${E(key)}" ${draft.planned===key?'selected':''}>${E(label)}</option>`).join('')}</select></span><button type="submit" class="rd-composer-send" aria-label="Add to my plan" title="Add to my plan · Enter" ${draft.title.trim()?'':'aria-disabled="true"'}>${I('arrow')}</button></div></div><div class="rd-composer-tray">${draft.source?`<span class="rd-composer-source">${I('external')}<span>Source: <a href="${E(draft.source.url)}" target="_blank" rel="noopener noreferrer">${E(draft.source.title)}</a><small> · ${E(draft.source.kind.replace('-',' '))}</small></span>${button('remove-capture-source',I('close'),'aria-label="Remove linked source" title="Remove linked source"','rd-icon-button rd-remove-source')}</span>`:''}<span class="rd-select-text"><select name="estimate" aria-label="Estimated minutes">${[['','No estimate'],['15','About 15 min'],['30','About 30 min'],['45','About 45 min'],['60','About 1 hour'],['90','About 1½ hours'],['120','About 2 hours']].map(([value,label])=>`<option value="${value}" ${String(draft.estimate||'')===value?'selected':''}>${label}</option>`).join('')}</select></span><div class="rd-composer-more" id="rd-capture-pick" ${draft.planned==='pick'?'':'hidden'}>${field('Work date',`<input name="planned-pick" type="date" min="${E(today)}">`)}</div><div class="rd-composer-more" id="rd-capture-more" ${draft.due?'':'hidden'}>${field('Deadline · '+E(ctx.s.timeZone||'America/New_York'),`<input name="due" type="datetime-local" aria-label="Personal task deadline" value="${E(draft.due)}">`)}</div></div><p class="rd-composer-note" id="rd-composer-note"><span>Saved on this device · never submitted to Canvas</span><span>Enter adds it · Shift Enter for a new line</span></p><div class="rd-composer-drafts">${button('clear-capture','Clear draft',draft.title?'':'disabled','rd-text-button')}${captureUndo?button('undo-capture','Undo clear','','rd-text-button'):''}</div></form><div data-plan-lists></div>`;
+   panels.get('plan').innerHTML=`<form data-ui-form="capture" class="rd-capture-form rd-composer"><div class="rd-composer-card"><textarea name="title" maxlength="200" rows="2" required placeholder="What do you need to do?" aria-label="Personal task title" aria-describedby="rd-composer-note">${E(draft.title)}</textarea><div class="rd-composer-controls">${button('capture-more',I('plus'),`aria-label="Add a deadline" title="Add a deadline" aria-expanded="${!!draft.due}" aria-controls="rd-capture-more"`,'rd-icon-button rd-composer-plus')}<span class="rd-composer-course" data-composer-course style="${pill.style}"><span class="rd-composer-art" aria-hidden="true">${pill.art}</span><select name="course" aria-label="Personal task course"><option value="personal">Personal</option>${ctx.courses.map(c=>`<option value="${E(c.id)}" ${draft.course===c.id?'selected':''}>${E(courseNames(c).option)}</option>`).join('')}</select></span><span class="rd-composer-spacer"></span><span class="rd-select-text rd-composer-day"><select name="planned" aria-label="Personal task work date">${workDays(ctx,draft.planned).map(([key,label])=>`<option value="${E(key)}" ${draft.planned===key?'selected':''}>${E(label)}</option>`).join('')}</select></span><button type="submit" class="rd-composer-send" aria-label="Add to my plan" title="Add to my plan · Enter" ${draft.title.trim()?'':'aria-disabled="true"'}>${I('arrow')}</button></div></div><div class="rd-composer-tray">${draft.source?`<span class="rd-composer-source">${I('external')}<span>Source: <a href="${E(draft.source.url)}" target="_blank" rel="noopener noreferrer">${E(draft.source.title)}</a><small> · ${E(draft.source.kind.replace('-',' '))}</small></span>${button('remove-capture-source',I('close'),'aria-label="Remove linked source" title="Remove linked source"','rd-icon-button rd-remove-source')}</span>`:''}<span class="rd-select-text"><select name="estimate" aria-label="Estimated minutes">${[['','No estimate'],['15','About 15 min'],['30','About 30 min'],['45','About 45 min'],['60','About 1 hour'],['90','About 1½ hours'],['120','About 2 hours']].map(([value,label])=>`<option value="${value}" ${String(draft.estimate||'')===value?'selected':''}>${label}</option>`).join('')}</select></span><div class="rd-composer-more" id="rd-capture-pick" ${draft.planned==='pick'?'':'hidden'}>${field('Work date',`<input name="planned-pick" type="date" min="${E(today)}">`)}</div><div class="rd-composer-more" id="rd-capture-more" ${draft.due?'':'hidden'}>${field('Deadline · '+E(ctx.s.timeZone||'America/New_York'),`<input name="due" type="datetime-local" aria-label="Personal task deadline" value="${E(draft.due)}">`)}</div></div><p class="rd-composer-note" id="rd-composer-note"><span>Just for you · never submitted to Canvas</span><span>Enter adds it · Shift Enter for a new line</span></p><div class="rd-composer-drafts">${button('clear-capture','Clear draft',draft.title?'':'disabled','rd-text-button')}${captureUndo?button('undo-capture','Undo clear','','rd-text-button'):''}</div></form><div data-plan-lists></div>`;
    renderPlanLists();
   }
   // The lists refresh on every visit; the form keeps its live nodes and draft.
@@ -417,7 +436,7 @@
   function input(event){
     if(event.target.closest('[data-ui-form="capture"]'))rememberCapture();
     const f=event.target.dataset.uiField;
-    if(f==='quick'){query=event.target.value.slice(0,240);index=0;results=[];renderResults();}
+    if(f==='quick'){query=event.target.value.slice(0,240);if(!query.trim())about='';index=0;results=[];renderResults();}
   }
   function change(event){
    if(event.target.closest('[data-ui-form="capture"]')){rememberCapture();
@@ -498,13 +517,14 @@
   }
   const unsubscribe=store.subscribe(data=>{personal=data;poolCache=null;if(dialog?.open&&tool==='quick')renderResults();});
    // Biscuit: open one tool by id, the calculator on the mode the student named; false when it is not available here
-   function openTool(id,{mode}={}){
-     if(dead||!toolEnabled(id))return false;
-     if(id==='calculator'&&['graphing','scientific'].includes(mode))calculatorMode=mode;
-     open(id);
-     if(id==='calculator'&&mode)selectCalculatorMode(calculatorMode);
-     return !!dialog?.open&&tool===id;
-   }
+   // (query, courseId: Quick open with these words in it, that course's pages first)
+  function openTool(id,{mode,query:words,courseId}={}){
+   if(dead||!toolEnabled(id))return false;if(id==='calculator'&&['graphing','scientific'].includes(mode))calculatorMode=mode;
+   const search=id==='quick'&&typeof words==='string'&&!!words.trim();if(search){query=words.trim().slice(0,240);about=/^\d+$/.test(String(courseId||''))?String(courseId):'';index=0;results=[];}
+   open(id);if(id==='calculator'&&mode)selectCalculatorMode(calculatorMode);
+   if(search&&tool==='quick'){const field=body()?.querySelector('[data-ui-field="quick"]');if(field)field.value=query;renderResults();}
+   return !!dialog?.open&&tool===id;
+  }
    return {open:(next,source)=>open(next,source),openTool,helpWith(context={}){
      if(dead||!toolEnabled('ai'))return false;
      open('ai');
